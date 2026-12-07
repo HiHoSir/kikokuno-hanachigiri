@@ -1,7 +1,7 @@
 import {scenicRaster} from './toon.mjs?v=sunlight2';
 import {sunMap,surfaceLight} from './sun.mjs?v=sunlight2';
 import {hillsideGeometry} from './hillside.mjs?v=world-perspective';
-import {cameras} from '../webgl/camera.mjs?v=atlas2';
+import {cameras} from '../webgl/camera.mjs?v=hozuki1';
 import {cell,poseFor,hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
 export const W=660,H=420,S=44.2,OX=332,OY=263;
 const C=[31,55,51],atlasW=W,atlasH=H,atlasScale=S,atlasOX=OX,atlasOY=OY;
