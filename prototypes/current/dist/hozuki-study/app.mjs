@@ -1,15 +1,15 @@
-import {bindPad,screenMove} from '../movement.mjs?v=hozuki1';
-import {project,makeSoftware,W,H} from '../corner/render.mjs?v=hozuki1';
+import {bindPad,screenMove} from '../movement.mjs?v=hozuki2';
+import {project,makeSoftware,W,H} from '../corner/render.mjs?v=hozuki2';
 import {hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
-import {map,CAM,TILE,WATER,SPEED,X,Z,floor,center,canStand,player,step,routes,route,place} from './model.mjs';
-import {mesh} from './art.mjs';
+import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=canon2';
+import {mesh} from './art.mjs?v=canon2';
 const $=s=>document.getElementById(s), ctx=$('scene').getContext('2d',{alpha:false});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const set=(id,val)=>{if($(id).textContent!==val)$(id).textContent=val;};
-const messages={intro:'道をタップするか、8方向パッドで移動。北の鐘撞堂、西の鬼灯畑、東の茶屋へ歩けます。'};
+const messages={intro:'道をタップするか、8方向パッドで移動。中央の木橋を渡ると、北の鐘撞堂と茶屋へ歩けます。'};
 const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}).getContext('2d');
 const safe=(x,a,b)=>Math.min(b,Math.max(a,x));
-const padding=0,scale=1.36,zoom=1.56,BW=W*scale,BH=H*scale;
+const padding=0,scale=1.36,zoom=2.10,BW=W*scale,BH=H*scale;
 const keys=new Set(),table={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
 let p=player(),overview=false,labeling=false,routeList=[],routeTitle='',drag=[0,0],dirty=true,poseLast=false,last=0,atWater=0,cam=null,ready=false;
 let raster, base, sprite, scratch;
@@ -30,16 +30,16 @@ for(const [name,to] of routes){
  const button=document.createElement('button');button.type='button';button.textContent=name+'へ';
  button.onclick=()=>{button.closest('details').open=false;moveTo(to,name);};$('targets').append(button);
 }
-const notes=map.buildings.map(b=>[b.name,...center(b.approach),.02]);
-notes.push(['鬼灯畑',4.87,13.9,.22]);
+const notes=map.buildings.filter(b=>['bell','tea','inn'].includes(b.type)||b.name==='兵具屋').map(b=>[b.name,...b.approach,.02]);
+notes.push(['中央の木橋',11.4,9.44,.1],['南西の畑',4,14.98,.04]);
 function paint(t){
  const z=overview?1:zoom, tl=overview?[0,0]:cam;
  const cs=z/scale,[u,v]=tl;
  ctx.imageSmoothingEnabled=true;ctx.drawImage(base.canvas,u,v,BW/z,BH/z,0,0,W,H);
  ctx.save();ctx.lineCap='round';ctx.lineWidth=.55;
- for(let i=0;i<103;i++){
-  const [a,b]=map.water[(i*29)%map.water.length],j=(i*37%61)/61;
-  const x=a+.15+((j+t*.29)%1)*.64,zz=b+.17+(i*19%67)/67*.62;
+ for(let i=0;i<135;i++){
+  const j=(i*37%61)/61,[top,depth]=map.river;
+  const x=((i*59/13+j+t*.42)%24),zz=top+.13+(i*19%67)/67*(depth-.28);
   if(!raster.visible(CAM,X(x),WATER+.002,Z(zz),.018))continue;
   const [xx,yy]=frame(x,zz,WATER+.002);
   const sx=(xx*scale-u)*cs,sy=(yy*scale-v)*cs;
@@ -87,9 +87,9 @@ function targetFromTap(e){
  const r=$('scene').getBoundingClientRect(),col=(e.clientX-r.left)/r.width*W,row=(e.clientY-r.top)/r.height*H;
  const tl=overview?[0,0]:cam,sc=(overview?1:zoom)/scale,q=(xx,yy)=>[xx*sc-tl[0]*sc,yy*sc-tl[1]*sc];
  let pick=null,best=Infinity;
- for(let z=0;z<18;z++)for(let x=0;x<21;x++){
-  if(!canStand(x+.5,z+.5))continue;
-  const [a,b]=q(...frame(x+.5,z+.5,floor(x+.5,z+.5))),d2=(a-col)**2+(b-row)**2;
+ for(let z=.12;z<map.size[1];z+=.21)for(let x=.12;x<map.size[0];x+=.21){
+  if(!canStand(x,z))continue;
+  const [a,b]=q(...frame(x,z,floor(x,z))),d2=(a-col)**2+(b-row)**2;
   if(d2<best){best=d2;pick=[x,z];}
  }
  if(pick&&best<45**2)moveTo(pick);

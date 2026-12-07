@@ -1,8 +1,9 @@
-# 鬼灯村：『花結び』から『花契り』の描画へ
+# 鬼灯村：花結びの現行本編からの再現
 
-- 出典：[花結び main の固定コミット](https://github.com/HiHoSir/yaksha-hanamusubi/tree/27a2b11780ea877f4acbb587fe1eef35e6a416da)。assets/maps/hozuki-village-v1 の layout/collision と js/hozuki-village-game.js を参照。前作は変更しない。原画・スクリーンショット・旧プレイヤー画像は同梱しない。
-- 21×18の地形トポロジー、中央道と東西に分かれる水路、南西の堀と木橋、作物、建物7棟・入口と南の出口をデータから写した。旧エディターの開始点 (10,17) ではなく、本編の登場位置 (10,16) を使用。
-- 盛り土・鐘撞堂・段・屋根・木・水面を独立した3Dメッシュにして同じカメラへ投影（俯角42°、方位−7°、1セル0.655世界単位）。平地、水面、橋面、鐘撞堂の床を分離。緋月はC2の8方向描画、足元基準は132px。地面・建物・緋月の描画・前景遮蔽は共有の深度描画で処理。
-- 旧データの阻害セルに接地円を追加。木橋の欄干と戸口の幅に合わせ局所的に歩行域を限定。元の道と入口の相対位置は維持。道案内、タップ歩行、8方向パッド、全景切替あり。
-- 屋外歩行のみ。NPC・物語イベント、室内と村外へのシーン遷移は未接続。iPhone Safari実機は未確認。本編への組み込みではない。
-- node --test tests/hozuki-study.test.js で全入口・木橋・南の出口の往復、階段と屋根軸、深度を再検査。
+参照元は HiHoSir/kikokuno-hanamusubi、書き込み先は HiHoSir/kikokuno-hanachigiri。前作リポジトリには書き込んでいない。
+
+- [現行本編の起動処理](https://github.com/HiHoSir/kikokuno-hanamusubi/blob/ca2720ac9ea4dcb82b8828e2fcee1d9668d24b3f/src/game/village/walk.mjs) が読み込む [scene.json](https://github.com/HiHoSir/kikokuno-hanamusubi/blob/ca2720ac9ea4dcb82b8828e2fcee1d9668d24b3f/data/maps/hozuki-village/scene.json) と assets/village/scene/collision.png を基準とした。正本にも旧 layout/collision JSON が残るが、現行村の読み込み先ではない。
+- 2400×2240の広がり、中央の東西川と木橋、木橋南の出発位置、北の鐘撞堂、南東の宿、茶屋と兵具屋、入口9件、南口を現行の座標で再構築。旧試作の分割水路と堀の橋は撤去。座標100pxを試作の0.58世界単位へ換算。原画は同梱せず、歩行用の衝突マスクは座標の連続区間に変換。
+- 立体地形・建物・木・描き下ろしメッシュと緋月C2の8方向描画。岩岸と水面・橋の床・鐘撞堂の段差を分離。俯角42度、方位−6度。建物の原本の屋根や意匠を転写したのではなく、戸口の位置と茅葺・藍瓦・宿の用途を視覚的に区別した再現試作。
+- 現行の屋外動線の確認用。屋内・NPC・会話・村外への遷移は未接続。実際の iPhone Safari は未確認。
+- node --test tests/hozuki-study.test.js で入口・橋・南口の往復とパース・深度を検査する。

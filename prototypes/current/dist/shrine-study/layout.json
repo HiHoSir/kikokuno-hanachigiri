@@ -1,7 +1,6 @@
 {
   "schema": "yaksha-tenyo-3d-study-v1",
   "reference": {
-
     "original_size": [
       1448,
       1086
@@ -9,9 +8,9 @@
     "use": "composition only; image not rendered into the game canvas"
   },
   "game_reference": {
-    "repository": "HiHoSir/yaksha-hanamusubi",
-    "map": "assets/settlement-editor/maps/tenyo-sanctuary-water-v5.json",
-    "topology": "south shrine path and torii -> shallows -> entrance approach",
+    "repository": "HiHoSir/kikokuno-hanamusubi",
+    "map": "data/maps/tenyo-sanctuary/scene.json",
+    "topology": "source gate positions; sequel trial is a separate perspective reinterpretation, not an exact walk-mask copy",
     "base_gate_cell": [
       12,
       21
@@ -20,11 +19,26 @@
       11,
       7
     ],
-    "inner_gate_approach": [
+    "changed_in_game": false,
+    "commit": "ca2720ac9ea4dcb82b8828e2fcee1d9668d24b3f",
+    "entry_spawn": [
+      13,
+      23
+    ],
+    "south_exit": {
+      "row": 24,
+      "columns": [
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    "guardian_passage_locked_in_original": true,
+    "trial_inner_gate_approach": [
       13,
       8
-    ],
-    "changed_in_game": false
+    ]
   },
   "panorama": {
     "camera": "shrineDepth",

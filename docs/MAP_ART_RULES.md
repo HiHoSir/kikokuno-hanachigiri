@@ -16,7 +16,7 @@
 
 ## 適用範囲と正本
 
-- 対象は続編『鬼哭の花契り』、`HiHoSir/kikokuno-hanachigiri`。『鬼哭の花結び』の `yaksha-hanamusubi` と混同しない。
+- 試作の書き込み先は `HiHoSir/kikokuno-hanachigiri`。前作『鬼哭の花結び』の参照元は `HiHoSir/kikokuno-hanamusubi`。同名の旧データや `yaksha-hanamusubi` があっても、参照元の現行ランタイムが読むファイルで照合する。
 - 着手前に対象ブランチの `AGENTS.md`、`docs/MAP_ART_RULES.md`、`docs/LEGACY_INFORMATION.md`、`docs/CURRENT_ARCHITECTURE.md`、`docs/PLAYABLE_MAP_WORKFLOW.md`、`docs/ASSET_POLICY.md` と実素材を読む。存在しない資料は未取得と記す。
 - `old/` は『花結び』由来の旧情報。通常の新作制作で正本として読み込まない。再利用依頼がある場合だけ出典・採用範囲を確認し、新作用資料へ独立して記録する。旧資料中の作品名や「確定・実装」は新作の承認・実装を意味しない。
 - 旧2Dキャラ×3D背景の検証は `old/` に隔離済み。現行の初回歩行試作は独立画像を使うCanvas2Dで、契約と検査状況は CURRENT_ARCHITECTURE / PLAYABLE_MAP_WORKFLOW を正本にする。

@@ -1,4 +1,4 @@
-import {cameras} from './webgl/camera.mjs?v=hozuki1';
+import {cameras} from './webgl/camera.mjs?v=hozuki2';
 export function screenMove(key,x,y){
  const strength=Math.min(1,Math.hypot(x,y));
  if(strength<.00001)return [0,0];
