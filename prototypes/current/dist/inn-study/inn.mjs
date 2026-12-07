@@ -1,3 +1,5 @@
+import {C2_BODY_PX,localHeroHeight} from '../local-camera.mjs?v=1';
+const HERO_BODY=C2_BODY_PX*50/96;
 import {W,H,rooms,spawn,clear,segment,route,move,desk,spots,pond,tree,walls,blocks,RAD,pondOutline,gardenBox,doorPoint,gardens,staffSpot} from './layout.mjs';
 import {floor,scenery,details,water,rect,ell} from './art.mjs?v=inn-match';
 import {A,B,C,D,xy,ground,pick,depth,slab,raised,heightAt,projectedBounds,facadeCutaway} from './space.mjs?v=inn-match';
@@ -181,12 +183,12 @@ function update(dt,ts){
  else if(!r&&courtyard&&oldRoom!=='garden'){oldRoom='garden';msg('室内庭園','飛び石と砂利の庭。小さな池と楓がある。',3);}
  else if(!r&&!courtyard)oldRoom='';
  if(messageTo&&ts>messageTo)closeMsg();
- const fit=Math.min(sw/spanX,sh/spanY),s=zoom?fit:(sw<sh?Math.max(.83,fit*1.64):fit*1.42);
+ const fit=Math.min(sw/spanX,sh/spanY),s=zoom?fit:localHeroHeight(window)/HERO_BODY;
  const halfX=sw/(2*s),halfY=sh/(2*s);
  lift+=(heightAt(p.x,p.y)-lift)*(dt?1-Math.exp(-dt*28):1);
  const [px,py]=xy(p.x,p.y,lift);
- const aimX=halfX>spanX/2?(minX+maxX)/2:Math.min(maxX-halfX,Math.max(minX+halfX,px));
- const aimY=halfY>spanY/2?(minY+maxY)/2:Math.min(maxY-halfY,Math.max(minY+halfY,py-44));
+ const aimX=halfX>spanX/2?px:Math.min(maxX-halfX,Math.max(minX+halfX,px));
+ const aimY=halfY>spanY/2?py-44:Math.min(maxY-halfY,Math.max(minY+halfY,py-44));
  const k=dt?1-Math.exp(-dt*10):1;
  if(zoom){cx=aimX;cy=aimY;}else{cx+=(aimX-cx)*k;cy+=(aimY-cy)*k;}
  projection={x:sw*.5-cx*s,y:sh*.5-cy*s,s};

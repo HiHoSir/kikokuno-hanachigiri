@@ -1,21 +1,25 @@
 import {bindPad,screenMove} from '../movement.mjs?v=hozuki2';
-import {project,makeSoftware,W,H} from '../corner/render.mjs?v=hozuki2';
+import {project,makeSoftware,W,H,S,PIXEL} from '../corner/render.mjs?v=hozuki2';
 import {loadPlayerArt} from './player-art.mjs';
 import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=homes1';
 import {mesh} from './art.mjs?v=cast2';
 import {createResidents} from './residents.mjs?v=cast2';
 import {getDoor,interiorHref} from './doors.mjs?v=homes1';
 import {placeActorPatch} from './actor-layer.mjs';
+import {cameras} from '../webgl/camera.mjs?v=hozuki2';
+import {cell} from '../webgl/hizuki.mjs?v=c2field';
+import {C2_BODY_PX,localStageZoom,localViewOrigin} from '../local-camera.mjs?v=1';
 const $=s=>document.getElementById(s), ctx=$('scene').getContext('2d',{alpha:false});
 const actorsCtx=$('actors').getContext('2d'), actorsPixels=actorsCtx.createImageData(W,H);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const set=(id,val)=>{if($(id).textContent!==val)$(id).textContent=val;};
 const messages={intro:'道をタップするか、8方向パッドで移動。中央の木橋を渡ると、北の鐘撞堂と茶屋へ歩けます。'};
 const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}).getContext('2d');
-const safe=(x,a,b)=>Math.min(b,Math.max(a,x));
-const padding=0,scale=1.36,zoom=2.10,BW=W*scale,BH=H*scale;
+const padding=0,scale=1.36,BW=W*scale,BH=H*scale;
+const heroAt1=C2_BODY_PX*S*PIXEL*cell.scale*cameras[CAM].actorScale;
+let zoom=2.10;
 const keys=new Set(),table={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
-const returnDoor=new URL(location.href).searchParams.get('fromDoor');
+const params=new URL(location.href).searchParams,returnDoor=params.get('fromDoor'),qa=params.has('qa');
 const arrival=map.buildings.find(h=>h.type!=='bell'&&h.id===returnDoor&&canStand(...h.approach));
 let p=player(arrival?.approach); if(arrival){p.dir=0;history.replaceState(null,'',location.pathname);set('status',(getDoor(arrival.id)?.title??arrival.name)+'から出ました。');}
 let overview=false,labeling=false,routeList=[],routeTitle='',drag=[0,0],dirty=true,poseLast=false,last=0,atWater=0,cam=null,ready=false;
@@ -47,11 +51,14 @@ flavor.addEventListener('close',()=>{cancel();dirty=true;});
 
 const cancel=()=>{keys.clear();drag=[0,0];release();routeList=[];routeTitle='';};
 const release=bindPad($('virtualPad'),(x,y)=>{drag=[x,y];if(x||y){routeList=[];routeTitle='';}});
-const clampCam=(x,y)=>[safe(x,0,BW-BW/zoom),safe(y,0,BH-BH/zoom)];
 const groundLook=p=>{
  const [x,y]=project(CAM,p.x,p.foot,p.z);
- return clampCam(x*scale-BW/zoom*.52,y*scale-BH/zoom*.58);
+ return localViewOrigin(x*scale,y*scale,BW,BH,zoom);
 };
+function sizeCamera(){
+ zoom=localStageZoom(window,$('scene').getBoundingClientRect().width,W,heroAt1);
+ if(ready){cam=groundLook(p);dirty=true;}
+}
 const frame=(x,z,y=0)=>project(CAM,X(x),y,Z(z));
 function moveTo(to,title=''){
  if(!ready)return;
@@ -98,6 +105,7 @@ function paint(t){
  actorsPixels.data.fill(0);
  for(const person of ordered)placeActorPatch(actorsPixels,raster.paintActor(actorsCtx,person,person.dir,u,v,cs));
  actorsCtx.putImageData(actorsPixels,0,0);
+ if(qa)$('actors').dataset.camera=JSON.stringify({zoom:z,left:u,top:v,scale,heroCss:heroAt1*z*$('scene').getBoundingClientRect().width/W});
  if(labeling){
   actorsCtx.font='11px system-ui';actorsCtx.textAlign='center';actorsCtx.textBaseline='middle';
   for(const [name,x,z,y] of notes){
@@ -158,6 +166,7 @@ try{
  raster=makeSoftware(base,null,scale,true,padding);
  const pixels=base.createImageData(base.canvas.width,base.canvas.height);
  pixels.data.set(raster.raster(mesh(),CAM,[],null,raw=>raw));base.putImageData(pixels,0,0);
- cam=groundLook(p);ready=true;$('loading').hidden=true;$('virtualPad').setAttribute('aria-disabled','false');requestAnimationFrame(tick);
+ sizeCamera();cam=groundLook(p);ready=true;
+ new ResizeObserver(sizeCamera).observe($('scene'));window.addEventListener('resize',sizeCamera);$('loading').hidden=true;$('virtualPad').setAttribute('aria-disabled','false');requestAnimationFrame(tick);
  createResidents({X,Z,floor,canStand}).then(value=>{residents=value;dirty=true;}).catch(error=>console.warn('Residents unavailable',error));
 }catch(e){console.error(e);set('loading','マップを読み込めませんでした。');}

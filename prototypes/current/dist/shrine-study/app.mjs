@@ -1,7 +1,9 @@
 import {dockMapPad} from '../map-pad.mjs?v=landscape1';
 import {bindPad,screenMove} from '../movement.mjs';
-import {makeSoftware,project,W,H} from '../corner/render.mjs?v=lens1&v=c2field';
-import {facingFor,hizukiAtlas} from '../webgl/hizuki.mjs?v=c2field';
+import {makeSoftware,project,W,H,S,PIXEL} from '../corner/render.mjs?v=lens1&v=c2field';
+import {cell,facingFor,hizukiAtlas} from '../webgl/hizuki.mjs?v=c2field';
+import {cameras} from '../webgl/camera.mjs?v=hozuki2';
+import {C2_BODY_PX,localStageZoom,localViewOrigin} from '../local-camera.mjs?v=1';
 import {placeActorPatch} from '../hozuki-study/actor-layer.mjs';
 import {createCast,loadCast,guardHint,shirotaeHint} from './shrine-cast.mjs?v=1';
 import {CAM,WATER,canStand,checkpoints,route,introRoute,atWaterGate,player,step,place,falls,fallPoint,gates,lights,halfShallows} from './model.mjs?v=watergate1';
@@ -16,7 +18,9 @@ const intro=new URL(location.href).searchParams.get('intro')==='water-gate', wal
 const qa=new URL(location.href).searchParams.has('qa');
 const cast=createCast(intro),scene=$('scene').getContext('2d',{alpha:false}),aCtx=$('actors').getContext('2d'),aPixels=aCtx.createImageData(W,H);
 const dialog=$('talk-dialog'),talk=$('talk'),joinButton=$('join');
-let castArt,guide=[],selected=null;
+let castArt,back,guide=[],selected=null;
+let crop={left:0,top:0,zoom:1};
+const spec=cameras[CAM],baseHero=C2_BODY_PX*S*PIXEL*cell.scale*spec.actorScale;
 let crossing=false,p=player(intro?checkpoints.entry:checkpoints.shallows,intro),face=facingFor(4,0),renderer,tour=0,last=0,lastFx=-1e3,routeFinish=false,view='game',dirty=true,release=()=>{},pad=[0,0],ripples=[],wakeAt=0;
 if(intro){
  document.title='天妖の社・水上門から新大陸へ｜鬼哭の花契り';
@@ -80,11 +84,21 @@ function movePlayer(dx,dz){
  return false;
 }
 function paintCast(){
+ const [px,py,depth]=project(CAM,p.x,p.foot,p.z);
+ // The existing perspective projection still determines depth and geometry.
+ // Counter its apparent-size change with camera zoom, not a per-actor resize.
+ const lens=spec.lens?(1+depth/spec.lens.distance)*spec.lens.zoom:1;
+ const zoom=localStageZoom(window,$('scene').getBoundingClientRect().width,W,baseHero*lens);
+ const [left,top]=localViewOrigin(px,py,W,H,zoom,.5,.60);
+ crop={left,top,zoom};
+ scene.imageSmoothingEnabled=true;
+ scene.drawImage(back,left,top,W/zoom,H/zoom,0,0,W,H);
+ $('game-outline').setAttribute('viewBox',[left,top,W/zoom,H/zoom].join(' '));
  const sorted=[{...p,dir:face},...cast.actors.map(a=>({...a,pose:castArt[a.art](a)}))].sort((a,b)=>project(CAM,a.x,a.foot,a.z)[2]-project(CAM,b.x,b.foot,b.z)[2]);
  aPixels.data.fill(0);
- for(const a of sorted)placeActorPatch(aPixels,renderer.paintActor(aCtx,a,a.dir,0,0,1));
+ for(const a of sorted)placeActorPatch(aPixels,renderer.paintActor(aCtx,a,a.dir,left,top,zoom));
  aCtx.putImageData(aPixels,0,0);
- if(qa)$('actors').dataset.positions=JSON.stringify({player:[p.x,p.z],cast:cast.actors.map(a=>[a.id,a.x,a.z,a.moving]),joined:cast.isJoined()});
+ if(qa)$('actors').dataset.positions=JSON.stringify({player:[p.x,p.z],cast:cast.actors.map(a=>[a.id,a.x,a.z,a.moving]),joined:cast.isJoined(),camera:crop,heroCss:baseHero*lens*zoom*$('scene').getBoundingClientRect().width/W});
 }
 const markerPos=gates.map(g=>[-g.post,0,g.post].map(x=>project(CAM,x,g.base,g.z).slice(0,2)));
 const diagram=$('game-outline'),path=diagram.querySelector('path'),points=diagram.querySelectorAll('circle'),labels=diagram.querySelectorAll('text');
@@ -102,11 +116,12 @@ $('match').onclick=()=>stopsOverlay($('match').getAttribute('aria-pressed')==='f
 const lines=Array.from({length:120},(_,i)=>({x:(hash(i*7+31)-.5)*12.7,z:-8.9+hash(i*11+1)*13.8,phase:hash(i+79),l:.04+hash(i*19)*.18}));
 const rain=Array.from({length:30},(_,i)=>({u:hash(i*9+3)*2-1,phase:hash(i*13+9),length:.035+hash(i*4+16)*.19,speed:.67+hash(i*11+9)*.51}));
 function drawEffects(t){
- fx.clearRect(0,0,W,H);
+ fx.setTransform(1,0,0,1,0,0);fx.clearRect(0,0,W,H);
+ const {left,top,zoom}=crop;fx.setTransform(zoom,0,0,zoom,-left*zoom,-top*zoom);
  const silhouettes=[p,...cast.actors].map(a=>project(CAM,a.x,a.foot,a.z)),low=reduced.matches;if(low)t=.399;
  function at(x,y,z,exclude=true){
-  if(!renderer.visible(CAM,x,y,z))return null;
   const v=project(CAM,x,y,z);
+  if(v[0]<left-18||v[0]>left+W/zoom+18||v[1]<top-18||v[1]>top+H/zoom+18||!renderer.visible(CAM,x,y,z))return null;
   if(exclude&&silhouettes.some(([px,py,pd])=>Math.abs(v[0]-px)<16&&v[1]>py-54&&v[1]<py-4&&v[2]<pd+.31))return null;
   return v;
  }
@@ -218,10 +233,11 @@ function tick(ms){
    if(!intro&&!moved&&p.z<-3.35&&b<-.3)status('水上門の先へは進めません');
   }
   p.moving=moved;const otherMove=cast.update(p,dt,moved);talkState();
-  if(moved||dirty||was!==moved||otherMove){face=facingFor(p.dir,face);paintCast();dirty=false;if(moved&&!routeFinish)status(currentPlace());}
+  const painted=moved||dirty||was!==moved||otherMove;
+  if(painted){face=facingFor(p.dir,face);paintCast();dirty=false;if(moved&&!routeFinish)status(currentPlace());}
   if(intro&&moved&&atWaterGate(prior,p))depart();
   if(moved&&p.foot<0&&t>wakeAt){ripples.push({x:p.x,z:p.z,time:t});wakeAt=t+.13;}
-  if(t-lastFx>.048&&(!reduced.matches||moved||lastFx<0)){drawEffects(t);lastFx=t;}
+  if(painted||(t-lastFx>.048&&!reduced.matches)||lastFx<0){drawEffects(t);lastFx=t;}
  }
  requestAnimationFrame(tick);
 }
@@ -231,7 +247,10 @@ try{
  const c=sample.getContext('2d',{willReadFrequently:true});c.drawImage(sprite,0,0);
  castArt=await loadCast();
  renderer=makeSoftware(scene,c.getImageData(0,0,sample.width,sample.height).data);
- const background=scene.createImageData(W,H);background.data.set(renderer.raster(build(),CAM,[],null,grade));scene.putImageData(background,0,0);
+ back=Object.assign(document.createElement('canvas'),{width:W,height:H});
+ const groundCtx=back.getContext('2d',{alpha:false}),background=groundCtx.createImageData(W,H);
+ background.data.set(renderer.raster(build(),CAM,[],null,grade));groundCtx.putImageData(background,0,0);
+ const refresh=()=>{dirty=true;lastFx=-1e3;};new ResizeObserver(refresh).observe($('scene'));window.addEventListener('resize',refresh);
  release=bindPad($('pad'),(x,y)=>{if(x||y){tour=0;guide=[];routeFinish=false;}pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  for(const b of stops){b.disabled=false;b.onclick=()=>spot(b.dataset.stop);}

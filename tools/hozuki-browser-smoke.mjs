@@ -2,6 +2,7 @@ import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const target=process.env.HOZUKI_TEST_URL||'http://127.0.0.1:8765/prototypes/current/dist/hozuki-study/';
+const url=new URL(target);url.searchParams.set('qa','1');
 const photos='test-results';
 await mkdir(photos,{recursive:true});
 for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
@@ -12,7 +13,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
    const page=await browser.newPage({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:3,reducedMotion:'reduce'});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    try{
-    await page.goto(target);
+    await page.goto(url.href);
     await page.locator('#loading').waitFor({state:'hidden'});
     // Probe actual painted pixels at each start position, not loading URLs.
     // Read back a screenshot of the composited view, not the canvas backing store.
@@ -24,10 +25,8 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
       const c=Object.assign(document.createElement('canvas'),{width:img.width,height:img.height});
       const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
       const rgb=g.getImageData(0,0,c.width,c.height).data;
-      const zoom=2.1,projectFeet=(u,v)=>project(CAM,X(u),floor(u,v)+.012,Z(v));
-      const [sx,sy]=project(CAM,X(map.spawn[0]),floor(...map.spawn),Z(map.spawn[1]));
-      const clamp=(x,a)=>Math.max(0,Math.min(a,x));
-      const left=clamp(sx-W/zoom*.52,W-W/zoom),top=clamp(sy-H/zoom*.58,H-H/zoom);
+      const {zoom,left,top,scale}=JSON.parse(document.getElementById('actors').dataset.camera);
+      const projectFeet=(u,v)=>project(CAM,X(u),floor(u,v)+.012,Z(v));
       const colors=[
        (r,g,b)=>b>g+9&&b>r+21&&r>70&&g>75, // blue hair
        (r,g,b)=>r>147&&g>98&&g<b*1.77&&r>g+7&&g>b+8, // warm pale head
@@ -35,7 +34,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
        (r,g,b)=>r>70&&r<174&&r>g+12&&b>=g&&r>b+7, // plum robe
       ];
       return [map.spawn,...RESIDENT_LAYOUT.map(s=>s.route[0])].map(([u,v],who)=>{
-       const [x,y]=projectFeet(u,v),x0=Math.round((x-left)*zoom/W*(c.width-2))+1,y0=Math.round((y-top)*zoom/H*(c.height-2))+1;
+       const [x,y]=projectFeet(u,v),x0=Math.round((x-left/scale)*zoom/W*(c.width-2))+1,y0=Math.round((y-top/scale)*zoom/H*(c.height-2))+1;
        let count=0,blue=0;
        const pixelsPerScreen=c.width/W,l=Math.max(0,Math.floor(x0-13*pixelsPerScreen)),r=Math.min(c.width,Math.ceil(x0+13*pixelsPerScreen));
        const t=Math.max(0,Math.floor(y0-58*c.height/H)),b=Math.min(c.height,y0);
@@ -44,6 +43,9 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
       });
      },png);
     };
+    const camera=JSON.parse(await page.locator('#actors[data-camera]').getAttribute('data-camera'));
+    const expected=Math.max(34,Math.min(72,viewport.width*.101,viewport.height*.112));
+    assert.ok(Math.abs(camera.heroCss-expected)<.7,JSON.stringify(camera));
     let cast;
     for(let i=0;i<8;i++){cast=await readPhoto();if(cast.every(({count})=>count>=7))break;}
     assert.ok(cast.every(({count})=>count>=7),JSON.stringify(cast));

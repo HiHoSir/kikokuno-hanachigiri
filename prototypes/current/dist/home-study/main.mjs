@@ -1,3 +1,5 @@
+import {C2_BODY_PX,localHeroHeight} from '../local-camera.mjs?v=1';
+const HERO_BODY=C2_BODY_PX*50/96;
 import {xy,ground} from '../inn-study/space.mjs';
 import {makeActorOcclusion} from '../tea-study/actor-occlusion.mjs';
 import {shadow} from '../tea-study/art.mjs';
@@ -24,7 +26,7 @@ function room(id){
  const result={p,l,t,w,h,floor,furniture,actor:makeActorOcclusion(layers)};
  mem.set(id,result);return result;
 }
-let scene,p,dir=0,walkDist=0,moving=false,lift=0,overview=true,center,near=null;
+let scene,p,dir=0,walkDist=0,moving=false,lift=0,overview=false,center,near=null;
 let width=1,height=1,dpr=1,px=0,py=0,scale=1,prev=performance.now(),q=[],goal=null;
 const keys=new Set();let pointer=null,stick=[0,0];
 function stop(){
@@ -54,7 +56,7 @@ new ResizeObserver(size).observe(game);size();
 select(params.searchParams.get('house'));
 for(const btn of document.querySelectorAll('[data-house]'))btn.addEventListener('click',()=>select(btn.dataset.house));
 view.addEventListener('click',()=>{
- overview=!overview;view.textContent=overview?'追従する':'全景に戻す';view.setAttribute('aria-pressed',String(!overview));update(0);
+ overview=!overview;view.textContent=overview?'追従':'全景';view.setAttribute('aria-pressed',String(overview));update(0);
 });
 const keyMap={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
 addEventListener('keydown',e=>{
@@ -110,11 +112,11 @@ function update(dt){
  }
  const Z=scene.p.level(p.x,p.y);lift+=(Z-lift)*(dt?1-Math.exp(-dt*27):1);
  const {l,t,w,h}=scene;
- const mobileWidth=width<height,fit=Math.min(width/w,height/h),usableH=Math.max(height*.6,height-(mobileWidth?220:115));
- scale=overview?Math.min(.94*width/w,.98*usableH/h):fit*(mobileWidth?1.42:1.21);
+ const mobileWidth=width<height,usableH=Math.max(height*.6,height-(mobileWidth?220:115));
+ scale=overview?Math.min(.94*width/w,.98*usableH/h):localHeroHeight(window)/HERO_BODY;
  const [u,v]=xy(p.x,p.y,lift),ww=width/2/scale,hh=height/2/scale;
  const common=[l+w/2,t+h/2];
- const aim=overview?common:[ww>w/2?common[0]:Math.max(l+ww,Math.min(l+w-ww,u)),hh>h/2?common[1]:Math.max(t+hh,Math.min(t+h-hh,v-36))];
+ const aim=overview?common:[ww>w/2?u:Math.max(l+ww,Math.min(l+w-ww,u)),hh>h/2?v-36:Math.max(t+hh,Math.min(t+h-hh,v-36))];
  if(overview||!dt)center=aim;
  else center=center.map((q,i)=>q+(aim[i]-q)*(1-Math.exp(-dt*10)));
  px=width*.5-center[0]*scale;py=height*.51-center[1]*scale;

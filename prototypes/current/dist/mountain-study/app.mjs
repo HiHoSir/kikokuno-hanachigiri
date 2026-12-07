@@ -1,12 +1,48 @@
 import {bindPad,screenMove} from '../movement.mjs';
-import {createRenderer,project,W,H} from '../corner/render.mjs?v=lens1&v=c2field';
-import {facingFor} from '../webgl/hizuki.mjs?v=c2field';
+import {dockMapPad} from '../map-pad.mjs?v=landscape1';
+import {createRenderer,project,W,H,S,PIXEL} from '../corner/render.mjs?v=lens1&v=c2field';
+import {cell,facingFor} from '../webgl/hizuki.mjs?v=c2field';
 import {CAM,markers,route,player,step,place,datum,stream,WATER} from './layout.mjs';
 import {build,color} from './art.mjs';
+import {cameras} from '../webgl/camera.mjs';
+import {C2_BODY_PX,localHeroHeight,localStageZoom,localViewOrigin} from '../local-camera.mjs?v=1';
 const $=k=>document.getElementById(k),fx=$('water').getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const key={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
 const pressed=new Set(),views=[...document.querySelectorAll('[data-view][aria-pressed]')],stops=[...document.querySelectorAll('[data-stop]')];
 let p=player(markers.entry),way=0,prev=0,fxAt=-Infinity,dirty=true,face=0,drag=[0,0],view='game',renderer,release=()=>{};
+// Match the C2 front sheet's visible pixels, not the 144 px transparent cell.
+const heroHeight=C2_BODY_PX*S*PIXEL*cell.scale*(cameras[CAM].actorScale??1);
+const stage=$('scene').parentElement.parentElement, world=$('world-layer');
+const cameraCheck=$('points');
+let camera=null, cameraSize=null, cameraFoot=null;
+const qa=new URL(location.href).searchParams.has('qa');
+function follow(dt=0){
+ if(!dt||!cameraSize){
+  const target=localHeroHeight(window);
+  const inspection=view!=='game'||cameraCheck.getAttribute('aria-pressed')==='true';
+  stage.style.maxWidth=inspection?'':Math.floor(W*target/(heroHeight*1.2))+'px';
+  const width=stage.clientWidth,height=stage.clientHeight;
+  if(!width||!height)return;
+  cameraSize={width,height,scale:inspection?1:localStageZoom(window,width,W,heroHeight)};
+ }
+ const {width,height,scale}=cameraSize;
+ if(dt&&cameraFoot&&cameraFoot[0]===p.x&&cameraFoot[1]===p.z&&cameraFoot[2]===p.foot&&cameraFoot[3])return;
+ const [x,y]=project(CAM,p.x,p.foot,p.z);
+ const [ox,oy]=localViewOrigin(x,y,W,H,scale,.5,.63);
+ const goal=[ox*width/W*scale,oy*height/H*scale];
+ if(!camera||camera.scale!==scale||!dt)camera={x:goal[0],y:goal[1],scale};
+ else {
+  const t=1-Math.exp(-dt*12);
+  camera.x+=(goal[0]-camera.x)*t;camera.y+=(goal[1]-camera.y)*t;
+ }
+ cameraFoot=[p.x,p.z,p.foot,Math.hypot(goal[0]-camera.x,goal[1]-camera.y)<.06];
+ world.style.transform=`translate(${-camera.x}px,${-camera.y}px) scale(${scale})`;
+ if(qa)stage.dataset.camera=JSON.stringify({
+  scale, cssHeroHeight:heroHeight*width/W*scale, x:camera.x,y:camera.y, p:[p.x,p.z,p.foot]
+ });
+}
+new ResizeObserver(()=>follow()).observe(stage);
+addEventListener('resize',()=>follow());
 const diagram=(id,real)=>{
  const svg=$(id),ns='http://www.w3.org/2000/svg';
  const el=(tag,attr)=>{const a=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attr))a.setAttribute(k,v);svg.append(a);return a;};
@@ -19,16 +55,18 @@ const diagram=(id,real)=>{
  }
 };
 diagram('ref-points',false);diagram('game-points',true);
-$('points').onclick=()=>{const on=$('points').getAttribute('aria-pressed')!=='true';$('points').setAttribute('aria-pressed',String(on));$('ref-points').toggleAttribute('hidden',!on);$('game-points').toggleAttribute('hidden',!on);};
+function points(on){cameraCheck.setAttribute('aria-pressed',String(on));$('ref-points').toggleAttribute('hidden',!on);$('game-points').toggleAttribute('hidden',!on);}
+cameraCheck.onclick=()=>{points(cameraCheck.getAttribute('aria-pressed')!=='true');follow();};
+
 const status=t=>{if($('status').textContent!==t)$('status').textContent=t;};
 function halt(){way=0;pressed.clear();release();drag=[0,0];}
-function select(v){view=v;halt();$('frames').dataset.view=v;
+function select(v){view=v;halt();if(v==='game')points(false);$('frames').dataset.view=v;
  $('game-frame').hidden=v==='concept';$('ref-frame').hidden=v==='game';$('actions').hidden=v==='concept';$('deck').hidden=v==='concept';
  for(const b of views)b.setAttribute('aria-pressed',String(b.dataset.view===v));
- dirty=true;
+ dirty=true;follow();
 }
 for(const b of views)b.onclick=()=>select(b.dataset.view);
-function spot(k){halt();p=player(markers[k]);face=0;dirty=true;status(place(p));}
+function spot(k){halt();p=player(markers[k]);face=0;dirty=true;follow();status(place(p));}
 const frac=t=>t-Math.floor(t),hash=i=>frac(Math.sin(i*31.81+4.3)*7416.98);
 function water(t){
  fx.clearRect(0,0,W,H);
@@ -54,6 +92,7 @@ function tick(t){
    const [a,b]=screenMove(CAM,...(drag.some(Boolean)?drag:[x,y]));moved=step(p,a*dt*2.16,b*dt*2.16);
   }
   if(moved||dirty||moved!==been){p.moving=moved;face=facingFor(p.dir,face);renderer.paint(CAM,p,face);dirty=false;if(moved)status(place(p));}
+  follow(dt);
   if(t-fxAt>32&&(!reduce.matches||moved||!Number.isFinite(fxAt))){water(reduce.matches?0:t*.001);fxAt=t;}
  }
  requestAnimationFrame(tick);
@@ -62,6 +101,7 @@ try{
  renderer=await createRenderer($('scene'));
  renderer.setupLandscape(build(),CAM,color);
  release=bindPad($('pad'),(x,y)=>{if(x||y)way=0;drag=[x,y];});
+ dockMapPad($('pad'),stage,release);
  for(const b of stops){b.disabled=false;b.onclick=()=>spot(b.dataset.stop);}
  $('tour').disabled=false;$('tour').onclick=()=>{spot('entry');way=1;};
  $('pad').setAttribute('aria-disabled','false');status(place(p));

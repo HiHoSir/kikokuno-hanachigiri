@@ -1,3 +1,5 @@
+import {C2_BODY_PX,localHeroHeight} from '../local-camera.mjs?v=1';
+const HERO_BODY=C2_BODY_PX*50/96;
 import {xy,ground,depth} from '../inn-study/space.mjs';
 import {spawn,clerk,grillCook,service,nearService,path,move,elevation} from './layout.mjs';
 import {bounds,floor,scenery,shadow,steam,pickFloor} from './art.mjs?v=window2';
@@ -112,9 +114,9 @@ function update(dt){
  }
  lift+=(elevation(p.x,p.y)-lift)*(dt?1-Math.exp(-dt*29):1);
  const fit=Math.min(w/bw,h/bh);
- s=overview?fit*.9:(w<h?fit*1.21:fit*.97);
+ s=overview?fit*.9:localHeroHeight(window)/HERO_BODY;
  const [x,y]=xy(p.x,p.y,lift),hw=w/s/2,hh=h/s/2;
- const aim=[hw>bw/2?(l+r)/2:Math.min(r-hw,Math.max(l+hw,x)),hh>bh/2?(t+b)/2:Math.min(b-hh,Math.max(t+hh,y-68))];
+ const aim=[hw>bw/2?x:Math.min(r-hw,Math.max(l+hw,x)),hh>bh/2?y-68:Math.min(b-hh,Math.max(t+hh,y-68))];
  const k=overview||!dt?1:1-Math.exp(-dt*9);center=center.map((v,i)=>v+(aim[i]-v)*k);px=w*.5-center[0]*s;py=h*.49-center[1]*s;
  if(staffAtlas){
   const dx=p.x-clerk.x,dy=p.y-clerk.y;

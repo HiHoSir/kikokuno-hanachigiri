@@ -29,9 +29,7 @@ if (!door){
     // iframe load is not a reliable signal that top-level awaits have settled.
     const game=content.querySelector('#game');
     for(let n=0;n<180&&game.width===300;n++)await new Promise(requestAnimationFrame);
-    if(door.scene.startsWith('home-study/')) content.querySelector('#view')?.click();
     if(door.kind==='inn'){
-      if(scene.clientWidth>scene.clientHeight) content.querySelector('#zoom')?.click();
       const speaker=content.querySelector('#who');
       if(speaker){
         const retitle=()=>{if(speaker.textContent==='こもれびの宿')speaker.textContent=door.title;};

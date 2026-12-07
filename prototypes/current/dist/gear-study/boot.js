@@ -12,7 +12,7 @@
  try {
   var script=document.createElement('script');
   script.type='module';
-  script.src='./main.mjs?v=counter-1';
+  script.src='./main.mjs?v=localcam1';
   script.addEventListener('error',fail);
   window.addEventListener('gear-load-error',fail);
   window.addEventListener('gear-ready',function(){clearTimeout(timer);});
