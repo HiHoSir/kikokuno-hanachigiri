@@ -1,6 +1,6 @@
 import {bindPad,screenMove} from '../movement.mjs';
-import {createRenderer,project,W,H} from '../corner/render.mjs';
-import {facingFor} from '../webgl/hizuki.mjs';
+import {createRenderer,project,W,H} from '../corner/render.mjs?v=c2field';
+import {facingFor} from '../webgl/hizuki.mjs?v=c2field';
 import {CAM,LOW,HIGH,WATER,referenceAnchors,anchors,bridge,stair,stairPoint,river,houses,planter,treePositions,route,markers,player,step,place} from './layout.mjs?v=akane2';
 import {build,color} from './art.mjs?v=akane2';
 const $=k=>document.getElementById(k),fx=$('water').getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');

@@ -1,9 +1,10 @@
 import {begin,round,intent,MAX,available} from './battle.mjs?v=battle1';
-import {createScene} from './arena.mjs?v=battle1';
+import {createScene} from './arena.mjs?v=battle1&v=c2field';
+import {hizukiAtlas} from '../webgl/hizuki.mjs?v=c2field';
 const $=id=>document.getElementById(id), motion=matchMedia('(prefers-reduced-motion: reduce)');
 const message=text=>{$('log').textContent=text;};
 const hero=new Image(),enemy=new Image();
-hero.src='../webgl/assets/hizuki-original.png';enemy.src='./guardian.svg?v=battle1';
+hero.src=hizukiAtlas;enemy.src='./guardian.svg?v=battle1';
 let s=begin(),scene=null,busy=false,spells=false,revision=0;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function numbers(state){

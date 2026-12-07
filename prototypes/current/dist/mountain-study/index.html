@@ -6,7 +6,7 @@
 <div class="buttons" id="actions"><button id="tour" disabled>ふもとから鐘楼まで登る</button><button data-stop="entry" disabled>村の入口</button><button data-stop="middle" disabled>中段</button><button data-stop="lookout" disabled>鐘楼前</button></div>
 <div class="frames" id="frames" data-view="game">
 <figure class="frame" id="ref-frame" hidden><figcaption>元の一枚絵｜建物・石段・山並みの参照</figcaption><div class="stage"><p>原画は非公開です。</p><svg id="ref-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg></div></figure>
-<figure class="frame" id="game-frame"><figcaption>歩ける立体マップ｜3Dの地形と元の緋月のドット絵</figcaption><div class="stage"><canvas id="scene" width="660" height="420" aria-label="緋月で歩ける楓越えの里"></canvas><canvas id="water" width="660" height="420" aria-hidden="true"></canvas><svg id="game-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg><p id="status" role="status">読み込み中</p></div></figure>
+<figure class="frame" id="game-frame"><figcaption>歩ける立体マップ｜3Dの地形と緋月C2（3Dモデルから描画）</figcaption><div class="stage"><canvas id="scene" width="660" height="420" aria-label="緋月で歩ける楓越えの里"></canvas><canvas id="water" width="660" height="420" aria-hidden="true"></canvas><svg id="game-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg><p id="status" role="status">読み込み中</p></div></figure>
 </div>
 <div class="control-deck" id="deck"><div class="virtual-pad" id="pad" role="group" aria-label="8方向バーチャルパッド" tabindex="0" aria-disabled="true"><i class="pad-knob" aria-hidden="true"></i></div><div class="pad-guide"><strong>8方向バーチャルパッド</strong><span class="pad-state" aria-hidden="true">停止</span><p>指を離すと停止。キーボードは矢印・WASD。</p></div></div>
 <details><summary>一枚絵から山村を起こした手順</summary>
@@ -17,4 +17,4 @@
 <a href="./layout.json" download>基準点と歩行データを保存（JSON）</a>
 </details>
 <footer><a href="../village-study/">朱橋の里</a> · <a href="../shrine-study/">天妖の社・水上門</a> · <a href="../terrain-lab/">歩ける地形の実験室</a> · <a href="../pass-study/">雲見峠</a></footer>
-</main><script type="module" src="./app.mjs?v=maple1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=maple1&v=c2field"></script></body></html>

@@ -7,7 +7,7 @@
 <div class="buttons" id="actions"><button id="tour" disabled>朱の橋から石段を登る</button><button data-stop="west" disabled>川向こうの家</button><button data-stop="bridge" disabled>朱の橋</button><button data-stop="top" disabled>上段の広場</button><button data-stop="entry" disabled>出発点</button></div>
 <div class="frames" id="frames" data-view="game">
  <figure class="frame" id="ref-frame" hidden><figcaption>元の一枚絵｜配置を読み取った生成イメージ</figcaption><div class="stage"><p>原画は非公開です。</p><svg id="ref-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg></div></figure>
- <figure class="frame" id="game-frame"><figcaption>歩けるマップ｜3Dの地形と元の緋月のドット絵</figcaption><div class="stage"><canvas id="scene" width="660" height="420" aria-label="緋月で歩ける朱橋の里"></canvas><canvas id="water" width="660" height="420" aria-hidden="true"></canvas><svg id="game-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg><p id="status" role="status">読み込み中</p></div></figure>
+ <figure class="frame" id="game-frame"><figcaption>歩けるマップ｜3Dの地形と緋月C2（3Dモデルから描画）</figcaption><div class="stage"><canvas id="scene" width="660" height="420" aria-label="緋月で歩ける朱橋の里"></canvas><canvas id="water" width="660" height="420" aria-hidden="true"></canvas><svg id="game-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg><p id="status" role="status">読み込み中</p></div></figure>
 </div>
 <div class="control-deck" id="deck"><div class="virtual-pad" id="pad" role="group" aria-label="8方向バーチャルパッド" tabindex="0" aria-disabled="true"><i class="pad-knob" aria-hidden="true"></i></div><div class="pad-guide"><strong>8方向バーチャルパッド</strong><span class="pad-state" aria-hidden="true">停止</span><p>指を離すと停止。キーボードは矢印・WASD。</p></div></div>
 <details><summary>一枚絵を歩ける村に起こす手順</summary>
@@ -19,4 +19,4 @@
  <a href="./method.html">基準点と制作手順を詳しく見る</a>
 </details>
 <footer><a href="../terrain-lab/">歩ける地形の実験室に戻る</a> · <a href="../shrine-study/">天妖の社・水上門を歩く</a> · <a href="../mountain-study/">楓越えの里</a></footer>
-</main><script src="./app.mjs?v=akane2" type="module"></script></body></html>
+</main><script src="./app.mjs?v=akane2&v=c2field" type="module"></script></body></html>

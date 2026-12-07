@@ -1,1 +1,1 @@
-{"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "./godot/index", "experimentalVK": false, "fileSizes": {"index.pck": 1378296, "index.wasm": 38034280}, "focusCanvas": false, "gdextensionLibs": [], "godotPoolSize": 4}
+{"args": [], "canvasResizePolicy": 0, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "./godot/index", "experimentalVK": false, "fileSizes": {"index.pck": 1500472, "index.wasm": 38034280}, "focusCanvas": false, "gdextensionLibs": [], "godotPoolSize": 4}

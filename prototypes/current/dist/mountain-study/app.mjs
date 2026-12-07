@@ -1,6 +1,6 @@
 import {bindPad,screenMove} from '../movement.mjs';
-import {createRenderer,project,W,H} from '../corner/render.mjs?v=lens1';
-import {facingFor} from '../webgl/hizuki.mjs';
+import {createRenderer,project,W,H} from '../corner/render.mjs?v=lens1&v=c2field';
+import {facingFor} from '../webgl/hizuki.mjs?v=c2field';
 import {CAM,markers,route,player,step,place,datum,stream,WATER} from './layout.mjs';
 import {build,color} from './art.mjs';
 const $=k=>document.getElementById(k),fx=$('water').getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');

@@ -1,5 +1,5 @@
 import {makePlayer,step,route,specs} from './route.mjs';
-import {cell, walkSpeed, facingFor, poseFor} from './hizuki.mjs';
+import {cell, walkSpeed, facingFor, poseFor, hizukiAtlas} from './hizuki.mjs?v=c2field';
 import {cameras,cameraName} from './camera.mjs';
 const cvs=document.getElementById('scene'),tag=document.getElementById('tag'), status=document.getElementById('status');
 const toggle=document.getElementById('toon'), cameraButton=document.getElementById('camera');
@@ -19,8 +19,14 @@ if(!gl){
   still.src='assets/'+(camera==='angled'?'angled-':'')+'toon-'+(toon?'on':'off')+'.jpg';
   still.alt='渡り廊下の緋月（'+cameraName(camera)+'）';
  }
- cvs.hidden=true;still.hidden=false;tag.textContent='静止画比較';
- status.textContent='このブラウザでは静止画で比較できます';
+ cvs.hidden=true;still.hidden=true;tag.textContent='WebGL互換案内';
+ const history=document.createElement('details'),caption=document.createElement('summary');
+ caption.textContent='旧スプライト時代の比較画像を見る';history.append(caption);
+ still.before(history);history.append(still);history.addEventListener('toggle',()=>{still.hidden=!history.open;});
+ const compatibility=document.createElement('a');
+ compatibility.href='../../../current/dist/corner/';compatibility.textContent='軒下の路地（新しい緋月・互換描画）';history.before(compatibility);
+
+ status.textContent='WebGLを起動できません。新しい緋月で歩ける互換描画もあります。';
  document.querySelectorAll('[data-dir],#replay,#compare,#reset').forEach(b=>b.disabled=true);
  toggle.onclick=()=>{toon=!toon;show()};
  cameraButton.onclick=()=>{camera=otherCamera();show()};
@@ -53,7 +59,7 @@ function shader(k,s){let a=gl.createShader(k);gl.shaderSource(a,s);gl.compileSha
 const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
 const loc={};for(const n of ['pos','dye','uv']){loc[n]=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(loc[n]);}for(const n of ['mode','rect','img','toon','cameraRight','cameraUp','cameraDepth'])loc[n]=gl.getUniformLocation(prog,n);
 const load=(url,linear=false)=>new Promise((resolve,reject)=>{let im=new Image;im.onload=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,linear?gl.LINEAR:gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,linear?gl.LINEAR:gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);resolve({t,w:im.width,h:im.height})};im.onerror=reject;im.src=url});
-const [ground,tree,hizuki]=await Promise.all([load('assets/ground.jpg',true),load('assets/tree.webp',true),load('assets/hizuki-original.png')]);
+const [ground,tree,hizuki]=await Promise.all([load('assets/ground.jpg',true),load('assets/tree.webp',true),load(hizukiAtlas)]);
 const verts=[], inks={front:[],angled:[]};let cel=false;const uv4=[[0,0],[1,0],[1,1],[0,1]];
 const shade=(c,k)=>[Math.min(1,c[0]*k),Math.min(1,c[1]*k),Math.min(1,c[2]*k),c[3]??1];
 let seed=534;
@@ -189,7 +195,7 @@ let p=makePlayer(),auto=false,idx=1,facing=0,enabled=true;
 let bridgeRun=false;
 function setToon(v){toon=v;syncButtons();draw();}
 function setCamera(k){camera=k;syncButtons();draw();}
-function compare(run=true){keys.clear();held.clear();auto=false;bridgeRun=run;facing=3;p={...makePlayer(),x:run?2.65:0,y:2.2,z:1.02,floor:run?'east':'bridge',dir:6};draw();}
+function compare(run=true){keys.clear();held.clear();auto=false;bridgeRun=run;facing=6;p={...makePlayer(),x:run?2.65:0,y:2.2,z:1.02,floor:run?'east':'bridge',dir:6};draw();}
 function moveToward(x,z,dt){
  const d=Math.hypot(x-p.x,z-p.z);if(d<.001)return true;
  const amount=Math.min(walkSpeed*dt,d),dx=(x-p.x)/d,dz=(z-p.z)/d;
@@ -231,7 +237,7 @@ function draw(){
  let sh=[];for(let i=0;i<28;i++){let a=i*Math.PI/14,b=a+Math.PI/14;for(const [x,z] of [[p.x,p.z],[p.x+.31*Math.cos(a),p.z+.22*Math.sin(a)],[p.x+.31*Math.cos(b),p.z+.22*Math.sin(b)]])sh.push(x, feetY+.017,z,.07,.095,.06,.28,0,0)}
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sh),gl.STREAM_DRAW);use(dyn);gl.uniform1i(loc.mode,3);gl.drawArrays(gl.TRIANGLES,0,sh.length/9);gl.depthMask(true);gl.disable(gl.BLEND);
  const {row,col}=poseFor(facing,p.moving,p.distance);
- sprite(hizuki,p.x,feetY,p.z,.0264,cell.ax,cell.ay,col*cell.w,row*cell.h,cell.w,cell.h);
+ sprite(hizuki,p.x,feetY,p.z,.0264*cell.scale,cell.ax,cell.ay,col*cell.w,row*cell.h,cell.w,cell.h);
  const locText=statusFor();if(tag.textContent!==locText){tag.textContent=locText;status.textContent=locText;}
 }
 function reset(run=false){p=makePlayer();auto=run;bridgeRun=false;idx=1;facing=0;draw()}

@@ -36,7 +36,7 @@ try{
  const missing=Engine.getMissingFeatures({threads:false});
  if(missing.length)throw Error(missing.join('; '));
  const browserFetch=window.fetch.bind(window);
- const cfgRes=await browserFetch('./config.json?v=contact');
+ const cfgRes=await browserFetch('./config.json?v=c2');
  if(!cfgRes.ok)throw Error('Godot configuration unavailable');
  const cfg=await cfgRes.json();
  cfg.ensureCrossOriginIsolationHeaders=false;
@@ -45,7 +45,7 @@ try{
    const address=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);
    if(address.href!==wasm){
     if(address.href===new URL('./godot/index.pck',location.href).href){
-     address.searchParams.set('v','contact');
+     address.searchParams.set('v','c2');
      return browserFetch(address.href,opts);
     }
     return browserFetch(input,opts);
@@ -65,16 +65,19 @@ try{
  fallback=true;
  enableHeight(true);
  show(false);
- $('tag').textContent='Godot静止画｜橋の上';
+ $('tag').textContent='Godot互換案内';
  $('canvas').hidden=true;
  $('statusOverlay').hidden=true;
  const still=$('fallback');
  let selected='bridge';
  const shot=()=>{still.src='./preview/'+(isHigh()?'high-':'')+selected+'.jpg';};
  shot();
- still.hidden=false;
+ still.hidden=true;
  still.alt='Godotで実際に描画した、橋を渡る緋月';
- $('status').textContent='このブラウザではGodot版を起動できないため、Godotで描画した静止画を表示しています。';
+ $('status').textContent='このブラウザではGodotの操作版を起動できません。新しい緋月で歩ける「軒下の路地」をお試しください。';
+ const history=document.createElement('details');
+ const caption=document.createElement('summary');caption.textContent='旧スプライト時代の比較画像を見る';history.append(caption);
+ still.before(history);history.append(still);history.addEventListener('toggle',()=>{still.hidden=!history.open;});
  const switches=document.createElement('div');
  switches.className='tools';
  switches.setAttribute('aria-label','Godotの静止画を切り替える');
@@ -85,7 +88,8 @@ try{
  }
  for(const id of buttonIds)$(id).hidden=true;
  document.querySelector('.control-deck').hidden=true;
- $('status').parentElement.before(switches);
+ history.append(switches);
+ const compatibility=document.createElement('a');compatibility.href='./corner/';compatibility.textContent='軒下の路地（新しい緋月・互換描画）';history.before(compatibility);
  const link=document.createElement('a');
  link.href=old+'?height='+(isHigh()?'high':'standard');link.dataset.modeLink=old;link.style.color='#f9e1a3';link.textContent='現行WebGL版を開く';switches.append(link);
  onHeightChange(value=>{displayHeight(value,{writeUrl:true});link.href=old+'?height='+(value?'high':'standard');shot();});

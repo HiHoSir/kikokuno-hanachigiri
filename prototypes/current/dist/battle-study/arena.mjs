@@ -1,5 +1,5 @@
 import {makeSoftware,project,unprojectSample} from '../corner/render.mjs?v=pathguard1';
-import {cell,poseFor} from '../webgl/hizuki.mjs';
+import {cell,poseFor} from '../webgl/hizuki.mjs?v=c2field';
 const KEY='shrineFront', W=660,H=420;
 const pix=(v)=>Math.round(v);
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a.map((q,i)=>lerp(q,b[i],t));
@@ -154,7 +154,9 @@ export function createScene(canvas,hero,enemy,reduced){
   ctx.save();if(state.hp===0&&!name)ctx.globalAlpha=.48;
   if((swipe||slam)&&f>.38&&f<.78)ctx.filter='brightness(1.7) saturate(.66)';
   const p=poseFor(2,Boolean(strike&&f<.55),f*.96);
-  ctx.drawImage(hero,p.col*cell.w,p.row*cell.h,cell.w,cell.h,heroX-24,pix(hy)-84,48,96);
+  const unit=1.5*cell.scale;
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(hero,p.col*cell.w,p.row*cell.h,cell.w,cell.h,heroX-cell.ax*unit,pix(hy)-cell.ay*unit,cell.w*unit,cell.h*unit);
   ctx.restore();
   if(name){
    const progress=clamp((f-.19)/.73), show=(f>.19), xx=strike||spell?ex:hx, yy=strike||spell?ey-49:hy-40;

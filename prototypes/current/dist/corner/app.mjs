@@ -1,8 +1,8 @@
 import {screenMove,bindPad} from '../movement.mjs?v=8pad';
 import {layout,makePlayer,step,zone,tour,wallStart,wallTarget,frontSpot,eaveSpot,rearSpot,alleySpot,blocked,R} from './model.mjs?v=roof';
 import {geometry,marks} from './terrain.mjs?v=roof-plane';
-import {createRenderer,project,W,H} from './render.mjs?v=sunlight2';
-import {facingFor} from '../webgl/hizuki.mjs';
+import {createRenderer,project,W,H} from './render.mjs?v=sunlight2&v=c2field';
+import {facingFor} from '../webgl/hizuki.mjs?v=c2field';
 const $=id=>document.getElementById(id), overlay=$('overlay').getContext('2d');
 const zones={first:'石段・一段目',turn:'折り返し',second:'石段・二段目',lane:'石畳の下段',eave:'軒下',alley:'狭い路地',behind:'建物の裏',street:'上段の通り'};
 const inputs={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};

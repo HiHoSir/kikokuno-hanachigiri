@@ -2,7 +2,7 @@ import {scenicRaster} from './toon.mjs?v=sunlight2';
 import {sunMap,surfaceLight} from './sun.mjs?v=sunlight2';
 import {hillsideGeometry} from './hillside.mjs?v=world-perspective';
 import {cameras} from '../webgl/camera.mjs?v=atlas2';
-import {cell,poseFor} from '../webgl/hizuki.mjs';
+import {cell,poseFor,hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
 export const W=660,H=420,S=44.2,OX=332,OY=263;
 const C=[31,55,51],atlasW=W,atlasH=H,atlasScale=S,atlasOX=OX,atlasOY=OY;
 export const PIXEL=.0264;
@@ -26,7 +26,7 @@ export function unprojectSample(camera,x,y,q,s,ox,oy){
 }
 function bounds(key,p){
  const [x,y,d]=project(key,p.x,p.foot+.012,p.z);
- const c=cameras[key],px=S*PIXEL*(c.actorScale??1)*magnification(c,d);
+ const c=cameras[key],px=S*PIXEL*cell.scale*(c.actorScale??1)*magnification(c,d);
  return {left:x-cell.ax*px,top:y-cell.ay*px,x,y,d,px};
 }
 // The ground receives the same soft roof shadows in both renderers. The
@@ -120,12 +120,12 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   const rise=cameras[cam].lens?0:cameras[cam].depth[1]/(S*cameras[cam].up[1]);
   let blocked=0,drawn=0;
   if(display){data??=ctx.createImageData(W,H);data.data.set(scenic??base);shadow(p,data.data);}
-  for(let y=Math.max(0,Math.floor(b.top));y<Math.min(H,Math.ceil(b.top+b.px*64));y++){
-   const sy=Math.floor((y+.5-b.top)/b.px);if(sy<0||sy>=64)continue;
+  for(let y=Math.max(0,Math.floor(b.top));y<Math.min(H,Math.ceil(b.top+b.px*cell.h));y++){
+   const sy=Math.floor((y+.5-b.top)/b.px);if(sy<0||sy>=cell.h)continue;
    const depthAtRow=b.d+(cameras[cam].lens?.009:.007)+(b.y-y-.5)*rise;
-   for(let x=Math.max(0,Math.floor(b.left));x<Math.min(W,Math.ceil(b.left+b.px*32));x++){
-    const sx=Math.floor((x+.5-b.left)/b.px);if(sx<0||sx>=32)continue;
-    const tex=4*((f.row*64+sy)*256+f.col*32+sx);
+   for(let x=Math.max(0,Math.floor(b.left));x<Math.min(W,Math.ceil(b.left+b.px*cell.w));x++){
+    const sx=Math.floor((x+.5-b.left)/b.px);if(sx<0||sx>=cell.w)continue;
+    const tex=4*((f.row*cell.h+sy)*atlasWidth+f.col*cell.w+sx);
     if(sheet[tex+3]<138)continue;
     const ix=y*W+x;
     if(depthAtRow<depth[ix]){
@@ -162,7 +162,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   const strict=cam==='worldAtlas', c=cameras[cam], lift=strict?.003:.012;
   const [x,y,d]=project(cam,p.x,p.foot+lift,p.z);
   const art=p.pose,w0=art?.w??cell.w,h0=art?.h??cell.h;
-  const pix=S*PIXEL*(p.actorScale??c.actorScale??1)*magnification(c,d)*(art?.relative??1);
+  const pix=S*PIXEL*(p.actorScale??c.actorScale??1)*magnification(c,d)*(art?.relative??cell.scale);
   const x0=x-(art?.ax??cell.ax)*pix,y0=y-(art?.ay??cell.ay)*pix;
   const xx=Math.floor((Math.min(x0,x-S*.079)-left)*outputScale),yy=Math.floor((y0-top)*outputScale);
   const w=Math.ceil((Math.max(x0+pix*w0,x+S*.079)-left)*outputScale)-xx+1;
@@ -177,7 +177,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
    const ax=Math.floor(atX),ay=Math.floor(atY),a=ay*W+ax;
    if(ax<0||ax>=W||ay<0||ay>=H)continue;
    const k=(j*w+i)*4,k0=a*4;
-   const sx=Math.floor((atX-x0)/pix),sy=Math.floor((atY-y0)/pix),texture=4*(art?((art.y+sy)*art.width+art.x+sx):((f.row*64+sy)*256+f.col*32+sx));
+   const sx=Math.floor((atX-x0)/pix),sy=Math.floor((atY-y0)/pix),texture=4*(art?((art.y+sy)*art.width+art.x+sx):((f.row*cell.h+sy)*atlasWidth+f.col*cell.w+sx));
    const opaque=sx>=0&&sx<w0&&sy>=0&&sy<h0&&pixels[texture+3]>=138;
    const sprite=opaque&&d+(strict?.0015:.007)+(y-atY)*rise>=depth[a];
    if(opaque){if(sprite)drawn++;else blocked++;}
@@ -314,12 +314,12 @@ function makeGPU(gl,im){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1i(u.mode,2);gl.drawArrays(gl.TRIANGLES,0,sh.length/8);gl.disable(gl.BLEND);gl.depthMask(true);
   const f=poseFor(face,p.moving,p.dist);
   const values=[];
-  const pts=[[0,0],[32,0],[32,64],[0,64]];
+  const pts=[[0,0],[cell.w,0],[cell.w,cell.h],[0,cell.h]];
   for(const i of [0,1,2,0,2,3]){
-   const [x,y]=pts[i],scale=PIXEL*(c.actorScale??1),d=(x-cell.ax)*scale,h=(cell.ay-y)*scale;
+   const [x,y]=pts[i],scale=PIXEL*cell.scale*(c.actorScale??1),d=(x-cell.ax)*scale,h=(cell.ay-y)*scale;
    // Keep the same on-screen footprint while keeping the sprite vertical in the world.
    const up=c.lens?c.up:[0,1/c.up[1],0],bias=c.lens?.005:.007;
-   values.push(p.x+d*c.right[0]+h*up[0]+c.depth[0]*bias,p.foot+.012+h*up[1]+c.depth[1]*bias,p.z+d*c.right[2]+h*up[2]+c.depth[2]*bias,1,1,1,(f.col*32+x)/im.width,(f.row*64+y)/im.height);
+   values.push(p.x+d*c.right[0]+h*up[0]+c.depth[0]*bias,p.foot+.012+h*up[1]+c.depth[1]*bias,p.z+d*c.right[2]+h*up[2]+c.depth[2]*bias,1,1,1,(f.col*cell.w+x)/im.width,(f.row*cell.h+y)/im.height);
   }
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STREAM_DRAW);
   if(reveal){
@@ -334,8 +334,8 @@ function makeGPU(gl,im){
  return {raster,render};
 }
 export async function createRenderer(canvas){
- const image=new Image();image.src='../webgl/assets/hizuki-original.png';await image.decode();
- const scratch=document.createElement('canvas');scratch.width=256;scratch.height=384;
+ const image=new Image();image.src=hizukiAtlas;await image.decode();
+ const scratch=document.createElement('canvas');scratch.width=atlasWidth;scratch.height=atlasHeight;
  const helper=scratch.getContext('2d',{willReadFrequently:true});helper.drawImage(image,0,0);
  let gpu, ctx, gpuError;
  try{
@@ -344,7 +344,7 @@ export async function createRenderer(canvas){
  }catch(e){gpuError=e;console.warn(e);}
  if(gpuError){const next=canvas.cloneNode();canvas.replaceWith(next);canvas=next;}
  if(!gpu)ctx=canvas.getContext('2d',{alpha:false});
- const cpu=makeSoftware(ctx??helper,helper.getImageData(0,0,256,384).data);
+ const cpu=makeSoftware(ctx??helper,helper.getImageData(0,0,atlasWidth,atlasHeight).data);
  return {
   kind:gpu?'WebGL':'互換描画',
   setup:(verts,cam,world,toon=false)=>{

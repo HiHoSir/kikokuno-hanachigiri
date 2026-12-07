@@ -7,7 +7,7 @@
 <small>行き先のボタンは南の入口から歩くデモです。パッドでも自由に動けます。</small>
 <div class="frames" id="frames" data-view="game">
 <figure class="frame" id="ref-frame" hidden><figcaption>元の一枚絵｜分かれ道と行き先の参照</figcaption><div class="stage"><p>原画は非公開です。</p><svg id="ref-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg></div></figure>
-<figure class="frame" id="game-frame"><figcaption>歩ける立体マップ｜3Dの地形と元の緋月のドット絵</figcaption><div class="stage"><canvas id="scene" width="660" height="420" aria-label="緋月で歩ける花渡り野"></canvas><canvas id="water" width="660" height="420" aria-hidden="true"></canvas><canvas id="atmosphere" width="660" height="420" aria-hidden="true"></canvas><svg id="game-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg><p id="status" role="status">読み込み中</p></div></figure>
+<figure class="frame" id="game-frame"><figcaption>歩ける立体マップ｜3Dの地形と緋月C2（3Dモデルから描画）</figcaption><div class="stage"><canvas id="scene" width="660" height="420" aria-label="緋月で歩ける花渡り野"></canvas><canvas id="water" width="660" height="420" aria-hidden="true"></canvas><canvas id="atmosphere" width="660" height="420" aria-hidden="true"></canvas><svg id="game-points" class="diagram" viewBox="0 0 660 420" aria-hidden="true" hidden></svg><p id="status" role="status">読み込み中</p></div></figure>
 </div>
 <div class="control-deck" id="deck"><div class="virtual-pad" id="pad" role="group" aria-label="8方向バーチャルパッド" tabindex="0" aria-disabled="true"><i class="pad-knob" aria-hidden="true"></i></div><div class="pad-guide"><strong>8方向バーチャルパッド</strong><span class="pad-state" aria-hidden="true">停止</span><p>指を離すと停止。キーボードは矢印・WASD。</p></div></div>
 <details><summary>一枚絵からフィールドを起こした手順</summary>
@@ -18,4 +18,4 @@
 <a href="./layout.json" download>基準点と歩行データを保存（JSON）</a>
 </details>
 <footer><a href="../encounter-study/">木橋の接敵・戦闘演出試作</a> · <a href="../world-study/">海を越える地図（ワールドマップ）</a> · <a href="../mountain-study/">楓越えの里</a> · <a href="../shrine-study/">天妖の社・水上門</a> · <a href="../terrain-lab/">歩ける地形の実験室</a> · <a href="../pass-study/">雲見峠</a> · <a href="../biome-study/">四つの地形（雪原・砂漠・草原・荒野）</a></footer>
-</main><script type="module" src="./app.mjs?v=cloud2"></script></body></html>
+</main><script type="module" src="./app.mjs?v=cloud2&v=c2field"></script></body></html>

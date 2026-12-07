@@ -1,7 +1,7 @@
 import {bindPad,screenMove} from '../movement.mjs?v=pass1';
-import {createRenderer,project,unprojectSample,W,H,S,OX,OY} from '../corner/render.mjs?v=pass1';
+import {createRenderer,project,unprojectSample,W,H,S,OX,OY} from '../corner/render.mjs?v=pass1&v=c2field';
 import {cameras} from '../webgl/camera.mjs?v=pass1';
-import {facingFor} from '../webgl/hizuki.mjs';
+import {facingFor} from '../webgl/hizuki.mjs?v=c2field';
 import {CAM,markers,route,player,step,place,datum} from './layout.mjs';
 import {build,color} from './art.mjs';
 const $=k=>document.getElementById(k),fx=$('atmosphere').getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
