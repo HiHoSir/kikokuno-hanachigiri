@@ -1,4 +1,4 @@
-import {getDoor,returnHref,sceneHref} from '../doors.mjs';
+import {getDoor,returnHref,sceneHref} from '../doors.mjs?v=homes1';
 
 const params=new URLSearchParams(location.search);
 const door=getDoor(params.get('door'));

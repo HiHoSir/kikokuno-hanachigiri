@@ -136,6 +136,50 @@ export function details(c,id,x,y,w,h,z){
   }
   break;
  }
+ case 'pickling':{
+  // Three stone-weighted lidded crocks, in their actual floor footprint.
+  const jars=[[x+w*.24,y+h*.30,1.08],[x+w*.72,y+h*.31,.95],[x+w*.49,y+h*.70,.78]];
+  for(let k=0;k<jars.length;k++){
+   const [a,b,s]=jars[k],high=29*s,col=['#74655c','#9f7861','#625548'][k];
+   vessel(c,a,b,z,s,'tall','clay');
+   ellipse(c,a,b,z+high,11*s,5.3*s,'#433930');
+   ellipse(c,a,b,z+high+1.9,10.2*s,4.8*s,col);
+   ellipse(c,a+1,b-.9,z+high+5.5,3.9*s,2.5*s,'#98907c',-.2);
+   ellipse(c,a,b-.9,z+high+6.4,2.9*s,1.5*s,'#b2a894',.15);
+  }
+  break;
+ }
+ case 'seedbench':{
+  // A low sorting trestle, two sieve trays of varied grain, and a hemp sack.
+  for(const a of [x+6,x+w-12])for(const b of [y+5,y+h-11])B(c,a,b,6,6,z,z+14,walnut);
+  B(c,x,y,w,h,z+14,z+19,oak);
+  for(const [a,b,rot] of [[x+w*.30,y+h*.50,.1],[x+w*.67,y+h*.48,-.2]]){
+   ellipse(c,a,b,z+20,14,7.9,'#895b3e',rot);ellipse(c,a,b,z+22,13,7.2,'#cfaa5d',rot);
+   for(let j=0;j<32;j++)ellipse(c,a+Math.sin(j*2.4)*11*(j%4+1)/4,b+Math.cos(j*2.4)*8*(j%4+1)/4,z+22,.55+j%3*.13,.42,j%4?'#e7cf8c':'#9d713b',j);
+   ellipse(c,a+8,b+2,z+23,2.1,.8,'#eee1a9',.2);
+  }
+  B(c,x+w-13,y+3,9,22,z+18,z+23,linen);
+  break;
+ }
+ case 'workbench':{
+  for(const a of [x+6,x+w-13])for(const b of [y+5,y+h-12])B(c,a,b,7,7,z,z+34,walnut);
+  B(c,x+8,y+6,w-16,4,z+8,z+11,edge);B(c,x,y,w,h,z+33,z+39,oak);
+  for(let j=0;j<4;j++)line(c,[[x+4,y+6+j*8,z+39.12],[x+w-4,y+6+j*8+.2,z+39.12]],'#5a423565',.65);
+  B(c,x+9,y+6,w*.49,12,z+39,z+43,linen);
+  B(c,x+w*.48,y+20,w*.23,9,z+39,z+46,walnut);B(c,x+w*.61,y+21,5,5,z+46,z+51,edge);
+  for(let i=0;i<7;i++)ellipse(c,x+20+i%4*5,y+25+i*3%11,z+40,3.2,1.17,'#e3b981',i*.69);
+  vessel(c,x+w-14,y+12,z+39,.59,'lid','coal');
+  break;
+ }
+ case 'lumber':{
+  B(c,x,y+8,w,6,z,z+5,walnut);B(c,x,y+h-17,w,6,z,z+5,walnut);
+  for(let j=0;j<5;j++){
+   const inset=j%2*3,b=z+5+j*5;
+   B(c,x+inset,y+3,w-5-inset,h-8,b,b+3,j%2?linen:straw);
+   for(let i=0;i<2;i++)B(c,x+3,y+16+i*(h-33),w-5,3,b+3,b+5,edge);
+  }
+  break;
+ }
  case 'washTub':{
   const RX=w*.48,RY=h*.46;
   const rim=(d,color,scale)=>planeEllipse(c,u,v,z+d,RX*scale,RY*scale,color);
@@ -277,7 +321,7 @@ export function details(c,id,x,y,w,h,z){
  case 'spools':basket(c,x,y,w,h,z,['#637989','#9a776f','#bea885','#8d879e']);break;
  }
 }
-const heights={plainChest:18,roundMeal:22,post:67,bambooScreen:37,gearRack:52,washTub:23,kitchen:62,harvest:23,woodpile:19,hearth:46,chest:49,futon:7,basket:24,shoe:6,net:45,barrels:34,locker:31,meal:42,floatbox:25,oars:6,alcove:81,loom:79,thread:60,cloth:35,spools:25};
+const heights={pickling:38,seedbench:23,workbench:51,lumber:30,plainChest:18,roundMeal:22,post:67,bambooScreen:37,gearRack:52,washTub:23,kitchen:62,harvest:23,woodpile:19,hearth:46,chest:49,futon:7,basket:24,shoe:6,net:45,barrels:34,locker:31,meal:42,floatbox:25,oars:6,alcove:81,loom:79,thread:60,cloth:35,spools:25};
 export function furniture(c,plan){
  return plan.fixtures.map(([id,x,y,w,h,z])=>({
   key:depth(x+w/2,y+h/2),draw:g=>details(g,id,x,y,w,h,z),

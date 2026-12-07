@@ -28,7 +28,7 @@ test('each canonical Hozuki door reads the corresponding sequel room and keeps i
     study.search='';
     await access(new URL('index.html',study));
   }
-  assert.equal(paths.size,6);
+  assert.equal(paths.size,9);
   assert.equal(new URL(sceneHref('teahouse-northeast'),new URL('./interiors/',root)).searchParams.get('staff'),'c2');
 });
 test('unsupported entrances do not inject routes; return control works without browser history',async()=>{
@@ -51,4 +51,56 @@ test('shared room projection keeps height vertical, parallel lines parallel and 
     assert.equal(a[0],xy(16,20,0)[0]);
   }
   assert.ok(xy(16,20,14)[1]<xy(16,20,0)[1]);
+});
+
+test('the three Hozuki additions have distinct fixtures and unobstructed routes from the dirt-floor threshold',async()=>{
+  const {hozukiPlans}=await import('../prototypes/current/dist/home-study/hozuki-plans.mjs');
+  const {compile}=await import('../prototypes/current/dist/home-study/plan.mjs');
+  const {xy}=await import('../prototypes/current/dist/inn-study/space.mjs');
+  const setups=[
+    ['house-southwest-tile','hozuki-kitchen','pickling'],
+    ['house-southwest-thatch','hozuki-seed','seedbench'],
+    ['house-southeast-thatch','hozuki-wood','workbench'],
+  ];
+  for(const [door,id,prop] of setups){
+    assert.equal(new URL(DOORS[door].scene,root).searchParams.get('house'),id);
+    const data=hozukiPlans[id],plan=compile(id,data),[sX,sY]=data.spawn;
+    const [rX,rY,rW,rH]=data.room, [left,right]=data.door;
+    assert.equal(plan.level(sX,sY),0);
+    assert.equal(plan.clear(sX,sY),true);
+    assert.ok(sY>rY+rH&&sX>left&&sX<right);
+    assert.ok(plan.path(sX,sY,(left+right)/2,rY+rH-30).length>0,'front door into doma');
+    assert.equal(plan.clear(rX+2,rY+rH-10),false);
+    assert.equal(plan.clear(rX+rW-2,rY+rH-10),false);
+    assert.ok(data.fixtures.some(([name])=>name===prop));
+    for(const [,x,y,w,h,z] of data.fixtures){
+      const [fx,fy]=[x+w/2,y+h/2];
+      assert.equal(plan.clear(fx,fy),false);
+      assert.equal(plan.level(fx,fy),z);
+    }
+    let raised=0;
+    for(const [label,x,y] of data.stops){
+      const z=plan.level(x,y);
+      assert.ok(plan.clear(x,y),label);
+      assert.ok(plan.pick(...xy(x,y,z)).every((q,i)=>Math.abs(q-[x,y][i])<1e-7),label+' tap projection');
+      for(const [[a,b],[c,d]] of [[[sX,sY],[x,y]],[[x,y],[sX,sY]]]){
+        const path=plan.path(a,b,c,d);
+        assert.ok(path.length, label+' paths in both directions');
+        let from=[a,b];
+        for(const to of path){
+          assert.ok(plan.trace(...from,...to));
+          let lastZ=plan.level(...from);
+          const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])*2);
+          for(let j=1;j<=n;j++){
+            const k=j/n,newZ=plan.level(from[0]+(to[0]-from[0])*k,from[1]+(to[1]-from[1])*k);
+            assert.ok(Math.abs(lastZ-newZ)<=4,label+' must rise via the tread, not through a ledge');
+            lastZ=newZ;
+          }
+          from=to;
+        }
+      }
+      if(z>0)raised++;
+    }
+    assert.ok(raised);
+  }
 });

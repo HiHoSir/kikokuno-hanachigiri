@@ -7,9 +7,9 @@ const doors = {
   'house-northwest-thatch': ['house-farm', '北西の畑の家', '土間で畑仕事の支度をし、囲炉裏でひと息つく。', 'home-study/?house=farm'],
   'house-northeast-thatch': ['house-craft', '北東の職人の家', '仕事台を置いた土間と、暮らしの間を小上がりで分ける。', 'home-study/?house=weave'],
   'house-southeast-tile': ['armory', '鬼灯の兵具屋', '旅支度に寄れる店。職人が使い込んだ道具も並ぶ。', 'gear-study/'],
-  'house-southwest-thatch': ['house-farm', '南西の畑の家', '畑帰りは、まず土間で泥を落としてから。', 'home-study/?house=farm'],
-  'house-southeast-thatch': ['house-craft', '南東の職人の家', '道具を置く広い土間は、朝夕に仕事の音がする。', 'home-study/?house=weave'],
-  'house-southwest-tile': ['house-family', '南西の瓦屋の民家', 'お茶を淹れる香りが、畳の間から土間へ届く。', 'home-study/?house=square'],
+  'house-southwest-thatch': ['house-farm', '南西の畑の家', '籠を運び込み、土間で来年の種籾を選る。', 'home-study/?house=hozuki-seed&v=homes1'],
+  'house-southeast-thatch': ['house-craft', '南東の木工の家', '木の香りがする広い土間。奥の片隅だけ小上がり。', 'home-study/?house=hozuki-wood&v=homes1'],
+  'house-southwest-tile': ['house-family', '南西の瓦屋の民家', '瓶と竈を並べた土間から、畳の小上がりへ。', 'home-study/?house=hozuki-kitchen&v=homes1'],
 };
 export const DOORS = Object.freeze(Object.fromEntries(
   Object.entries(doors).map(([id,[kind,title,note,scene]]) =>

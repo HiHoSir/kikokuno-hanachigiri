@@ -84,6 +84,7 @@ export function route(a,b){
 export const routes=[
  ['鐘撞堂',bell.approach],['中央の木橋',[11.4,9.44]],['里長のいる辻',[10.75,7.10]],['旅人の宿',map.buildings.find(h=>h.type==='inn').approach],
  ['花見茶屋',map.buildings.find(h=>h.type==='tea').approach],['兵具屋',map.buildings.find(h=>h.name==='兵具屋').approach],
+ ...[['漬け物のある民家','house-southwest-tile'],['種籾の家','house-southwest-thatch'],['木工の家','house-southeast-thatch']].map(([title,id])=>[title,map.buildings.find(h=>h.id===id).approach]),
  ['南西の畑',map.farmMarkers['farm-southwest-middle']],['南口',map.exitPoint],
 ];
 export function place(x,z){

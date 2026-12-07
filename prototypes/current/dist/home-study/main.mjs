@@ -2,11 +2,12 @@ import {xy,ground} from '../inn-study/space.mjs';
 import {makeActorOcclusion} from '../tea-study/actor-occlusion.mjs';
 import {shadow} from '../tea-study/art.mjs';
 import {compile} from './plan.mjs?v=4';
-import {base,scenery,motion} from './room.mjs?v=7';
+import {base,scenery,motion} from './room.mjs?v=hozuki-homes1';
+import {hozukiPlans} from './hozuki-plans.mjs?v=1';
 const $=s=>document.querySelector(s),game=$('#game'),c=game.getContext('2d',{alpha:false}),dialog=$('#detail'),act=$('#act'),pad=$('#pad'),nub=pad.firstElementChild,view=$('#view');
 const get=async url=>{const r=await fetch(url);if(!r.ok)throw Error(url);return r.json();};
 async function importImage(url){const i=new Image();i.src=url;await i.decode();return i;}
-const roomData=await get('./plans.json?v=6');
+const roomData={...await get('./plans.json?v=6'),...hozukiPlans};
 const atlas=await get('../inn-study/assets/atlas.json');
 const [standing,walk]=await Promise.all(['stand','walk'].map(k=>importImage('../inn-study/assets/'+atlas.motions[k].file)));
 const dirs=['N','NE','E','SE','S','SW','W','NW'],sole=[133,135,138,139,139,139,138,135];

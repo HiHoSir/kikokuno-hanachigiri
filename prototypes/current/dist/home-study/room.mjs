@@ -2,7 +2,7 @@ import {xy,A,B,C,D,depth} from '../inn-study/space.mjs';
 import {box} from '../inn-study/architecture.mjs';
 import {face,line,ell,oak,walnut,edge,black} from '../tea-study/props.mjs';
 import {shadow} from '../tea-study/art.mjs';
-import {furniture,grounding,ellipse} from './objects.mjs?v=7';
+import {furniture,grounding,ellipse} from './objects.mjs?v=hozuki-homes1';
 import {opening,drawWindowLight} from './window-light.mjs';
 import {drawPane,wallSections} from './window-frame.mjs';
 const col={
@@ -141,7 +141,7 @@ export function scenery(p){
    ellipse(c,a,paintY,z,.39+random(i%44)*.55,.28,i%3?'#594d352b':'#dcc1933d');
   }
   for(const z of [0,27,W-9])box(c,x,paintY-1,w,4,z,Math.min(W,z+(z>30?9:3)),walnut);
-  const posts=p.id==='farm'?[x,x+82,x+171,x+300,x+w-4]:p.id==='fish'?[x,x+41,x+158,x+297,x+w-4]:p.id==='square'?[x,x+95,x+193,x+w-4]:[x,x+182,x+312,x+w-4];
+  const posts=p.id==='farm'?[x,x+82,x+171,x+300,x+w-4]:p.id==='fish'?[x,x+41,x+158,x+297,x+w-4]:p.id==='square'?[x,x+95,x+193,x+w-4]:p.id==='weave'?[x,x+182,x+312,x+w-4]:[x,x+Math.round(w*.48),x+Math.round(w*.83),x+w-4];
   for(const a of posts){
    const through=a+5>window.x&&a<window.x+window.w;
    if(through){

@@ -1,10 +1,10 @@
 import {bindPad,screenMove} from '../movement.mjs?v=hozuki2';
 import {project,makeSoftware,W,H} from '../corner/render.mjs?v=hozuki2';
 import {loadPlayerArt} from './player-art.mjs';
-import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=cast2';
+import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=homes1';
 import {mesh} from './art.mjs?v=cast2';
 import {createResidents} from './residents.mjs?v=cast2';
-import {interiorHref} from './doors.mjs';
+import {getDoor,interiorHref} from './doors.mjs?v=homes1';
 import {placeActorPatch} from './actor-layer.mjs';
 const $=s=>document.getElementById(s), ctx=$('scene').getContext('2d',{alpha:false});
 const actorsCtx=$('actors').getContext('2d'), actorsPixels=actorsCtx.createImageData(W,H);
@@ -17,7 +17,7 @@ const padding=0,scale=1.36,zoom=2.10,BW=W*scale,BH=H*scale;
 const keys=new Set(),table={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
 const returnDoor=new URL(location.href).searchParams.get('fromDoor');
 const arrival=map.buildings.find(h=>h.type!=='bell'&&h.id===returnDoor&&canStand(...h.approach));
-let p=player(arrival?.approach); if(arrival){p.dir=0;history.replaceState(null,'',location.pathname);set('status',arrival.name+'から出ました。');}
+let p=player(arrival?.approach); if(arrival){p.dir=0;history.replaceState(null,'',location.pathname);set('status',(getDoor(arrival.id)?.title??arrival.name)+'から出ました。');}
 let overview=false,labeling=false,routeList=[],routeTitle='',drag=[0,0],dirty=true,poseLast=false,last=0,atWater=0,cam=null,ready=false;
 let raster, base, playerPose, residents=null;
 const flavor=$('dialogue'),talk=$('talk'),enter=$('enter'),hint=$('interactionHint'), actions=$('sceneActions');
@@ -27,7 +27,7 @@ function locateNearby(){
  const who=residents?.nearest(p,.73)??null;
  if(here?.id===nearbyDoor?.id&&who?.id===nearbyPerson?.id)return;
  nearbyDoor=here;nearbyPerson=who;talk.hidden=!who;enter.hidden=!here;actions.hidden=!here&&!who;
- if(here)set('enter',here.name+'に入る');
+ if(here)set('enter',(getDoor(here.id)?.title??here.name)+'に入る');
  if(who)set('talk',who.name+'と話す');
  set('interactionHint',[who?.name,here?.name].filter(Boolean).join('・'));
 }
