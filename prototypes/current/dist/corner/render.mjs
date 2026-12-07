@@ -1,7 +1,7 @@
 import {scenicRaster} from './toon.mjs?v=sunlight2';
 import {sunMap,surfaceLight} from './sun.mjs?v=sunlight2';
 import {hillsideGeometry} from './hillside.mjs?v=world-perspective';
-import {cameras} from '../webgl/camera.mjs?v=hozuki2';
+import {cameras} from '../webgl/camera.mjs?v=shrine-sanctum1';
 import {cell,poseFor,hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
 export const W=660,H=420,S=44.2,OX=332,OY=263;
 const C=[31,55,51],atlasW=W,atlasH=H,atlasScale=S,atlasOX=OX,atlasOY=OY;
@@ -103,7 +103,8 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   if(lamps||customGrade)incidence??=new Float32Array(W*H*3);
   drawMesh(verts,key,(lamps||customGrade)?[]:casters,base,depth,(lamps||customGrade)?incidence:null);
   if(customGrade){
-   scenic=customGrade(base,depth,W,H,{...cameras[key],s:S,ox:OX+(cameras[key].offset?.[0]??0)*scale,oy:OY+(cameras[key].offset?.[1]??0)*scale},incidence,sunMap(verts));
+   const c=cameras[key],lens=c.lens?{...c.lens,centerY:c.lens.centerY*scale}:null;
+   scenic=customGrade(base,depth,W,H,{...c,lens,s:S,ox:OX+(c.offset?.[0]??0)*scale,oy:OY+(c.offset?.[1]??0)*scale},incidence,sunMap(verts));
   }else if(lamps){
    hillside??=hillsideGeometry();
    back??=new Uint8ClampedArray(W*H*4);

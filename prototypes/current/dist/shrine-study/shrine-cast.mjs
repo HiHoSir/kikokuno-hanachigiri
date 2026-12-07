@@ -1,4 +1,4 @@
-import {canStand,support,step} from './model.mjs?v=watergate1';
+import {canStand,support,step,walkDistance} from './model.mjs?v=sanctum1';
 
 // The older gate cells are mapped to the near edge of this trial's shallows.
 // These are relative positions, not conversions of the earlier 32px tile grid.
@@ -76,7 +76,7 @@ export function createCast(open=false){
    lead.moving=false;
    let q=trail.at(-1),back=0;
    for(let i=trail.length-2;i>=0&&back<.60;i--){back+=near(q,trail[i]);q=trail[i];}
-   const d=near(lead,q);
+   const d=walkDistance(lead.x-q.x,lead.z-q.z);
    if(near(lead,p)>.46&&d>.06){
     const a=Math.min(d,2.23*dt)/d,x=q.x-lead.x,z=q.z-lead.z,trial={...lead};
     if(step(trial,x*a,z*a,open)&&!actors.slice(1).some(k=>near(k,trial)<.36)){

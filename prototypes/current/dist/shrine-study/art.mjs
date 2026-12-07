@@ -1,5 +1,5 @@
-import {WATER,clamp,mix,smooth,gates,lights,falls,fallPoint,halfShallows,shore,bankHalf,bankY,dryY} from './model.mjs?v=shrine2';
-import {unprojectSample} from '../corner/render.mjs?v=lens1';
+import {WATER,DEPTH_STRETCH,worldZ,groundZ,clamp,mix,smooth,gates,lights,falls,fallPoint,halfShallows,shore,bankHalf,bankY,dryY} from './model.mjs?v=sanctum1';
+import {unprojectSample} from '../corner/render.mjs?v=shrine-sanctum1';
 const blend=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k)),tone=(a,k)=>a.map(v=>v*k);
 const colors={rock:[103,108,94],stone:[127,135,117],moss:[77,117,58],pale:[173,151,105],
  wood:[107,45,35],red:[172,50,29],shadowRed:[123,38,25],gold:[196,136,52],slate:[53,63,87]};
@@ -73,6 +73,10 @@ export function build(){
    bush(...e,s*(.20+rng()*.14),p,7);
   }
  }
+ function rigid(z,draw){
+  const first=out.length;draw();
+  for(let i=first+2;i<out.length;i+=6)out[i]=z+(out[i]-z)/DEPTH_STRETCH;
+ }
  const {pale,rock,stone,moss,gold,slate,red,wood,shadowRed}=colors;
  floor(-19,19,-23,13,WATER,waterMat);
  // Shore occupies the same plane sampled by the movement model.
@@ -96,12 +100,20 @@ export function build(){
   if(!fall&&rng()<.42)bush(x+side*.97,1.36,q,.32+rng()*.41,[[27,82,54],[91,133,56]]);
  }
  const backZ=x=>-11.8-2.21*Math.exp(-x*x*.225)+.30*Math.sin(x*1.42);
- for(let x=-8.6;x<8.64;x+=.30)for(let j=0;j<5;j++){
+ for(let x=-8.6;x<8.64;x+=.30)for(let j=0;j<9;j++){
   const gap=falls.some(f=>Math.abs(f.x-x)<f.w*.59&&f.z<-11.8);
   if(gap&&j>0)continue;
-  const z=backZ(x)-j*.21;
-  gem(x,j*.27-.10,z,.29+rng()*.27,.48+rng()*.45,blend(rock,moss,rng()*.60),6,1);
-  if(j>1&&rng()<.50)bush(x,j*.27+.31,z-.14,.21+rng()*.33,[[32,83,66],[85,129,95]],5);
+  const z=backZ(x)-j*.20, h=j*.48*(1+.16*Math.sin(x*.9));
+  gem(x,h-.19,z,.37+rng()*.31,.62+rng()*.55,blend(rock,moss,rng()*.46),6,.86);
+  if(j>1&&rng()<.5)bush(x,h+.38,z-.14,.22+rng()*.32,[[39,76,73],[94,127,98]],5);
+ }
+ // Two ridgelines behind the basin climb into pearl mist. Keep the near
+ // water clear of backdrops so layers separate as the player walks north.
+ for(const side of [-1,1])for(let j=0;j<27;j++){
+  const x=side*(2.9+j*.30),z=-15.25-.18*j+rng()*.62;
+  const rise=4.6+1.87*Math.sin(j*.19+.43)+1.24*rng();
+  gem(x,.55,z,.64+rng()*.51,rise,[74,101,92],7,.68);
+  if(j%3===0)tree(x,rise*.76,z-.37,1.28+rng()*.75,false);
  }
  // Waterfall paths are independent of the water shader. Each top is seated in a cut between rocks.
  for(const f of falls){
@@ -197,7 +209,7 @@ export function build(){
    tube([x,a-.12,z2],[x,a-.083,z2],.046,.042,gold,8);
   }
  }
- gates.forEach(torii);
+ gates.forEach(g=>rigid(g.z,()=>torii(g)));
  // Stone lantern roofs catch light independently from their warm paper panels.
  function lantern({x,z,y,k}){
   function B(u,v,a,b,c,d,col){box(x+u*k,x+v*k,y+a*k,y+b*k,z+c*k,z+d*k,col);}
@@ -215,7 +227,7 @@ export function build(){
   }
   gem(x,y+1.102*k,z,.108*k,.14*k,stone,7);
  }
- lights.forEach(lantern);
+ lights.forEach(l=>rigid(l.z,()=>lantern(l)));
  // Pad, flower, shoreline and overhanging foliage palette.
  for(let i=0;i<124;i++){
   const z=-9.1+rng()*13.9,s=rng()>.5?1:-1,x=s*(2.65+rng()*3.25),r=.082+rng()*.24;
@@ -252,6 +264,28 @@ export function build(){
    else plant(x,dryY(x,z),z,.19+rng()*.28);
   }
  }
+ // Primeval cedar trunks frame the darker approach, but their clear
+ // footprints stay outside the playable axis. Pale bark picks up gate light.
+ for(const side of [-1,1])for(let j=0;j<3;j++){
+  const x=side*(2.27+j*.92),z=6.27+j*.66+(side>0?.18:0),y=dryY(x,z)-.10,h=4.9+j*.82;
+  rigid(z,()=>{
+   tube([x,y,z],[x+side*.13,y+h,z-.2],.27+j*.07,.095,[77,67,51],11);
+   for(let k=0;k<5;k++){
+    const a=k*1.257;gem(x+Math.cos(a)*.27,y-.05,z+Math.sin(a)*.31,.25,.36,[75,80,54],7,.71);
+   }
+   for(let k=0;k<5;k++){
+    const a=k*2.12,b=[x+Math.cos(a)*(.38+k*.1),y+h-.33-k*.50,z+Math.sin(a)*.74];
+    tube([x,y+h*.59+k*.12,z],b,.061,.024,[74,66,49],6);
+    bush(...b,.67+k*.16,[[34,74,64],[75,108,66]],8);
+   }
+  });
+ }
+ // Beneath the widened mirror court, save the central axis for passing.
+ // Stone edges and separate water reflections keep the surface believable.
+ for(const side of [-1,1])for(let i=0;i<8;i++){
+  const z=-2.06+i*.32,x=side*(1.85+.09*Math.cos(z*3));
+  rigid(z,()=>gem(x,-.145,z,.135+rng()*.08,.20+rng()*.05,[128,138,111],7,.76));
+ }
  // The terrain continues behind both rims; do not show isolated strips of water outside the wooded basin.
  for(const side of [-1,1])for(let z=-16;z<6;z+=.45){
   const a=side*(bankHalf(z)+.71),b=side*(bankHalf(z+.45)+.71),k=.94+.085*Math.sin(z*.75);
@@ -262,6 +296,7 @@ export function build(){
    bush(x+side*.92,k+.24,z+.15,.63+rng()*.73,[[30,67,56],[72,106,66]],6);
   }
  }
+ for(let i=2;i<out.length;i+=6)out[i]=worldZ(out[i]);
  return new Float32Array(out);
 }
 const fract=x=>x-Math.floor(x);
@@ -280,8 +315,8 @@ export function grade(src,depth,w,h,camera,faces,sun){
  const lamps=lights.map(v=>({...v,radius:v.k*(.80+v.y*.28)}));
  for(let iy=0;iy<h;iy++)for(let ix=0;ix<w;ix++){
   const i=iy*w+ix,k=i*4,q=i*3,dp=depth[i];
-  if(!Number.isFinite(dp)){out.set([10,33,47,255],k);continue;}
-  const [x,y,z]=unprojectSample(camera,ix+.5,iy+.5,dp,s,ox,oy);
+  if(!Number.isFinite(dp)){const a=1-iy/h;out.set([41+a*33,69+a*36,79+a*41,255],k);continue;}
+  const [x,y,Z]=unprojectSample(camera,ix+.5,iy+.5,dp,s,ox,oy),z=groundZ(Z);
   const R=src[k],G=src[k+1],B=src[k+2],inc=faces[q];
   const noise=Math.sin(x*71+y*52-z*42)*1.85+Math.sin(x*29+y*37+z*21)*1.44;
   let c;
@@ -290,7 +325,7 @@ export function grade(src,depth,w,h,camera,faces,sun){
    const margin=Math.abs(nx)/halfShallows(z),pale=(1-smooth((margin-.55)/1.30));
    const f=pale*(.94+.067*Math.sin(z*.57));
    const edge=(1-smooth((bankHalf(z)-Math.abs(nx))/.99))*.22;
-   const c0=blend([8,41,80],[19,89,129],.41+.33*Math.sin(z*.69+x*.62)+edge);
+   const c0=blend([13,46,68],[38,89,111],.42+.29*Math.sin(z*.69+x*.62)+edge);
    const terrain=stones(nx*3.23,nz*3.07),vari=terrain[0],between=terrain[1];
    const mudtone=blend([57,131,130],[161,199,144],.20+vari*.65);
    const bed=blend([54,115,114],mudtone,.25+between*.57);
@@ -309,13 +344,20 @@ export function grade(src,depth,w,h,camera,faces,sun){
     if(dz<-.20||dz>2.31*l.k||Math.abs(dx)>.72*l.k)continue;
     amber+=Math.exp(-(dx**2)/(.064*l.k*l.k))*Math.exp(-Math.max(0,dz)*1.35/l.k)*(shimmer*.31+.51)*smooth((dz+.20)/.33);
    }
-   c=blend(c,[248,164,73],Math.min(.78,amber));
+   c=blend(c,[248,164,73],Math.min(.62,amber));
+   const court=smooth((1.34-Math.abs(z+.95))/.44)*smooth((1.77-Math.abs(x))/.28);
+   if(court>.001){
+    const row=Math.floor((Z+2.06)/.44);
+    const u=fract((x+.25*(row%2))/.59),v=fract((Z+2.06)/.44);
+    const joint=Math.min(u,1-u,v,1-v),porous=.7+.3*between;
+    c=blend(c,blend([94,128,112],[163,186,162],.26+vari*.49),court*(.56+.22*porous)*smooth(joint*18));
+   }
   }else if(B>G+14&&G>R+47&&R>38&&R<68&&falls.some(f=>Math.abs(f.x-x)<f.w*.73&&Math.abs(z-f.z)<.61)){
    const band=.59*Math.sin(x*63+Math.sin(y*5)*1.2)+.41*Math.sin(x*29+y*.87),spray=Math.sin((y+z)*83+x*37)**3;
    c=blend([46,131,171],[220,250,230],.41+.26*band+.12*spray+.20*Math.exp(-y*7));
   }else if(R>=247&&G>142&&G<229&&B<159){c=[255,Math.min(240,G+18),Math.min(172,B+9)];}
   else{
-   const solar=inc>.06?sun(x,y,z,inc,faces[q+1],faces[q+2]):.15;
+   const solar=inc>.06?sun(x,y,Z,inc,faces[q+1],faces[q+2]):.15;
    const k=.50+.57*smooth((inc-.04)/.89)*solar,air=smooth((-z-6.35)/7)*.15;
    c=blend([R*(k+.083)+9,G*k+12,B*(k+.075)+18],[78,118,113],air);
    let light=0;
@@ -328,10 +370,13 @@ export function grade(src,depth,w,h,camera,faces,sun){
    }
    c=blend(c,[255,174,78],Math.min(.36,light));
   }
-  const mist=smooth((-z-3.66)/9.8);
+  const mist=smooth((-z-2.48)/9.3);
   const rearLight=Math.exp(-x*x*.28)*smooth((-z-7.20)/4.8);
   if(Math.abs(y)<.018&&R<17&&G<40&&B>61)c=blend(c,[90,177,179],rearLight*.34);
-  c=blend(c,[107,162,173],mist*(.24+.12*Math.exp(-x*x*.11)));
+  const low=Math.exp(-Math.max(y,0)*1.26)*Math.exp(-((z+2.22)**2)/4.8);
+  c=blend(c,[181,203,191],(.08+.17*Math.exp(-x*x*.11))*mist+low*.092);
+  const shaft=Math.exp(-((x-.50+.04*z)**2)/4.8)*smooth((-z+.65)/7.4)*smooth((9.2-y)/5.5);
+  c=blend(c,[231,231,195],shaft*.14);
   const vig=1-.23*smooth(((ix/w-.5)**2+(iy/h-.46)**2)*2.7);
   for(let j=0;j<3;j++)out[k+j]=255*clamp((c[j]+noise)*vig/255);
   out[k+3]=255;

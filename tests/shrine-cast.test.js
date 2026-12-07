@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {castLayout,createCast,loadCast,assetMap,guardHint,shirotaeHint} from '../prototypes/current/dist/shrine-study/shrine-cast.mjs';
-import {canStand,player,step,introRoute,atWaterGate,WATER_GATE_STOP} from '../prototypes/current/dist/shrine-study/model.mjs';
+import {canStand,player,step,checkpoints,introRoute,groundZ,walkDistance,atWaterGate,WATER_GATE_STOP} from '../prototypes/current/dist/shrine-study/model.mjs';
 const centre={x:0,z:-3.47};
 test('all three cast positions, safe guide positions, and the distinct roles',()=>{
  const n=createCast();
@@ -31,8 +31,8 @@ test('Shirotae can walk in the actual footsteps, reset and keeps the same charac
  const n=createCast(),p=player(shirotaeHint);
  assert.ok(n.join(p));assert.ok(!n.join(p));
  const s=n.actors[0];let moving=false;
- for(let i=0;i<117;i++){
-  const m=step(p,0,.036);
+ for(let i=0;i<185;i++){
+  const m=step(p,0,groundZ(.036));
   n.update(p,.02,m);
   moving ||= s.moving;
   assert.ok(canStand(s.x,s.z));
@@ -61,4 +61,32 @@ test('source sheets are compact and Shirotae selects eight independent walk rows
   assert.equal(skills.guard({moving:false,dir,dist:0}).width,96);
  }
  assert.equal(rows.size,8);
+});
+
+test('the enlarged sacred grounds preserve a longer passable axial route and two court shoulders',()=>{
+ assert.ok(walkDistance(0,checkpoints.entry[1]-checkpoints.approach[1])>15);
+ assert.ok(canStand(-1.49,checkpoints.court[1]));
+ assert.ok(canStand(1.49,checkpoints.court[1]));
+ assert.ok(!canStand(2.4,checkpoints.court[1]));
+ assert.ok(canStand(...checkpoints.entry));
+});
+
+test('scaled perspective background unprojects the sanctuary water back to the same plane',async()=>{
+ const {makeSoftware,unprojectSample}=await import('../prototypes/current/dist/corner/render.mjs');
+ const {CAM}=await import('../prototypes/current/dist/shrine-study/model.mjs');
+ const color=[11,33,79],p=(x,z)=>[x,0,z,...color];
+ const plane=new Float32Array([...p(-2,-2),...p(2,-2),...p(2,2),...p(-2,-2),...p(2,2),...p(-2,2)]);
+ const scale=1.36;
+ makeSoftware({},null,scale,true).raster(plane,CAM,[],null,(base,depth,w,h,c)=>{
+  let probes=0;
+  for(let i=0;i<depth.length;i+=47){
+   if(!Number.isFinite(depth[i]))continue;
+   const x=i%w,y=Math.floor(i/w);
+   const world=unprojectSample(c,x+.5,y+.5,depth[i],c.s,c.ox,c.oy);
+   assert.ok(Math.abs(world[1])<.002,'water skin shifted out of the depth plane');
+   probes++;
+  }
+  assert.ok(probes>50);
+  return base;
+ });
 });
