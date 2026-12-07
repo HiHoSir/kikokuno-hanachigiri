@@ -1,0 +1,41 @@
+{
+  "size": [
+    48,
+    80
+  ],
+  "anchor": [
+    24,
+    73
+  ],
+  "scale": 0.855,
+  "frames": {
+    "front": 0,
+    "right": 1,
+    "left": 2,
+    "back": 3,
+    "bow1": 4,
+    "bow2": 5
+  },
+  "greeting": [
+    {
+      "frame": "front",
+      "until": 0.09
+    },
+    {
+      "frame": "bow1",
+      "until": 0.24
+    },
+    {
+      "frame": "bow2",
+      "until": 0.58
+    },
+    {
+      "frame": "bow1",
+      "until": 0.73
+    },
+    {
+      "frame": "front",
+      "until": 0.91
+    }
+  ]
+}

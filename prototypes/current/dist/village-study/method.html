@@ -1,0 +1,18 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一枚絵を歩けるマップへ起こす手順｜朱橋の里</title><style>
+*{box-sizing:border-box}body{margin:0;background:#192821;color:#fff2db;font:16px/1.65 system-ui}main{max-width:830px;margin:auto;padding:16px 13px 30px}h1{font-size:clamp(24px,6vw,36px);line-height:1.26}h2{margin-top:1.4em;font-size:22px}a{color:#f1cf91;text-underline-offset:4px}section{padding:2px 0 9px;border-bottom:1px solid #526855}figure{margin:12px 0}img{width:100%;border-radius:8px}figcaption,small{color:#bfcbb4;font-size:14px}code{background:#304236;padding:1px 4px}ul,ol{padding-left:23px}li{margin:4px auto}.cards{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}.cards div{background:#293d31;border-radius:6px;padding:7px 9px}.cards span{color:#cbd7bf}.memo{padding:8px 10px;border-left:3px solid #c0a169;background:#293d31}
+</style></head><body><main><a href="./">朱橋の里の試作に戻る</a><h1>一枚絵を歩けるマップに起こす</h1>
+<p>朱橋の里で試した手順。絵から3Dを自動復元するのではなく、絵が示す配置と、ゲーム内で必要な歩ける構造を分けて設計します。</p>
+<section><h2>1. 絵から「足元」の基準点を採る</h2><p>屋根や木の先端ではなく、同じ地面上にある位置を優先します。この絵は比較用の660 × 420の枠に収め、戸口3つ、橋の中央、石段の上下、入口、桜と花壇を記録しました。川は岸と流心を複数点で見ると、遠近や色に惑わされにくくなります。</p>
+<div class="cards"><div>朱橋の中央<br><span>画面 (326, 268) ・ 下段</span></div><div>石段の下端<br><span>画面 (420, 212) ・ 下段</span></div><div>石段の上端<br><span>画面 (455, 141) ・ 上段</span></div><div>上段の家の戸口<br><span>画面 (534, 96) ・ 上段</span></div></div>
+<p><a href="./anchors.json" download>基準点データを保存（JSON）</a></p></section>
+<section><h2>2. カメラと面の高さを先に決める</h2>
+<p>画面の同じ点でも、高さが違えば地上の位置は変わります。今回は今までの俯角30°・方位22°を固定し、水面 −0.56、低い岸 0.97、上段 2.07を仮定。これは絵から測れた絶対値ではなく制作上の仮定です。各基準点は「画面の点を通る視線」と「その高さの平面」の交点として地上座標に置き換えました。</p>
+<p class="memo">絵の優先順位は、道の接続 → 橋や石段など目立つ輪郭 → 色と素材 → 細部。一軒ずつ点に合わせる前に、石段の踏み板、石垣の縁、家の土台から同じ方向の線を拾います。朱橋の里では、橋と川向こうの家は元の向きのまま、東岸の石段・段丘・二軒の家をカメラを変えずに水平面で48°回した共通の直角座標に置きました。一枚絵と数ピクセルずれても、石段の上下を別々に動かして段をねじらないことを優先します。</p></section>
+<section><h2>3. 通路を通してから、素材を重ねる</h2>
+<ul><li>低い岸・橋桁・石段・上段を、まず別の歩行面として定義。高さを決めてから、石段の幅・一段の奥行き・側石の位置を統一。下段の家の土台が上段に食い込まないよう、石垣を折り返して別の平場を残した。</li>
+<li>川と岸の形、橋・欄干、石段、石垣、家と屋根、樹木を別々に作る。石段は表示と足元の高さが同じ8段のデータを使う。</li>
+<li>原画は比較表示専用。歩行画面は高さ・影・遮蔽を実ジオメトリから計算し、緋月は元の2Dスプライトをそのまま使用。</li></ul></section>
+<section><h2>4. 二つの合格条件で検査する</h2>
+<ul><li><strong>絵として：</strong>橋・石段・戸口が同じ順で見え、手前と奥、明るい面と影の関係が読み取れるか。段鼻と石垣の上端が平行で、家の土台と屋根が同じ向きの空間に立って見えるか。基準点は「見比べる」で両方に重ねられる。</li>
+<li><strong>マップとして：</strong>入口から橋、石段、上段へ往復できるか。川・壁・欄干を抜けないか。木や屋根の手前と奥で緋月の隠れ方が変わるか。</li></ul>
+<p>この試作では戸口の位置と動線を再現し、屋根の装飾、植生の密度、川の細かな岩配置は作り直しました。家の中は未実装です。次の絵でも同じ基準点と検査項目を使えば、再現の精度と遊びやすさを分けて判断できます。</p></section></main></body></html>

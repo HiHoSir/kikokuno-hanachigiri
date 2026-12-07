@@ -1,0 +1,9 @@
+.brand small{font-size:12px}.heading button,.tabs button,#goods button{min-height:44px}#goods button:disabled{opacity:.49;cursor:default}.row small,footer,.heading small{font-size:13px}.mark{transform:none;border-radius:3px;background:#68798c}.mark.steel{clip-path:polygon(88% 0,100% 11%,46% 69%,48% 83%,37% 94%,29% 84%,11% 100%,0 89%,16% 71%,8% 63%,19% 52%,33% 54%);background:#cfdae1}.mark.indigo{clip-path:polygon(0 11%,35% 0,49% 28%,66% 0,100% 11%,87% 48%,80% 47%,83% 100%,17% 100%,20% 47%,12% 48%);background:#899ebd}.mark.guard{background:#ad785e;clip-path:polygon(0 24%,66% 0,93% 29%,100% 77%,22% 100%)}.row{padding:6px 0}
+
+#startup{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:max(66px,env(safe-area-inset-top)) 8px max(22px,env(safe-area-inset-bottom));background:#26332a}
+#startup>a{min-height:0;display:grid;place-items:center;width:100%}
+#startup img{display:block;object-fit:contain;width:min(100%,900px);height:100%;min-height:0;border-radius:7px}
+.startup-note{color:#eedbc0;text-align:center;background:#26362dec;padding:8px 13px;border-radius:7px}
+.startup-note p{margin:0 0 5px}
+html:not([data-scene-status=ready]) :is(#game,#act,#pad,#hint,#view){visibility:hidden}
+html[data-scene-status=ready] #startup{display:none}

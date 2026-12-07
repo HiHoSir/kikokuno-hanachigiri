@@ -1,0 +1,229 @@
+{
+  "schema": "yaksha-tenyo-3d-study-v1",
+  "reference": {
+
+    "original_size": [
+      1448,
+      1086
+    ],
+    "use": "composition only; image not rendered into the game canvas"
+  },
+  "game_reference": {
+    "repository": "HiHoSir/yaksha-hanamusubi",
+    "map": "assets/settlement-editor/maps/tenyo-sanctuary-water-v5.json",
+    "topology": "south shrine path and torii -> shallows -> entrance approach",
+    "base_gate_cell": [
+      12,
+      21
+    ],
+    "inner_gate_cell": [
+      11,
+      7
+    ],
+    "inner_gate_approach": [
+      13,
+      8
+    ],
+    "changed_in_game": false
+  },
+  "panorama": {
+    "camera": "shrineDepth",
+    "projection": "perspective",
+    "pitch_degrees": 35,
+    "yaw_degrees": 0,
+    "frame": [
+      660,
+      420
+    ],
+    "pixels_per_unit_at_orthographic_reference": 44.2,
+    "origin": [
+      330,
+      236.92
+    ],
+    "lens": {
+      "distance": 26,
+      "centerY": 229,
+      "zoom": 0.88
+    }
+  },
+  "water_y": 0,
+  "closed_approach_z": -3.76,
+  "gates": [
+    {
+      "x": 0,
+      "z": 5.27,
+      "post": 1.16,
+      "r": 0.199,
+      "base": 0.25,
+      "span": 2.08,
+      "height": 2.84,
+      "inner": false
+    },
+    {
+      "x": 0,
+      "z": -4.71,
+      "post": 1.46,
+      "r": 0.231,
+      "base": 0.34,
+      "span": 2.56,
+      "height": 3.04,
+      "inner": true
+    }
+  ],
+  "lights": [
+    {
+      "x": -2.42,
+      "z": 5.4,
+      "y": 0.44,
+      "k": 1.03
+    },
+    {
+      "x": 2.44,
+      "z": 5.35,
+      "y": 0.42,
+      "k": 1.04
+    },
+    {
+      "x": -1.93,
+      "z": 1.39,
+      "y": 0.25,
+      "k": 0.88
+    },
+    {
+      "x": 1.95,
+      "z": 1.43,
+      "y": 0.25,
+      "k": 0.88
+    },
+    {
+      "x": -1.81,
+      "z": -0.75,
+      "y": 0.19,
+      "k": 0.78
+    },
+    {
+      "x": 1.83,
+      "z": -0.72,
+      "y": 0.19,
+      "k": 0.78
+    },
+    {
+      "x": -1.46,
+      "z": -4.12,
+      "y": 0.34,
+      "k": 0.72
+    },
+    {
+      "x": 1.46,
+      "z": -4.12,
+      "y": 0.34,
+      "k": 0.72
+    },
+    {
+      "x": -2.19,
+      "z": -5.01,
+      "y": 0.34,
+      "k": 0.53
+    },
+    {
+      "x": 2.18,
+      "z": -4.99,
+      "y": 0.34,
+      "k": 0.53
+    },
+    {
+      "x": -3.94,
+      "z": -5.47,
+      "y": 0.48,
+      "k": 0.82
+    },
+    {
+      "x": 3.84,
+      "z": -5.64,
+      "y": 0.52,
+      "k": 0.84
+    },
+    {
+      "x": -6.22,
+      "z": -8.68,
+      "y": 0.94,
+      "k": 0.79
+    },
+    {
+      "x": 5.94,
+      "z": -9.31,
+      "y": 1.05,
+      "k": 0.88
+    }
+  ],
+  "falls": [
+    {
+      "x": -5.48,
+      "z": -6.52,
+      "y": 1.75,
+      "w": 0.46
+    },
+    {
+      "x": -3.89,
+      "z": -9.91,
+      "y": 1.78,
+      "w": 0.53
+    },
+    {
+      "x": 0.4,
+      "z": -13.24,
+      "y": 1.28,
+      "w": 1.07
+    },
+    {
+      "x": 5.41,
+      "z": -7.66,
+      "y": 1.98,
+      "w": 0.6
+    }
+  ],
+  "route": [
+    [
+      0,
+      5.89
+    ],
+    [
+      0,
+      4.34
+    ],
+    [
+      0.26,
+      3.2
+    ],
+    [
+      0,
+      0.46
+    ],
+    [
+      -0.2,
+      0.45
+    ],
+    [
+      0.11,
+      -0.28
+    ],
+    [
+      0,
+      -3.03
+    ]
+  ],
+  "checkpoints": {
+    "entry": [
+      0,
+      5.89
+    ],
+    "shallows": [
+      0,
+      0.46
+    ],
+    "approach": [
+      0,
+      -3.03
+    ]
+  }
+}

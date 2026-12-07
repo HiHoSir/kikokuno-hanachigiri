@@ -1,0 +1,54 @@
+import {W,H,project,makeSoftware} from '../corner/render.mjs?v=c2-world';
+import {CAM,SEA,X,Z,clamp} from './model.mjs?v=fieldparity1';
+import {basinCenter,poolY} from './skybasin.mjs';
+import {loadHizuki} from './hizuki-c2.mjs';
+export const MAG=8.85, ATLAS_SCALE=2.50, ACTOR_SCALE=.127, EAST_PADDING=184;
+const DISPLAY_SCALE=MAG/ATLAS_SCALE;
+export const ATLAS_W=Math.round((W+EAST_PADDING)*ATLAS_SCALE),ATLAS_H=Math.round(H*ATLAS_SCALE),CROP_W=W/DISPLAY_SCALE,CROP_H=H/DISPLAY_SCALE;
+const anchorAt=(w,h)=>[w*.50,h*.56];
+export function cameraTarget(a,viewScale=1){
+ const [x,y]=project(CAM,a.x,a.foot,a.z);
+ const [w,h]=[CROP_W/viewScale,CROP_H/viewScale],anchor=anchorAt(w,h);
+ return [clamp(x*ATLAS_SCALE-anchor[0],0,ATLAS_W-Math.ceil(w)),clamp(y*ATLAS_SCALE-anchor[1],0,ATLAS_H-Math.ceil(h))];
+}
+export function focusBoat([x,z]){return {x:X(x),foot:SEA+.009,z:Z(z)};}
+export function lookoutFocus(hero){
+ return {...hero,x:(hero.x+X(basinCenter[0]))*.5,z:(hero.z+Z(basinCenter[1]))*.5,
+  foot:(hero.foot+poolY)*.5,viewScale:.68};
+}
+export function follow(prior,a,dt,snap=false,priorScale=1){
+ const k=snap||!prior?1:1-Math.exp(-dt*14.5);
+ const want=a.viewScale??1,viewScale=Math.abs(want-priorScale)<.002?want:priorScale+(want-priorScale)*k;
+ const dest=cameraTarget(a,viewScale);
+ const xy=(prior??dest).map((v,i)=>Math.abs(v-dest[i])<.35?dest[i]:v+(dest[i]-v)*k);
+ return {xy,left:Math.round(xy[0]),top:Math.round(xy[1]),viewScale};
+}
+export function inView(cam,x,z,y=SEA+.009){
+ const [u,v,d]=project(CAM,X(x),y,Z(z));
+ const scale=DISPLAY_SCALE*(cam.viewScale??1);
+ return [(u*ATLAS_SCALE-cam.left)*scale,(v*ATLAS_SCALE-cam.top)*scale,d];
+}
+function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false){
+ const poseFor=await loadHizuki();
+ const atlas=surface(ATLAS_W,ATLAS_H),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
+ const actor=surface(128,160),patch=actor.getContext('2d');
+ const renderer=makeSoftware(back,null,ATLAS_SCALE,true,EAST_PADDING);
+ const img=back.createImageData(ATLAS_W,ATLAS_H);
+ const battleBuildings=keepMesh?[]:null,mesh=geom(true,battleBuildings);
+ img.data.set(renderer.raster(mesh,CAM,[],null,grade));back.putImageData(img,0,0);
+ out.imageSmoothingEnabled=false;
+ return {
+  visible:renderer.visible,mesh:keepMesh?mesh:null,battleBuildings,
+  paint(cam,p){
+   const zoom=cam.viewScale??1;
+   out.drawImage(atlas,cam.left,cam.top,CROP_W/zoom,CROP_H/zoom,0,0,W,H);
+   if(!p)return;
+   const pose=poseFor(p);
+   const {patch:data,x,y,blocked,drawn}=renderer.paintActor(patch,{...p,pose,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
+   patch.putImageData(data,0,0);
+   out.drawImage(actor,0,0,data.width,data.height,x,y,data.width,data.height);
+   return {blocked,drawn,pose:[pose.motion,pose.dir,pose.col]};
+  }
+ };
+}

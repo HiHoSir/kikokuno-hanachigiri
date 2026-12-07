@@ -1,0 +1,14 @@
+#battle-hud{position:absolute;inset:0;z-index:8;pointer-events:none;color:#fff4d7;container-type:inline-size}
+#battle-hud::before{content:'';position:absolute;inset:6px;border:1px solid #e9cd8b32;pointer-events:none}
+.battle-heading{position:absolute;left:clamp(12px,3vw,32px);top:clamp(9px,2.4vh,23px);padding:1px 20px 5px 10px;border-left:2px solid #eac784;border-bottom:1px solid #eac7846b;text-shadow:0 1px 4px #1c1b16;background:linear-gradient(90deg,#182425eb,#232a237b 75%,transparent)}
+.battle-region{font:650 clamp(10px,1.9cqw,14px)/1.1 system-ui,sans-serif;color:#efcf8f;letter-spacing:.15em;margin:0 0 5px}
+.battle-foe{font:750 clamp(16px,3.6cqw,31px)/1.15 'Yu Mincho','Hiragino Mincho ProN',serif;letter-spacing:.10em;margin:0;white-space:nowrap}
+.battle-commands{pointer-events:auto;position:absolute;right:clamp(10px,2.4vw,24px);bottom:clamp(10px,2.4vh,23px);display:flex;align-items:flex-end;gap:5px;flex-direction:column}
+.battle-commands button{min-height:44px;font-size:clamp(13px,2.1cqw,16px);font-weight:700;letter-spacing:.045em;touch-action:manipulation}
+.battle-commands #battle-strike{background:linear-gradient(110deg,#f6d792,#d7a76b);color:#30261f;border-color:#ffe6ac;box-shadow:0 1px 8px #191815ab;padding-inline:clamp(14px,4cqw,37px)}
+.battle-commands #battle-strike:disabled{opacity:.65}
+.battle-commands #battle-exit{position:static;background:#1b272bea;border-color:#f1cb7a7a;color:#fff0d1;box-shadow:0 1px 6px #161a17b5}
+#battle-line{position:absolute;left:clamp(11px,3vw,32px);bottom:clamp(12px,3vh,25px);max-width:52%;margin:0;color:#fff3d6;font-size:clamp(11px,2.1cqw,17px);letter-spacing:.03em;text-shadow:0 1px 3px #100e0c,0 2px 9px #100e0c}
+@media(max-width:430px){.battle-commands{flex-direction:row;gap:4px}.battle-commands button{padding-inline:7px} .battle-commands #battle-strike{padding-inline:9px} #battle-line{max-width:39%;font-size:10px}}
+@media (orientation:landscape) and (max-height:520px){.battle-commands{flex-direction:row;gap:8px}}
+#world-contact .seal{display:block;font:650 clamp(10px,2vw,14px)/1.7 system-ui,sans-serif;color:#ffe1a4;letter-spacing:.36em;margin-top:8px;text-align:center}

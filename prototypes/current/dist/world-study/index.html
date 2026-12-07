@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>海を越える地図｜鬼哭の花契り</title>
+<link rel="stylesheet" href="../movement.css?v=roof">
+<link rel="stylesheet" href="./battle.css?v=flower1">
+<style>
+:root{color-scheme:dark;--bg:#10262b;--bright:#fcf2d8;--muted:#c6d4c8;--gold:#efce8d;--line:#587977}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#213d3e,var(--bg) 69%);color:var(--bright);font:16px/1.6 system-ui,sans-serif}
+main{max-width:1110px;margin:auto;padding:22px clamp(9px,3vw,28px) max(24px,env(safe-area-inset-bottom))}h1{margin:0;font-size:clamp(29px,5.8vw,48px);font-weight:700;line-height:1.2;letter-spacing:.055em}p{margin:.35em 0}.kicker{color:var(--gold);letter-spacing:.13em;font-size:14px;font-weight:650;margin-bottom:6px}header{margin-bottom:12px}header p{color:var(--muted)}a{color:var(--gold);text-underline-offset:4px}
+button,select{font:inherit;min-height:44px;color:var(--bright);background:#284548;border:1px solid var(--line);border-radius:6px;padding:4px 11px}button:enabled{cursor:pointer}button[aria-pressed=true]{background:var(--gold);color:#182d2d;font-weight:700;border-color:var(--gold)}button:disabled{opacity:.50}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #ffe49d;outline-offset:3px}.toolbar{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 8px}
+#frames{display:grid;gap:8px;min-width:0}#frames[data-mode=both]{grid-template-columns:1fr 1fr}.stage{position:relative;overflow:hidden;border:1px solid #6b8580;background:#12374e;border-radius:8px}.stage canvas,.stage img{display:block;width:100%;height:auto;aspect-ratio:660/420}.stage img{object-fit:contain;background:#102d3e}.stage canvas{image-rendering:pixelated}#wind{opacity:.74}#return-to-path{position:absolute;z-index:5;right:8px;bottom:8px;background:#1b3938ed;min-height:44px;color:#fff3d6;font-size:14px}#return-to-path[hidden]{display:none}#new-place{position:absolute;top:10px;left:50%;transform:translate(-50%,-5px);background:#1a2e2eec;border:1px solid #c6ad78;border-radius:6px;padding:3px 12px;white-space:nowrap;color:#ffe1a0;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}#new-place.show{opacity:1;transform:translate(-50%,0)}@media(prefers-reduced-motion:reduce){#new-place{transition:none}}#gateCurtain{opacity:0;background:#d3f0dd;transition:opacity .8s ease-out}#gateCurtain.arriving{opacity:1;transition:none}@media(prefers-reduced-motion:reduce){#gateCurtain{transition:none}}#tunnelCurtain{opacity:0;background:#101615;transition:opacity .22s}#tunnelCurtain.show{opacity:.91}.layers{position:absolute;inset:0;pointer-events:none}.stage #mapLabels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stage text{fill:#ffefc8;font:650 11px system-ui,sans-serif;paint-order:stroke;stroke:#142829;stroke-width:3.2px;stroke-linecap:round;stroke-linejoin:round}.stage circle{fill:#f5c985;stroke:#183136;stroke-width:1.2px}figure{margin:0;min-width:0}figcaption{font-size:14px;color:var(--muted);padding:2px 3px 4px}
+.info{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:7px 9px;background:#152f33;border-bottom:1px solid var(--line);border-radius:5px;margin-top:8px}#status{font-weight:700;font-size:16px;flex:1;min-width:13em;color:#ffe7b6}.info label{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#portActions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:9px}#portActions button{background:#204f58;border-color:#6c9fa5}
+.control-deck{margin-top:10px}details{margin-top:13px;padding:8px 12px;border:1px solid var(--line);border-radius:7px}summary{cursor:pointer;font-weight:650}footer{margin-top:14px}small{font-size:14px;color:var(--muted)}.control-deck p{font-size:14px}[hidden]{display:none!important}
+@media(max-width:690px){main{padding-top:12px}#frames[data-mode=both]{grid-template-columns:1fr}.toolbar button{font-size:14px;padding:3px 8px}.info{gap:5px 12px}.info label{font-size:14px}button,select{max-width:100%}.stage text{font-size:14px}}
+
+#combat-view{z-index:6}#world-contact{position:absolute;z-index:7;pointer-events:none;top:31%;left:50%;transform:translate(-50%,-50%);font:700 clamp(28px,7vw,56px)/1 serif;letter-spacing:.16em;color:#fff4d7;text-shadow:0 2px 3px #192524,0 0 12px #26291d;opacity:0;white-space:nowrap}
+#battle-exit{position:absolute;z-index:7;right:12px;bottom:12px;min-height:44px;background:#203532ed;color:#fff1d6;border-color:#e5c989;font-weight:700}
+.stage[data-encounter] #pad,.stage[data-encounter] #return-to-path{visibility:hidden}
+#battle-walk{border-color:#dbc48d;background:#43432c;color:#fff4d2}
+</style><link rel="stylesheet" href="../map-pad.css?v=landscape1">
+</head><body class="map-pad-page"><main>
+<header><div class="kicker">鬼哭の花契り　｜　一枚絵から立体地形へ</div><h1>海を越える地図</h1><p>天妖の社の転移門から新大陸へ。緋月で歩く、花結びのあとの世界。</p></header>
+<nav id="toolbar" class="toolbar" aria-label="見え方">
+ <button type="button" data-mode="game" aria-pressed="true">歩ける地図</button>
+ <button style="display:none" disabled type="button" data-mode="ref" aria-pressed="false">元の一枚絵</button>
+ <button type="button" data-mode="both" aria-pressed="false">見比べる</button>
+ <button type="button" id="labels" aria-pressed="false">地名</button>
+ <button type="button" id="clouds" aria-pressed="true">流れる雲</button>
+</nav>
+<p><a href="../shrine-study/?intro=water-gate">導入を遊ぶ：水上門から新大陸へ</a> · <a href="./coast.html">大陸の形を見比べる</a> · <a href="#encounter-links">フィールドで接敵を試す</a></p>
+<div id="frames" data-mode="game">
+ <figure id="game"><figcaption>緋月と船を追うカメラ</figcaption><div class="stage">
+  <canvas id="scene" width="660" height="420" aria-label="緋月で歩ける世界地図"></canvas>
+  <canvas id="sea" class="layers" width="660" height="420" aria-hidden="true"></canvas>
+  <canvas id="wind" class="layers" width="660" height="420" aria-hidden="true"></canvas>
+  <svg id="mapLabels" viewBox="0 0 660 420" aria-hidden="true" hidden></svg>
+  <div id="new-place" role="status"></div>
+  <button type="button" id="return-to-path" hidden>通ってきた道に戻る</button>
+  <canvas id="combat-view" class="layers" width="660" height="420" aria-label="現在地での接敵シーン" hidden></canvas>
+  <div id="world-contact" aria-hidden="true">接敵<span class="seal">鬼哭の花契り</span></div>
+  <section id="battle-hud" aria-label="戦闘の試作" hidden>
+   <div class="battle-heading"><p id="battle-region" class="battle-region"></p><h2 class="battle-foe">岩根の守り手</h2></div>
+   <p role="status" aria-live="polite" id="battle-line"></p>
+   <div class="battle-commands">
+    <button type="button" id="battle-strike">一撃を試す</button>
+    <button type="button" id="battle-exit" hidden>探索に戻る</button>
+   </div>
+  </section>
+  <div id="gateCurtain" class="layers" aria-hidden="true"></div>
+  <div id="tunnelCurtain" class="layers" aria-hidden="true"></div>
+ </div></figure>
+ <figure id="concept" hidden><figcaption>元の一枚絵｜東の山脈と雫森の島を追加する前の構想</figcaption><div class="stage"><p>原画は非公開です。</p></div></figure>
+</div>
+<div id="play-controls">
+ <div class="info">
+  <span role="status" id="status">地形を準備中</span>
+  <label for="target">行き先 <select id="target" aria-label="行き先" disabled><option value="field">花渡り野へ（船の移動デモ）</option><option value="homePort">海の入り江へ（船着き場）</option><option value="shiomachi">潮待村へ</option><option value="kozuene">梢音村へ</option><option value="originalForest">忘れの森へ</option><option value="falls">龍神の滝へ</option><option value="cave">社西の洞窟へ</option><option value="tunnelWest">山越えの洞窟・西口へ</option><option value="hotspring">月見の湯の目印へ</option><option value="shrine">天妖の社へ</option><option value="autumn">楓越えの里へ</option><option value="ice">雪原と凍湖へ</option><option value="dunes">風紋の砂漠へ</option><option value="southShrine">南の群島へ</option><option value="reefShrine">東の群島へ</option><option value="eastLake">北東の森と湖へ</option><option value="clawRim">鬼の爪痕・見晴らしへ</option><option value="clawLow">鬼の爪痕・谷底へ</option><option value="clawStone">鬼と人の鎮め碑へ</option><option value="clawCove">岩間の入り江へ</option><option value="skylook">空鏡の淵・見晴らしへ</option><option value="skypool">空鏡の淵・滝壺へ</option><option value="skyledge">潮洞の棚へ</option><option value="skyrear">潮見の尾根へ</option><option value="mossPort">雫森の船着き場へ</option><option value="mossTop">雫森の島・潮見の櫓へ</option><option value="mossLake">雫森の島・鏡苔の沼へ</option><option value="windHill">風渡りの丘へ</option><option value="desertRuins">風紋の遺跡へ</option><option value="tideBeach">碧潮の浜へ</option><option value="home">鬼灯村へ戻る</option></select></label>
+  <button type="button" id="battle-walk" hidden>街道を少し進む</button> <button type="button" id="tour" disabled>移動デモ</button><button type="button" id="reset" disabled>鬼灯村から</button>
+ </div>
+ <p id="encounter-check" aria-live="polite" hidden></p>
+ <div id="portActions" aria-label="現在地でできること" hidden></div>
+ <div class="control-deck"><div class="virtual-pad" id="pad" role="group" aria-label="8方向バーチャルパッド" aria-disabled="true" tabindex="0"><i class="pad-knob" aria-hidden="true"></i></div>
+ <div class="pad-guide"><strong>8方向バーチャルパッド</strong><span class="pad-state" aria-hidden="true">停止</span><p>矢印・WASDにも対応。港まで歩くと乗れる船が出ます。乗船中は到着まで自動。デモ中はパッドで操作を引き継げます。</p></div></div>
+ <details id="journey-log"><summary>旅の記録 <span id="notes-count">0 / 10</span></summary><p id="notes-empty">まだ発見はありません。街道から伸びる細い道も歩いてみて。</p><ul id="notes"></ul></details>
+</div>
+<section id="encounter-links"><h2>フィールドで接敵を試す</h2><p>ランダム接敵の試験：<a href="./?start=mossPass&amp;encounter=random">雫森の小径</a> · <a href="./?start=mossBridge&amp;encounter=random">苔川の橋</a></p><p>下の4地点では固定の接敵デモを「街道を少し進む」で試せます。緋月の背後に視点が切り替わり、歩いていた同じ地形に敵が現れます。</p><p><a href="./?start=gateArrival">新大陸・海風の高台</a> · <a href="./?start=field">花渡り野</a> · <a href="./?start=ice">雪原と凍湖</a> · <a href="./?start=dunes">風紋の砂漠</a></p></section>
+<details><summary>花霞野と新大陸を見比べる</summary><p>同じカメラと緋月で、海辺の集落を比較できます。<br><a href="./?start=shiomachi">花霞野・潮待村</a> · <a href="./?start=eastShore">新大陸・北東の船着き場</a></p></details>
+<details><summary>地形の描き込みを近くで見る</summary><p><a href="./?start=eastPort">大陸の東港</a> · <a href="./?start=gateArrival">新大陸・海風の高台</a> · <a href="./?start=ice">雪原と凍湖</a> · <a href="./?start=dunes">風紋の砂漠</a> · <a href="./?start=clawRim">鬼の爪痕</a> · <a href="./?start=autumn">楓越えの里</a> · <a href="./?start=mossLake">鏡苔の沼</a> · <a href="./?start=tideBeach">碧潮の浜</a></p></details>
+<details><summary>花結びの元データと照合</summary><p><a href="./hanamusubi-map.svg">本編の80×80セルと入口を見比べる</a></p><p>海の入り江と潮待村は別の場所。橋は本編で岩を撤去した後の通行判定を使用。山越えの洞窟は出入口間の短い暗転でつなぎ、内部・本編イベントは再現対象外です。入り江から外の世界へ向かう桟橋と船は続編の試作です。</p></details>
+<details><summary>どこまで再現したか</summary><p>原画から島の輪郭、山と海の境、川を渡る場所、港どうしの位置関係を拾い、地形と独立した景物を配置しました。原画は比較にだけ使い、プレイ画面の背景には貼っていません。</p><p>花結びの島は海岸線、川、高低差、橋、各入口を本編の座標から起こしています。村や社はワールドマップ上の目印で、建物に入る処理はこの試作に含みません。</p></details>
+<footer><small>本編とは別の地形試作</small> · <a href="./?start=clawCove">岩間の入り江から試す</a> · <a href="../field-study/">花渡り野（詳しい地形）</a> · <a href="../biome-study/">四つの地形</a></footer>
+</main><script type="module" src="./app.mjs?v=lookout1"></script></body></html>

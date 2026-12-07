@@ -1,7 +1,7 @@
 import {chromium,webkit} from 'playwright';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const base=process.env.MAP_TEST_URL||'http://127.0.0.1:8765/';
+const base=process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html';
 fs.mkdirSync('test-results',{recursive:true});const results=[];
 for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  const browser=await type.launch();

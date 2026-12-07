@@ -1,0 +1,65 @@
+{
+  "anchor": [
+    48,
+    132
+  ],
+  "size": [
+    96,
+    144
+  ],
+  "projection": "ortho/25 degrees; prototype tested on the HD-2D indoor scale",
+  "source": "Hizuki-C2-Motion-Polished.blend; 8 directions independently rendered",
+  "status": "trial",
+  "motions": {
+    "stand": {
+      "file": "hizuki-stand.png",
+      "dirs": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+      ],
+      "count": 1,
+      "counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "sha256": "85268a20d8241f4655ea75a05b9b55702e6450c0e66862a7685f32329827c900"
+    },
+    "walk": {
+      "file": "hizuki-walk.png",
+      "dirs": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+      ],
+      "count": 8,
+      "counts": [
+        6,
+        6,
+        6,
+        8,
+        8,
+        8,
+        6,
+        6
+      ],
+      "sha256": "589808b9f90c8c4953e238611e19cd2f4ce2ef2cc4bb593c857361e3f9d36c55"
+    }
+  }
+}

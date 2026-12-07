@@ -1,0 +1,32 @@
+{
+  "size": [
+    96,
+    144
+  ],
+  "anchor": [
+    48,
+    132
+  ],
+  "scale": 0.5208333333333334,
+  "frames": {
+    "front": 0,
+    "right": 1,
+    "left": 2,
+    "bow": 3
+  },
+  "greeting": [
+    {
+      "frame": "front",
+      "until": 0.12
+    },
+    {
+      "frame": "bow",
+      "until": 0.67
+    },
+    {
+      "frame": "front",
+      "until": 0.91
+    }
+  ],
+  "reference": "Hizuki C2 runtime sprite, image generated then normalized to the shared foot point"
+}

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#202d28"><title>山吹茶店｜鬼哭の花契り</title><link rel="stylesheet" href="./style.css"></head>
+<body><main><canvas id="game" aria-label="板間と茶席のある山吹茶店。画面タップかスティックで移動" tabindex="0"></canvas>
+<header><div class="brand"><small>鬼哭の花契り ・ 室内試作</small><h1>山吹茶店</h1></div><nav><button id="view" aria-pressed="false">全景</button><a href="../inn-study/">宿屋</a><a href="../gear-study/">兵具屋</a></nav></header>
+<div id="pad" aria-label="8方向移動スティック"><i></i></div><button id="act" type="button">話す</button><p class="hint" id="hint" role="status">番台まで歩いて「話す」</p>
+<dialog id="shop" aria-labelledby="shop-title">
+ <div class="heading"><div><small id="seller">茶店娘</small><h2 id="shop-title">山吹茶店</h2></div><button id="close" type="button">閉じる</button></div>
+ <div id="stats"></div>
+ <div class="tabs"><button id="buy" aria-pressed="true">買う</button><button id="use" aria-pressed="false">使う</button></div>
+ <div id="goods"></div><p id="result" role="status"></p>
+ <footer>試作用の品揃え・価格。所持品はこのページ内だけ。</footer>
+</dialog></main><script type="module" src="./main.mjs?v=window2"></script></body></html>

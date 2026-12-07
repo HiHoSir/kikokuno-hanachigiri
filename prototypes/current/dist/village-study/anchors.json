@@ -1,0 +1,233 @@
+{
+  "schema": "village-reference-anchors-v1",
+
+  "comparison_frame": [
+    660,
+    420
+  ],
+  "origin": "top-left, pixels; world x,z horizontal, y vertical",
+  "camera": {
+    "key": "angled",
+    "pitch": 30,
+    "yaw": 22,
+    "scale": 44.2,
+    "origin": [
+      332,
+      263
+    ]
+  },
+  "surfaces": {
+    "water": -0.56,
+    "lower": 0.97,
+    "upper": 2.07
+  },
+  "anchors": {
+    "entry": {
+      "image_xy": [
+        55,
+        349
+      ],
+      "plane_y": 0.97,
+      "world_xz": [
+        -7.8977,
+        2.8181
+      ]
+    },
+    "westDoor": {
+      "image_xy": [
+        152,
+        266
+      ],
+      "plane_y": 0.97,
+      "world_xz": [
+        -4.4561,
+        0.1581
+      ]
+    },
+    "bridge": {
+      "image_xy": [
+        326,
+        268
+      ],
+      "plane_y": 0.97,
+      "world_xz": [
+        -0.84,
+        1.7167
+      ]
+    },
+    "stairFoot": {
+      "image_xy": [
+        420,
+        212
+      ],
+      "plane_y": 0.97,
+      "world_xz": [
+        2.0811,
+        0.1639
+      ]
+    },
+    "stairHead": {
+      "image_xy": [
+        455,
+        141
+      ],
+      "plane_y": 2.07,
+      "world_xz": [
+        3.305,
+        -0.7517
+      ]
+    },
+    "flowers": {
+      "image_xy": [
+        444,
+        97
+      ],
+      "plane_y": 2.07,
+      "world_xz": [
+        3.8201,
+        -2.6909
+      ]
+    },
+    "highDoor": {
+      "image_xy": [
+        534,
+        96
+      ],
+      "plane_y": 2.07,
+      "world_xz": [
+        5.725,
+        -1.97
+      ]
+    },
+    "eastDoor": {
+      "image_xy": [
+        550,
+        209
+      ],
+      "plane_y": 0.97,
+      "world_xz": [
+        4.8589,
+        1.1398
+      ]
+    },
+    "sakura": {
+      "image_xy": [
+        44,
+        282
+      ],
+      "plane_y": 0.97,
+      "world_xz": [
+        -6.9928,
+        -0.086
+      ]
+    }
+  },
+  "walk_test_route": [
+    [
+      -7.38,
+      2.71
+    ],
+    [
+      -6.06,
+      2.49
+    ],
+    [
+      -4.53,
+      2.15
+    ],
+    [
+      -3.39,
+      1.76
+    ],
+    [
+      -0.84,
+      1.7167
+    ],
+    [
+      1.25,
+      1.72
+    ],
+    [
+      1.2497,
+      1.0143
+    ],
+    [
+      1.7506,
+      0.5095
+    ],
+    [
+      2.241,
+      0.0679
+    ],
+    [
+      2.7761,
+      -0.4139
+    ],
+    [
+      3.5787,
+      -1.1366
+    ],
+    [
+      4.1777,
+      -1.6221
+    ],
+    [
+      5.2867,
+      -1.571
+    ]
+  ],
+  "notes": "Image anchors are approximate and stored before placement adjustments. Built stair and houses share the east-bank orthogonal frame; the bridge and west house retain the original orientation.",
+  "side_path": [
+    [
+      1.2497,
+      1.0143
+    ],
+    [
+      3.1557,
+      1.9356
+    ],
+    [
+      4.3932,
+      1.5614
+    ]
+  ],
+  "east_bank_frame": {
+    "rotation_degrees": 48,
+    "coordinates": "u,v are orthonormal axes on the x,z plane",
+    "terrace": {
+      "lip": -2.96,
+      "returnX": 2.75,
+      "returnZ": -4.57
+    },
+    "stair": {
+      "u": 1.55,
+      "front": -1.29,
+      "back": -2.96,
+      "half": 0.87,
+      "curb": 0.14,
+      "n": 8
+    }
+  },
+  "built_world_xz": {
+    "stairFoot": [
+      1.9958,
+      0.2887
+    ],
+    "stairHead": [
+      3.2369,
+      -0.8288
+    ],
+    "westDoor": [
+      -4.4561,
+      0.1581
+    ],
+    "eastDoor": [
+      4.827,
+      1.3435
+    ],
+    "highDoor": [
+      5.9235,
+      -1.9738
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>緋月のモーションとドット試作｜鬼哭の花契り</title>
+<link rel="stylesheet" href="look.css?v=paint2"></head>
+<body>
+<main>
+<header><p class="eyebrow">鬼哭の花契り</p><h1>緋月のモーションとドット試作</h1><p>緋月の顔・体格・動きはそのままに、髪と旅装束の陰影を店員たちと馴染むよう描き直した版。</p></header>
+<div class="modes" role="group" aria-label="確認する項目">
+<button type="button" data-mode="pixel" aria-pressed="true">描き起こし比較</button>
+<button type="button" data-mode="motion" aria-pressed="false">3D原版の動き</button>
+</div>
+<div class="choices">
+<label>動き<select id="action"><option value="stand">立ち姿</option><option value="walk">歩行</option><option value="run">走行</option></select></label>
+<label>向き<select id="dir"></select></label>
+<label>再生速度<select id="speed"><option value="1">通常</option><option value=".5">半分</option><option value=".25">4分の1</option></select></label>
+</div>
+<section class="viewer" aria-label="キャラクター比較">
+<figure><canvas id="ref" width="180" height="178" role="img" aria-label="採用した3Dモデルをレンダーした緋月"></canvas><figcaption>緋月・3D原版</figcaption></figure>
+<figure><canvas id="draft" width="180" height="178" role="img" aria-label="描き起こした緋月のドット絵"></canvas><figcaption id="draft-label">緋月・描き起こし</figcaption></figure>
+<figure><canvas id="npc" width="180" height="178" role="img" aria-label="比較用の兵具屋の店主"></canvas><figcaption id="npc-label">兵具屋の店主</figcaption></figure>
+</section>
+<div class="actions" role="group" aria-label="コマの確認">
+<button id="play" type="button">停止</button>
+<button id="step" type="button">1コマ進む</button>
+<label class="snap"><input id="zoom" type="checkbox">少し拡大</label>
+<label class="snap"><input id="guide" type="checkbox">足元の線を表示</label>
+</div>
+<p id="frame" class="frame" aria-live="off">素材を読み込み中</p>
+<p id="detail">正面の立ち姿と、画面左下に向かう歩行8コマを描き起こした試作。緋月自身の顔や衣装を変える案ではありません。</p>
+<details id="shop-review"><summary>実際の兵具屋で見比べる</summary>
+<section class="viewer store" aria-label="兵具屋での比較">
+<figure><canvas id="shop-ref" width="420" height="379" role="img" aria-label="兵具屋で元の緋月と店主"></canvas><figcaption>元の版</figcaption></figure>
+<figure><canvas id="shop-new" width="420" height="379" role="img" aria-label="兵具屋で新しい緋月と店主"></canvas><figcaption>描き直した版</figcaption></figure>
+</section>
+<button id="shop-walk" type="button" disabled>店内を歩く</button>
+<p id="shop-note">兵具屋の素材を準備中</p>
+</details>
+<details><summary>原版で確認したこと</summary><p id="audit">採用済みの3Dモデルで、歩行と走行の手足の位相、両手と裾・腰の小袋の干渉を確認。</p><p>上の比較はその場で再生します。「実際の兵具屋で見比べる」では店内の速度で歩かせています。フィールドの移動と足滑りは別の検証です。</p><p>このページは比較専用です。フィールド・お店の実装は既存のまま。</p></details>
+<footer><a href="../gear-study/">兵具屋の試作へ</a></footer>
+</main>
+<script type="module" src="review.mjs?v=paint3"></script>
+</body></html>

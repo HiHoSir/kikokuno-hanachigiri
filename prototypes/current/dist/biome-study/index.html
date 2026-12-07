@@ -1,0 +1,23 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>四つの地形｜花契りのフィールド表現</title><link rel="stylesheet" href="../movement.css?v=roof"><style>
+*{box-sizing:border-box}body{margin:0;background:#192521;color:#fbf0d8;font:16px/1.46 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:11px 11px max(24px,env(safe-area-inset-bottom))}h1{font-size:clamp(25px,5.2vw,38px);margin:4px 0}p{margin:0 0 9px;color:#daded0}small,figcaption{color:#c5d1c6}h2{font-size:clamp(20px,4.5vw,27px);margin:9px 0 3px}.options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.options a{display:block;position:relative;border:1px solid #708778;border-radius:8px;overflow:hidden;min-height:44px;background:#345044;color:#f3e3b9;text-decoration:none}.options a img{display:block;width:100%;aspect-ratio:1.9;object-fit:cover}.options a span{display:block;padding:4px 7px;text-align:center;font-size:clamp(13px,2.3vw,16px)}.options a[aria-current]{border-color:#eaddaa;background:#e4d2a5;color:#1b2822;font-weight:750}.actions{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 7px}button{min-height:44px;border:1px solid #849b8a;border-radius:7px;background:#304d41;color:#fff1d4;font:inherit;cursor:pointer;padding:4px 9px}button[aria-pressed=true]{background:#e3d0a2;color:#22332a;font-weight:700}button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:3px solid #ffe0a0;outline-offset:2px}.stage{position:relative;overflow:hidden;border-radius:10px;border:1px solid #718d7e;background:#314b42}.stage canvas{display:block;width:100%;height:auto;aspect-ratio:660/420;image-rendering:pixelated}.overlay{position:absolute;inset:0;pointer-events:none}.status{position:absolute;top:7px;left:7px;margin:0;padding:4px 8px;border-radius:6px;background:#112721de;color:#fff1d2;font-size:13px}.control-deck{margin:8px 0 12px}a{color:#ffe0a5;text-underline-offset:4px}footer{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;padding-top:12px;color:#c2d0c4}[hidden]{display:none!important}@media(max-width:640px){main{padding:9px 7px 18px}.actions button{font-size:14px}.options a span{padding:3px}.options{gap:4px}}
+</style></head><body><main>
+<header><small>鬼哭の花契り / フィールドの表現実験</small><h1>四つの地形</h1><p>同じ画角・同じ緋月で、地形と空気の違いを歩いて比べられます。</p></header>
+<nav class="options" aria-label="地形を選ぶ">
+<a data-map="snow" href="?map=snow"><img src="./snow.webp" alt=""><span>雪原</span></a>
+<a data-map="desert" href="?map=desert"><img src="./desert.webp" alt=""><span>砂漠</span></a>
+<a data-map="grass" href="?map=grass"><img src="./grass.webp" alt=""><span>草原</span></a>
+<a data-map="badlands" href="?map=badlands"><img src="./badlands.webp" alt=""><span>荒野</span></a>
+</nav>
+<h2 id="title">雪原</h2><p id="summary">読み込み中</p>
+<div class="actions">
+<button id="tour" disabled>奥まで歩く</button><button id="reset" disabled>入口に戻る</button><button id="effect" aria-pressed="true">風・空気の演出</button>
+</div>
+<div class="stage">
+<canvas id="scene" width="660" height="420" aria-label="緋月で歩く地形の試作"></canvas>
+<canvas id="atmosphere" class="overlay" width="660" height="420" aria-hidden="true"></canvas>
+<canvas id="surface" class="overlay" width="660" height="420" aria-hidden="true"></canvas>
+<p id="status" class="status" role="status">読み込み中</p>
+</div>
+<div class="control-deck"><div class="virtual-pad" id="pad" role="group" aria-label="8方向バーチャルパッド" tabindex="0" aria-disabled="true"><i class="pad-knob" aria-hidden="true"></i></div><div class="pad-guide"><strong>8方向バーチャルパッド</strong><span class="pad-state" aria-hidden="true">停止</span><p>長押しして移動。キーボードは矢印・WASD。</p></div></div>
+<footer><a href="../field-study/">花渡り野</a><a href="../terrain-lab/">歩ける地形の実験室</a><span>本編とは別の試作</span></footer>
+</main><script type="module" src="./app.mjs?v=biomes1"></script></body></html>
