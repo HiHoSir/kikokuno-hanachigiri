@@ -26,7 +26,7 @@ export function floor(x,z){
  return 0;
 }
 export function player([u,v]=map.spawn){
- return {u,v,x:X(u),z:Z(v),foot:floor(u,v),moving:false,dist:0,dir:4};
+ return {u,v,x:X(u),z:Z(v),foot:floor(u,v),moving:false,dist:0,dir:0};
 }
 export function step(p,du,dv,slide=true){
  const n=Math.max(1,Math.ceil(Math.hypot(du,dv)/.024));du/=n;dv/=n;

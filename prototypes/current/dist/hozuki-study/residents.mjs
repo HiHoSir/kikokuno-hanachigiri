@@ -1,52 +1,29 @@
 // The authored names and walking marks are from the active 花結び
 // data/maps/hozuki-village/residents.json @ ca2720a.  Coordinates are source
 // pixels divided by 100.  No source dialogue, images, or quest scripts are used.
-const assets=new URL('../',import.meta.url);
+const assets=new URL('./assets/',import.meta.url);
 const CELL_W=96,CELL_H=144;
-const ROWS=[5,4,3,2,1,8,7,6]; // model's S,SE,E,NE,N,NW,W,SW → Nakai walk atlas
+const WALK_ROWS=[1,1,2,2,3,3,4,4]; // cardinal actions, keyed to the canonical four-leg route
 const TAU=Math.PI*2;
 export const TALK_RADIUS=.72;
 export const RESIDENT_LAYOUT=[
- {id:'chief',name:'里長',art:'elder',relative:.515,route:[[10.36,6.70]],speed:0,dir:0,
+ {id:'chief',name:'里長',art:'elder',relative:.47,route:[[10.36,6.70]],speed:0,dir:0,
   lines:['おお、緋月。鐘の下まで登ってごらん。桜の向こうに、村じゅうの屋根が見えるぞ。',
          '夕方の鐘が鳴れば、畑の者も手を休める。昔から変わらん、この村の時刻だ。']},
- {id:'satoko',name:'さとこ',art:'walker',relative:.445,route:[[12.28,6.90],[13.20,6.90],[13.20,7.38],[12.28,7.38]],speed:.38,dir:2,
+ {id:'satoko',name:'さとこ',art:'walker',relative:.45,route:[[12.28,6.90],[13.20,6.90],[13.20,7.38],[12.28,7.38]],speed:.38,dir:0,
   lines:['緋月さま、聞いて！　橋の真ん中で耳をすますと、川の音にまじって鐘も聞こえるんだよ。',
          'ひと休みなら花見茶屋へ。桜を見ながらお団子を食べるのが、わたしの楽しみ！']},
- {id:'osumi',name:'お澄',art:'grower',relative:.49,route:[[9.48,14.52],[10.36,14.52]],speed:0,dir:0,
+ {id:'osumi',name:'お澄',art:'grower',relative:.452,route:[[9.48,14.52],[10.36,14.52]],speed:0,dir:0,
   lines:['お帰りなさい、緋月さま。南西の畑の鬼灯も、日に当たるほうから色づいてきましたよ。',
          '朝露のついた鬼灯は、小さな提灯みたいでね。畑へ行くなら、道からでもよく見えます。']},
 ];
+// Compact outdoor-only sheets. The clothing and silhouette come from each
+// villager's original character art, not from the inn/tea/gear shop sprites.
 const sheets={
- elder:'gear-study/assets/merchant-counter.png',
- walker:'inn-study/assets/nakai-c2-polished.png',
- grower:'tea-study/assets/tea-hostess-c2.png',
+ elder:{file:'chief-v2.png',rows:1},
+ walker:{file:'satoko-v2.png',rows:5},
+ grower:{file:'osumi-v2.png',rows:1},
 };
-const clampByte=n=>Math.max(0,Math.min(255,Math.round(n)));
-
-// Dye cloth only, preserving skin, hair, silhouette, and the rendered value
-// structure. These variants must not read as the identical indoor shop NPC.
-const ELDER_DYE=[-13,-3,11],WALKER_DYE=[-7,12,12],ROSE_DYE=[7,-15,1],SAGE_DYE=[9,-2,7];
-function costume(art,{width,height,pixels}){
- const out=new Uint8ClampedArray(pixels);
- for(let y=0;y<height;y++){
-  const v=y%CELL_H;
-  if(v<60||v>125)continue;
-  for(let x=0;x<width;x++){
-   const i=4*(y*width+x);
-   if(!out[i+3])continue;
-   const r=out[i],g=out[i+1],b=out[i+2];
-   if(r>142&&r-g>10&&g-b>5)continue;
-   let diff;
-   if(art==='elder'&&r>=b*.95){diff=ELDER_DYE;}
-   if(art==='walker'&&b>g*1.035&&r<156){diff=WALKER_DYE;}
-   if(art==='grower'&&r>g+9&&g>=b+8){diff=ROSE_DYE;}
-   if(art==='grower'&&g>r*1.02&&g>b+8){diff=SAGE_DYE;}
-   if(diff)for(let c=0;c<3;c++)out[i+c]=clampByte(out[i+c]+diff[c]);
-  }
- }
- return {width,height,pixels:out};
-}
 async function loadPixels(url){
  const image=new Image();image.src=url.href;await image.decode();
  const width=image.naturalWidth,height=image.naturalHeight,c=document.createElement('canvas');
@@ -56,14 +33,29 @@ async function loadPixels(url){
  return {width,height,pixels:g.getImageData(0,0,width,height).data};
 }
 function matchesLayout(sheet,art){
- const [columns,rows]={elder:[1,3],walker:[15,9],grower:[17,3]}[art];
+ const columns=8,rows=sheets[art].rows;
  return sheet?.width===columns*CELL_W&&sheet?.height===rows*CELL_H&&sheet.pixels?.length===sheet.width*sheet.height*4;
 }
 function sharedPose(sheet,relative){
- const cache=new Map(),w=CELL_W,h=CELL_H,ax=48,ay=134;
- return (col,row)=>{
-  const key=col+64*row;
-  if(!cache.has(key))cache.set(key,{w,h,ax,ay,x:col*w,y:row*h,width:sheet.width,pixels:sheet.pixels,relative});
+ const cache=new Map(),w=CELL_W,h=CELL_H,ax=48,ay=132;
+ return (col,row,nod=0)=>{
+  const key=col+64*row+512*nod;
+  if(!cache.has(key)){
+   let art={w,h,ax,ay,x:col*w,y:row*h,width:sheet.width,pixels:sheet.pixels,relative};
+   if(nod){
+    // Gently lower head and shoulders, with laid-out feet staying planted.
+    // The source and its palette stay the same; cache only the small cell.
+    const pixels=new Uint8ClampedArray(w*h*4);
+    for(let j=0;j<h;j++){
+     const t=Math.max(0,Math.min(1,(99-j)/61)),sy=j-Math.round(nod*t);
+     if(sy<0)continue;
+     const i=((art.y+sy)*art.width+art.x)*4;
+     pixels.set(art.pixels.subarray(i,i+w*4),j*w*4);
+    }
+    art={...art,x:0,y:0,width:w,pixels};
+   }
+   cache.set(key,art);
+  }
   return cache.get(key);
  };
 }
@@ -74,18 +66,12 @@ const easeGaitTime=.93;
 function choosePose(n,player){
  const near=player&&distance(player,n)<1.2;
  const aim=near&&distance(player,n)>.10?direction(player.x-n.x,player.z-n.z):n.dir;
- if(n.art==='walker'){
-  // Frames in the eight turn directions really are authored independently.
-  // Freeze moving figures in a passing pose only upon meeting the player.
-  if(n.bow>0&&[0,1,7].includes(aim))return n.frame(3+Math.min(11,Math.floor((.98-n.bow)/.98*12)),0);
-  if(n.walking)return n.frame(Math.floor((n.stride/(n.speed*easeGaitTime)%1)*12),ROWS[n.dir]);
-  if(aim===0)return n.frame(0,0);
-  if(aim===1||aim===7)return n.frame(aim===1?1:2,0);
-  return n.frame(3,ROWS[aim]);
+ if(n.walking&&n.art==='walker'){
+  const phase=n.stride/(n.speed*easeGaitTime)%1;
+  return n.frame(Math.floor(phase*4),WALK_ROWS[n.dir]);
  }
- if(n.art==='elder')return n.frame(0,!near||aim===0||aim===4?0:[1,2,3].includes(aim)?2:1);
- if(n.bow>0)return n.frame(7+Math.min(9,Math.floor((.88-n.bow)/.88*10)),0);
- return n.frame(near?(aim===0||aim===4?3:[1,2,3].includes(aim)?6:0):3,0);
+ const nod=n.bow>0&&[0,1,2,6,7].includes(aim)?2*Math.round(3*Math.sin(Math.PI*n.bow/.82)):0;
+ return n.frame(aim,0,nod);
 }
 function approachable(n,p,canStand){
  if(!Number.isFinite(p.u)||!Number.isFinite(p.v))return true;
@@ -99,10 +85,10 @@ function approachable(n,p,canStand){
  return true;
 }
 export async function createResidents({X,Z,floor,canStand},{loadImage=loadPixels}={}){
- const loaded=await Promise.allSettled(Object.entries(sheets).map(async ([art,url])=>{
-  const image=await loadImage(new URL(url,assets));
+ const loaded=await Promise.allSettled(Object.entries(sheets).map(async ([art,{file}])=>{
+  const image=await loadImage(new URL(file,assets));
   if(!matchesLayout(image,art))throw Error('Unexpected village resident atlas: '+art);
-  return [art,costume(art,image)];
+  return [art,image];
  }));
  // One stale image must not break the entire playable map.
  const artByName=new Map(loaded.filter(k=>k.status==='fulfilled').map(k=>k.value));
@@ -111,7 +97,7 @@ export async function createResidents({X,Z,floor,canStand},{loadImage=loadPixels
   const sheet=artByName.get(spec.art);
   const [u,v]=spec.route[0];
   if(!sheet||!canStand(u,v))return [];
-  const n={...spec,u,v,x:X(u),z:Z(v),foot:floor(u,v),index:1,wait:1.9,bow:0,hold:0,speech:0,stride:0,walking:false,frame:sharedPose(sheet,spec.relative)};
+  const n={...spec,u,v,x:X(u),z:Z(v),foot:floor(u,v),index:1,wait:1.9,hold:0,bow:0,speech:0,stride:0,walking:false,frame:sharedPose(sheet,spec.relative)};
   n.pose=choosePose(n,null);
   return [n];
  });
@@ -127,8 +113,8 @@ export async function createResidents({X,Z,floor,canStand},{loadImage=loadPixels
  function interact(player,radius){
   const n=nearest(player,radius);
   if(!n)return null;
-  n.bow=n.art==='walker'?.98:n.art==='grower'?.88:0;
   n.hold=2.25;
+  n.bow=.82;
   n.walking=false;
   n.pose=choosePose(n,player);
   const text=n.lines[n.speech++%n.lines.length];
@@ -140,7 +126,8 @@ export async function createResidents({X,Z,floor,canStand},{loadImage=loadPixels
   let changed=false;
   for(const n of actors){
    const old=n.pose;
-   n.bow=Math.max(0,n.bow-dt);n.hold=Math.max(0,n.hold-dt);n.walking=false;
+   n.bow=Math.max(0,n.bow-dt);
+   n.hold=Math.max(0,n.hold-dt);n.walking=false;
    if(n.speed&&!n.hold&&(!player||distance(player,n)>.40)){
     n.wait=Math.max(0,n.wait-dt);
     if(!n.wait){

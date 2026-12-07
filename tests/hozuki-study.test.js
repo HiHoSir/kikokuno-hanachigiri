@@ -64,3 +64,30 @@ test('readable roads: shortened rear roofs and low fence expose the three south 
  assert.ok(!canStand(12.37,10.85),'bench is a solid object');
  assert.ok(canStand(11.40,10.85),'bench does not block the high street');
 });
+
+test('playable Hizuki uses exact C2 inn frames on spawn, all walks, and all turns',async()=>{
+ const {loadPlayerArt,playerAssets}=await import('../prototypes/current/dist/hozuki-study/player-art.mjs');
+ const {readFileSync}=await import('node:fs');
+ const {createHash}=await import('node:crypto');
+ const hashes=Object.fromEntries(Object.entries(playerAssets).map(([motion,path])=>[motion,createHash('sha256').update(readFileSync(path)).digest('hex')]));
+ assert.deepEqual(hashes,{
+  stand:'85268a20d8241f4655ea75a05b9b55702e6450c0e66862a7685f32329827c900',
+  walk:'589808b9f90c8c4953e238611e19cd2f4ce2ef2cc4bb593c857361e3f9d36c55',
+ });
+ const pose=await loadPlayerArt(async path=>{
+  const png=readFileSync(path),width=png.readUInt32BE(16),height=png.readUInt32BE(20);
+  return {width,height,pixels:new Uint8ClampedArray(width*height*4)};
+ });
+ const p=player();
+ assert.equal(p.dir,0);
+ const frame=pose(p);
+ assert.equal(frame.y,4*cell.h,'show the front of the adopted lead on entry');
+ assert.equal(frame.width,cell.w);
+ const directions=new Set();
+ for(let dir=0;dir<8;dir++){
+  const g=pose({...p,dir,dist:.42,moving:true});directions.add(g.y);
+  assert.equal(g.ay,132);assert.equal(g.width,cell.w*(cell.columns-1));
+  assert.notEqual(g.pixels,frame.pixels);
+ }
+ assert.equal(directions.size,8);
+});

@@ -1,9 +1,9 @@
 import {bindPad,screenMove} from '../movement.mjs?v=hozuki2';
 import {project,makeSoftware,W,H} from '../corner/render.mjs?v=hozuki2';
-import {hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
-import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=remake1';
-import {mesh} from './art.mjs?v=remake1';
-import {createResidents} from './residents.mjs';
+import {loadPlayerArt} from './player-art.mjs';
+import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=cast2';
+import {mesh} from './art.mjs?v=cast2';
+import {createResidents} from './residents.mjs?v=cast2';
 import {interiorHref} from './doors.mjs';
 const $=s=>document.getElementById(s), ctx=$('scene').getContext('2d',{alpha:false});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,7 +17,7 @@ const returnDoor=new URL(location.href).searchParams.get('fromDoor');
 const arrival=map.buildings.find(h=>h.type!=='bell'&&h.id===returnDoor&&canStand(...h.approach));
 let p=player(arrival?.approach); if(arrival){p.dir=0;history.replaceState(null,'',location.pathname);set('status',arrival.name+'から出ました。');}
 let overview=false,labeling=false,routeList=[],routeTitle='',drag=[0,0],dirty=true,poseLast=false,last=0,atWater=0,cam=null,ready=false;
-let raster, base, sprite, scratch, residents=null;
+let raster, base, sprite, playerPose, residents=null;
 const flavor=$('dialogue'),talk=$('talk'),enter=$('enter'),hint=$('interactionHint'), actions=$('sceneActions');
 let nearbyDoor=null, nearbyPerson=null;
 function locateNearby(){
@@ -91,6 +91,7 @@ function paint(t){
   }
   ctx.globalAlpha=1;
  }
+ p.pose=playerPose(p);
  const ordered=[p,...(residents?.actors??[]).filter(a=>a.pose)].sort((a,b)=>project(CAM,a.x,a.foot,a.z)[2]-project(CAM,b.x,b.foot,b.z)[2]);
  for(const person of ordered){
   const g=raster.paintActor(sprite,person,person.dir,u,v,cs);
@@ -152,10 +153,9 @@ $('overview').onclick=()=>{overview=!overview;$('overview').textContent=overview
 $('labels').onclick=()=>{labeling=!labeling;$('labels').setAttribute('aria-pressed',String(labeling));dirty=true;};
 $('reset').onclick=()=>{cancel();p=player();cam=groundLook(p);set('status',messages.intro);dirty=true;};
 try{
- const avatar=new Image();avatar.src=hizukiAtlas;await avatar.decode();
- scratch=make(atlasWidth,atlasHeight);scratch.drawImage(avatar,0,0);
+ playerPose=await loadPlayerArt();
  base=make(Math.round(BW),Math.round(BH));sprite=make(205,195);
- raster=makeSoftware(base,scratch.getImageData(0,0,atlasWidth,atlasHeight).data,scale,true,padding);
+ raster=makeSoftware(base,null,scale,true,padding);
  const pixels=base.createImageData(base.canvas.width,base.canvas.height);
  pixels.data.set(raster.raster(mesh(),CAM,[],null,raw=>raw));base.putImageData(pixels,0,0);
  cam=groundLook(p);ready=true;$('loading').hidden=true;$('virtualPad').setAttribute('aria-disabled','false');requestAnimationFrame(tick);

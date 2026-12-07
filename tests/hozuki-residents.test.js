@@ -10,7 +10,7 @@ const loadImage=async url=>{
  return {width,height,pixels:new Uint8ClampedArray(width*height*4)};
 };
 const setup=()=>createResidents(model,{loadImage});
-test('three canonical residents use separate approved atlases and walkable source marks',async()=>{
+test('three canonical residents use distinct dedicated atlases and walkable source marks',async()=>{
  const {actors,errors}=await setup();
  assert.deepEqual(errors,[]);
  assert.deepEqual(actors.map(n=>n.name),['里長','さとこ','お澄']);
@@ -32,7 +32,7 @@ test('Sato walks an 8-direction art-supported loop without entering blocked terr
   if(s.walking){assert.equal(changed,true);rows.add(s.pose.y);frames.add(s.pose.x);}
  }
  assert.ok(rows.size>=4);
- assert.ok(frames.size>=10);
+ assert.equal(frames.size,4);
  assert.ok(Math.hypot(s.x-x,s.z-z)<.8);
  assert.equal(s.foot,model.floor(s.u,s.v));
 });
@@ -55,10 +55,16 @@ test('nearby dialogue cycles, respects walls, and leaves pathfinding unaffected'
 });
 test('missing optional art does not disable the village or blow up interaction',async()=>{
  const {actors,errors}=await createResidents(model,{loadImage(url){
-  if(url.pathname.endsWith('tea-hostess-c2.png'))throw Error('art offline');
+  if(url.pathname.endsWith('osumi-v2.png'))throw Error('art offline');
   return loadImage(url);
  }});
  assert.equal(errors.length,1);
  assert.deepEqual(actors.map(n=>n.id),['chief','satoko']);
  assert.ok(RESIDENT_LAYOUT.some(n=>n.id==='osumi'));
+});
+
+test('the resident sheets have unique file bytes and stay under 3 MiB decoded',()=>{
+ const files=['chief','satoko','osumi'].map(key=>readFileSync(new URL('../prototypes/current/dist/hozuki-study/assets/'+key+'-v2.png',import.meta.url)));
+ assert.equal(new Set(files.map(file=>file.toString('base64'))).size,3);
+ assert.ok(files.reduce((n,p)=>n+4*p.readUInt32BE(16)*p.readUInt32BE(20),0)<3*1024*1024);
 });
