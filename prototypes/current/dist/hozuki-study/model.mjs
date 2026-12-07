@@ -1,5 +1,6 @@
 import {map} from './map-data.mjs?v=canon2';
 import {rows,rowAt} from './collision-data.mjs?v=canon2';
+import {releasedYard,houseForm,restBench} from './remake-layout.mjs?v=remake1';
 export {map};
 export const CAM='hozuki', TILE=.58, DECK=.035, WATER=-.15, SPEED=1.15, RADIUS=.080;
 export const X=x=>(x-12)*TILE,Z=z=>(z-11.2)*TILE;
@@ -7,8 +8,12 @@ export const at=(x,z,y)=>[X(x),y,Z(z)];
 const [width,height]=map.size,[waterY,waterDepth]=map.river,[bx,bz,bw,bd]=map.bridge;
 export const bell=map.buildings.find(x=>x.type==='bell');
 export const rowSamples=Array.from({length:16},(_,i)=>[RADIUS*Math.cos(i*Math.PI/8),RADIUS*Math.sin(i*Math.PI/8)]);
+const freed=map.buildings.filter(h=>houseForm(h).rear);
 function blocked(x,z){
  if(x<.15||z<.13||x>=width-.15||z>=height-.13&&!(x>=map.fieldExit[0]+.07&&x<=map.fieldExit[0]+map.fieldExit[2]-.07)||z>=height)return true;
+ const {x:bx1,z:bz1,halfX:hx,halfZ:hz}=restBench;
+ if(Math.abs(x-bx1)<hx&&Math.abs(z-bz1)<hz)return true;
+ if(freed.some(h=>releasedYard(h,x,z)))return false;
  const a=Math.floor(x*100+1e-8),b=Math.floor(z*100+1e-8),spans=rows[rowAt[b]];
  let l=0,r=spans.length;while(l<r){const m=(l+r)>>1;if(spans[m]<=a)l=m+1;else r=m;}
  return (l&1)!==0;
@@ -77,7 +82,7 @@ export function route(a,b){
  return out;
 }
 export const routes=[
- ['鐘撞堂',bell.approach],['中央の木橋',[11.4,9.44]],['旅人の宿',map.buildings.find(h=>h.type==='inn').approach],
+ ['鐘撞堂',bell.approach],['中央の木橋',[11.4,9.44]],['里長のいる辻',[10.75,7.10]],['旅人の宿',map.buildings.find(h=>h.type==='inn').approach],
  ['花見茶屋',map.buildings.find(h=>h.type==='tea').approach],['兵具屋',map.buildings.find(h=>h.name==='兵具屋').approach],
  ['南西の畑',map.farmMarkers['farm-southwest-middle']],['南口',map.exitPoint],
 ];

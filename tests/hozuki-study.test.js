@@ -44,3 +44,23 @@ test('camera uses the same depth for shore, bridge deck, door and elevated bell 
  assert.ok(!raster.visible(CAM,X(18.1),.04,Z(19.1),.04),'inn hides interior ground');
  assert.equal(cell.ay,132);
 });
+test('readable roads: shortened rear roofs and low fence expose the three south routes',()=>{
+ const r=makeSoftware({},null,1.36,true);r.raster(mesh(),CAM,[],null,p=>p);
+ const missed=[];
+ for(const [i,road] of map.roads.entries()){
+  let hidden=0,points=0;
+  for(let j=1;j<road.points.length;j++){
+   const [x,z]=road.points[j-1],[a,b]=road.points[j],n=Math.ceil(Math.hypot(a-x,b-z)/.17);
+   for(let k=0;k<=n;k++){
+    const u=x+(a-x)*k/n,v=z+(b-z)*k/n;if(!canStand(u,v))continue;points++;
+    if(!r.visible(CAM,X(u),floor(u,v)+.025,Z(v),.085))hidden++;
+   }
+  }
+  missed.push(hidden);
+  if([0,6,7,8,12,13].includes(i))assert.equal(hidden,0,'route '+i);
+  assert.ok(points>0,'road not walkable '+i);
+ }
+ assert.ok(missed.reduce((a,b)=>a+b,0)<=9,missed.join(','));
+ assert.ok(!canStand(12.37,10.85),'bench is a solid object');
+ assert.ok(canStand(11.40,10.85),'bench does not block the high street');
+});

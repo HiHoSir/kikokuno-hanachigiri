@@ -1,11 +1,12 @@
-import {map,at,X,Z,TILE,WATER,DECK,bell} from './model.mjs?v=canon2';
+import {map,at,X,Z,TILE,WATER,DECK} from './model.mjs?v=remake1';
+import {houseForm,southFence,restBench} from './remake-layout.mjs?v=remake1';
 const TAU=2*Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k),tone=(a,k)=>a.map(x=>x*k);
 const frac=n=>n-Math.floor(n),rand=(x,z=0)=>frac(Math.sin(x*127.1+z*311.7+71.5)*43758.5453);
 const smooth=x=>x*x*(3-2*x);
 function noise(x,z){const a=Math.floor(x),b=Math.floor(z),u=smooth(frac(x)),v=smooth(frac(z));return (rand(a,b)*(1-u)+rand(a+1,b)*u)*(1-v)+(rand(a,b+1)*(1-u)+rand(a+1,b+1)*u)*v;}
-const turf=[137,149,89],pale=[163,161,106],trail=[193,176,137],rock=[111,112,100],soil=[108,86,61];
-const creek=[51,119,128],rim=[90,146,128],wetrock=[65,85,72];
+const turf=[143,153,96],pale=[170,168,111],trail=[201,183,137],rock=[111,112,100],soil=[108,86,61];
+const creek=[52,124,133],rim=[96,158,136],wetrock=[65,85,72];
 const wood=[112,75,45],boards=[161,115,68],woodDark=[73,51,35],ivory=[220,192,152];
 const clay=[126,100,61],blackblue=[68,80,88];
 const [riv,Hr]=map.river,[bx,bz,bw,bd]=map.bridge,bankEnd=riv+Hr;
@@ -27,7 +28,7 @@ function shade(x,z){
   d=Math.max(d,clamp(1-(a/1.16)**2-(b/.67)**2)*.39);
  }
  for(const h of built){
-  const [a,b,n,s]=h.box;
+  const [a,b,n,s]=houseForm(h).box;
   const dx=range(x,a+.27,b+.44),dz=range(z,n+.28,s+.23);
   if(dx<.42&&dz<.55)d=Math.max(d,clamp(1-(dx/.43)**2-(dz/.55)**2)*.36);
  }
@@ -61,11 +62,12 @@ export function mesh(){
    Q(A(-w),A(w),B(w),B(-w),c);
    Q(p(a[0],a[1],a[2]-w),p(a[0],a[1],a[2]+w),p(b[0],b[1],b[2]+w*.55),p(b[0],b[1],b[2]-w*.55),tone(c,.72));
  }
- const sub=4, xMin=-3,xMax=27,zMin=-3,zMax=26;
+ const sub=5, xMin=-3,xMax=27,zMin=-3,zMax=26;
  const ground=(x,z)=>{
   const bank=Math.min(z-riv,bankEnd-z),s=clamp(bank/.20),g=noise(x*1.65,z*1.65);
   const land=mix(turf,pale,clamp(.12+.61*noise(x*.35,z*.35)+(g-.5)*.32));
-  let color=mix(land,mix(trail,[142,130,93],.30*g),path(x,z));
+  let color=mix(land,mix(trail,[148,134,94],.24*g),path(x,z));
+  const wash=noise(x*.18+9,z*.21); color=mix(color,[212,190,144],.11*wash);
   color=tone(color,shade(x,z)*(.89+.20*g));
   if(bank>0)color=mix(color,mix(rock,wetrock,.23+.26*g),s);
   if(x<0||z<0||x>24||z>22.4)color=mix(color,[76,112,85],.25+.33*g);
@@ -110,7 +112,7 @@ export function mesh(){
   for(const z of [z0,z1])box(x0,base-.045,z-.052,x1,base+.029,z+.052,tone(col,.59));
  }
  function house(h,idx){
-  const [a,b,n,s]=h.box,[door,front]=h.door,x0=a+.10,x1=b-.10,z0=n+.07,z1=front-.055;
+  const form=houseForm(h),[a,b,n,s]=form.box,[door,front]=h.door,x0=a+.10,x1=b-.10,z0=n+.07,z1=front-.055;
   const c=h.type==='thatch'?clay:h.type==='inn'?[113,81,66]:h.type==='tea'?[109,75,63]:blackblue;
   const wall=h.type==='inn'?[224,200,161]:ivory,base=.075,high=h.type==='inn'?.98:.79,arch=.65,w=(h.entrance?.[2]??.50)*.79,l=door-w/2,r=door+w/2;
   box(x0,0,z0,x1,base,z1,rock);
@@ -140,12 +142,12 @@ export function mesh(){
    box(markX-.096,.724,z1+.129,markX+.097,.749,z1+.133,ivory);
    box(markX-.023,.686,z1+.13,markX+.021,.797,z1+.133,ivory);
   }
-  const rH=h.type==='thatch'?.58:h.type==='inn'?.57:.46,mid=(z0+z1)/2;
+  const rH=h.type==='thatch'?.53:h.type==='inn'?.51:.42,mid=(z0+z1)/2;
   for(const x of [x0+.022,x1-.022]){
    T(p(x,high,z0),p(x,high,z1),p(x,high+rH*.9,mid),tone(wall,.71));
    Q(p(x,high,mid-.068),p(x,high,mid+.064),p(x,high+rH*.86,mid+.047),p(x,high+rH*.86,mid-.043),wood);
   }
-  roof(x0-.21,x1+.21,z0-.18,z1+.275,high+.037,rH,c);
+  roof(x0-.14,x1+.14,z0-form.backEave,z1+form.frontEave,high+.037,rH,c);
  }
  for(const [i,h] of built.entries())house(h,i);
  // Source square geometry: bell on the raised court, pedestrian opening centred on x=11.40.
@@ -161,6 +163,14 @@ export function mesh(){
  round(11.43,.429,3.21,.44,.39,.49,[90,109,84],10,.2);
  round(11.43,.399,3.21,.51,.44,.085,[69,88,66],10,.2);
  roof(9.44,13.37,1.84,4.34,1.18,.56,[112,76,60]);
+ // Sheltered spot just past the bridge, off the main street.
+ const {x:rx,z:rz,halfX:hx,halfZ:hz}=restBench;
+ box(rx-hx,.168,rz-hz,rx+hx,.213,rz+hz,boards);
+ for(const x of [rx-hx+.064,rx+hx-.114])box(x,.003,rz-hz+.03,x+.052,.17,rz+hz-.03,woodDark);
+ for(let i=0;i<6;i++){
+  const x=rx-.28+i*.127,z=rz+.30+.095*Math.sin(i*.6);
+  round(x,.006,z,.085+.019*rand(i,z),.074,.027,tone(rock,1.06+.13*rand(i,2)),6,i);
+ }
  // The only river crossing is the source bridge centred on the main north-south road.
  for(let i=0;i<15;i++){
    const z=bz+i*bd/15;box(bx,.002,z,bx+bw,DECK,z+bd/15-.011,mix(wood,boards,.37+rand(i*3,4)*.53));
@@ -170,9 +180,9 @@ export function mesh(){
   box(x-.030,.128,bz,x+.031,.165,bz+bd,wood);box(x-.035,.218,bz-.035,x+.037,.255,bz+bd+.035,boards);
  }
  function tree(u,v,index,type){
-  const x=u,z=v,r=rand(u,v),s=type===2?.73+r*.22:type===1?.68+r*.25:.71+r*.27;
-  const height=type===1?1.32+r*.42:type===2?.99+r*.46:1.24+r*.40;
-  const g=type===2?[[126,79,94],[222,148,166],[255,207,211]]:type===1?[[42,78,67],[88,122,83],[141,156,97]]:[[56,93,64],[110,147,79],[174,178,102]];
+  const x=u,z=v,r=rand(u,v),byRoad=path(u,v+.52)>.23,trim=byRoad?.78:1,s=(type===2?.73+r*.22:type===1?.68+r*.25:.71+r*.27)*trim;
+  const height=(type===1?1.32+r*.42:type===2?.99+r*.42:1.16+r*.39)*(byRoad?.86:1);
+  const g=type===2?[[118,81,96],[220,153,172],[255,216,222]]:type===1?[[42,78,67],[88,122,83],[141,156,97]]:[[56,93,64],[110,147,79],[174,178,102]];
   const end=[x+.055,height*.86,z-.08];stem([x-.06,.015,z+.06],end,.095,type===2?[90,64,67]:wood);
   for(let k=0;k<5;k++){
    const a=k*TAU/5+r,spread=s*(type===1?.41:type===2?.64:.55);
@@ -223,14 +233,15 @@ export function mesh(){
   box(x-.166,.087,z-.023,x+.166,.129,z+.022,boards);
   box(x-.166,.149,z-.027,x+.166,.168,z+.026,wood);
  }
- const borders=[[.15,.15,23.85,.15],[.15,.15,.15,riv],[23.85,.15,23.85,riv],[.15,bankEnd,.15,22.22],[23.85,bankEnd,23.85,22.22],[.15,22.22,10.82,22.22],[11.98,22.22,23.85,22.22]];
+ const borders=[[.15,.15,23.85,.15],[.15,.15,.15,riv],[23.85,.15,23.85,riv],[.15,bankEnd,.15,southFence.y],[23.85,bankEnd,23.85,southFence.y],[.15,southFence.y,10.82,southFence.y],[11.98,southFence.y,23.85,southFence.y]];
  for(const [x,z,u,v] of borders){
+  const low=z===southFence.y&&v===southFence.y;
   const n=Math.ceil(Math.hypot(u-x,v-z)/.57);
   for(let i=0;i<=n;i++){
    const a=i/n,c=x+(u-x)*a,d=z+(v-z)*a;
-   box(c-.047,.002,d-.048,c+.045,.33,d+.046,woodDark);
+   box(c-.047,.002,d-.048,c+.045,low?southFence.post:.33,d+.046,woodDark);
   }
-  for(const h of [.118,.237]){
+  for(const h of low?southFence.rails:[.118,.237]){
    box(Math.min(x,u)-.035,h,Math.min(z,v)-.036,Math.max(x,u)+.035,h+.038,Math.max(z,v)+.036,boards);
   }
  }

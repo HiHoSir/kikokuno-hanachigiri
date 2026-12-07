@@ -1,8 +1,10 @@
 import {bindPad,screenMove} from '../movement.mjs?v=hozuki2';
 import {project,makeSoftware,W,H} from '../corner/render.mjs?v=hozuki2';
 import {hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
-import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=canon2';
-import {mesh} from './art.mjs?v=canon2';
+import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,place} from './model.mjs?v=remake1';
+import {mesh} from './art.mjs?v=remake1';
+import {createResidents} from './residents.mjs';
+import {interiorHref} from './doors.mjs';
 const $=s=>document.getElementById(s), ctx=$('scene').getContext('2d',{alpha:false});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const set=(id,val)=>{if($(id).textContent!==val)$(id).textContent=val;};
@@ -11,8 +13,36 @@ const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height
 const safe=(x,a,b)=>Math.min(b,Math.max(a,x));
 const padding=0,scale=1.36,zoom=2.10,BW=W*scale,BH=H*scale;
 const keys=new Set(),table={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
-let p=player(),overview=false,labeling=false,routeList=[],routeTitle='',drag=[0,0],dirty=true,poseLast=false,last=0,atWater=0,cam=null,ready=false;
-let raster, base, sprite, scratch;
+const returnDoor=new URL(location.href).searchParams.get('fromDoor');
+const arrival=map.buildings.find(h=>h.type!=='bell'&&h.id===returnDoor&&canStand(...h.approach));
+let p=player(arrival?.approach); if(arrival){p.dir=0;history.replaceState(null,'',location.pathname);set('status',arrival.name+'から出ました。');}
+let overview=false,labeling=false,routeList=[],routeTitle='',drag=[0,0],dirty=true,poseLast=false,last=0,atWater=0,cam=null,ready=false;
+let raster, base, sprite, scratch, residents=null;
+const flavor=$('dialogue'),talk=$('talk'),enter=$('enter'),hint=$('interactionHint'), actions=$('sceneActions');
+let nearbyDoor=null, nearbyPerson=null;
+function locateNearby(){
+ const here=map.buildings.find(h=>h.type!=='bell'&&Math.hypot(p.u-h.approach[0],p.v-h.approach[1])<.46);
+ const who=residents?.nearest(p,.73)??null;
+ if(here?.id===nearbyDoor?.id&&who?.id===nearbyPerson?.id)return;
+ nearbyDoor=here;nearbyPerson=who;talk.hidden=!who;enter.hidden=!here;actions.hidden=!here&&!who;
+ if(here)set('enter',here.name+'に入る');
+ if(who)set('talk',who.name+'と話す');
+ set('interactionHint',[who?.name,here?.name].filter(Boolean).join('・'));
+}
+function speak(){
+ const line=residents?.interact(p,.73);if(!line)return;
+ cancel(); if(p.moving){p.moving=false;dirty=true;}
+ set('speaker',line.name);set('speech',line.text);flavor.showModal();
+}
+function door(){
+ if(!nearbyDoor)return;
+ const path=interiorHref(nearbyDoor.id);
+ if(path)location.assign(path);
+}
+talk.onclick=speak;enter.onclick=door;
+$('closeDialogue').onclick=()=>flavor.close();
+flavor.addEventListener('close',()=>{cancel();dirty=true;});
+
 const cancel=()=>{keys.clear();drag=[0,0];release();routeList=[];routeTitle='';};
 const release=bindPad($('virtualPad'),(x,y)=>{drag=[x,y];if(x||y){routeList=[];routeTitle='';}});
 const clampCam=(x,y)=>[safe(x,0,BW-BW/zoom),safe(y,0,BH-BH/zoom)];
@@ -47,9 +77,26 @@ function paint(t){
   ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+(.6+i%7)*z,sy+.1);ctx.stroke();
  }
  ctx.restore();
- const g=raster.paintActor(sprite,p,p.dir,u,v,cs);
- sprite.putImageData(g.patch,0,0);
- ctx.drawImage(sprite.canvas,0,0,g.patch.width,g.patch.height,g.x,g.y,g.patch.width,g.patch.height);
+ // Sparse falling petals, confined to the trees and drawn below the actors.
+ if(!reduced.matches&&!overview){
+  ctx.fillStyle='#ffd7da';
+  for(let i=0;i<30;i++){
+   const tree=map.placements.sakura[(i*5)%map.placements.sakura.length],a=(i*.713+t*.135)%1;
+   const x=tree[0]+Math.sin(a*6.283+i)*.24+a*.51,zz=tree[1]+.19*Math.cos(i*3.14+a*4)-.11,y=.93*(1-a)+.085;
+   if(!raster.visible(CAM,X(x),y,Z(zz),.044))continue;
+   const [xx,yy]=frame(x,zz,y),sx=(xx*scale-u)*cs,sy=(yy*scale-v)*cs;
+   if(sx<0||sx>W||sy<0||sy>H)continue;
+   ctx.globalAlpha=.13+.37*Math.sin(a*Math.PI);
+   ctx.beginPath();ctx.ellipse(sx,sy,1.15+.28*Math.sin(i),.65,Math.sin(i+a*3),0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+ }
+ const ordered=[p,...(residents?.actors??[]).filter(a=>a.pose)].sort((a,b)=>project(CAM,a.x,a.foot,a.z)[2]-project(CAM,b.x,b.foot,b.z)[2]);
+ for(const person of ordered){
+  const g=raster.paintActor(sprite,person,person.dir,u,v,cs);
+  sprite.putImageData(g.patch,0,0);
+  ctx.drawImage(sprite.canvas,0,0,g.patch.width,g.patch.height,g.x,g.y,g.patch.width,g.patch.height);
+ }
  if(labeling){
   ctx.font='11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const [name,x,z,y] of notes){
@@ -62,11 +109,11 @@ function paint(t){
 function tick(t){
  const dt=Math.min(.038,(t-last)*.001);last=t;
  let moved=false;
- if(drag.some(Boolean)||keys.size){
+ if(!flavor.open&&(drag.some(Boolean)||keys.size)){
    let x=0,z=0;for(const k of keys){x+=table[k][0];z+=table[k][1];}
    if(drag.some(Boolean))[x,z]=drag;
    const [u,v]=screenMove(CAM,x,z);moved=step(p,u*SPEED*dt/TILE,v*SPEED*dt/TILE);
- }else if(routeList.length){
+ }else if(!flavor.open&&routeList.length){
    const [x,z]=routeList[0],du=x-p.u,dv=z-p.v,d=Math.hypot(du,dv);
    if(d<.025){
     routeList.shift();if(!routeList.length){set('status',routeTitle?routeTitle+'に到着しました。':place(p.u,p.v)+'に到着しました。');routeTitle='';}
@@ -76,9 +123,10 @@ function tick(t){
    }
  }
  p.moving=moved;
+ const residentChanged=!flavor.open&&residents?.update(reduced.matches?0:dt,p);locateNearby();
  const goal=groundLook(p), swaying=Math.hypot(goal[0]-cam[0],goal[1]-cam[1])>.18;
  if(swaying){const n=1-Math.exp(-dt*12);cam=cam.map((v,i)=>v+(goal[i]-v)*n);}
- if(moved||poseLast!==moved||dirty||(!overview&&swaying)||(!reduced.matches&&t-atWater>46)){
+ if(moved||residentChanged||poseLast!==moved||dirty||(!overview&&swaying)||(!reduced.matches&&t-atWater>46)){
   paint(reduced.matches?0:t*.001);dirty=false;atWater=t;set('where',place(p.u,p.v));
  }
  poseLast=moved;requestAnimationFrame(tick);
@@ -88,7 +136,7 @@ function targetFromTap(e){
  const tl=overview?[0,0]:cam,sc=(overview?1:zoom)/scale,q=(xx,yy)=>[xx*sc-tl[0]*sc,yy*sc-tl[1]*sc];
  let pick=null,best=Infinity;
  for(let z=.12;z<map.size[1];z+=.21)for(let x=.12;x<map.size[0];x+=.21){
-  if(!canStand(x,z))continue;
+  if(!canStand(x,z)||!raster.visible(CAM,X(x),floor(x,z)+.02,Z(z),.075))continue;
   const [a,b]=q(...frame(x,z,floor(x,z))),d2=(a-col)**2+(b-row)**2;
   if(d2<best){best=d2;pick=[x,z];}
  }
@@ -98,7 +146,7 @@ let down=null;
 $('scene').addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
 $('scene').addEventListener('pointerup',e=>{if(ready&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<10)targetFromTap(e);down=null;});
 $('scene').addEventListener('pointercancel',()=>{down=null});
-addEventListener('keydown',e=>{if(!ready||!table[e.code]||/BUTTON|INPUT|TEXTAREA|SELECT|SUMMARY/.test(document.activeElement?.tagName))return;e.preventDefault();routeList=[];keys.add(e.code)});
+addEventListener('keydown',e=>{if(ready&&!flavor.open&&e.code==='KeyE'&&nearbyPerson){e.preventDefault();speak();return;}if(ready&&!flavor.open&&e.code==='KeyF'&&nearbyDoor){e.preventDefault();door();return;}if(!ready||flavor.open||!table[e.code]||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;e.preventDefault();routeList=[];keys.add(e.code)});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',cancel);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
 $('overview').onclick=()=>{overview=!overview;$('overview').textContent=overview?'追従':'全景';$('overview').setAttribute('aria-pressed',String(overview));dirty=true;};
 $('labels').onclick=()=>{labeling=!labeling;$('labels').setAttribute('aria-pressed',String(labeling));dirty=true;};
@@ -111,4 +159,5 @@ try{
  const pixels=base.createImageData(base.canvas.width,base.canvas.height);
  pixels.data.set(raster.raster(mesh(),CAM,[],null,raw=>raw));base.putImageData(pixels,0,0);
  cam=groundLook(p);ready=true;$('loading').hidden=true;$('virtualPad').setAttribute('aria-disabled','false');requestAnimationFrame(tick);
+ createResidents({X,Z,floor,canStand}).then(value=>{residents=value;dirty=true;}).catch(error=>console.warn('Residents unavailable',error));
 }catch(e){console.error(e);set('loading','マップを読み込めませんでした。');}
