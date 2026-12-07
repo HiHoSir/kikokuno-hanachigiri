@@ -5,7 +5,9 @@ import {map,CAM,TILE,WATER,SPEED,X,Z,floor,canStand,player,step,routes,route,pla
 import {mesh} from './art.mjs?v=cast2';
 import {createResidents} from './residents.mjs?v=cast2';
 import {interiorHref} from './doors.mjs';
+import {placeActorPatch} from './actor-layer.mjs';
 const $=s=>document.getElementById(s), ctx=$('scene').getContext('2d',{alpha:false});
+const actorsCtx=$('actors').getContext('2d'), actorsPixels=actorsCtx.createImageData(W,H);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const set=(id,val)=>{if($(id).textContent!==val)$(id).textContent=val;};
 const messages={intro:'道をタップするか、8方向パッドで移動。中央の木橋を渡ると、北の鐘撞堂と茶屋へ歩けます。'};
@@ -17,7 +19,7 @@ const returnDoor=new URL(location.href).searchParams.get('fromDoor');
 const arrival=map.buildings.find(h=>h.type!=='bell'&&h.id===returnDoor&&canStand(...h.approach));
 let p=player(arrival?.approach); if(arrival){p.dir=0;history.replaceState(null,'',location.pathname);set('status',arrival.name+'から出ました。');}
 let overview=false,labeling=false,routeList=[],routeTitle='',drag=[0,0],dirty=true,poseLast=false,last=0,atWater=0,cam=null,ready=false;
-let raster, base, sprite, playerPose, residents=null;
+let raster, base, playerPose, residents=null;
 const flavor=$('dialogue'),talk=$('talk'),enter=$('enter'),hint=$('interactionHint'), actions=$('sceneActions');
 let nearbyDoor=null, nearbyPerson=null;
 function locateNearby(){
@@ -93,17 +95,15 @@ function paint(t){
  }
  p.pose=playerPose(p);
  const ordered=[p,...(residents?.actors??[]).filter(a=>a.pose)].sort((a,b)=>project(CAM,a.x,a.foot,a.z)[2]-project(CAM,b.x,b.foot,b.z)[2]);
- for(const person of ordered){
-  const g=raster.paintActor(sprite,person,person.dir,u,v,cs);
-  sprite.putImageData(g.patch,0,0);
-  ctx.drawImage(sprite.canvas,0,0,g.patch.width,g.patch.height,g.x,g.y,g.patch.width,g.patch.height);
- }
+ actorsPixels.data.fill(0);
+ for(const person of ordered)placeActorPatch(actorsPixels,raster.paintActor(actorsCtx,person,person.dir,u,v,cs));
+ actorsCtx.putImageData(actorsPixels,0,0);
  if(labeling){
-  ctx.font='11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  actorsCtx.font='11px system-ui';actorsCtx.textAlign='center';actorsCtx.textBaseline='middle';
   for(const [name,x,z,y] of notes){
-   const [vX,vY]=frame(x,z,y),sx=(vX*scale-u)*cs,sy=(vY*scale-v)*cs-10,b=ctx.measureText(name).width+10;
+   const [vX,vY]=frame(x,z,y),sx=(vX*scale-u)*cs,sy=(vY*scale-v)*cs-10,b=actorsCtx.measureText(name).width+10;
    if(sx-b/2<2||sx+b/2>W-2||sy<12||sy>H-12)continue;
-   ctx.fillStyle='#263730dc';ctx.fillRect(sx-b/2,sy-8,b,16);ctx.fillStyle='#fff2d2';ctx.fillText(name,sx,sy);
+   actorsCtx.fillStyle='#263730dc';actorsCtx.fillRect(sx-b/2,sy-8,b,16);actorsCtx.fillStyle='#fff2d2';actorsCtx.fillText(name,sx,sy);
   }
  }
 }
@@ -154,7 +154,7 @@ $('labels').onclick=()=>{labeling=!labeling;$('labels').setAttribute('aria-press
 $('reset').onclick=()=>{cancel();p=player();cam=groundLook(p);set('status',messages.intro);dirty=true;};
 try{
  playerPose=await loadPlayerArt();
- base=make(Math.round(BW),Math.round(BH));sprite=make(205,195);
+ base=make(Math.round(BW),Math.round(BH));
  raster=makeSoftware(base,null,scale,true,padding);
  const pixels=base.createImageData(base.canvas.width,base.canvas.height);
  pixels.data.set(raster.raster(mesh(),CAM,[],null,raw=>raw));base.putImageData(pixels,0,0);

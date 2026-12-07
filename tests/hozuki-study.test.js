@@ -91,3 +91,18 @@ test('playable Hizuki uses exact C2 inn frames on spawn, all walks, and all turn
  }
  assert.equal(directions.size,8);
 });
+
+test('cast frame keeps its own actor pixels when the painter draws different actors into one frame',async()=>{
+ const {placeActorPatch}=await import('../prototypes/current/dist/hozuki-study/actor-layer.mjs');
+ const rgba=(...colors)=>new Uint8ClampedArray(colors.flat());
+ const frame={width:3,height:2,data:new Uint8ClampedArray(24)};
+ const fill=[60,123,220,255],plum=[160,70,114,255],cream=[252,237,199,255],clear=[0,0,0,0];
+ placeActorPatch(frame,{x:0,y:0,patch:{width:2,height:1,data:rgba(fill,fill)}});
+ placeActorPatch(frame,{x:1,y:0,patch:{width:2,height:1,data:rgba(clear,plum)}});
+ placeActorPatch(frame,{x:-1,y:1,patch:{width:2,height:1,data:rgba(plum,cream)}});
+ assert.deepEqual(frame.data,rgba(fill,fill,plum,cream,clear,clear));
+ // Patches are detached from the finished frame; later reuse cannot repaint earlier actors.
+ const data=rgba(fill);placeActorPatch(frame,{x:0,y:1,patch:{width:1,height:1,data}});
+ data.set(plum);
+ assert.deepEqual(frame.data,rgba(fill,fill,plum,fill,clear,clear));
+});
