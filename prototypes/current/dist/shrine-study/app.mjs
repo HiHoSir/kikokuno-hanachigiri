@@ -1,8 +1,10 @@
 import {dockMapPad} from '../map-pad.mjs?v=landscape1';
 import {bindPad,screenMove} from '../movement.mjs';
-import {createRenderer,project,W,H} from '../corner/render.mjs?v=lens1&v=c2field';
-import {facingFor} from '../webgl/hizuki.mjs?v=c2field';
-import {CAM,WATER,checkpoints,route,introRoute,atWaterGate,player,step,place,falls,fallPoint,gates,lights,halfShallows} from './model.mjs?v=watergate1';
+import {makeSoftware,project,W,H} from '../corner/render.mjs?v=lens1&v=c2field';
+import {facingFor,hizukiAtlas} from '../webgl/hizuki.mjs?v=c2field';
+import {placeActorPatch} from '../hozuki-study/actor-layer.mjs';
+import {createCast,loadCast,guardHint,shirotaeHint} from './shrine-cast.mjs?v=1';
+import {CAM,WATER,canStand,checkpoints,route,introRoute,atWaterGate,player,step,place,falls,fallPoint,gates,lights,halfShallows} from './model.mjs?v=watergate1';
 import {threshold} from '../world-study/threshold.mjs?v=gate1';
 import {build,grade,islands} from './art.mjs?v=shrine2';
 const $=s=>document.getElementById(s),fx=$('water').getContext('2d');
@@ -11,6 +13,10 @@ const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],Key
 const pressed=new Set(),switches=[...document.querySelectorAll('[data-view][aria-pressed]')],stops=[...document.querySelectorAll('[data-stop]')];
 const hash=(i)=>frac(Math.sin(i*85.191+541.519)*43751.882),frac=x=>x-Math.floor(x),wave=(x)=>.5+.5*Math.sin(x);
 const intro=new URL(location.href).searchParams.get('intro')==='water-gate', walk=intro?introRoute:route;
+const qa=new URL(location.href).searchParams.has('qa');
+const cast=createCast(intro),scene=$('scene').getContext('2d',{alpha:false}),aCtx=$('actors').getContext('2d'),aPixels=aCtx.createImageData(W,H);
+const dialog=$('talk-dialog'),talk=$('talk'),joinButton=$('join');
+let castArt,guide=[],selected=null;
 let crossing=false,p=player(intro?checkpoints.entry:checkpoints.shallows,intro),face=facingFor(4,0),renderer,tour=0,last=0,lastFx=-1e3,routeFinish=false,view='game',dirty=true,release=()=>{},pad=[0,0],ripples=[],wakeAt=0;
 if(intro){
  document.title='天妖の社・水上門から新大陸へ｜鬼哭の花契り';
@@ -19,7 +25,7 @@ if(intro){
  $('tour').textContent='水上門をくぐるデモ';
 }
 const stage=$('frames'),status=s=>{if($('status').textContent!==s)$('status').textContent=s;};
-function halt(){tour=0;routeFinish=false;pressed.clear();release();pad=[0,0];}
+function halt(){tour=0;guide=[];routeFinish=false;pressed.clear();release();pad=[0,0];}
 function select(next){
  view=next;halt();stage.dataset.view=view;
  $('game-frame').hidden=view==='reference';$('reference-frame').hidden=view==='game';
@@ -29,7 +35,56 @@ function select(next){
 }
 for(const b of switches)b.onclick=()=>select(b.dataset.view);
 function spot(k){
- halt();p=player(checkpoints[k],intro);face=facingFor(4,face);ripples=[];wakeAt=0;dirty=true;lastFx=-1e3;status(place(p));
+ halt();p=player(checkpoints[k],intro);face=facingFor(4,face);cast.reset(p);ripples=[];wakeAt=0;dirty=true;lastFx=-1e3;status(place(p));
+}
+function openTalk(){
+ if(!selected||dialog.open)return;
+ halt();p.moving=false;dirty=true;
+ $('speaker').textContent=selected.name;
+ $('speech').textContent=selected.id==='shirotae'&&cast.isJoined()?'緋月さま、先へまいりましょう。':selected.line;
+ joinButton.hidden=selected.id!=='shirotae'||cast.isJoined();
+ const g=$('portrait').getContext('2d'),art=castArt[selected.art]({dir:0,moving:false});
+ const crop=g.createImageData(art.w,art.h);
+ for(let y=0;y<art.h;y++){
+  const at=((art.y+y)*art.width+art.x)*4;
+  crop.data.set(art.pixels.subarray(at,at+art.w*4),y*art.w*4);
+ }
+ g.putImageData(crop,0,0);
+ dialog.showModal();
+}
+talk.onclick=openTalk;
+$('close-dialog').onclick=()=>dialog.close();
+joinButton.onclick=()=>{
+ if(selected?.id!=='shirotae'||!cast.join(p))return;
+ dialog.close();dirty=true;
+ $('party').hidden=false;status('白妙が同行しました（試作）');
+};
+function talkState(){
+ const who=cast.nearby(p)[0]??null;
+ if(who===selected)return;
+ selected=who;talk.hidden=!who;
+ if(who)talk.textContent=who.name+'と話す';
+}
+function npcGuide(which){
+ halt();
+ const target=which==='shirotae'?shirotaeHint:guardHint;
+ // Follow the clear central causeway, then step towards the speaker.
+ guide=[[0,p.z],[0,target[1]],target].filter(([x,z])=>canStand(x,z,intro));
+ status(which==='shirotae'?'白妙のもとへ':'社守のもとへ');
+}
+function movePlayer(dx,dz){
+ for(const [x,z] of [[dx,dz],[dx,0],[0,dz]]){
+  const q={...p};
+  if(step(q,x,z,intro)&&!cast.occupied(q.x,q.z)){Object.assign(p,q);return true;}
+ }
+ return false;
+}
+function paintCast(){
+ const sorted=[{...p,dir:face},...cast.actors.map(a=>({...a,pose:castArt[a.art](a)}))].sort((a,b)=>project(CAM,a.x,a.foot,a.z)[2]-project(CAM,b.x,b.foot,b.z)[2]);
+ aPixels.data.fill(0);
+ for(const a of sorted)placeActorPatch(aPixels,renderer.paintActor(aCtx,a,a.dir,0,0,1));
+ aCtx.putImageData(aPixels,0,0);
+ if(qa)$('actors').dataset.positions=JSON.stringify({player:[p.x,p.z],cast:cast.actors.map(a=>[a.id,a.x,a.z,a.moving]),joined:cast.isJoined()});
 }
 const markerPos=gates.map(g=>[-g.post,0,g.post].map(x=>project(CAM,x,g.base,g.z).slice(0,2)));
 const diagram=$('game-outline'),path=diagram.querySelector('path'),points=diagram.querySelectorAll('circle'),labels=diagram.querySelectorAll('text');
@@ -48,11 +103,11 @@ const lines=Array.from({length:120},(_,i)=>({x:(hash(i*7+31)-.5)*12.7,z:-8.9+has
 const rain=Array.from({length:30},(_,i)=>({u:hash(i*9+3)*2-1,phase:hash(i*13+9),length:.035+hash(i*4+16)*.19,speed:.67+hash(i*11+9)*.51}));
 function drawEffects(t){
  fx.clearRect(0,0,W,H);
- const [px,py,pd]=project(CAM,p.x,p.foot,p.z),low=reduced.matches;if(low)t=.399;
+ const silhouettes=[p,...cast.actors].map(a=>project(CAM,a.x,a.foot,a.z)),low=reduced.matches;if(low)t=.399;
  function at(x,y,z,exclude=true){
   if(!renderer.visible(CAM,x,y,z))return null;
   const v=project(CAM,x,y,z);
-  if(exclude&&Math.abs(v[0]-px)<14&&v[1]>py-48&&v[1]<py-4&&v[2]<pd+.31)return null;
+  if(exclude&&silhouettes.some(([px,py,pd])=>Math.abs(v[0]-px)<16&&v[1]>py-54&&v[1]<py-4&&v[2]<pd+.31))return null;
   return v;
  }
  function line(a,b,col,w){
@@ -146,19 +201,24 @@ addEventListener('pageshow',ev=>{
 });
 function tick(ms){
  const dt=Math.min(.038,(ms-last)*.001),t=ms*.001;last=ms;
- if(view!=='reference'&&!document.hidden&&!crossing){
+ if(view!=='reference'&&!document.hidden&&!crossing&&!dialog.open){
   const was=p.moving,prior={x:p.x,z:p.z};let moved=false;
   if(tour){
    const [x,z]=walk[tour],a=x-p.x,b=z-p.z,d=Math.hypot(a,b);
    if(d<.029){if(++tour===walk.length){tour=0;routeFinish=true;status('水上門の手前に到着');}}
-   else{const k=Math.min(d,dt*2.37)/d;moved=step(p,a*k,b*k,intro);if(!moved&&dt>.01){tour=0;status('足場の端で停止');}}
+   else{const k=Math.min(d,dt*2.37)/d;moved=movePlayer(a*k,b*k);if(!moved&&dt>.01){tour=0;status('足場の端で停止');}}
+  }else if(guide.length){
+   const [x,z]=guide[0],a=x-p.x,b=z-p.z,d=Math.hypot(a,b);
+   if(d<.032)guide.shift();
+   else{const k=Math.min(dt*2.37,d)/d;moved=movePlayer(a*k,b*k);if(!moved&&dt>.01)guide=[];}
   }else if(pad.some(Boolean)||pressed.size){
    let x=0,y=0;for(const k of pressed){x+=keys[k][0];y+=keys[k][1];}
    const [a,b]=screenMove(CAM,...(pad.some(Boolean)?pad:[x,y]));
-   moved=step(p,a*dt*2.06,b*dt*2.06,intro);
+   moved=movePlayer(a*dt*2.06,b*dt*2.06);
    if(!intro&&!moved&&p.z<-3.35&&b<-.3)status('水上門の先へは進めません');
   }
-  if(moved||dirty||was!==moved){p.moving=moved;face=facingFor(p.dir,face);renderer.paint(CAM,p,face);dirty=false;if(moved&&!routeFinish)status(currentPlace());}
+  p.moving=moved;const otherMove=cast.update(p,dt,moved);talkState();
+  if(moved||dirty||was!==moved||otherMove){face=facingFor(p.dir,face);paintCast();dirty=false;if(moved&&!routeFinish)status(currentPlace());}
   if(intro&&moved&&atWaterGate(prior,p))depart();
   if(moved&&p.foot<0&&t>wakeAt){ripples.push({x:p.x,z:p.z,time:t});wakeAt=t+.13;}
   if(t-lastFx>.048&&(!reduced.matches||moved||lastFx<0)){drawEffects(t);lastFx=t;}
@@ -166,14 +226,19 @@ function tick(ms){
  requestAnimationFrame(tick);
 }
 try{
- renderer=await createRenderer($('scene'));
- renderer.setupLandscape(build(),CAM,grade);
- release=bindPad($('pad'),(x,y)=>{if(x||y){tour=0;routeFinish=false;}pad=[x,y];});
+ const sprite=new Image();sprite.src=hizukiAtlas;await sprite.decode();
+ const sample=document.createElement('canvas');sample.width=sprite.naturalWidth;sample.height=sprite.naturalHeight;
+ const c=sample.getContext('2d',{willReadFrequently:true});c.drawImage(sprite,0,0);
+ castArt=await loadCast();
+ renderer=makeSoftware(scene,c.getImageData(0,0,sample.width,sample.height).data);
+ const background=scene.createImageData(W,H);background.data.set(renderer.raster(build(),CAM,[],null,grade));scene.putImageData(background,0,0);
+ release=bindPad($('pad'),(x,y)=>{if(x||y){tour=0;guide=[];routeFinish=false;}pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  for(const b of stops){b.disabled=false;b.onclick=()=>spot(b.dataset.stop);}
  $('tour').disabled=false;$('tour').onclick=()=>{spot('entry');tour=1;};
  $('pad').setAttribute('aria-disabled','false');status(currentPlace());
- addEventListener('keydown',e=>{if(view!=='reference'&&keys[e.code]){e.preventDefault();tour=0;routeFinish=false;pressed.add(e.code);}});
+ for(const b of document.querySelectorAll('[data-npc]')){b.disabled=false;b.onclick=()=>npcGuide(b.dataset.npc);}
+ addEventListener('keydown',e=>{if(dialog.open)return;if(view!=='reference'&&e.code==='KeyE'&&selected){e.preventDefault();openTalk();return;}if(view!=='reference'&&keys[e.code]){e.preventDefault();tour=0;guide=[];routeFinish=false;pressed.add(e.code);}});
  addEventListener('keyup',e=>pressed.delete(e.code));
  addEventListener('blur',halt);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)halt();});
