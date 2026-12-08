@@ -1,0 +1,21 @@
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>荒地と雪原の立体背景｜鬼哭の花契り</title>
+<style>
+:root{color-scheme:dark;background:#141b20;color:#f3e9d8;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0}main{width:min(1050px,100%);margin:auto;padding:clamp(12px,4vw,32px)}header small{color:#dec78c;letter-spacing:.1em}h1{margin:.25em 0;font-size:clamp(1.52rem,5vw,2.3rem)}p{line-height:1.55;color:#d9e0df;margin:.5em 0 1em}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}article{display:flex;flex-direction:column;min-width:0;padding:12px;background:#1f2630;border:1px solid #57595c;border-radius:9px}h2{font-size:1.15rem;margin:0 0 .45em}.video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#111719;border-radius:5px}.play{align-self:start;border:1px solid #c7ab73;color:#21211e;background:#e0bf7e;border-radius:5px;font:inherit;font-size:.88rem;min-height:42px;padding:6px 12px;cursor:pointer}.play:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}article p{font-size:.9rem;flex:1;margin:.5em 0}.bottom{display:flex;flex-wrap:wrap;gap:10px 20px;margin:1em 0}a{color:#f5cd86}.note{font-size:.82rem;color:#bec7c7}@media(max-width:670px){.cards{grid-template-columns:1fr}}@media(orientation:landscape) and (max-height:450px){main{padding:7px 10px}header small,header p{display:none}h1{font-size:1.06rem;margin:.12em 0 .4em}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}article{padding:6px}h2{font-size:.92rem;margin:0 0 .3em}article p{display:none}.play{min-height:31px;margin-top:3px;padding:3px 8px}}
+</style></head><body><main>
+<header><small>鬼哭の花契り｜戦闘背景の試作</small><h1>荒地と雪原の立体背景</h1><p>二つの地形を3Dで作り、カメラを左右に振って奥行きが分かる短い映像にしました。</p></header>
+<div class="cards">
+<article><h2>荒地｜赤岩の峡谷</h2><video class="video" id="badlands" width="768" height="432" poster="./badlands-poster.webp" preload="metadata" controls muted playsinline src="./badlands-orbit.mp4" aria-label="赤岩の峡谷の3Dカメラ映像"></video><p>層の見える赤い岩棚の間に、風で砂がたまった戦いの道を通しました。</p><button type="button" data-play="badlands" class="play">荒地のカメラ移動を再生</button></article>
+<article><h2>雪原｜凍湖のほとり</h2><video class="video" id="snow" width="768" height="432" poster="./snow-poster.webp" preload="metadata" controls muted playsinline src="./snow-orbit.mp4" aria-label="凍湖のほとりの3Dカメラ映像"></video><p>踏み固められた青い雪道の先に、雪をかぶった針葉樹と凍った湖が見えます。</p><button type="button" data-play="snow" class="play">雪原のカメラ移動を再生</button></article>
+</div>
+<nav class="bottom"><a href="./">草原の3Dプレビュー</a><a href="../../?arena=3d">3D背景で戦闘を試す</a></nav>
+<p class="note">どちらも同じ3Dシーンをレンダリングした映像です。WebGLなしでも見られます。</p>
+</main><script>
+const videos=Array.from(document.querySelectorAll('video'));
+for(const b of document.querySelectorAll('[data-play]'))b.addEventListener('click',()=>{
+ const v=document.getElementById(b.dataset.play);
+ for(const other of videos)if(other!==v)other.pause();
+ v.currentTime=0;v.play().catch(()=>{});
+});
+</script></body></html>

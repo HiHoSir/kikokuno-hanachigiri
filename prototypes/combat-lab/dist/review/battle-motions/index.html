@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>術と式神｜鬼哭の花契り</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111a21;color:#f5efe5;padding:clamp(16px,5vw,46px);font:1rem/1.55 system-ui,sans-serif}main{max-width:65rem;margin:auto}p{margin:.3rem 0 1rem;color:#dbe1df}.label{margin:0 0 .25rem;color:#efc88c;letter-spacing:.1em;font-size:.94rem}h1{font-size:clamp(1.9rem,7vw,3rem);margin:.1rem 0 .1rem;line-height:1.15}h2{font-size:1.23rem;margin:.2rem 0 .25rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}article{padding:14px 14px 6px;border:1px solid #9f8b6059;border-radius:14px;background:#18232b}video{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:#111a21;border-radius:9px}footer{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}a{display:inline-block;color:#efc88c;padding:.6rem 0}button{appearance:none;background:#e4c58b;color:#182128;font:inherit;font-weight:650;padding:.4rem .75rem;min-height:44px;border:0;border-radius:6px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}.controls{display:flex;gap:10px;align-items:center;margin:.6rem 0 .4rem}.views{color:#c9d4d5;font-size:.86rem}@media(max-width:680px){.grid{grid-template-columns:1fr;gap:14px}}
+</style>
+</head>
+<body>
+<main>
+ <p class="label">鬼哭の花契り</p>
+ <h1>術と式神</h1>
+ <p>戦闘モーションの確認用。操作できる戦闘デモには未反映。</p>
+ <div class="grid">
+  <article>
+   <h2>緋月｜術</h2><p>一歩踏み込み、敵へ手のひらをかざす。</p>
+   <video id="hizuki" controls playsinline preload="metadata" poster="./hizuki.webp" aria-label="緋月の踏み込みと術"><source src="./hizuki.mp4" type="video/mp4"></video>
+   <div class="controls"><button type="button" data-clip="hizuki">緋月を再生</button><span class="views">左：戦闘視点　右：横</span></div>
+  </article>
+  <article>
+   <h2>白妙｜通常攻撃・紙人形の式神</h2><p>袖から紙人形を取り出し、ひらりと飛ばす。</p>
+   <video id="shirotae" controls playsinline preload="metadata" poster="./shirotae.webp" aria-label="白妙の紙人形の式神"><source src="./shirotae.mp4" type="video/mp4"></video>
+   <div class="controls"><button type="button" data-clip="shirotae">白妙を再生</button><span class="views">左：戦闘視点　右：横</span></div>
+  </article>
+ </div>
+ <footer><a href="../hizuki-cast/">緋月の初期試作を見る</a><a href="../../">戦闘デモに戻る</a></footer>
+</main>
+<script>
+const clips=[...document.querySelectorAll('video')];
+for(const button of document.querySelectorAll('button[data-clip]')) button.addEventListener('click',()=>{
+ const v=document.getElementById(button.dataset.clip);
+ for(const other of clips) if(other!==v) other.pause();
+ v.currentTime=0;
+ v.play().catch(()=>{v.focus()});
+});
+</script>
+</body></html>

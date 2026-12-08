@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>花契り｜戦闘待機・呼吸の調整</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;background:#202922;color:#f1e6c9;font-size:16px}
+*{box-sizing:border-box}body{margin:0}main{max-width:49rem;margin:auto;padding:1.25rem max(env(safe-area-inset-left),1rem) 2rem}
+header{margin:0 0 1.35rem}header p{margin:0;color:#cab685;font-size:.91rem;letter-spacing:.1em}
+h1{font-family:serif;font-size:clamp(1.6rem,5vw,2.35rem);line-height:1.25;margin:.26rem 0}
+h2{font-size:1.05rem;margin:0 0 .62rem}
+p{line-height:1.65;color:#e0d1b3;margin:.65rem 0 0}
+section{border:1px solid #6c7356;border-radius:.6rem;padding:clamp(.55rem,2vw,1rem);margin:0 0 .9rem;background:#2b362b}
+video{display:block;width:100%;height:auto;border-radius:.3rem;background:#181b17}
+.pair{display:flex;justify-content:space-around;color:#f3deab;font-size:.92rem;margin:.2rem 0 .45rem}
+</style>
+</head>
+<body><main>
+<header><p>鬼哭の花契り　動きの試作</p><h1>戦闘待機：息を吸う、吐く</h1></header>
+<section>
+<h2>戦闘カメラで見る</h2>
+<video src="battle-idle.mp4" poster="battle-idle.webp" width="640" height="360" playsinline muted loop controls preload="metadata" aria-label="戦闘画面全体で緋月と白妙の待機を見る"></video>
+<p>足元は固定したまま、短く吸って胸と肩を少し上げ、吐くと時間をかけて戻ります。</p>
+</section>
+<section>
+<h2>足元と上体を拡大して見比べる</h2>
+<div class="pair"><span>左：緋月</span><span>右：白妙</span></div>
+<video src="details.mp4" poster="details.webp" width="528" height="372" playsinline muted loop controls preload="metadata" aria-label="緋月と白妙の待機を左右で拡大比較"></video>
+<p>緋月はやや短く吸い、白妙は長めに吸って袖が少し遅れて落ち着きます。</p>
+</section>
+<p><a href="../battle-idle/" style="color:#efcd92">前回の待機モーション</a>　｜　<a href="../boss-battle-demo/" style="color:#efcd92">ボス戦デモ</a></p></main>
+<script>
+for (const v of document.querySelectorAll('video')) {
+ v.addEventListener('play',() => { for (const other of document.querySelectorAll('video')) if(other!==v)other.pause(); });
+}
+</script>
+</body>
+</html>

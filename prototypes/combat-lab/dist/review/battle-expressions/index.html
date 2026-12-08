@@ -1,0 +1,18 @@
+<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>花契り | 戦闘の表情試作</title><link rel="stylesheet" href="scene.css"><script type="module" src="scene.mjs?v=3"></script></head>
+<body><main>
+<header><p class="eyebrow">鬼哭の花契り / 表情演出の試作</p><h1>戦うときの顔</h1><p>被弾、術に集中する瞬間、勝利後。二人の反応を同じ構図で見比べられます。</p></header>
+<div class="cast" aria-label="緋月と白妙の寄り画">
+<figure class="hero" data-actor="hero"><canvas width="460" height="415" aria-label="緋月の表情" role="img"></canvas><figcaption>緋月</figcaption></figure>
+<figure class="white" data-actor="white"><canvas width="460" height="415" aria-label="白妙の表情" role="img"></canvas><figcaption>白妙</figcaption></figure>
+</div>
+<section class="dialogue" aria-label="表情の説明" aria-live="polite"><p id="speaker">待機</p><p id="line">下のボタンで表情を試せます。</p></section>
+<div class="controls" aria-label="表情を試す">
+<button type="button" class="primary" data-motion="hit" disabled>被弾</button><button type="button" data-motion="cast" disabled>術に集中</button><button type="button" data-motion="win" disabled>勝利の安堵</button><button type="button" data-motion="neutral" disabled>待機に戻す</button>
+</div>
+<div class="controls options">
+<label for="actor">対象 <select id="actor" disabled><option value="both">二人を比較</option><option value="hero">緋月だけ</option><option value="white">白妙だけ</option></select></label>
+<label><input type="checkbox" id="hold" disabled>表情のピークで止める</label>
+</div>
+<p id="status" role="status">表情のコマを読み込み中</p>
+<p class="foot">戦闘への組み込み前の試作です。<a href="../face-dialogue/">会話での表情も見る</a></p>
+</main></body></html>

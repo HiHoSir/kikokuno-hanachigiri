@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>白妙の昇段｜鬼哭の花契り</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111a21;color:#f5efe5;padding:clamp(14px,4vw,38px);font:1rem/1.55 system-ui,sans-serif}main{max-width:64rem;margin:auto}.label{margin:0 0 .22rem;color:#efc88c;letter-spacing:.12em;font-size:.9rem}h1{font-size:clamp(1.75rem,6vw,2.9rem);margin:.1rem 0 .25rem;line-height:1.2}h2{font-size:1.12rem;margin:0 0 .55rem}p{margin:.25rem 0 1rem;color:#dbe1df}.grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}article{padding:12px;border:1px solid #9f8b6059;border-radius:12px;background:#18232b;min-width:0}video{display:block;width:100%;object-fit:contain;background:#111a21;border-radius:6px}.field{aspect-ratio:16/9}.detail{aspect-ratio:376/408;max-height:360px}.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:.65rem 0 0}button{appearance:none;background:#e4c58b;color:#182128;font:inherit;font-weight:660;min-height:44px;padding:.4rem .85rem;border:0;border-radius:6px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}small{color:#c2cfce;font-size:.87rem}a{display:inline-block;color:#efc88c;padding:.65rem 0}footer{margin-top:8px}@media(max-width:670px){.grid{grid-template-columns:1fr;gap:12px}.detail{max-height:355px}}
+</style>
+</head>
+<body>
+<main>
+ <p class="label">鬼哭の花契り｜モーション確認</p>
+ <h1>白妙の昇段</h1>
+ <p>胸元で手を寄せてから、そっと両手を開く。紙人形がぴょんと弾み、最後に緋月の方をちらっと見る。</p>
+ <div class="grid">
+  <article><h2>戦闘視点</h2>
+  <video class="field" id="field" controls playsinline preload="metadata" poster="./battle.webp?v=paper2" aria-label="戦闘視点で見る白妙の昇段"><source src="./battle.mp4?v=paper2" type="video/mp4"></video>
+  <div class="controls"><button type="button" data-clip="field">戦闘視点で再生</button><small>2.8秒・音なし</small></div>
+  </article>
+  <article><h2>斜め前から見る</h2>
+  <video class="detail" id="detail" controls playsinline preload="metadata" poster="./front.webp?v=paper2" aria-label="白妙の昇段を斜め前から確認"><source src="./front.mp4?v=paper2" type="video/mp4"></video>
+  <div class="controls"><button type="button" data-clip="detail">斜め前から再生</button></div>
+  </article>
+ </div>
+ <footer><small>戦闘デモでは「勝利後の演出」で「白妙の昇段」を選び、勝利すると再生されます。</small><br><a href="../hizuki-rank-joy-double/">緋月の昇段モーションを見る</a><br><a href="../../">戦闘デモに戻る</a></footer>
+</main>
+<script>
+document.querySelectorAll('button[data-clip]').forEach(b=>b.addEventListener('click',()=>{
+ const v=document.getElementById(b.dataset.clip);
+ for(const o of document.querySelectorAll('video')) if(o!==v)o.pause();
+ v.currentTime=0;v.play().catch(()=>v.focus());
+}));
+</script>
+</body>
+</html>

@@ -10,7 +10,7 @@ inspect(out);console.log('Built current map runtime only: dist/ (archive exclude
 // Keep the previous map/editor routes and give the latest prototype collection the front page.
 fs.renameSync(path.join(out,'index.html'),path.join(out,'classic.html'));
 fs.cpSync(path.join(root,'prototypes','index.html'),path.join(out,'index.html'));
-for (const prototype of ['current','legacy/terrace-village','legacy/village-scenes']) {
+for (const prototype of ['current','combat-lab','legacy/terrace-village','legacy/village-scenes']) {
   const rel = path.join('prototypes',prototype,'dist');
   fs.cpSync(path.join(root,rel),path.join(out,rel),{recursive:true});
 }

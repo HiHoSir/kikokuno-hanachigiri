@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>石鈴の番人｜3D戦闘カメラ試作</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui,-apple-system,sans-serif; background:#121613; color:#f3eedc; }
+body { margin:0; padding:clamp(16px,4vw,44px); }
+main { max-width: 1040px; margin:auto; }
+small { color:#bbc994; letter-spacing:.10em; }
+h1 { font-size:clamp(30px,6vw,54px); margin:6px 0 9px; line-height:1.12; }
+p { font-size:clamp(15px,3.3vw,17px); line-height:1.55; margin:0 0 20px; color:#dddcca; }
+.wrap { display:grid; grid-template-columns: 1fr minmax(180px,25%); gap:16px; align-items:start; }
+figure { margin:0; background:#222b22; overflow:hidden; border:1px solid #56634a; border-radius: 12px; }
+video { display:block; width:100%; aspect-ratio:16/9; background:#222920; }
+.original { display:block; object-fit:contain; width:100%; max-height:285px; aspect-ratio:1/1; background:radial-gradient(#313b2d,#202820); }
+figcaption { padding:9px 12px; font-size:14px; color:#e4e2c8; }
+a { display:inline-block; margin-top:18px; color:#d2df9f; }
+@media(max-width:600px){ .wrap { grid-template-columns:1fr; } .original { max-height:180px; } }
+</style>
+<main>
+<small>鬼哭の花契り · ボス演出の試作</small>
+<h1>石鈴の番人</h1>
+<p>視点を低くして、番人の横から正面を抜け、反対側へ回り込む。苔の付いた肩や彫り込み、胸の石鈴の奥行きが見えるカットです。</p>
+<div class="wrap">
+<figure><video controls playsinline muted preload="metadata" poster="./poster.webp" aria-label="石鈴の番人を低い位置から回り込む3Dカメラの映像"><source src="./orbit.mp4" type="video/mp4"></video><figcaption>3Dモデルでレンダリングした登場カット案</figcaption></figure>
+<figure><img class="original" src="../../assets/guardian.webp" alt="現行の石鈴の番人の絵"><figcaption>現行の一枚絵</figcaption></figure>
+</div>
+<a href="../boss-battle-demo/">ボス戦の演出デモで試す</a>　<a href="../../?arena=3d">通常の戦闘デモへ</a>
+</main>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>花契り | ボス戦の輪郭線比較</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f5eee3;background:#141b19}
+*{box-sizing:border-box}body{margin:0} main{max-width:1440px;margin:auto;padding:clamp(16px,3.6vw,46px)}
+a{color:#e9cc99;text-underline-offset:4px} .eyebrow{color:#daba84;font-size:.875rem;letter-spacing:.15em;margin:0 0 .5em}
+h1{font-size:clamp(1.85rem,4vw,3rem);line-height:1.16;margin:0} p{line-height:1.6;color:#d2cec3}
+header{border-bottom:1px solid #48534c;padding-bottom:14px} .controls{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin:16px 0}
+fieldset{border:0;min-width:0;padding:0;margin:0}legend{font-size:.875rem;color:#cbc3b4;padding:0;margin-bottom:5px}
+button{font:inherit;font-size:.9rem;color:#f5eee3;background:#252e29;min-height:44px;border:1px solid #515e54;padding:6px 11px;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{color:#1b211c;background:#e3c99b;border-color:#e3c99b;font-weight:650} button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,1.6vw,20px)}
+.grid[data-layout]:not([data-layout=both]){grid-template-columns:minmax(0,980px);justify-content:center}
+.grid[data-layout=original] figure[data-look=matte],.grid[data-layout=matte] figure[data-look=original]{display:none}
+figure{margin:0;background:#202922;border:1px solid #48534c;border-radius:10px;overflow:hidden}img{width:100%;height:auto;display:block}
+figcaption{padding:8px 10px;font-size:.9rem}.context{font-size:.875rem;margin:.8rem 0 1.4rem}
+</style>
+<script src="./compare.js" defer></script>
+</head>
+<body><main>
+<header><p class="eyebrow">鬼哭の花契り / ボス戦</p><h1>緋月と白妙の輪郭線比較</h1>
+<p>ポーズ・カメラ・地形は同じ。同じセル調に、緋月と白妙だけ輪郭線を足した試作です。石鈴の番人と背景はそのまま。</p></header>
+<div class="controls">
+<fieldset id="shots"><legend>カット</legend><button data-value="wide" aria-pressed="true">引き画</button>
+<button data-value="hero" aria-pressed="false">緋月</button> <button data-value="white" aria-pressed="false">白妙</button></fieldset>
+<fieldset id="layouts"><legend>表示</legend><button data-value="both" aria-pressed="true">並べる</button>
+<button data-value="original" aria-pressed="false">線なし</button> <button data-value="matte" aria-pressed="false">輪郭線あり</button></fieldset>
+</div>
+<div class="grid" id="comparison" data-layout="both">
+<figure data-look="original"><img src="../boss-cel/wide-cel.webp" alt="ボス戦の引き画、線なし" width="960" height="540"><figcaption>線なし</figcaption></figure>
+<figure data-look="matte"><img src="./wide-edge.webp" alt="ボス戦の引き画、輪郭線あり" width="960" height="540"><figcaption>輪郭線あり</figcaption></figure>
+</div>
+<p class="context" id="context">引き画では、二人の衣装と石鈴の番人の質感の違いを見比べられます。</p>
+<a href="../boss-battle-demo/">ボス戦デモに戻る</a>　<a href="../boss-cel/">通常版とセル調の比較</a>
+</main></body></html>
