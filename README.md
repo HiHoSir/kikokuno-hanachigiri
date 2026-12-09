@@ -23,6 +23,7 @@
 - [汎用スキル](skills/build-layered-rpg-maps/SKILL.md)
 - [淡彩背景ルール](docs/MAP_ART_RULES.md)／[素材契約](docs/MAP_ASSET_CONTRACT.md)
 - [隔離記録](old/README.md)
+- [フィールド接敵の設計方針（未実装）](docs/FIELD_ENCOUNTER_DESIGN.md)
 
 ## 検証・配信
 
