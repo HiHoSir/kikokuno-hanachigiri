@@ -1,12 +1,12 @@
-import {islandStudyOn,STUDY_REGION} from './small-island-form.mjs?v=island-study1';
+import {studyProfile} from './study-profile.mjs?v=field-cape1';
 import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
-import {coast,terrain,waters,pathInfo,sm,SEA,bridgeZone,support} from './model.mjs?v=island-study1';
+import {coast,terrain,waters,pathInfo,sm,SEA,bridgeZone,support} from './model.mjs?v=field-cape1';
 import {inIsland} from './hanamusubi.mjs?v=canon1';
 import {scarAt} from './claw.mjs?v=canon1';
 import {buildingBlocks} from './settlements.mjs?v=fieldparity1';
 
-const STUDY=islandStudyOn();
-const [studyX,studyE,studyZ,studyS]=STUDY_REGION;
+const study=studyProfile();
+const [studyX,studyE,studyZ,studyS]=study?.region??[];
 export const STEP=.25, X0=-6, Z0=-8;
 // Only these patches have the finer mesh. No change to the original island,
 // world extent, route graph, or walkable/support queries.
@@ -19,7 +19,7 @@ export const FORM_PATCHES=[
 const CONTINENT_GRID=[[94.5,9.25,99.75,13.25],[93,15,100,22],[97.25,22,99,24.5],[47,17,50,20]];
 const inGrid=(x,z)=>CONTINENT_GRID.some(([a,b,c,d])=>x>=a&&x<c&&z>=b&&z<d);
 const patch=(x,z)=>FORM_PATCHES.find(([,a,b,c,d])=>x>a&&x<c&&z>b&&z<d);
-export const fineCell=(x,z)=>(STUDY&&x>studyX&&x<studyE&&z>studyZ&&z<studyS)||!!patch(x+STEP/2,z+STEP/2)||inGrid(x+STEP/2,z+STEP/2)||(RIDGE_TRIAL&&ridgeExtent(x+STEP/2,z+STEP/2)>.15);
+export const fineCell=(x,z)=>(study&&x>studyX&&x<studyE&&z>studyZ&&z<studyS)||!!patch(x+STEP/2,z+STEP/2)||inGrid(x+STEP/2,z+STEP/2)||(RIDGE_TRIAL&&ridgeExtent(x+STEP/2,z+STEP/2)>.15);
 const sine=(x,z)=>Math.sin(x)+.46*Math.sin(z);
 const shelf=v=>Math.exp(-v*v);
 export function relief(x,z,c=coast(x,z)){

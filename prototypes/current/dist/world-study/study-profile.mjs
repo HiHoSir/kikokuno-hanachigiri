@@ -1,0 +1,12 @@
+import * as island from './small-island-form.mjs?v=island-study1';
+import * as cape from './cape-form.mjs?v=field-cape1';
+const SMALL={
+ id:'island',region:island.STUDY_REGION,marks:island.islandMarks,roads:island.islandRoads,bridge:island.islandBridge,
+ props:island.islandProps,coast:island.islandCoast,waters:island.islandWater,heightAt:island.islandHeightAt,
+ pigment:island.islandPigment,obstacle:island.islandObstacle,start:'studyBeach',goal:'studyShelf',reset:'砂浜から'
+};
+const CAPE={...cape,id:'cape',start:'capeStart',goal:'capeView',reset:'岬の入口から'};
+export function studyProfile(){
+ const params=new URLSearchParams(globalThis.location?.search??'');
+ return params.get('field')==='cape'?CAPE:params.get('island')==='study'?SMALL:null;
+}

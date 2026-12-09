@@ -1,4 +1,4 @@
-import {islandStudyOn,islandMarks} from './small-island-form.mjs?v=island-study1';
+import {studyProfile} from './study-profile.mjs?v=field-cape1';
 import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
 import {PASS_APPROACH} from './pass-route-ink.mjs?v=pass-route1';
@@ -8,17 +8,17 @@ import {createEncounter} from './encounter-view.mjs?v=sky1';
 import {dockMapPad} from '../map-pad.mjs?v=landscape1';
 import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
-import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=island-study1';
+import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=field-cape1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=island-globe1';
-import {actorGround} from './landform.mjs?v=island-study1';
+import {build,grade} from './art.mjs?v=field-cape1';
+import {actorGround} from './landform.mjs?v=field-cape1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
 import {follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=island-globe1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
-import {createPartyTrail} from './party-trail.mjs?v=island-study1';
+import {createPartyTrail} from './party-trail.mjs?v=field-cape1';
 import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
-const studyIsland=islandStudyOn(),marks=studyIsland?{...baseMarks,...islandMarks}:baseMarks;
+const study=studyProfile(),studyIsland=Boolean(study),cape=study?.id==='cape',marks=study?{...baseMarks,...study.marks}:baseMarks;
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
 const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]},keys=new Set();
 const at=(x,z,y)=>inView(camera,x,z,y);
@@ -28,7 +28,7 @@ let trailAnchor=null,stalled=0,hiddenBody=false;
 let fight, pending=null, cooldown=null, combat=false,lastFightUI=0;
 const stage=$('scene').closest('.stage'),battle=$('battle-walk');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),random=params.get('encounter')==='random';
-const globe=studyIsland&&params.get('view')==='globe',lowCamera=globe||studyIsland&&params.get('view')==='horizon',fieldCamera=globe?'islandGlobe':lowCamera?'islandHorizon':CAM;
+const globe=cape||studyIsland&&params.get('view')==='globe',lowCamera=globe||studyIsland&&params.get('view')==='horizon',fieldCamera=globe?'islandGlobe':lowCamera?'islandHorizon':CAM;
 if(lowCamera){cloudOn=false;$('clouds').hidden=true;}
 const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail():null;
 let members=[];
@@ -94,7 +94,7 @@ recover.onclick=()=>{
  if(!trailAnchor||recover.hidden||boat||tunnel||leg)return;
  inputClear();
  Object.assign(p,trailAnchor,{moving:false});seedParty();stalled=0;hiddenBody=false;
- camera=follow(null,avatar(p),0,true,1,fieldCamera);place=nearby(p)||'';
+ camera=follow(null,fieldFocus(avatar(p)),0,true,1,fieldCamera);place=nearby(p)||'';
  if(combat)fightUI();
  status(place?marks[place][2]+'の道に戻りました':'通ってきた道に戻りました');
  dirty=true;fxAt=-Infinity;updatePorts();recoveryPrompt();
@@ -103,6 +103,7 @@ const status=m=>{if($('status').textContent!==m)$('status').textContent=m;};
 $('notes-count').textContent='0 / '+Object.keys(discoveries).length;
 const found=new Set();
 function findSight(){
+ if(cape)return;
  const id=discoverAt(p);
  if(!id||found.has(id))return;
  found.add(id);
@@ -115,9 +116,16 @@ function findSight(){
 }
 
 const labelPins=[];
+function fieldFocus(a){
+ if(!cape)return a;
+ const [x,z]=marks.capeView;
+ const d=Math.hypot(a.x-X(x),a.z-Z(z));
+ const r=clamp((.39-d)/.33),pan=r*r*(3-2*r);
+ return {...a,screenAnchor:[.50-.13*pan,.56]};
+}
 function labels(){
  const svg=$('mapLabels'),ns='http://www.w3.org/2000/svg';
- const configs={gateArrival:[-12,-16],windbridge:[-21,21],skylook:[-32,-18],skypool:[-42,18],skyledge:[-34,18],skyrear:[-23,-13],clawGate:[-18,-14],clawRim:[-20,-16],clawStone:[-25,14],clawCove:[-8,14],mossPort:[-21,-10],mossTop:[-15,-15],mossLake:[-16,15],shiomachi:[12,18],kozuene:[-17,15],originalForest:[10,-8],cave:[-43,12],tunnelEast:[-88,-12],tunnelWest:[-105,-13],hotspring:[-10,11],fox:[-13,-8],windHill:[-30,-10],desertRuins:[5,-11],tideBeach:[-38,14],home:[10,14],shrine:[-53,-7],homePort:[-11,-11],falls:[-5,-17],westPort:[-12,13],field:[-42,-13],autumn:[10,-4],ice:[-69,-8],canyon:[14,-5],dunes:[1,14],eastPort:[-22,14],eastLake:[-95,-7],southShrine:[-56,21],reefShrine:[-100,12]};
+ const configs=cape?{capeStart:[-25,-12],capePines:[-36,-17],capeGrass:[-33,-14],capeView:[10,-17],capePool:[-52,17],capeCove:[10,15]}:{gateArrival:[-12,-16],windbridge:[-21,21],skylook:[-32,-18],skypool:[-42,18],skyledge:[-34,18],skyrear:[-23,-13],clawGate:[-18,-14],clawRim:[-20,-16],clawStone:[-25,14],clawCove:[-8,14],mossPort:[-21,-10],mossTop:[-15,-15],mossLake:[-16,15],shiomachi:[12,18],kozuene:[-17,15],originalForest:[10,-8],cave:[-43,12],tunnelEast:[-88,-12],tunnelWest:[-105,-13],hotspring:[-10,11],fox:[-13,-8],windHill:[-30,-10],desertRuins:[5,-11],tideBeach:[-38,14],home:[10,14],shrine:[-53,-7],homePort:[-11,-11],falls:[-5,-17],westPort:[-12,13],field:[-42,-13],autumn:[10,-4],ice:[-69,-8],canyon:[14,-5],dunes:[1,14],eastPort:[-22,14],eastLake:[-95,-7],southShrine:[-56,21],reefShrine:[-100,12]};
  for(const [id,[dx,dy]] of Object.entries(configs)){
   const [x,z,name]=marks[id];
   const pin=document.createElementNS(ns,'g'),d=document.createElementNS(ns,'circle'),l=document.createElementNS(ns,'text');
@@ -169,7 +177,7 @@ function reset(where='home',spawn=null){
  if(pending)endFight();cooldown=null;encounterClock.reset();testRun=false;deferrals=0;
  if(random)testMessage.textContent='ランダム接敵の試験中。村・港・橋の上では戦闘を始めません。';
  inputClear();boat=null;tunnel=0;$('tunnelCurtain').classList.remove('show');leg=null;plan=[];dest='';way=0;
- p=player(where);if(spawn){[p.x,p.z]=spawn;}seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,avatar(p),0,true,1,fieldCamera);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
+ p=player(where);if(spawn){[p.x,p.z]=spawn;}seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,fieldFocus(avatar(p)),0,true,1,fieldCamera);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
 }
 function begin(legs,target){
  if(boat||tunnel)return;
@@ -255,7 +263,7 @@ function tick(t){
   if(tunnel){
    tunnel=Math.max(0,tunnel-dt);
    if(!tunnel){
-    p=player(leg.to);seedParty();camera=follow(null,avatar(p),0,true,1,fieldCamera);$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
+    p=player(leg.to);seedParty();camera=follow(null,fieldFocus(avatar(p)),0,true,1,fieldCamera);$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
     getLeg();dirty=true;fxAt=-Infinity;
    }
   }else if(boat&&leg){
@@ -304,7 +312,7 @@ function tick(t){
   // Only the lookout widens the view; foot anchors and walking speed do not change.
   const overlook=!boat&&Math.hypot(p.x-marks.skylook[0],p.z-marks.skylook[1])<.44;
   const vista=vistaTrial&&!boat?ridgeVistaAt(p.x,p.z,marks.pass):undefined;
-  const focus=boat?focusBoat(boat):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:model;
+  const focus=boat?focusBoat(boat):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:fieldFocus(model);
   const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale,fieldCamera), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
   if(qa)$('scene').dataset.viewScale=camera.viewScale.toFixed(2);
@@ -360,7 +368,7 @@ try{
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
- $('reset').onclick=()=>{reset(studyIsland?'studyBeach':'home');if(combat)fightUI();};$('tour').onclick=()=>demo($('target').value);
+ $('reset').onclick=()=>{reset(studyIsland?study.start:'home');if(combat)fightUI();};$('tour').onclick=()=>demo($('target').value);
  addEventListener('keydown',e=>{if(!pending&&view!=='ref'&&dirs[e.code]&&e.target.tagName!=='SELECT'){e.preventDefault();if(!e.repeat)cancelWalk();keys.add(e.code);}});
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',inputClear);document.addEventListener('visibilitychange',()=>{if(document.hidden)inputClear();else{dirty=true;cloudDirty=true;}});
  if(combat){
@@ -373,10 +381,21 @@ try{
  }
  const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','bridge','skylook','skyledge']);
  const passFoot=requested==='passFoot'||requested==='ridgeLow';
- const start=studyIsland?(Object.hasOwn(islandMarks,requested)?requested:'studyBeach'):passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
+ const start=studyIsland?(Object.hasOwn(study.marks,requested)?requested:study.start):passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
  if(studyIsland){
-  const target=$('target');target.replaceChildren(...Object.entries(islandMarks).map(([id,m])=>new Option(m[2]+'へ',id)));
-  target.value='studyShelf';$('reset').textContent='砂浜から';
+  const target=$('target');target.replaceChildren(...Object.entries(study.marks).map(([id,m])=>new Option(m[2]+'へ',id)));
+  target.value=study.goal;$('reset').textContent=study.reset;
+  if(cape){
+   document.title='潮風の岬（地形試作） | 鬼哭の花契り';
+   const set=(selector,text)=>{document.querySelector(selector).textContent=text;};
+   set('header .kicker','鬼哭の花契り　｜　フィールド試作');
+   set('header h1','潮風の岬');
+   set('header p','松の小径を抜け、石標の見晴らしへ。帰りは入り江と潮だまりを回れます。');
+   set('#game figcaption','遠くの海が丸く沈む、球面風のフィールド');
+   set('.pad-guide p','矢印・WASDにも対応。移動デモ中はパッドで操作を引き継げます。');
+   $('scene').setAttribute('aria-label','潮風の岬を緋月たちで歩く');
+   document.querySelectorAll('nav + p, [data-mode="both"], details, footer').forEach(node=>node.hidden=true);
+  }
  }else if(passFoot){
   const target=$('target');target.add(new Option('雲見峠へ','pass'));target.value='pass';
  }else if(start==='clawCove')$('target').value='skylook';

@@ -1,6 +1,6 @@
 import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=island-globe1';
 import {cameras} from '../webgl/camera.mjs?v=island-globe1';
-import {islandStudyOn,islandPigment,islandProps,islandCoast,islandTrack,islandWater} from './small-island-form.mjs?v=island-study1';
+import {studyProfile} from './study-profile.mjs?v=field-cape1';
 import {ridgeChisel,valleyVeil} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
 import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ridge-rebuild1';
@@ -12,16 +12,16 @@ import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota,decorationBlocks} from './biota.mjs?v=ground-reading1';
 import {continentalShape} from './continental-relief.mjs?v=continental1';
-import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=island-study1';
+import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=field-cape1';
 import {surfaceInk,snowCover,iceAt,detailPoints} from './terrain-detail.mjs?v=detail1';
 import {deck,deckAt,deckHeight,fallsLine,basinAt,ringRoad,poolY,shelfAlcove} from './skybasin.mjs?v=basin1';
 import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as canonTile,HI,dry as canonDry,targets as canonTargets,shoreDry} from './hanamusubi.mjs?v=canon1';
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=island-study1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=field-cape1';
 import {unprojectSample} from '../corner/render.mjs?v=island-globe1';
-const STUDY=islandStudyOn();
+const STUDY=studyProfile();
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 const tint=(c,k)=>c.map(v=>Math.min(255,v*k));
@@ -41,7 +41,7 @@ function paintTrack(col,x,z,r,scar,stone,n){
 }
 function material(x,z,h,c=coast(x,z)){
  const {d,id}=c, n=wave(x*1.5,z*1.5), f=wave(x*.7+40,z*.8);
- if(id==='study'&&d>0)return islandPigment(x,z,h,d);
+ if(id==='study'&&d>0)return STUDY.pigment(x,z,h,d);
  const mainland=id==='east'||id==='main';
  if(d<=.015){
   const shoal=sm((d+(id==='islet'?.79:1.21))/(id==='islet'?.79:1.21)), reef=['reef','south'].includes(id);
@@ -55,7 +55,7 @@ function material(x,z,h,c=coast(x,z)){
    return mc(shallow,[183,204,163],wash*(.49+n*.15));
   }
   const seaTone=mc(near,[210,237,202],sm((d+.20)/.24)*(.36+n*.19));
-  return id==='study'&&d> -1.55?mc(seaTone,islandPigment(x,z,h,d),sm((d+1.55)/.76)):seaTone;
+  return id==='study'&&d> -1.55?mc(seaTone,STUDY.pigment(x,z,h,d),sm((d+1.55)/.76)):seaTone;
  }
  if(id==='skybasin'){
   const rim=basinAt(x,z),road=ringRoad(x,z).d,water=rim<.72;
@@ -781,14 +781,40 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   for(const face of mountainScarp(walkable,landSample))T(...face.points.map(q=>P(...q)),face.color);
   markInk(from,3);
  }
- if(STUDY)for(const p of islandProps){
+ if(STUDY)for(const p of STUDY.props){
   const {x,z,type,size}=p,y=landSample(x,z);
   if(type==='tree'){
-   const crown=x<104.10?[73,115,72]:[100,137,80];
-   cedar(x,y-.013,z,size,crown,x<104.55);
+   const crown=p.color??(x<104.10?[73,115,72]:[100,137,80]);
+   if(p.wind){
+    // Wind-shaped pine: a bent trunk and low, offset pads of foliage,
+    // with the same trunk anchor used by the collision footprint.
+    const from=g.length,h=treeHeight(size)*.82;
+    const ring=(xx,yy,zz,r)=>Array.from({length:6},(_,i)=>P(xx+Math.cos(i*Math.PI/3)*r,yy,zz+Math.sin(i*Math.PI/3)*r*.77));
+    const base=ring(x,y-.017,z,h*.23),fork=ring(x+h*.31,y+h*.40,z-.09*h,h*.17),top=ring(x+h*.76,y+h*.74,z-.19*h,h*.075);
+    for(let i=0;i<6;i++){
+     const j=(i+1)%6,wood=tint([105,83,59],.82+i*.055);
+     Q(base[i],base[j],fork[j],fork[i],wood);Q(fork[i],fork[j],top[j],top[i],wood);
+    }
+    lump(x+h*.57,y+h*.32,z+h*.39,h*.68,h*.29,tint(crown,.83),1);
+    lump(x+h*.22,y+h*.46,z-h*.33,h*.62,h*.31,tint(crown,.92),1);
+    lump(x+h*.94,y+h*.66,z-h*.13,h*.67,h*.33,tint(crown,1.13),1);
+    markTree(from,x,y,z,h,true,'wind');
+   }else cedar(x,y-.013,z,size,crown,p.broad??x<104.55);
+  }else if(type==='waystone'){
+   const from=g.length;
+   lump(x,y-.02,z,.28,.065,[113,127,125],1);
+   lump(x-.015,y+.022,z+.018,.14,size,[145,151,136],1);
+   box(x+.012,y+.102,z+.089,.025,.083,.010,[80,98,95]);
+   markInk(from,3);
+  }else if(type==='reed'){
+   for(let i=0;i<3;i++){
+    const bx=x+(i-1)*.046,bz=z-.022+i*.021,tx=bx+.038,tz=bz-.012,base=landSample(bx,bz);
+    T(P(bx-.014,base,bz),P(bx+.011,base,bz),P(tx,base+size,tz),[128,148,91]);
+    T(P(tx-.015,base+size*.73,tz+.009),P(tx+.021,base+size*1.13,tz-.004),P(tx+.036,base+size*1.17,tz-.006),[230,210,157]);
+   }
   }else{
    const from=g.length;
-   lump(x,y-.025,z,size*.57,size*.55,[132,137,123],1);
+   lump(x,y-.025,z,size*(STUDY.id==='cape'?.69:.57),size*(STUDY.id==='cape'?.32:.55),p.color??[132,137,123],1);
    markInk(from,3);
   }
  }
@@ -801,7 +827,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   for(let i=0;i<g.length;i+=18){
    const [x,z]=fromWorld((g[i]+g[i+6]+g[i+12])/3,(g[i+2]+g[i+8]+g[i+14])/3);
    if(x<96||x>116||z<39||z>55)continue;
-   if(Math.max(g[i+1],g[i+7],g[i+13])>SEA+.014&&islandCoast(x,z)<-.17)continue;
+   if(Math.max(g[i+1],g[i+7],g[i+13])>SEA+.014&&STUDY.coast(x,z)<-.17)continue;
    while(outlineRanges&&r<outlineRanges.length&&outlineRanges[r][1]<=i)r++;
    const tag=outlineRanges?.[r],prior=ranges.at(-1);
    if(tag&&tag[0]<=i){
@@ -869,9 +895,9 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
   const [x,hy,z]=unprojectSample(camera,i+.50,j+.50,depth[k],s,ox,oy);
   const y=globe?hy-curveIslandHeight(camera,x,z):hy;
   const [wx,wz]=fromWorld(x,z),face=faces[t];
-  const study=STUDY&&wx>99.3&&wx<113.4&&wz>43&&wz<52.25;
-  const studyD=study?islandCoast(wx,wz):2;
-  const studyWet=studyD>0&&study?islandWater(wx,wz):null;
+  const study=STUDY&&wx>STUDY.region[0]-.6&&wx<STUDY.region[1]+.6&&wz>STUDY.region[2]-.6&&wz<STUDY.region[3]+.6;
+  const studyD=study?STUDY.coast(wx,wz):2;
+  const studyWet=studyD>0&&study?STUDY.waters(wx,wz):null;
   const stream=studyWet&&Math.min(studyWet.river,studyWet.lake)<.018&&y<.17&&!(celTags?.[k]);
   const water=y<SEA+.009||stream;
   const celObject=celTags?.[k];
@@ -921,7 +947,7 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
   const chisel=vista&&land?.rock>.035?ridgeChisel(wx,y,wz):null;
   const haze=vista?valleyVeil(wx,wz,y):0;
   const remoteness=horizon===null?0:Math.max(0,camera.origin[2]-z);
-  const open=water&&!stream&&horizon!==null?sm((-islandCoast(wx,wz)-.72)/1.13):0;
+  const open=water&&!stream&&horizon!==null?sm((-(STUDY?.coast(wx,wz)??-99)-.72)/1.13):0;
   const air=horizon===null?0:water?open:sm((remoteness-2.35)/(globe?4.6:12));
   const distant=air?water?openSky((i+(camera.region?.left??0))/(s/44.2),Math.max(0,skyY)):[151,190,195]:null;
   if(globe&&distant&&water&&y<SEA+.009){

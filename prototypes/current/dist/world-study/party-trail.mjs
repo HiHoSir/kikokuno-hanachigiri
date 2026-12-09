@@ -1,4 +1,4 @@
-import {canTraverse as fieldCanTraverse,sx as fieldX,sz as fieldZ,WALK_RATE} from './model.mjs?v=island-study1';
+import {canTraverse as fieldCanTraverse,sx as fieldX,sz as fieldZ,WALK_RATE} from './model.mjs?v=field-cape1';
 
 const ids=['shirotae','ainagi'],EPS=1e-6;
 const facing=(dx,dz)=>(Math.round(Math.atan2(dx,dz)/(Math.PI/4))+8)%8;
