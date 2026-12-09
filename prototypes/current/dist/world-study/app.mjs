@@ -1,3 +1,4 @@
+import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
 import {PASS_APPROACH} from './pass-route-ink.mjs?v=pass-route1';
 import {checks,testLeg,createEncounterClock,chooseEncounter,onBridge} from './random-encounter.mjs?v=ridge-rebuild1';
@@ -8,10 +9,10 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=ridge-rebuild1';
 import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=ridge-rebuild1';
+import {build,grade} from './art.mjs?v=ridge-vista1';
 import {actorGround} from './landform.mjs?v=ridge-rebuild1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=ridge-rebuild1';
+import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=ridge-vista1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
 import {createPartyTrail} from './party-trail.mjs?v=ridge-rebuild1';
@@ -29,6 +30,7 @@ const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail()
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
 if(partyMode){$('party-roster').hidden=false;document.title='三人で散策 | 鬼哭の花契り';}
+const vistaTrial=RIDGE_TRIAL&&params.get('finish')==='vista';
 const readable=params.get('route')==='1',passTrial=params.get('route')==='pass',surfaceTrial=RIDGE_TRIAL||params.get('route')==='surface';
 const variant=params.get('diorama'),cel=params.get('look')==='cel',ink=cel||readable||passTrial||surfaceTrial||params.get('ink')==='1';
 const diorama=variant==='bridge2'?2:variant==='bridge'?1:0;
@@ -295,7 +297,8 @@ function tick(t){
   // At the lookout only, frame the standing hero and the plunge pool together.
   // Only the lookout widens the view; foot anchors and walking speed do not change.
   const overlook=!boat&&Math.hypot(p.x-marks.skylook[0],p.z-marks.skylook[1])<.44;
-  const focus=boat?focusBoat(boat):overlook?lookoutFocus(model):model;
+  const vista=vistaTrial&&!boat?ridgeVistaAt(p.x,p.z,marks.pass):undefined;
+  const focus=boat?focusBoat(boat):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:model;
   const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
   if(qa)$('scene').dataset.viewScale=camera.viewScale.toFixed(2);
@@ -347,7 +350,7 @@ try{
  combat=!partyMode&&params.get('encounter')!=='off';
  if(partyMode){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null),combat,partyMode,diorama,ink,cel);
+ renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;

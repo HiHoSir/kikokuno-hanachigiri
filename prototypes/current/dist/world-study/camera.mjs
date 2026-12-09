@@ -6,10 +6,10 @@ import {loadParty,PARTY_CAST} from './party-art.mjs?v=field-cel1';
 export const MAG=8.85, ATLAS_SCALE=2.50, ACTOR_SCALE=.127, EAST_PADDING=184;
 const DISPLAY_SCALE=MAG/ATLAS_SCALE;
 export const ATLAS_W=Math.round((W+EAST_PADDING)*ATLAS_SCALE),ATLAS_H=Math.round(H*ATLAS_SCALE),CROP_W=W/DISPLAY_SCALE,CROP_H=H/DISPLAY_SCALE;
-const anchorAt=(w,h)=>[w*.50,h*.56];
+const anchorAt=(w,h,anchor=[.50,.56])=>[w*anchor[0],h*anchor[1]];
 export function cameraTarget(a,viewScale=1){
  const [x,y]=project(CAM,a.x,a.foot,a.z);
- const [w,h]=[CROP_W/viewScale,CROP_H/viewScale],anchor=anchorAt(w,h);
+ const [w,h]=[CROP_W/viewScale,CROP_H/viewScale],anchor=anchorAt(w,h,a.screenAnchor);
  return [clamp(x*ATLAS_SCALE-anchor[0],0,ATLAS_W-Math.ceil(w)),clamp(y*ATLAS_SCALE-anchor[1],0,ATLAS_H-Math.ceil(h))];
 }
 export function focusBoat([x,z]){return {x:X(x),foot:SEA+.009,z:Z(z)};}

@@ -1,3 +1,4 @@
+import {ridgeChisel,valleyVeil} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
 import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ridge-rebuild1';
 import {mountainScarp,inPassTread,passTread,passToeStops,passToe} from './pass-route-ink.mjs?v=pass-route1';
@@ -778,7 +779,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  if(outlineRanges)mesh.outlineRanges=outlineRanges;
  return mesh;
 }
-export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null,passTags=null,surfaceTags=null){
+export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null,passTags=null,surfaceTags=null,vista=false){
  const landRead=surfaceTags?createLandRead(terrain,pathInfo,(x,z)=>decorationBlocks(x,z)||buildingBlocks(x,z),RIDGE_TRIAL?ridgeExtent:null):null;
  const stops=passTags?passToeStops(canTraverse):null;
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
@@ -832,6 +833,8 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
   const ridgeMix=RIDGE_TRIAL?ridgeExtent(wx,wz):0;
   const mineral=RIDGE_TRIAL&&ridgeMix>.001?.5+.5*Math.sin(y*49.5+wx*3.84+wz*1.91+Math.sin(wx*4.1-wz*4.6)*.61):0;
   const land=landRead&&!surfaceTags[k]&&!water?landRead(wx,wz):null;
+  const chisel=vista&&land?.rock>.035?ridgeChisel(wx,y,wz):null;
+  const haze=vista?valleyVeil(wx,wz,y):0;
   const inkedPass=passTags??surfaceTags;
   const tread=inkedPass&&!inkedPass[k]&&inPassTread(wx,wz)?passTread(wx,wz,pathInfo(wx,wz).d,walkable(wx,wz)):0;
   const toe=stops&&!passTags[k]?passToe(wx,wz,stops):0;
@@ -869,12 +872,16 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
       :[84,103,114][g]+layer*[19,17,15][g]+grit*6;
     color=mix(color,slate,rock*(RIDGE_TRIAL?.77:.86));
     color-=rim*rock*[22,19,13][g];
+    if(chisel)color+=rock*(chisel.shoulder*[16,14,10][g]-chisel.seam*[23,21,17][g]);
     color*=1-foot*.28;
    }
    if(tread){
     const worn=.5+.5*Math.sin(wx*31+wz*18);
-    color=mix(color,[213,183,124][g]+worn*7,tread*.78);
+    const stoneTrail=vista?sm((15.45-wz)/1.72):0;
+    const chips=vista?sm((Math.sin(wx*47+wz*31)*Math.sin(wz*40-wx*29)-.50)/.42):0;
+    color=mix(color,mix([213,183,124][g],[193,183,147][g],stoneTrail)+worn*7+chips*stoneTrail*13,tread*.78);
    }
+   if(haze)color=mix(color,[183,204,200][g],haze);
    if(toe)color=mix(color,[124,122,111][g]+(tex%9),toe*.72);
    output[p+g]=clamp(color*(1-shade*[1,.82,.66][g])+(raw*[.17,.05,-.20][g]+[4,2,-1][g])*bank,0,255);
   }
