@@ -1,4 +1,4 @@
-import {SPRINGS_FLOW_GLSL} from './springs-flow.mjs?v=water-flow1';
+import {SPRINGS_FLOW_GLSL} from './springs-flow.mjs?v=water-flow2';
 import {shareVertices,shareReeds,REED_TEMPLATE} from './cape-reuse.mjs?v=cape-reuse1';
 import {W,H,PIXEL} from '../corner/render.mjs?v=cape-highland1';
 import {surfaceLight,sunMap} from '../corner/sun.mjs?v=sunlight2';

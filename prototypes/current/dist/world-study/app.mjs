@@ -375,7 +375,7 @@ try{
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(study?.exclusive&&params.get('tracking')!=='pan'){
   try{
-   const {createCapeRenderer}=await import('./cape-render.mjs?v=water-flow1');
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=water-flow2');
    renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel,params.get('mesh')!=='expanded');
    dolly=true;$('scene').dataset.camera=fieldLens?'lens':'dolly';
    if(qa)$('scene').dataset.resources=JSON.stringify(renderer.resourceStats);
