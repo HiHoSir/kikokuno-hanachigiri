@@ -1,3 +1,4 @@
+import {SPRINGS_FLOW_GLSL} from './springs-flow.mjs?v=water-flow1';
 import {shareVertices,shareReeds,REED_TEMPLATE} from './cape-reuse.mjs?v=cape-reuse1';
 import {W,H,PIXEL} from '../corner/render.mjs?v=cape-highland1';
 import {surfaceLight,sunMap} from '../corner/sun.mjs?v=sunlight2';
@@ -6,7 +7,7 @@ import {loadHizuki} from './hizuki-c2.mjs?v=field-cel1';
 import {celBand,CEL_LIGHT,CEL_TINT} from './cel-light.mjs?v=field-cel1';
 import {curveIslandHeight} from './globe.mjs?v=cape-highland1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
-import {fromWorld,coast,SEA,sm} from './model.mjs?v=bamboo1';
+import {fromWorld,coast,SEA,sm,sx,sz} from './model.mjs?v=bamboo1';
 import {projectCape,right,up,depth,FOCAL,NEAR,FAR,LENS_CURVE} from './cape-view.mjs?v=citadel1';
 
 const vertex=`
@@ -57,6 +58,7 @@ const fragment=`
   if(citadel>.5)return mix(vec3(.48,.189,.235),vec3(.085,.054,.127),smoothstep(-.14,.51,y));
   return mix(vec3(.81,.87,.83),vec3(.38,.63,.77),smoothstep(-.03,.66,y));
  }
+ ${SPRINGS_FLOW_GLSL}
  void main(){
   if(mode==0){
    float y=uv.y-skyLine;
@@ -100,15 +102,8 @@ const fragment=`
   float grain=(sin(point.x*43.+point.z*35.+point.y*38.)+cos(point.x*27.-point.z*48.+point.y*32.))*.004;
   vec3 c=dye+grain;
   if(sea>1.5){
-   // The waterfall is ground geometry. Only the falling streaks and
-   // the little ripple highlights are animated, so the feet never move.
-   float fall=smoothstep(.34,.67,c.r);
-   float ribbon=sin(point.x*214.+sin(point.y*12.)*.7+point.z*49.+clock*6.4);
-   float wide=sin(point.x*79.+point.y*25.+point.z*31.+clock*3.8);
-   float rip=sin(point.x*34.-point.z*104.+sin(point.x*21.)*.9+clock*2.9);
-   float lace=smoothstep(.54,1.,(ribbon*.62+wide*.38))*fall;
-   float shimmer=smoothstep(.90,1.,rip)*(.5+.5*sin(point.z*33.+point.x*119.));
-   c=mix(c,vec3(.91,.99,.93),lace*.64+shimmer*.17*(1.-fall));
+   float x=point.x/${sx}+50.,z=point.z/${sz}+28.;
+   c=mix(c,vec3(.92,.99,.96),springWaterLight(x,z));
   }else if(sea>.5){
    float raw=sin(point.x*77.+point.z*54.+clock*1.4+cos(point.z*23.)*1.5+sin(point.x*11.-point.z*14.)*2.4);
    float ripples=smoothstep(.92,1.,raw)*smoothstep(.48,.95,.5+.5*sin(point.x*20.-point.z*21.));
