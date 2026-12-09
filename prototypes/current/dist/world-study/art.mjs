@@ -826,6 +826,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   const camera=cameras[horizonTrial],globe=camera.curvedSea,part=[],ranges=[];let r=0;
   const wide=STUDY.exclusive,[x0,x1,z0,z1]=wide?STUDY.region:[96,116,39,55];
   if(globe)addCurvedSea(part,camera);
+  const oceanFloats=part.length;
   for(let i=0;i<g.length;i+=18){
    const [x,z]=fromWorld((g[i]+g[i+6]+g[i+12])/3,(g[i+2]+g[i+8]+g[i+14])/3);
    if(x<x0||x>x1||z<z0||z>z1||wide&&i>=groundEnd&&i<studyPropsFrom)continue;
@@ -858,7 +859,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
     for(const k of [0,1,2,0,2,3])part.push(...verts[k],...dry);
    }
   }
-  const mesh=new Float32Array(part);if(outlineRanges)mesh.outlineRanges=ranges;
+  const mesh=new Float32Array(part);mesh.oceanFloats=oceanFloats;if(outlineRanges)mesh.outlineRanges=ranges;
   return mesh;
  }
  const mesh=new Float32Array(g);

@@ -1,3 +1,4 @@
+import {capeView,capeInput,projectCape} from './cape-view.mjs?v=cape-dolly1';
 import {studyProfile} from './study-profile.mjs?v=cape-highland1';
 import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
@@ -10,7 +11,7 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=cape-highland1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=cape-highland1';
+import {build,grade} from './art.mjs?v=cape-dolly1';
 import {actorGround} from './landform.mjs?v=cape-highland1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
 import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-center1';
@@ -21,8 +22,8 @@ import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
 const study=studyProfile(),studyIsland=Boolean(study),cape=study?.id==='cape',marks=study?{...baseMarks,...study.marks}:baseMarks;
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
 const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]},keys=new Set();
-const at=(x,z,y)=>inView(camera,x,z,y);
-let p=player(),renderer,camera,view='game',pad=[0,0],release=()=>{},prev=0,wind=0,fxAt=-Infinity,cloudOn=true,dirty=true,cloudDirty=true,plan=[],leg=null,way=0,boat=null,tunnel=0,place='home',dest='',portKey='';
+const at=(x,z,y=SEA+.009)=>dolly?projectCape(camera,X(x),y,Z(z)):inView(camera,x,z,y);
+let p=player(),renderer,camera,dolly=false,view='game',pad=[0,0],release=()=>{},prev=0,wind=0,fxAt=-Infinity,cloudOn=true,dirty=true,cloudDirty=true,plan=[],leg=null,way=0,boat=null,tunnel=0,place='home',dest='',portKey='';
 const recover=$('return-to-path');
 let trailAnchor=null,stalled=0,hiddenBody=false;
 let fight, pending=null, cooldown=null, combat=false,lastFightUI=0;
@@ -94,7 +95,7 @@ recover.onclick=()=>{
  if(!trailAnchor||recover.hidden||boat||tunnel||leg)return;
  inputClear();
  Object.assign(p,trailAnchor,{moving:false});seedParty();stalled=0;hiddenBody=false;
- camera=follow(null,fieldFocus(avatar(p)),0,true,1,fieldCamera);place=nearby(p)||'';
+ camera=resetView();place=nearby(p)||'';
  if(combat)fightUI();
  status(place?marks[place][2]+'の道に戻りました':'通ってきた道に戻りました');
  dirty=true;fxAt=-Infinity;updatePorts();recoveryPrompt();
@@ -116,6 +117,8 @@ function findSight(){
 }
 
 const labelPins=[];
+const rideView=a=>capeView(a,actorGround(p.x,p.z,a.foot));
+function resetView(){const a=avatar(p);return dolly?rideView(a):follow(null,fieldFocus(a),0,true,1,fieldCamera);}
 function fieldFocus(a){
  if(!cape)return a;
  if(study.exclusive)return centerFocus(a,actorGround(p.x,p.z,a.foot));
@@ -178,7 +181,7 @@ function reset(where='home',spawn=null){
  if(pending)endFight();cooldown=null;encounterClock.reset();testRun=false;deferrals=0;
  if(random)testMessage.textContent='ランダム接敵の試験中。村・港・橋の上では戦闘を始めません。';
  inputClear();boat=null;tunnel=0;$('tunnelCurtain').classList.remove('show');leg=null;plan=[];dest='';way=0;
- p=player(where);if(spawn){[p.x,p.z]=spawn;}seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,fieldFocus(avatar(p)),0,true,1,fieldCamera);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
+ p=player(where);if(spawn){[p.x,p.z]=spawn;}seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=resetView();place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
 }
 function begin(legs,target){
  if(boat||tunnel)return;
@@ -264,7 +267,7 @@ function tick(t){
   if(tunnel){
    tunnel=Math.max(0,tunnel-dt);
    if(!tunnel){
-    p=player(leg.to);seedParty();camera=follow(null,fieldFocus(avatar(p)),0,true,1,fieldCamera);$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
+    p=player(leg.to);seedParty();camera=resetView();$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
     getLeg();dirty=true;fxAt=-Infinity;
    }
   }else if(boat&&leg){
@@ -290,7 +293,7 @@ function tick(t){
   }else if(pad.some(Boolean)||keys.size){
    let x=0,y=0;for(const k of keys){x+=dirs[k][0];y+=dirs[k][1];}
    const input=pad.some(Boolean)?pad:[x,y];
-   const [a,b]=lowCamera?horizonInput(avatar(p),...input,fieldCamera):screenMove(CAM,...input);
+   const [a,b]=dolly?capeInput(camera,avatar(p),...input):lowCamera?horizonInput(avatar(p),...input,fieldCamera):screenMove(CAM,...input);
    manual=moved=moveInput(p,a,b,dt);if(moved)record?.(p);
   }
   p.moving=moved;
@@ -314,12 +317,13 @@ function tick(t){
   const overlook=!boat&&Math.hypot(p.x-marks.skylook[0],p.z-marks.skylook[1])<.44;
   const vista=vistaTrial&&!boat?ridgeVistaAt(p.x,p.z,marks.pass):undefined;
   const focus=boat?focusBoat(boat):study?.exclusive?fieldFocus(model):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:fieldFocus(model);
-  const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale,fieldCamera), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
+  const next=dolly?rideView(model):follow(camera.xy,focus,dt,reduce.matches,camera.viewScale,fieldCamera);
+  const shifted=dolly?next.eye.some((value,i)=>value!==camera.eye[i]):camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
-  if(qa)$('scene').dataset.viewScale=camera.viewScale.toFixed(2);
-  if(dirty||shifted||moved||was!==moved||followersWereMoving||members.some(m=>m.moving)){
+  if(qa){$('scene').dataset.viewScale=camera.viewScale.toFixed(2);if(dolly)$('scene').dataset.eye=JSON.stringify(camera.eye);}
+  if(dirty||shifted||moved||was!==moved||followersWereMoving||members.some(m=>m.moving)||dolly&&!reduce.matches&&t-fxAt>=47){
    const companions=boat||tunnel?[]:members.map(a=>{const q=avatar(a);return {...q,id:a.id,opacity:a.opacity,foot:actorGround(a.x,a.z,q.foot)};});
-   const shown=renderer.paint(camera,boat?null:{...model,foot:actorGround(p.x,p.z,model.foot)},companions);
+   const shown=renderer.paint(camera,boat?null:{...model,foot:actorGround(p.x,p.z,model.foot)},companions,wind);
    if(qa)$('scene').dataset.pose=shown?.pose?.join(':')??'';
    hiddenBody=Boolean(shown&&shown.blocked>0&&shown.drawn<=shown.blocked*.10);
    positionLabels();dirty=false;
@@ -327,7 +331,7 @@ function tick(t){
   recoveryPrompt();
   if(!reduce.matches)wind+=dt;
   if(cloudOn&&(cloudDirty||!reduce.matches&&t-fxAt>=47)){sky.paint(wind*.76);cloudDirty=false;}
-  if(shifted||boat||t-fxAt>=47&&(!reduce.matches||!Number.isFinite(fxAt))){surf(wind);if(t-fxAt>=47)fxAt=t;}
+  if(shifted||boat||t-fxAt>=47&&(!reduce.matches||!Number.isFinite(fxAt))){if(!dolly)surf(wind);if(t-fxAt>=47)fxAt=t;}
   if(combat&&!boat&&!tunnel){
    if(random){
     const k=nearby(p,.50);
@@ -365,7 +369,17 @@ try{
  combat=!studyIsland&&!partyMode&&params.get('encounter')!=='off';
  if(partyMode||studyIsland){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial,lowCamera?fieldCamera:false),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel,fieldCamera);
+ if(study?.exclusive&&params.get('tracking')!=='pan'){
+  try{
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-dolly1');
+   renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera),partyMode,cel);
+   dolly=true;$('scene').dataset.camera='dolly';
+  }catch(error){
+   console.warn('Moving cape camera unavailable; using the fixed projection.',error);
+   $('scene').dataset.camera='pan-fallback';
+  }
+ }
+ if(!dolly)renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial,lowCamera?fieldCamera:false),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel,fieldCamera);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
