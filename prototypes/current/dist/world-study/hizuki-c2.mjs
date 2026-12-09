@@ -1,3 +1,4 @@
+import {finishCelSprite} from './cel-light.mjs?v=field-cel1';
 // The walk/stand renders already used in the inn come from the same
 // approved rig as the encounter shoulder render. Do not mirror the
 // asymmetrical fire-red long sleeve or layered hem to fill directions.
@@ -18,9 +19,10 @@ async function pixels(path){
  const g=el.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
  return {width:el.width,pixels:g.getImageData(0,0,el.width,el.height).data};
 }
-export async function loadHizuki(){
+export async function loadHizuki(cel=false){
  const atlas=await fetch(new URL('atlas.json',ROOT)).then(r=>{if(!r.ok)throw Error('C2 atlas unavailable');return r.json();});
  const frames=Object.fromEntries(await Promise.all(Object.entries(atlas.motions).map(async ([k,m])=>[k,await pixels(m.file)])));
+ if(cel)for(const frame of Object.values(frames))finishCelSprite(frame.pixels);
  const [w,h]=atlas.size,[ax,ay]=atlas.anchor;
  return p=>{
   const {motion,dir,row,col}=frameFor(atlas,p),data=frames[motion];

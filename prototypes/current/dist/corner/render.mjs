@@ -113,7 +113,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   drawMesh(verts,key,(lamps||customGrade)?[]:casters,base,depth,(lamps||customGrade)?incidence:null,tags,classes);
   if(customGrade){
    const c=cameras[key],lens=c.lens?{...c.lens,centerY:c.lens.centerY*scale}:null;
-   scenic=customGrade(base,depth,W,H,{...c,lens,s:S,ox:OX+(c.offset?.[0]??0)*scale-left,oy:OY+(c.offset?.[1]??0)*scale-top,region,fullW,fullH},incidence,sharedSun??sunMap(verts));
+   scenic=customGrade(base,depth,W,H,{...c,lens,s:S,ox:OX+(c.offset?.[0]??0)*scale-left,oy:OY+(c.offset?.[1]??0)*scale-top,region,fullW,fullH},incidence,sharedSun??sunMap(verts),tags);
   }else if(lamps){
    hillside??=hillsideGeometry();
    back??=new Uint8ClampedArray(W*H*4);
@@ -184,7 +184,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
    u=Math.floor(u);v=Math.floor(v);
    return u>=0&&u<w0&&v>=0&&v<h0?pixels[((art.y+v)*art.width+art.x+u)*4+3]:0;
   };
-  const rad=1.24/(pix*outputScale),ink=p.ink;
+  const rad=(p.inkWidth??1.24)/(pix*outputScale),ink=p.ink;
   let blocked=0,drawn=0;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
    // In the zoomed map, sample the sprite at final viewport resolution.

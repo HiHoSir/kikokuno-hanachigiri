@@ -6,10 +6,10 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=fieldparity1';
 import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=field-ink1';
+import {build,grade} from './art.mjs?v=field-cel1';
 import {actorGround} from './landform.mjs?v=fieldparity1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=field-ink1';
+import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=field-cel1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
 import {createPartyTrail} from './party-trail.mjs?v=walk-turn5';
@@ -27,7 +27,7 @@ const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail()
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
 if(partyMode){$('party-roster').hidden=false;document.title='三人で散策 | 鬼哭の花契り';}
-const variant=params.get('diorama'),ink=params.get('ink')==='1';
+const variant=params.get('diorama'),cel=params.get('look')==='cel',ink=cel||params.get('ink')==='1';
 const diorama=variant==='bridge2'?2:variant==='bridge'?1:0;
 const legacy=params.has('classic'),curated=legacy?zones:skyZones;
 const encounterClock=createEncounterClock();
@@ -344,7 +344,7 @@ try{
  combat=!partyMode&&params.get('encounter')!=='off';
  if(partyMode){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink),(...a)=>grade(...a,diorama),combat,partyMode,diorama,ink);
+ renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null),combat,partyMode,diorama,ink,cel);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;

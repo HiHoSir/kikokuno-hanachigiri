@@ -1,3 +1,4 @@
+import {CEL_LIGHT,CEL_TINT,celBand} from './cel-light.mjs?v=field-cel1';
 import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact,riverFinish} from './bridge-diorama.mjs?v=field-ink1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
@@ -767,7 +768,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  if(outlineRanges)mesh.outlineRanges=outlineRanges;
  return mesh;
 }
-export function grade(src,depth,w,h,camera,faces,sun,diorama=false){
+export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null){
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -775,10 +776,11 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false){
   if(!Number.isFinite(depth[k])){output.set([17,66,101,255],p);continue;}
   const [x,y,z]=unprojectSample(camera,i+.50,j+.50,depth[k],s,ox,oy);
   const water=y<SEA+.009,[wx,wz]=fromWorld(x,z),face=faces[t];
+  const celObject=celTags?.[k];
   let inc=face;
   // Smooth triangular lighting within continuous soil/rock only. No blur is
   // applied to color, depth, foliage, silhouettes, or the character.
-  if(!water&&i>2&&i<w-3&&j>2&&j<h-3&&(
+  if(!celObject&&!water&&i>2&&i<w-3&&j>2&&j<h-3&&(
        wx>19&&wx<43&&wz>4&&wz<14&&y>.20||wx>49&&wx<65&&wz>15&&wz<28||wx>100&&wz<30&&y>.22)){
    let light=face*4,weight=4;
    for(const k1 of neighbours){
@@ -790,8 +792,9 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false){
    inc=light/weight;
   }
   const diff=inc>.008?inc*sun(x,y,z,face||inc,faces[t+1],faces[t+2]):0;
-  const l=water?.93:.57+.54*diff;
-  const detail=surfaceInk(wx,wz,y,src[p],src[p+1],src[p+2],inc);
+  const cel=celObject?celBand(diff):-1;
+  const l=cel>=0?CEL_LIGHT[cel]:water?.93:.57+.54*diff;
+  const detail=cel>=0?0:surfaceInk(wx,wz,y,src[p],src[p+1],src[p+2],inc);
   const tex=Math.sin(x*43+z*35+y*38)*(water?.65:1.34)+Math.cos(x*27-z*48+y*32)*(water?.48:.93)+detail;
   const u=(i+(camera.region?.left??0))/(camera.fullW??w),v=(j+(camera.region?.top??0))/(camera.fullH??h);
   const edge=1-.11*sm(((u-.50)**2+(v-.47)**2)*2.1);
@@ -810,7 +813,7 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false){
    }
   }
   for(let g=0;g<3;g++){
-   const raw=(src[p+g]*l+[6,12,18][g]+diff*[10,8,1][g]+tex)*edge;
+   const raw=(src[p+g]*l+(cel>=0?CEL_TINT[cel][g]+tex*.18:[6,12,18][g]+diff*[10,8,1][g]+tex))*edge;
    let color=raw;
    if(finish){
     const {water,bank,glint,seam}=finish;

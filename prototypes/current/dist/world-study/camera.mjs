@@ -1,8 +1,8 @@
-import {W,H,project,makeSoftware} from '../corner/render.mjs?v=field-ink1';
+import {W,H,project,makeSoftware} from '../corner/render.mjs?v=field-cel1';
 import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=fieldparity1';
 import {basinCenter,poolY} from './skybasin.mjs';
-import {loadHizuki} from './hizuki-c2.mjs';
-import {loadParty,PARTY_CAST} from './party-art.mjs?v=unified2';
+import {loadHizuki} from './hizuki-c2.mjs?v=field-cel1';
+import {loadParty,PARTY_CAST} from './party-art.mjs?v=field-cel1';
 export const MAG=8.85, ATLAS_SCALE=2.50, ACTOR_SCALE=.127, EAST_PADDING=184;
 const DISPLAY_SCALE=MAG/ATLAS_SCALE;
 export const ATLAS_W=Math.round((W+EAST_PADDING)*ATLAS_SCALE),ATLAS_H=Math.round(H*ATLAS_SCALE),CROP_W=W/DISPLAY_SCALE,CROP_H=H/DISPLAY_SCALE;
@@ -30,8 +30,8 @@ export function inView(cam,x,z,y=SEA+.009){
  return [(u*ATLAS_SCALE-cam.left)*scale,(v*ATLAS_SCALE-cam.top)*scale,d];
 }
 function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false,highBridge=false,ink=false){
- const [poseFor,...partyPoses]=partyMode?await loadParty():[await loadHizuki()];
+export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false,highBridge=false,ink=false,cel=false){
+ const [poseFor,...partyPoses]=partyMode?await loadParty(cel):[await loadHizuki(cel)];
  const inks={hizuki:[47,31,42],shirotae:[50,45,56],ainagi:[34,36,50]};
  const followerPose=new Map(PARTY_CAST.slice(1).map((entry,i)=>[entry.id,partyPoses[i]]));
  const atlas=surface(ATLAS_W,ATLAS_H),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
@@ -79,7 +79,7 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
    let leader;
    for(const [rank,{id,p:actorState,pose,lead}] of subjects.entries()){
     const layer=layers.get(id),g=layer?.ctx??patch;
-    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(g,{...actorState,pose,ink:ink?inks[id]:null,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
+    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(g,{...actorState,pose,ink:ink?inks[id]:null,inkWidth:cel?1.02:undefined,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
     if(x+data.width>0&&y+data.height>0&&x<W&&y<H){
      if(layer){
       layer.image.style.zIndex=String(rank);
