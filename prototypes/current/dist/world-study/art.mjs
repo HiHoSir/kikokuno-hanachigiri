@@ -1,4 +1,4 @@
-import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact} from './bridge-diorama.mjs?v=bridge-diorama1';
+import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact,riverFinish} from './bridge-diorama.mjs?v=bridge-diorama2';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota} from './biota.mjs?v=coast-light2';
@@ -447,7 +447,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
   if(diorama&&isFlowerBridge(a,b)){
    const quad=(a,b,c,d,col)=>Q(P(...a),P(...b),P(...c),P(...d),col);
    const tri=(a,b,c,col)=>T(P(...a),P(...b),P(...c),col);
-   emitBridgeDetails({quad,tri,terrain,walkable,pathInfo},bridgeSection(a,b,w*.90,terrain));
+   emitBridgeDetails({quad,tri,terrain,walkable,pathInfo,waters},bridgeSection(a,b,w*.90,terrain),diorama===2?2:1);
   }
  }
  for(const [id,kind,nominal] of landmarks){
@@ -783,17 +783,28 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false){
   const u=(i+(camera.region?.left??0))/(camera.fullW??w),v=(j+(camera.region?.top??0))/(camera.fullH??h);
   const edge=1-.11*sm(((u-.50)**2+(v-.47)**2)*2.1);
   const local=bridge&&wx>30.35&&wx<36.65&&wz>21.5&&wz<27;
-  let shade=0,bank=0;
+  let shade=0,bank=0,finish=null;
   if(local){
    shade=bridgeContact(bridge,wx,y,wz);
    const river=waters(wx,wz).river;
    const width=sm((2.50-Math.hypot((wx-33.46)*.85,wz-24.24))/1.3);
    // A crisp wet edge and a warm exposed ledge on the banks, without touching terrain height.
    bank=width*sm((.23-Math.abs(river-.077))/.16)*sm((.165+Math.max(0,river)*.12-y)/.041);
+   if(diorama===2&&river<.38&&y<.31){
+    const blue=src[p+2]>src[p]+14&&src[p+1]>src[p]+24;
+    finish=riverFinish(bridge,wx,y,wz,river,blue?0:pathInfo(wx,wz).d,blue);
+    bank*=.38;
+   }
   }
   for(let g=0;g<3;g++){
    const raw=(src[p+g]*l+[6,12,18][g]+diff*[10,8,1][g]+tex)*edge;
-   output[p+g]=clamp(raw*(1-shade*[1,.82,.66][g])+(raw*[.17,.05,-.20][g]+[4,2,-1][g])*bank,0,255);
+   let color=raw;
+   if(finish){
+    const {water,bank,glint,seam}=finish;
+    color+=water*([-.17,-.055,-.12][g]*raw+[0,1,-1][g])+glint*[46,57,41][g];
+    color+=bank*([.22,-.035,-.19][g]*raw+[4,2,1][g])-seam*[24,22,15][g];
+   }
+   output[p+g]=clamp(color*(1-shade*[1,.82,.66][g])+(raw*[.17,.05,-.20][g]+[4,2,-1][g])*bank,0,255);
   }
   output[p+3]=255;
  }

@@ -53,7 +53,7 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
  let sharedSun;
  const rootGrade=highBridge?(...a)=>{sharedSun=a[6];return grade(...a);}:grade;
  img.data.set(renderer.raster(mesh,CAM,[],null,rootGrade));back.putImageData(img,0,0);
- const detail=highBridge?bridgeTile(mesh,grade,sharedSun):null;
+ const detail=highBridge?bridgeTile(mesh,grade,sharedSun,highBridge===2):null;
  out.imageSmoothingEnabled=false;
  return {
   visible:renderer.visible,mesh:keepMesh?mesh:null,battleBuildings,
@@ -62,7 +62,9 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
    out.drawImage(atlas,cam.left,cam.top,CROP_W/zoom,CROP_H/zoom,0,0,W,H);
    if(detail&&overlaps(detail,cam,CROP_W/zoom,CROP_H/zoom)){
     const k=DISPLAY_SCALE*zoom;
+    if(highBridge===2)out.imageSmoothingEnabled=true;
     out.drawImage(detail.image,(detail.x-cam.left)*k,(detail.y-cam.top)*k,detail.span*k,detail.span*k);
+    out.imageSmoothingEnabled=false;
    }
    for(const layer of layers.values()){
     if(layer.rect)layer.ctx.clearRect(...layer.rect);
@@ -96,24 +98,25 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
  };
 }
 
-// Only the little bridge square receives a double-density, once-baked texture.
+// Only the little bridge square receives a higher-density, once-baked texture.
 // Its coordinates and sun map are the same as the main atlas.
-const BRIDGE_REGION=96,BRIDGE_ZOOM=2;
+const BRIDGE_REGION=96;
 function overlaps(tile,cam,w,h){
  return tile.x+tile.span>cam.left&&tile.x<cam.left+w&&tile.y+tile.span>cam.top&&tile.y<cam.top+h;
 }
-function bridgeTile(mesh,grade,sun){
- const pos=[33.45,24.25],span=BRIDGE_REGION,side=span*BRIDGE_ZOOM;
+function bridgeTile(mesh,grade,sun,finishingPass){
+ const zoom=finishingPass?3:2;
+ const pos=[33.45,24.25],span=BRIDGE_REGION,side=span*zoom;
  const [cx,cy]=project(CAM,X(pos[0]),support(...pos),Z(pos[1]));
  const x=Math.round(cx*ATLAS_SCALE)-span/2,y=Math.round(cy*ATLAS_SCALE)-span/2;
- const region={left:x*BRIDGE_ZOOM,top:y*BRIDGE_ZOOM,width:side,height:side};
+ const region={left:x*zoom,top:y*zoom,width:side,height:side};
  const image=surface(side,side),ctx=image.getContext('2d');
- const local=makeSoftware(ctx,null,ATLAS_SCALE*BRIDGE_ZOOM,true,EAST_PADDING,region);
+ const local=makeSoftware(ctx,null,ATLAS_SCALE*zoom,true,EAST_PADDING,region);
  const frame=ctx.createImageData(side,side);
  frame.data.set(local.raster(mesh,CAM,[],null,grade,sun));
  for(let j=0;j<side;j++)for(let i=0;i<side;i++){
   const d=Math.min(i,j,side-1-i,side-1-j);
-  const t=clamp(d/20);
+  const t=clamp(d/(10*zoom));
   frame.data[(j*side+i)*4+3]=Math.round(255*t*t*(3-2*t));
  }
  ctx.putImageData(frame,0,0);

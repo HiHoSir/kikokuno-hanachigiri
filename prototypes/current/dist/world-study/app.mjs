@@ -6,10 +6,10 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=fieldparity1';
 import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=bridge-diorama1';
+import {build,grade} from './art.mjs?v=bridge-diorama2';
 import {actorGround} from './landform.mjs?v=fieldparity1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=bridge-diorama1';
+import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=bridge-diorama2';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
 import {createPartyTrail} from './party-trail.mjs?v=walk-turn5';
@@ -27,7 +27,8 @@ const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail()
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
 if(partyMode){$('party-roster').hidden=false;document.title='三人で散策 | 鬼哭の花契り';}
-const diorama=params.get('diorama')==='bridge';
+const variant=params.get('diorama');
+const diorama=variant==='bridge2'?2:variant==='bridge'?1:0;
 const legacy=params.has('classic'),curated=legacy?zones:skyZones;
 const encounterClock=createEncounterClock();
 let testId='',testRun=false,deferrals=0,pausedDemo=null;
