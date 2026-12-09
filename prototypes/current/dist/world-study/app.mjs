@@ -1,3 +1,4 @@
+import {PASS_APPROACH} from './pass-route-ink.mjs?v=pass-route1';
 import {checks,testLeg,createEncounterClock,chooseEncounter,onBridge} from './random-encounter.mjs?v=sky1';
 import {encounterAt, nearestZone, demoLeg, cleared,zones,skyZones} from './encounter-plan.mjs?v=sky1';
 import {createEncounter} from './encounter-view.mjs?v=sky1';
@@ -6,7 +7,7 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=fieldparity1';
 import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=bridge-route1';
+import {build,grade} from './art.mjs?v=pass-route1';
 import {actorGround} from './landform.mjs?v=fieldparity1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
 import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=field-cel1';
@@ -27,8 +28,8 @@ const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail()
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
 if(partyMode){$('party-roster').hidden=false;document.title='三人で散策 | 鬼哭の花契り';}
-const readable=params.get('route')==='1';
-const variant=params.get('diorama'),cel=params.get('look')==='cel',ink=cel||readable||params.get('ink')==='1';
+const readable=params.get('route')==='1',passTrial=params.get('route')==='pass';
+const variant=params.get('diorama'),cel=params.get('look')==='cel',ink=cel||readable||passTrial||params.get('ink')==='1';
 const diorama=variant==='bridge2'?2:variant==='bridge'?1:0;
 const legacy=params.has('classic'),curated=legacy?zones:skyZones;
 const encounterClock=createEncounterClock();
@@ -157,11 +158,11 @@ function cancelWalk(){
  if(boat||tunnel){plan=[];dest=leg.to;return;}
  if(leg||plan.length){leg=null;plan=[];way=0;dest='';updatePorts();}
 }
-function reset(where='home'){
+function reset(where='home',spawn=null){
  if(pending)endFight();cooldown=null;encounterClock.reset();testRun=false;deferrals=0;
  if(random)testMessage.textContent='ランダム接敵の試験中。村・港・橋の上では戦闘を始めません。';
  inputClear();boat=null;tunnel=0;$('tunnelCurtain').classList.remove('show');leg=null;plan=[];dest='';way=0;
- p=player(where);seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,avatar(p),0,true);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
+ p=player(where);if(spawn){[p.x,p.z]=spawn;}seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,avatar(p),0,true);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
 }
 function begin(legs,target){
  if(boat||tunnel)return;
@@ -345,7 +346,7 @@ try{
  combat=!partyMode&&params.get('encounter')!=='off';
  if(partyMode){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null),combat,partyMode,diorama,ink,cel);
+ renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null),combat,partyMode,diorama,ink,cel);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
@@ -361,9 +362,10 @@ try{
   },()=>endFight(true),reduce,()=>endFight(false,true));
  }
  const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','bridge','skylook','skyledge']);
- const start=allowed.has(requested)?requested:partyMode?'field':'home';
+ const passFoot=requested==='passFoot';
+ const start=passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
  if(start==='clawCove')$('target').value='skylook';
- testId=start;reset(start);
+ testId=start;reset(start,passFoot?PASS_APPROACH:null);
  if(combat)fightUI();
  if(start===threshold.arrival){
   $('target').value='eastLake';

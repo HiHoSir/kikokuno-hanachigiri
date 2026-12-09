@@ -1,3 +1,4 @@
+import {mountainScarp,inPassTread,passTread,passToeStops,passToe} from './pass-route-ink.mjs?v=pass-route1';
 import {routeCue} from './bridge-route-ink.mjs?v=bridge-route1';
 import {CEL_LIGHT,CEL_TINT,celBand} from './cel-light.mjs?v=field-cel1';
 import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact,riverFinish} from './bridge-diorama.mjs?v=field-ink1';
@@ -12,7 +13,7 @@ import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as cano
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone} from './model.mjs?v=fieldparity1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=fieldparity1';
 import {unprojectSample} from '../corner/render.mjs?v=pathguard1';
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
@@ -156,7 +157,7 @@ function material(x,z,h,c=coast(x,z)){
  }else if(w.river<.013)col=w.part==='moss'?mc([41,103,106],[101,165,144],.56+n*.48):mc([46,132,168],[119,194,198],.58+n*.45);
  return col;
 }
-export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false){
+export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false,passTrial=false){
  const g=[],outlineRanges=outline?[]:null;let seed=5227;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  if(battleBuildings)battleBuildings.trees=[];
@@ -765,11 +766,17 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   }else emit(false);
   if(type==='tree')markTree(from,x,actorGround(x,z,terrain(x,z)),z,h,['alder','maple','mixed'].includes(style),style);
  }:null);
+ if(passTrial){
+  const from=g.length;
+  for(const face of mountainScarp(walkable,landSample))T(...face.points.map(q=>P(...q)),face.color);
+  markInk(from,3);
+ }
  const mesh=new Float32Array(g);
  if(outlineRanges)mesh.outlineRanges=outlineRanges;
  return mesh;
 }
-export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null){
+export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null,passTags=null){
+ const stops=passTags?passToeStops(canTraverse):null;
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -818,6 +825,8 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
     bank*=.38;
    }
   }
+  const tread=passTags&&!passTags[k]&&inPassTread(wx,wz)?passTread(wx,wz,pathInfo(wx,wz).d,walkable(wx,wz)):0;
+  const toe=stops&&!passTags[k]?passToe(wx,wz,stops):0;
   for(let g=0;g<3;g++){
    const raw=(src[p+g]*l+(cel>=0?CEL_TINT[cel][g]+tex*.18:[6,12,18][g]+diff*[10,8,1][g]+tex))*edge;
    let color=raw;
@@ -834,6 +843,11 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
     color=mix(color,[62,86,77][g]+rock*[21,16,14][g],cut*.65);
     color=mix(color,[189,170,114][g]+rock*7,lip*.62);
    }
+   if(tread){
+    const worn=.5+.5*Math.sin(wx*31+wz*18);
+    color=mix(color,[213,183,124][g]+worn*7,tread*.78);
+   }
+   if(toe)color=mix(color,[124,122,111][g]+(tex%9),toe*.72);
    output[p+g]=clamp(color*(1-shade*[1,.82,.66][g])+(raw*[.17,.05,-.20][g]+[4,2,-1][g])*bank,0,255);
   }
   output[p+3]=255;
