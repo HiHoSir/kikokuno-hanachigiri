@@ -13,7 +13,7 @@ import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity
 import {build,grade} from './art.mjs?v=cape-highland1';
 import {actorGround} from './landform.mjs?v=cape-highland1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-highland1';
+import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-center1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
 import {createPartyTrail} from './party-trail.mjs?v=cape-highland1';
@@ -118,7 +118,8 @@ function findSight(){
 const labelPins=[];
 function fieldFocus(a){
  if(!cape)return a;
- const vistas=study.exclusive?['capeView','capeHigh','capeHead']:['capeView'];
+ if(study.exclusive)return centerFocus(a,actorGround(p.x,p.z,a.foot));
+ const vistas=['capeView'];
  const d=Math.min(...vistas.map(k=>{const [x,z]=marks[k];return Math.hypot(a.x-X(x),a.z-Z(z));}));
  const r=clamp((.39-d)/.33),pan=r*r*(3-2*r);
  return {...a,screenAnchor:[.50-.13*pan,.56]};
@@ -312,7 +313,7 @@ function tick(t){
   // Only the lookout widens the view; foot anchors and walking speed do not change.
   const overlook=!boat&&Math.hypot(p.x-marks.skylook[0],p.z-marks.skylook[1])<.44;
   const vista=vistaTrial&&!boat?ridgeVistaAt(p.x,p.z,marks.pass):undefined;
-  const focus=boat?focusBoat(boat):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:fieldFocus(model);
+  const focus=boat?focusBoat(boat):study?.exclusive?fieldFocus(model):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:fieldFocus(model);
   const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale,fieldCamera), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
   if(qa)$('scene').dataset.viewScale=camera.viewScale.toFixed(2);

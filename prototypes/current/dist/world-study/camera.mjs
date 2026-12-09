@@ -14,14 +14,18 @@ const coastalKey=key=>key==='islandHorizon'||Boolean(cameras[key]?.curvedSea);
 const globeLines=Object.fromEntries(['islandGlobe','islandHighland'].map(key=>[key,globeHorizon(cameras[key])]));
 const horizonScale=5.25;
 const horizonRegion={left:Math.round(246*horizonScale),top:Math.round(107*horizonScale),width:Math.round(176*horizonScale),height:Math.round(121*horizonScale)};
+// The south point needs extra crop room when the hero stays centered.
+const highlandRegion={...horizonRegion,height:horizonRegion.height+Math.round(12*horizonScale)};
+export const centerFocus=(actor,ground=actor.foot)=>({...actor,foot:ground+.15,centered:true});
 export function atlasSettings(key){
+ if(key==='islandHighland')return {scale:horizonScale,region:highlandRegion,w:highlandRegion.width,h:highlandRegion.height};
  if(coastalKey(key))return {scale:horizonScale,region:horizonRegion,w:horizonRegion.width,h:horizonRegion.height};
  return {scale:ATLAS_SCALE,region:null,w:ATLAS_W,h:ATLAS_H};
 }
 export function cameraTarget(a,viewScale=1,key=CAM){
  const [x,y]=project(key,a.x,a.foot,a.z),layout=atlasSettings(key);
- const crop=layout.scale/(MAG*viewScale),w=W*crop,h=H*crop,anchor=anchorAt(w,h,a.screenAnchor);
- if(coastalKey(key)){
+ const crop=layout.scale/(MAG*viewScale),w=W*crop,h=H*crop,anchor=anchorAt(w,h,a.centered?[.50,.50]:a.screenAnchor);
+ if(coastalKey(key)&&!a.centered){
   const curved=Boolean(cameras[key]?.curvedSea);
   const relative=(y-(curved?globeLines[key]:skyLine(cameras[key])))*layout.scale/h;
   anchor[1]=h*clamp((curved?.22:.30)+relative,curved?.49:.55,.89);
@@ -42,7 +46,7 @@ export function lookoutFocus(hero){
   foot:(hero.foot+poolY)*.5,viewScale:.68};
 }
 export function follow(prior,a,dt,snap=false,priorScale=1,key=CAM){
- const k=snap||!prior?1:1-Math.exp(-dt*14.5);
+ const k=snap||!prior||a.centered?1:1-Math.exp(-dt*14.5);
  const want=a.viewScale??1,viewScale=Math.abs(want-priorScale)<.002?want:priorScale+(want-priorScale)*k;
  const dest=cameraTarget(a,viewScale,key);
  const xy=(prior??dest).map((v,i)=>Math.abs(v-dest[i])<.35?dest[i]:v+(dest[i]-v)*k);
