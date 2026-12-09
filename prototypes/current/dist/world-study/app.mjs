@@ -1,4 +1,5 @@
-import {capeView,capeInput,projectCape} from './cape-view.mjs?v=citadel1';
+import {pondView,revealAt,revealWeight,totalRevealTime} from './springs-reveal.mjs?v=waterfall-look1';
+import {capeView,capeInput,projectCape} from './cape-view.mjs?v=waterfall-look1';
 import {studyProfile} from './study-profile.mjs?v=bamboo1';
 import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
@@ -32,6 +33,32 @@ const params=new URLSearchParams(location.search),qa=params.has('qa'),random=par
 const globe=cape||studyIsland&&params.get('view')==='globe',lowCamera=globe||studyIsland&&params.get('view')==='horizon',fieldCamera=globe?(study?.camera??'islandGlobe'):lowCamera?'islandHorizon':CAM;
 if(lowCamera){cloudOn=false;$('clouds').hidden=true;}
 const fieldLens=citadel||springs||params.get('tracking')==='lens';
+const revealEnabled=springs&&params.get('reveal')==='falls';
+const revealButton=$('waterfall-reveal');
+const revealAim={x:X(104.41),z:Z(41.38),foot:.418};
+let revealStart=null,revealExit=null,revealExitWeight=0,seenReveal=false,revealReadyAt=0;
+function startReveal(t){
+ seenReveal=true;revealStart=t;revealExit=null;dirty=true;
+}
+function revealAmount(t){
+ if(revealStart===null)return 0;
+ if(revealExit!==null)return revealExitWeight*(1-clamp((t-revealExit)/260)**2);
+ return reduce.matches?(t-revealStart<totalRevealTime?1:0):revealWeight(t-revealStart);
+}
+function clearReveal(){
+ if(revealStart!==null)dirty=true;
+ revealStart=null;revealExit=null;
+}
+function cancelReveal(t){
+ if(revealStart===null||revealExit!==null)return;
+ if(reduce.matches){clearReveal();return;}
+ revealExitWeight=revealAmount(t);revealExit=t;dirty=true;
+}
+revealButton.onclick=()=>{
+ const t=performance.now();
+ if(revealStart!==null)cancelReveal(t);
+ else if(revealEnabled&&dolly&&revealAt(p,marks.springVista))startReveal(t);
+};
 const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail():null;
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
@@ -145,7 +172,7 @@ labels();
 function positionLabels(){
  if($('mapLabels').hasAttribute('hidden'))return;
  for(const {pin,x,z,y} of labelPins){
-  const [a,b]=at(x,z,y),show=a>=4&&a<=W-4&&b>=4&&b<=H-4;
+  const [a,b,d]=at(x,z,y),show=(!camera.scenic||d>.13)&&a>=4&&a<=W-4&&b>=4&&b<=H-4;
   pin.toggleAttribute('hidden',!show);
   if(show)pin.setAttribute('transform','translate('+a+' '+b+')');
  }
@@ -182,6 +209,7 @@ function cancelWalk(){
  if(leg||plan.length){leg=null;plan=[];way=0;dest='';updatePorts();}
 }
 function reset(where='home',spawn=null){
+ clearReveal();seenReveal=false;revealReadyAt=performance.now()+480;
  if(pending)endFight();cooldown=null;encounterClock.reset();testRun=false;deferrals=0;
  if(random)testMessage.textContent='ランダム接敵の試験中。村・港・橋の上では戦闘を始めません。';
  inputClear();boat=null;tunnel=0;$('tunnelCurtain').classList.remove('show');leg=null;plan=[];dest='';way=0;
@@ -189,6 +217,7 @@ function reset(where='home',spawn=null){
 }
 function begin(legs,target){
  if(boat||tunnel)return;
+ clearReveal();
  inputClear();plan=legs.slice();dest=target;leg=null;getLeg();updatePorts();
 }
 function getLeg(){
@@ -297,7 +326,7 @@ function tick(t){
   }else if(pad.some(Boolean)||keys.size){
    let x=0,y=0;for(const k of keys){x+=dirs[k][0];y+=dirs[k][1];}
    const input=pad.some(Boolean)?pad:[x,y];
-   const [a,b]=dolly?capeInput(camera,avatar(p),...input):lowCamera?horizonInput(avatar(p),...input,fieldCamera):screenMove(CAM,...input);
+   const [a,b]=dolly?capeInput(revealStart!==null?rideView(avatar(p)):camera,avatar(p),...input):lowCamera?horizonInput(avatar(p),...input,fieldCamera):screenMove(CAM,...input);
    manual=moved=moveInput(p,a,b,dt);if(moved)record?.(p);
   }
   p.moving=moved;
@@ -321,10 +350,19 @@ function tick(t){
   const overlook=!boat&&Math.hypot(p.x-marks.skylook[0],p.z-marks.skylook[1])<.44;
   const vista=vistaTrial&&!boat?ridgeVistaAt(p.x,p.z,marks.pass):undefined;
   const focus=boat?focusBoat(boat):study?.exclusive?fieldFocus(model):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:fieldFocus(model);
-  const next=dolly?rideView(model):follow(camera.xy,focus,dt,reduce.matches,camera.viewScale,fieldCamera);
-  const shifted=dolly?next.eye.some((value,i)=>value!==camera.eye[i]):camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
+  const canReveal=revealEnabled&&dolly&&!boat&&!tunnel&&revealAt(p,marks.springVista);
+  const inputActive=pad.some(Boolean)||keys.size>0||Boolean(leg);
+  if(!seenReveal&&canReveal&&t>=revealReadyAt&&!inputActive&&!moved&&!reduce.matches)startReveal(t);
+  if(revealStart!==null&&(!canReveal||inputActive))cancelReveal(t);
+  const amount=revealAmount(t);
+  if(revealStart!==null&&((revealExit!==null&&t-revealExit>=260)||(revealExit===null&&t-revealStart>=totalRevealTime)))clearReveal();
+  revealButton.hidden=!canReveal&&revealStart===null;
+  const buttonText=revealStart!==null?'追従視点に戻る':'滝を見上げる';
+  if(revealButton.textContent!==buttonText)revealButton.textContent=buttonText;
+  const next=dolly?pondView(rideView(model),{...model,foot:actorGround(p.x,p.z,model.foot)},revealAim,amount):follow(camera.xy,focus,dt,reduce.matches,camera.viewScale,fieldCamera);
+  const shifted=dolly?next.scenic!==camera.scenic||next.focal!==camera.focal||next.eye.some((value,i)=>value!==camera.eye[i]):camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
-  if(qa){$('scene').dataset.viewScale=camera.viewScale.toFixed(2);if(dolly)$('scene').dataset.eye=JSON.stringify(camera.eye);}
+  if(qa){$('scene').dataset.viewScale=camera.viewScale.toFixed(2);if(dolly)$('scene').dataset.eye=JSON.stringify(camera.eye);if(revealEnabled)$('scene').dataset.reveal=revealStart===null?'follow':amount>.96?'shoulder':'transition';}
   if(dirty||shifted||moved||was!==moved||followersWereMoving||members.some(m=>m.moving)||dolly&&!reduce.matches&&t-fxAt>=47){
    const companions=boat||tunnel?[]:members.map(a=>{const q=avatar(a);return {...q,id:a.id,opacity:a.opacity,foot:actorGround(a.x,a.z,q.foot)};});
    const shown=renderer.paint(camera,boat?null:{...model,foot:actorGround(p.x,p.z,model.foot)},companions,wind);
@@ -360,7 +398,7 @@ function tick(t){
  requestAnimationFrame(tick);
 }
 for(const b of document.querySelectorAll('[data-mode][aria-pressed]'))b.onclick=()=>{
- view=b.dataset.mode;inputClear();$('frames').dataset.mode=view;
+ view=b.dataset.mode;clearReveal();inputClear();$('frames').dataset.mode=view;
  $('game').hidden=view==='ref';$('concept').hidden=view==='game';$('play-controls').hidden=view==='ref';
  for(const a of document.querySelectorAll('[data-mode][aria-pressed]'))a.setAttribute('aria-pressed',String(a===b));
  cloudDirty=true;fxAt=-Infinity;dirty=true;
@@ -375,7 +413,7 @@ try{
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(study?.exclusive&&params.get('tracking')!=='pan'){
   try{
-   const {createCapeRenderer}=await import('./cape-render.mjs?v=water-flow2');
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=waterfall-look1');
    renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel,params.get('mesh')!=='expanded');
    dolly=true;$('scene').dataset.camera=fieldLens?'lens':'dolly';
    if(qa)$('scene').dataset.resources=JSON.stringify(renderer.resourceStats);

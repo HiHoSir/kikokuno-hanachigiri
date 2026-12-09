@@ -8,7 +8,7 @@ import {celBand,CEL_LIGHT,CEL_TINT} from './cel-light.mjs?v=field-cel1';
 import {curveIslandHeight} from './globe.mjs?v=cape-highland1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
 import {fromWorld,coast,SEA,sm,sx,sz} from './model.mjs?v=bamboo1';
-import {projectCape,right,up,depth,FOCAL,NEAR,FAR,LENS_CURVE} from './cape-view.mjs?v=citadel1';
+import {projectCape,right,up,depth,FOCAL,NEAR,FAR,LENS_CURVE} from './cape-view.mjs?v=waterfall-look1';
 
 const vertex=`
  attribute vec3 pos,col;
@@ -233,6 +233,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
  }
  function actor(a,view){
   const who=a.id??'hizuki',f=poses.get(who)(a),t=texture(f);
+  const R=view.right??right,U=view.up??up,D=view.depth??depth;
   const [, ,d]=projectCape(view,a.x,a.foot,a.z);
   const scale=PIXEL*.127/.66*f.relative;
   // An upright view-facing cutout with the feet anchored in model space.
@@ -246,9 +247,9 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
    const [x,y]=[[0,0],[f.w,0],[f.w,f.h],[0,f.h]][i];
    const r=(x-f.ax)*scale,h=(f.ay-y)*scale,bias=.006;
    return [
-    a.x+r*right[0]+h*up[0]+bias*depth[0],
-    a.foot+.003+r*right[1]+h*up[1]+bias*depth[1],
-    a.z+r*right[2]+h*up[2]+bias*depth[2],(f.x+x)/t.w,(f.y+y)/t.h,
+    a.x+r*R[0]+h*U[0]+bias*D[0],
+    a.foot+.003+r*R[1]+h*U[1]+bias*D[1],
+    a.z+r*R[2]+h*U[2]+bias*D[2],(f.x+x)/t.w,(f.y+y)/t.h,
    ];
   }));
   return [f.motion,f.dir,f.col];
@@ -266,8 +267,9 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
    gl.uniform1i(u.mode,0);gl.uniform1f(u.skyLine,.55);
    bind(background,20,[3,0],{texcoord:[2,12]});gl.drawArrays(gl.TRIANGLES,0,6);
    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+   gl.uniform3fv(u.cr,view.right??right);gl.uniform3fv(u.cu,view.up??up);gl.uniform3fv(u.cd,view.depth??depth);
    const f=view.focal??FOCAL;gl.uniform2f(u.xyScale,2*f/W,2*f/H);
-   gl.uniform3fv(u.eye,view.eye);gl.uniform3fv(u.target,view.target);gl.uniform3f(u.lensCurve,LENS_CURVE[0],LENS_CURVE[1],view.fieldLens?LENS_CURVE[2]:0);gl.uniform1f(u.clock,time);gl.uniform1i(u.mode,1);
+   gl.uniform3fv(u.eye,view.eye);gl.uniform3fv(u.target,view.target);gl.uniform3f(u.lensCurve,LENS_CURVE[0],LENS_CURVE[1],view.fieldLens?LENS_CURVE[2]*(view.curveAmount??1):0);gl.uniform1f(u.clock,time);gl.uniform1i(u.mode,1);
    bind(terrain,28,[3,0],{col:[3,12],water:[1,24]});
    if(index){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.drawElements(gl.TRIANGLES,terrainCount,wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);}
    else gl.drawArrays(gl.TRIANGLES,0,terrainCount);
