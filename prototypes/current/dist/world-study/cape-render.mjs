@@ -48,6 +48,7 @@ const fragment=`
  uniform mediump int mode;
  uniform float opacity,clock,skyLine,citadel,springs;
  uniform vec2 texel;
+ uniform float hitLight;
  uniform vec4 frame;
  uniform vec3 edge;
  varying vec3 dye,point;
@@ -92,7 +93,7 @@ const fragment=`
      c=vec4(edge,1.);
     }else discard;
    }
-   gl_FragColor=vec4(c.rgb,opacity);return;
+   gl_FragColor=vec4(mix(c.rgb,vec3(.99,.82,.52),hitLight),opacity);return;
   }
   if(mode==3){
    float a=(1.-smoothstep(.22,1.,length(uv)))*.27;
@@ -170,7 +171,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
  const gl=surface.getContext('webgl',{alpha:false,antialias:true,depth:true});
  if(!gl)throw Error('WebGL unavailable');
  const p=program(gl),attr=Object.fromEntries(['pos','col','texcoord','water','reedPlacement','reedColorsA','reedColorsB'].map(n=>[n,gl.getAttribLocation(p,n)]));
- const u=Object.fromEntries(['eye','cr','cu','cd','target','lensCurve','xyScale','zScale','mode','clock','skyLine','citadel','springs','atlas','opacity','texel','frame','edge'].map(n=>[n,gl.getUniformLocation(p,n)]));
+ const u=Object.fromEntries(['eye','cr','cu','cd','target','lensCurve','xyScale','zScale','mode','clock','skyLine','citadel','springs','atlas','opacity','hitLight','texel','frame','edge'].map(n=>[n,gl.getUniformLocation(p,n)]));
  const [lead,...others]=partyMode?await loadParty(cel):[await loadHizuki(cel)];
  const poses=new Map([['hizuki',lead],...PARTY_CAST.slice(1).map((a,i)=>[a.id,others[i]])]);
  const terrain=gl.createBuffer(),sprite=gl.createBuffer(),background=gl.createBuffer(),textures=new Map();
@@ -232,14 +233,15 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
   }));
  }
  function actor(a,view){
-  const who=a.id??'hizuki',f=poses.get(who)(a),t=texture(f);
+  const who=a.id??'hizuki',f=a.art??poses.get(who)(a),t=texture(f);
   const R=view.right??right,U=view.up??up,D=view.depth??depth;
   const [, ,d]=projectCape(view,a.x,a.foot,a.z);
-  const scale=PIXEL*.127/.66*f.relative;
+  const scale=f.scale??PIXEL*.127/.66*f.relative;
   // An upright view-facing cutout with the feet anchored in model space.
   // Per-pixel alpha and depth testing keep the terrain in front when needed.
   gl.uniform1i(u.mode,2);gl.uniform1f(u.opacity,a.opacity??1);
-  gl.uniform3fv(u.edge,fadeColor[PARTY_CAST.findIndex(b=>b.id===who)]);
+  gl.uniform1f(u.hitLight,a.flash??0);
+  gl.uniform3fv(u.edge,fadeColor[PARTY_CAST.findIndex(b=>b.id===who)]??[.12,.14,.084]);
   const outline=cel?Math.max(.70,d/((view.focal??FOCAL)*scale)):0;
   gl.uniform2f(u.texel,outline/t.w,outline/t.h);
   gl.uniform4f(u.frame,(f.x+.5)/t.w,(f.y+.5)/t.h,(f.x+f.w-.5)/t.w,(f.y+f.h-.5)/t.h);

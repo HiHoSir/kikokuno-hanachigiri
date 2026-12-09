@@ -18,6 +18,12 @@ button,select{font:inherit;min-height:44px;color:var(--bright);background:#28454
 #battle-exit{position:absolute;z-index:7;right:12px;bottom:12px;min-height:44px;background:#203532ed;color:#fff1d6;border-color:#e5c989;font-weight:700}
 .stage[data-encounter] #pad,.stage[data-encounter] #return-to-path{visibility:hidden}
 #battle-walk{border-color:#dbc48d;background:#43432c;color:#fff4d2}
+.stage[data-grove-battle] #pad,.stage[data-grove-battle] #mapLabels{visibility:hidden}
+#battle-walk.grove-start{position:absolute;z-index:5;right:8px;top:8px;font-size:14px}
+#grove-battle{position:absolute;inset:0;z-index:7;pointer-events:none}
+#grove-banner{position:absolute;top:7%;left:50%;transform:translateX(-50%);margin:0;width:max-content;max-width:94%;text-align:center;color:#ffe9b5;background:#172420dc;border-block:1px solid #c1b07c;padding:4px 14px;font:700 clamp(14px,3vw,21px)/1.45 serif;letter-spacing:.08em}
+#grove-actions{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:8px;display:flex;gap:6px}
+#grove-actions button{pointer-events:auto;background:#26382deb;border-color:#bea974;font-weight:700;font-size:14px}
 </style><link rel="stylesheet" href="../map-pad.css?v=landscape1">
 </head><body class="map-pad-page"><main>
 <header><div class="kicker">鬼哭の花契り　｜　一枚絵から立体地形へ</div><h1>海を越える地図</h1><p>天妖の社の転移門から新大陸へ。緋月で歩く、花結びのあとの世界。</p></header>
@@ -48,6 +54,10 @@ button,select{font:inherit;min-height:44px;color:var(--bright);background:#28454
     <button type="button" id="battle-exit" hidden>探索に戻る</button>
    </div>
   </section>
+  <section id="grove-battle" aria-label="竹林の接敵試作" hidden>
+   <p id="grove-banner" role="status"></p>
+   <div id="grove-actions"><button id="grove-hit" type="button" hidden>術を試す</button><button id="grove-leave" type="button" hidden>探索に戻る</button></div>
+  </section>
   <div id="gateCurtain" class="layers" aria-hidden="true"></div>
   <div id="tunnelCurtain" class="layers" aria-hidden="true"></div>
  </div></figure>
@@ -72,4 +82,4 @@ button,select{font:inherit;min-height:44px;color:var(--bright);background:#28454
 <details><summary>花結びの元データと照合</summary><p><a href="./hanamusubi-map.svg">本編の80×80セルと入口を見比べる</a></p><p>海の入り江と潮待村は別の場所。橋は本編で岩を撤去した後の通行判定を使用。山越えの洞窟は出入口間の短い暗転でつなぎ、内部・本編イベントは再現対象外です。入り江から外の世界へ向かう桟橋と船は続編の試作です。</p></details>
 <details><summary>どこまで再現したか</summary><p>原画から島の輪郭、山と海の境、川を渡る場所、港どうしの位置関係を拾い、地形と独立した景物を配置しました。原画は比較にだけ使い、プレイ画面の背景には貼っていません。</p><p>花結びの島は海岸線、川、高低差、橋、各入口を本編の座標から起こしています。村や社はワールドマップ上の目印で、建物に入る処理はこの試作に含みません。</p></details>
 <footer><small>本編とは別の地形試作</small> · <a href="./?start=clawCove">岩間の入り江から試す</a> · <a href="../field-study/">花渡り野（詳しい地形）</a> · <a href="../biome-study/">四つの地形</a></footer>
-</main><script type="module" src="./app.mjs?v=waterfall-look1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=bamboo-battle1"></script></body></html>

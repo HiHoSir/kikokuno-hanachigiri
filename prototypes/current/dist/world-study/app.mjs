@@ -1,3 +1,4 @@
+import {bambooBattle,bambooView,bambooFacing,CLEARING,FOE,encounterNear,loadSusuki} from './springs-encounter.mjs?v=bamboo-battle1';
 import {pondView,revealAt,revealWeight,totalRevealTime} from './springs-reveal.mjs?v=waterfall-look1';
 import {capeView,capeInput,projectCape} from './cape-view.mjs?v=waterfall-look1';
 import {studyProfile} from './study-profile.mjs?v=bamboo1';
@@ -33,7 +34,47 @@ const params=new URLSearchParams(location.search),qa=params.has('qa'),random=par
 const globe=cape||studyIsland&&params.get('view')==='globe',lowCamera=globe||studyIsland&&params.get('view')==='horizon',fieldCamera=globe?(study?.camera??'islandGlobe'):lowCamera?'islandHorizon':CAM;
 if(lowCamera){cloudOn=false;$('clouds').hidden=true;}
 const fieldLens=citadel||springs||params.get('tracking')==='lens';
-const revealEnabled=springs&&params.get('reveal')==='falls';
+const groveEnabled=springs&&study.bamboo&&params.get('encounter')==='bamboo';
+const revealEnabled=springs&&!groveEnabled&&params.get('reveal')==='falls';
+const groveUI=$('grove-battle'),groveBanner=$('grove-banner'),groveHit=$('grove-hit'),groveLeave=$('grove-leave');
+let grove=null,foeArt=null,groveSeen=false;
+const grounded=(x,z)=>actorGround(x,z,support(x,z));
+function finishGrove(){
+ grove=null;groveUI.hidden=true;delete stage.dataset.groveBattle;
+ $('play-controls').inert=false;$('toolbar').inert=false;
+ inputClear();dirty=true;fxAt=-Infinity;
+ if(qa)$('scene').dataset.grove='walk';
+}
+function enterGrove(t){
+ cancelWalk();inputClear();p.moving=false;
+ const foe={id:'susuki',x:X(FOE[0]),z:Z(FOE[1]),foot:grounded(...FOE),art:foeArt};
+ const hero=avatar(p);
+ const cast=members.map(a=>({...avatar(a),id:a.id,moving:false,foot:grounded(a.x,a.z)}));
+ const shot={...hero,foot:grounded(p.x,p.z),moving:false};
+ grove={battle:bambooBattle(t),hero:shot,foe,cast};
+ groveSeen=true;groveUI.hidden=false;battle.hidden=true;
+ stage.dataset.groveBattle='on';
+ $('play-controls').inert=true;$('toolbar').inert=true;recover.hidden=true;
+ if(qa)$('scene').dataset.lock=JSON.stringify([p.x,p.z,p.dir,p.dist]);
+}
+function paintGrove(t,dt){
+ const {battle:run,hero,foe,cast}=grove, frame=run.frame(t,reduce.matches);
+ if(frame.done){finishGrove();status('竹林の同じ場所から探索を再開');return;}
+ camera=bambooView(rideView(hero),hero,foe,frame.zoom);
+ if(!reduce.matches)wind+=dt;
+ const lineup=frame.foe>0?[...cast,{...foe,opacity:frame.foe,flash:frame.flash}]:cast;
+ const facing=frame.zoom>.34?bambooFacing(camera,hero,foe):p.dir;
+ renderer.paint(camera,{...hero,dir:facing},lineup,wind);
+ positionLabels();
+ if(qa){$('scene').dataset.eye=JSON.stringify(camera.eye);$('scene').dataset.grove=frame.phase;
+  $('scene').dataset.enemy=JSON.stringify(projectCape(camera,foe.x,foe.foot,foe.z));}
+ const title={reveal:'接敵',ready:'すすきかぶりが現れた！',strike:'緋月が術を放った！',win:'すすきかぶりを退けた',return:'探索へ'}[frame.phase];
+ if(groveBanner.textContent!==title)groveBanner.textContent=title;
+ groveHit.hidden=frame.phase!=='ready';
+ groveLeave.hidden=!['ready','win'].includes(frame.phase);
+}
+groveHit.onclick=()=>grove?.battle.act(performance.now());
+groveLeave.onclick=()=>grove?.battle.leave(performance.now());
 const revealButton=$('waterfall-reveal');
 const revealAim={x:X(104.41),z:Z(41.38),foot:.418};
 let revealStart=null,revealExit=null,revealExitWeight=0,seenReveal=false,revealReadyAt=0;
@@ -209,6 +250,7 @@ function cancelWalk(){
  if(leg||plan.length){leg=null;plan=[];way=0;dest='';updatePorts();}
 }
 function reset(where='home',spawn=null){
+ if(grove)finishGrove();groveSeen=false;
  clearReveal();seenReveal=false;revealReadyAt=performance.now()+480;
  if(pending)endFight();cooldown=null;encounterClock.reset();testRun=false;deferrals=0;
  if(random)testMessage.textContent='ランダム接敵の試験中。村・港・橋の上では戦闘を始めません。';
@@ -293,6 +335,7 @@ function surf(time){
 function tick(t){
  const dt=Math.min(.04,Math.max(0,t-prev)*.001);prev=t;
  if(qa)$('scene').dataset.player=JSON.stringify([p.x,p.z,p.dir,p.dist]);
+ if(grove){if(!document.hidden)paintGrove(t,dt);requestAnimationFrame(tick);return;}
  if(pending){if(!document.hidden)fight.paint(t);requestAnimationFrame(tick);return;}
  if(view!=='ref'&&!document.hidden){
   let moved=false,manual=false,was=p.moving,before=p.dist;
@@ -374,6 +417,7 @@ function tick(t){
   if(!reduce.matches)wind+=dt;
   if(cloudOn&&(cloudDirty||!reduce.matches&&t-fxAt>=47)){sky.paint(wind*.76);cloudDirty=false;}
   if(shifted||boat||t-fxAt>=47&&(!reduce.matches||!Number.isFinite(fxAt))){if(!dolly)surf(wind);if(t-fxAt>=47)fxAt=t;}
+  if(groveEnabled&&foeArt&&!groveSeen&&moved&&encounterNear(p))enterGrove(t);
   if(combat&&!boat&&!tunnel){
    if(random){
     const k=nearby(p,.50);
@@ -413,7 +457,7 @@ try{
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(study?.exclusive&&params.get('tracking')!=='pan'){
   try{
-   const {createCapeRenderer}=await import('./cape-render.mjs?v=waterfall-look1');
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=bamboo-battle1');
    renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel,params.get('mesh')!=='expanded');
    dolly=true;$('scene').dataset.camera=fieldLens?'lens':'dolly';
    if(qa)$('scene').dataset.resources=JSON.stringify(renderer.resourceStats);
@@ -423,11 +467,11 @@ try{
   }
  }
  if(!dolly)renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial,lowCamera?fieldCamera:false),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel,fieldCamera);
- release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
+ release=bindPad($('pad'),(x,y)=>{if(pending||grove)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
  $('reset').onclick=()=>{reset(studyIsland?study.start:'home');if(combat)fightUI();};$('tour').onclick=()=>demo($('target').value);
- addEventListener('keydown',e=>{if(!pending&&view!=='ref'&&dirs[e.code]&&e.target.tagName!=='SELECT'){e.preventDefault();if(!e.repeat)cancelWalk();keys.add(e.code);}});
+ addEventListener('keydown',e=>{if(!pending&&!grove&&view!=='ref'&&dirs[e.code]&&e.target.tagName!=='SELECT'){e.preventDefault();if(!e.repeat)cancelWalk();keys.add(e.code);}});
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',inputClear);document.addEventListener('visibilitychange',()=>{if(document.hidden)inputClear();else{dirty=true;cloudDirty=true;}});
  if(combat){
   fight=createEncounter(stage,renderer.mesh,renderer.battleBuildings,[$('scene'),$('sea'),$('wind')],e=>{
@@ -439,7 +483,7 @@ try{
  }
  const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','bridge','skylook','skyledge']);
  const passFoot=requested==='passFoot'||requested==='ridgeLow';
- const start=studyIsland?(Object.hasOwn(study.marks,requested)?requested:study.start):passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
+ const start=studyIsland?(Object.hasOwn(study.marks,requested)?requested:groveEnabled?'springVista':study.start):passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
  if(studyIsland){
   const target=$('target');target.replaceChildren(...Object.entries(study.marks).map(([id,m])=>new Option(m[2]+'へ',id)));
   target.value=study.goal;$('reset').textContent=study.reset;
@@ -469,6 +513,30 @@ try{
  }else if(start==='clawCove')$('target').value='skylook';
  testId=start;reset(start,studyIsland?null:requested==='ridgeLow'?RIDGE_ENTRY:passFoot?PASS_APPROACH:null);
  if(combat)fightUI();
+ if(groveEnabled){
+  document.title='青竹の小径・接敵試作 | 鬼哭の花契り';
+  document.querySelector('header h1').textContent='青竹の小径';
+  document.querySelector('header p').textContent='竹林を少し進むと、その場で接敵。背景を切り替えずにカメラが緋月の肩越しに寄ります。';
+  document.querySelector('#game figcaption').textContent='探索から戦闘へ。同じ3D地形のカメラだけを動かす試作';
+  document.querySelectorAll('nav + p, [data-mode="both"], details, footer').forEach(node=>node.hidden=true);
+  if(!dolly)status('接敵試作には3D表示が必要です');
+  else try{
+   foeArt=await loadSusuki();
+   battle.textContent='竹林を少し進む';battle.classList.add('grove-start');stage.append(battle);battle.hidden=false;
+   const route=study.roads.find(([a,b])=>a==='springGrove'&&b==='springVista');
+   battle.onclick=()=>{
+    if(groveSeen||!foeArt||grove)return;
+    if(encounterNear(p)){enterGrove(performance.now());return;}
+    const here=[p.x,p.z],path=[...route[2],marks.springVista.slice(0,2),CLEARING];
+    const direct=lineWalk(here,CLEARING),index=path.findIndex((q,i)=>lineWalk(here,q)&&path.slice(i+1).every((v,j)=>lineWalk(path[i+j],v)));
+    if(!direct&&index<0){status('小径の入口から試してください');return;}
+    begin([{mode:'walk',from:'springGrove',to:'springVista',points:[here,...(direct?[CLEARING]:path.slice(index))]}],'springVista');
+   };
+   $('reset').textContent='青鏡の淵から';
+   $('reset').onclick=()=>{reset('springVista');battle.hidden=false;};
+   status('「竹林を少し進む」か、スティックで小径の奥へ');
+  }catch(error){console.warn(error);status('敵の画像を読み込めませんでした。');}
+ }
  if(start===threshold.arrival){
   $('target').value='eastLake';
   if(new URL(location.href).searchParams.get('via')==='gate'){
