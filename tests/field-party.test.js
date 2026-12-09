@@ -45,33 +45,40 @@ test('party renderer selects each approved character and uses the same unmirrore
  }
 });
 
-test('an abrupt U-turn does not walk the leader through the two followers or swap their places',()=>{
+test('an abrupt U-turn rejoins on foot without disappearing, teleporting, or crossing the leader in open ground',()=>{
  const party=createPartyTrail({canTraverse:()=>true,sx:1,sz:1,gap:.245});
- const start={x:0,z:0,dir:2};
- party.reset(start);
- for(let i=1;i<=35;i++)party.advance([{x:i*.025,z:0,dir:2}],1/24);
- let pair,seenFade=false;
- for(let i=1;i<=20;i++){
-  const x=.875-i*.025;
-  pair=party.advance([{x,z:0,dir:6}],1/24);
-  seenFade ||= pair.some(p=>p.opacity<1);
-  assert.ok(pair.every(p=>p.opacity===0||Math.abs(p.x-x)>.12),'visible follower never crosses the leader');
+ party.reset({x:0,z:0,dir:2});
+ let pair;
+ for(let i=1;i<=35;i++)pair=party.advance([{x:i*.0225,z:0,dir:2}],1/24);
+ const turningPoint=.7875;
+ let prev=pair,sideStep=false;
+ for(let i=1;i<=75;i++){
+  const x=turningPoint-Math.min(i,40)*.0225;
+  pair=party.advance(i<=40?[{x,z:0,dir:6}]:[],1/24);
+  for(const [j,p] of pair.entries()){
+   assert.equal(p.opacity,1,'followers stay visible');
+   assert.ok(Math.hypot(p.x-prev[j].x,p.z-prev[j].z)<.06,'all repositioning is walked');
+   assert.ok(Math.hypot(p.x-x,p.z)>.10,'the passing lane clears the leader');
+  }
+  sideStep ||= pair.some(p=>Math.abs(p.z)>.115);
+  prev=pair;
  }
- assert.ok(seenFade);
+ assert.ok(sideStep);
  assert.deepEqual(pair.map(p=>p.id),['shirotae','ainagi']);
- assert.ok(pair[0].x>.375&&pair[1].x>pair[0].x,'return leg follows the new direction in the same order');
- assert.ok(pair.every(p=>p.opacity===1));
+ const leaderX=turningPoint-.9;
+ assert.ok(pair[0].x>leaderX&&pair[1].x>pair[0].x,'same queue behind the new heading');
+ assert.ok(pair.every(p=>!p.moving&&Math.abs(p.z)<1e-6),'stops in the reformed line');
 });
 
-test('regroup can compress the party against a dead end without placing anybody in a wall',()=>{
+test('passing in a one-cell corridor never puts a follower into a wall or fades them out',()=>{
  const canTraverse=(ax,az,bx,bz)=>[ax,bx].every(x=>x>=0&&x<=.49)&&Math.abs(az)<.001&&Math.abs(bz)<.001;
- const party=createPartyTrail({canTraverse,sx:1,sz:1,gap:.245});
+ const party=createPartyTrail({canTraverse,sx:1,sz:1,gap:.14});
  party.reset({x:.12,z:0,dir:2});
  for(let i=1;i<=14;i++)party.advance([{x:.12+i*.025,z:0,dir:2}],1/24);
  let pair;
- for(let i=1;i<=15;i++){
-  pair=party.advance([{x:.47-i*.025,z:0,dir:6}],1/24);
-  assert.ok(pair.every(p=>canTraverse(p.x,p.z,p.x,p.z)));
+ for(let i=1;i<=65;i++){
+  pair=party.advance(i<=15?[{x:.47-i*.025,z:0,dir:6}]:[],1/24);
+  assert.ok(pair.every(p=>canTraverse(p.x,p.z,p.x,p.z)&&p.opacity===1));
  }
  assert.ok(pair[1].x>pair[0].x&&pair[0].x>.095);
 });

@@ -12,7 +12,7 @@ import {W,H} from '../corner/render.mjs?v=pathguard1';
 import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=party-draw4';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
-import {createPartyTrail} from './party-trail.mjs?v=party-order3';
+import {createPartyTrail} from './party-trail.mjs?v=walk-turn5';
 import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
 const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]},keys=new Set();
@@ -272,7 +272,6 @@ function tick(t){
    manual=moved=moveInput(p,a,b,dt);if(moved)record?.(p);
   }
   p.moving=moved;
-  const previousMembers=members;
   const followersWereMoving=members.some(m=>m.moving);
   if(party&&!boat&&!tunnel){if(moved&&!trail.length)record(p);members=party.advance(trail,dt);}
   if(qa&&party)$('scene').dataset.party=JSON.stringify(members.map(m=>[m.x,m.z,m.dir,m.dist,m.moving,m.opacity,m.id]));
@@ -295,7 +294,7 @@ function tick(t){
   const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
   if(qa)$('scene').dataset.viewScale=camera.viewScale.toFixed(2);
-  if(dirty||shifted||moved||was!==moved||followersWereMoving!==members.some(m=>m.moving)||members.some((m,i)=>m.opacity!==previousMembers[i]?.opacity)){
+  if(dirty||shifted||moved||was!==moved||followersWereMoving||members.some(m=>m.moving)){
    const companions=boat||tunnel?[]:members.map(a=>{const q=avatar(a);return {...q,id:a.id,opacity:a.opacity,foot:actorGround(a.x,a.z,q.foot)};});
    const shown=renderer.paint(camera,boat?null:{...model,foot:actorGround(p.x,p.z,model.foot)},companions);
    if(qa)$('scene').dataset.pose=shown?.pose?.join(':')??'';
