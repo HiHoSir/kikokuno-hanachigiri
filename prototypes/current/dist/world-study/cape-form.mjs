@@ -24,7 +24,7 @@ const paths=[
  ['capeCove','capeView',[[110.21,48.39,.137],[110.04,47.77,.207],[110.03,47.06,.264],[109.79,46.64,.32],[109.51,46.23,.365]]],
 ];
 export const roads=paths.map(([a,b,via])=>[a,b,via.map(p=>p.slice(0,2))]);
-const trails=paths.map(([a,b,via])=>[end(a),...via,end(b)]);
+export const trails=paths.map(([a,b,via])=>[end(a),...via,end(b)]);
 export function track(x,z){
  let best=Infinity,height=0;
  for(const trail of trails)for(let i=1;i<trail.length;i++){
@@ -42,33 +42,33 @@ export function coast(x,z){
  return (arc-bite-Math.hypot(a,b))*5.25;
 }
 export const waters=(x,z)=>({river:99,part:'study',lake:(ell(x,z,108.31,48.96,.63,.46)-1)*.46+.023*Math.sin(x*13+z*11),brook:99});
-export function heightAt(x,z,d=coast(x,z)){
+export function heightAt(x,z,d=coast(x,z),sampleTrack=track,water=waters,softShore=false){
  if(d<=0)return sea;
  const north=shape(x,z,108.63,45.64,3.07,2.37);
  const long=shape(x,z,102.88,46.05,2.1,2.5);
  const shoulder=shape(x,z,104.31,50.92,2.0,2.14);
  const ripples=.012*Math.sin(x*3.6+z*2.1)+.009*Math.sin(x*6-z*4.2);
  let h=.108+.33*north+.125*long+.09*shoulder+ripples;
- const wet=waters(x,z).lake;
+ const wet=water(x,z).lake;
  const flat=.064+.009*shape(x,z,108.5,49.1,1.5,1.1);
  h=mix(flat,h,sm((wet+.06)/.46));
- const r=track(x,z);
+ const r=sampleTrack(x,z);
  h=mix(h,r.height,sm((.62-r.d)/.40));
- return mix(sea,h,sm(d/(x>106.9&&z>47.8?.94:.57)));
+ return mix(sea,h,sm(d/(softShore?mix(.57,.94,sm((x-106.3)/1.2)*sm((z-47.25)/1.1)):x>106.9&&z>47.8?.94:.57)));
 }
-export function pigment(x,z,y,d){
+export function pigment(x,z,y,d,sampleTrack=track,water=waters,sampleHeight=heightAt){
  const n=.5+.5*Math.sin(x*3.64+z*4.75+.55*Math.cos(x*7-z*5)),fine=.5+.5*Math.sin(x*17+z*14);
  if(d<0){
   const shelf=sm((d+1.12)/1.12),swash=sm(1-Math.abs(d+.042+.04*n)/.10);
   return rgb(rgb([30,111,151],[83,174,170],shelf),[224,237,212],swash*.58);
  }
- const r=track(x,z),wet=waters(x,z).lake;
+ const r=sampleTrack(x,z),wet=water(x,z).lake;
  if(wet<.019)return rgb([37,102,119],[118,182,162],sm((wet+.26)/.34)*.79+n*.11);
  const grove=shape(x,z,104.10,49.55,1.65,1.84);
  const meadow=shape(x,z,106.66,46.70,1.42,1.1);
  let c=rgb([109,143,87],[164,169,97],n*.57+meadow*.27);
  c=rgb(c,[62,111,80],grove*.63);
- const h=heightAt(x,z,d),gx=heightAt(x+.12,z)-heightAt(x-.12,z),gz=heightAt(x,z+.12)-heightAt(x,z-.12);
+ const h=sampleHeight(x,z,d),gx=sampleHeight(x+.12,z)-sampleHeight(x-.12,z),gz=sampleHeight(x,z+.12)-sampleHeight(x,z-.12);
  const face=sm((Math.hypot(gx,gz)-.017)/.032)*sm((r.d-.32)/.31);
  const grain=.5+.5*Math.sin(h*88+x*1.05-z*1.07);
  const rock=rgb([98,114,121],[172,160,134],grain*.65+n*.23);

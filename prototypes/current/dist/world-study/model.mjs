@@ -1,4 +1,4 @@
-import {studyProfile} from './study-profile.mjs?v=cape-highland1';
+import {studyProfile} from './study-profile.mjs?v=cape-walk1';
 import {ridgeTrial,ridgeExtent,ridgeForm} from './ridge-form.mjs?v=ridge-rebuild1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {decorationBlocks} from './biota.mjs?v=fieldparity1';
@@ -164,6 +164,12 @@ export function walkable(x,z){
  if(inIsland(x,z))return openCell(...cellAt(x,z));
  const c=coast(x,z);if(c.id==='skybasin')return ringWalkable(x,z,c.d);
  if(c.id==='study'){
+  if(study.exclusive){
+   if(!studySolid(x,z,c.d))return false;
+   if(study.track(x,z).d<.46)return true;
+   const vx=(terrain(x+.13,z)-terrain(x-.13,z))/(.26*sx),vz=(terrain(x,z+.13)-terrain(x,z-.13))/(.26*sz);
+   return Math.hypot(vx,vz)<1.72;
+  }
   if(c.d<.145||study.obstacle(x,z))return false;
   const w=study.waters(x,z),r=pathInfo(x,z).d,delta=Math.max(Math.abs(terrain(x+.20,z)-terrain(x-.20,z)),Math.abs(terrain(x,z+.20)-terrain(x,z-.20)));
   return w.lake>=.025&&(w.river>=.095||bridgeZone(x,z))&&(r<.48||delta<.187);
@@ -181,8 +187,13 @@ export function avatar(p){return {x:X(p.x),z:Z(p.z),foot:support(p.x,p.z),dist:p
 // A swept footprint, tested on both sides of the same segment. The
 // old forward-only lookahead could accept A→B while vetoing B→A.
 const FOOT=.021, PROBE_STEP=.022;
+function studySolid(x,z,land=study.coast(x,z)){
+ if(land<.125||study.obstacle(x,z))return false;
+ return study.waters(x,z).lake>=.025;
+}
 function solidFoot(x,z){
  const c=coast(x,z);
+ if(c.id==='study'&&study.exclusive)return studySolid(x,z,c.d);
  if(c.id==='skybasin'||span(x,z).walk||c.id==='study')return walkable(x,z);
  if(c.d<.26||['sea','islet','volcano'].includes(c.id)||buildingBlocks(x,z,.06)||decorationBlocks(x,z))return false;
  const w=waters(x,z);
@@ -192,6 +203,7 @@ export function canTraverse(ax,az,bx,bz){
  if(inIsland(ax,az)||inIsland(bx,bz))return inIsland(ax,az)&&inIsland(bx,bz)&&stride(ax,az,bx,bz);
  // Canonical evaluation order also avoids float-rounding differences in reverse.
  if(ax>bx||(ax===bx&&az>bz))return canTraverse(bx,bz,ax,az);
+ const local=study?.exclusive&&coast(ax,az).id==='study'&&coast(bx,bz).id==='study';
  const dx=bx-ax,dz=bz-az,d=groundDistance(dx,dz);
  const slices=Math.max(1,Math.ceil(d/PROBE_STEP-1e-8));
  const sideX=d?-dz*sz*FOOT/(d*sx):0,sideZ=d?dx*sx*FOOT/(d*sz):0;
@@ -201,11 +213,11 @@ export function canTraverse(ax,az,bx,bz){
   if(!walkable(x,z))return false;
   // Narrow authored bridge decks have their own continuous footprint;
   // elsewhere a center-only check can't reject a crack between two solids.
-  const deck=span(x,z).walk||bridgeZone(x,z), road=pathInfo(x,z).d;
+  const deck=!local&&(span(x,z).walk||bridgeZone(x,z)),road=local?study.track(x,z).d:pathInfo(x,z).d;
   const shoulder=road<.08?.40:mix(.40,1,sm((road-.08)/.20));
   if(!deck&&(!solidFoot(x+sideX*shoulder,z+sideZ*shoulder)||!solidFoot(x-sideX*shoulder,z-sideZ*shoulder)))return false;
   const grade=road<.26||deck,h=support(x,z);
-  if(prev&&!(prev.grade&&grade)&&Math.abs(h-prev.h)>.006+1.83*d/slices)return false;
+  if(prev&&(local?Math.abs(h-prev.h)>.0018+1.72*d/slices:!(prev.grade&&grade)&&Math.abs(h-prev.h)>.006+1.83*d/slices))return false;
   prev={h,grade};
  }
  return true;
@@ -213,6 +225,14 @@ export function canTraverse(ax,az,bx,bz){
 export function step(p,dx,dz,slide=true){
  const a=p.x,b=p.z,ok=(x,z)=>canTraverse(a,b,x,z);
  if(ok(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;}
+ else if(slide&&study?.exclusive&&coast(a,b).id==='study'){
+  // Search symmetric tangents in world space; don't prefer the map X axis.
+  const u=dx*sx,v=dz*sz;
+  for(const angle of [Math.PI/8,-Math.PI/8,Math.PI/4,-Math.PI/4,3*Math.PI/8,-3*Math.PI/8]){
+   const c=Math.cos(angle),s=Math.sin(angle),x=a+c*(u*c-v*s)/sx,z=b+c*(v*c+u*s)/sz;
+   if(ok(x,z)){p.x=x;p.z=z;break;}
+  }
+ }
  else if(slide&&dx&&ok(p.x+dx,p.z))p.x+=dx;
  else if(slide&&dz&&ok(p.x,p.z+dz))p.z+=dz;
  const m=Math.hypot(p.x-a,p.z-b);if(m<1e-7)return false;

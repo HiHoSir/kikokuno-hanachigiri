@@ -1,5 +1,5 @@
 import {capeView,capeInput,projectCape} from './cape-view.mjs?v=cape-lens1';
-import {studyProfile} from './study-profile.mjs?v=cape-highland1';
+import {studyProfile} from './study-profile.mjs?v=cape-walk1';
 import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
 import {PASS_APPROACH} from './pass-route-ink.mjs?v=pass-route1';
@@ -9,15 +9,15 @@ import {createEncounter} from './encounter-view.mjs?v=sky1';
 import {dockMapPad} from '../map-pad.mjs?v=landscape1';
 import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
-import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=cape-highland1';
+import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=cape-walk1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=cape-lens1';
-import {actorGround} from './landform.mjs?v=cape-highland1';
+import {build,grade} from './art.mjs?v=cape-walk1';
+import {actorGround} from './landform.mjs?v=cape-walk1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-center1';
+import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-walk1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
-import {createPartyTrail} from './party-trail.mjs?v=cape-highland1';
+import {createPartyTrail} from './party-trail.mjs?v=cape-walk1';
 import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
 const study=studyProfile(),studyIsland=Boolean(study),cape=study?.id==='cape',marks=study?{...baseMarks,...study.marks}:baseMarks;
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
@@ -372,7 +372,7 @@ try{
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(study?.exclusive&&params.get('tracking')!=='pan'){
   try{
-   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-lens1');
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-walk1');
    renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel);
    dolly=true;$('scene').dataset.camera=fieldLens?'lens':'dolly';
   }catch(error){

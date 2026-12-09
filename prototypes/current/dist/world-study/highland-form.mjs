@@ -1,4 +1,4 @@
-import * as cape from './cape-form.mjs?v=field-cape1';
+import * as cape from './cape-form.mjs?v=cape-walk1';
 
 const sea=-.085,clamp=x=>Math.max(0,Math.min(1,x)),sm=x=>(x=clamp(x),x*x*(3-2*x));
 const lerp=(a,b,t)=>a+(b-a)*t, rgb=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
@@ -39,40 +39,62 @@ export function coast(x,z){
  const a=cape.coast(x,z),b=newCoast(x,z), s=Math.max(0,.98-Math.abs(a-b))/.98;
  return Math.max(a,b)+s*s*.245;
 }
+// Preserve the exact painted width, but blend overlapping grade profiles.
+// A nearest-segment winner can change abruptly between two switchbacks.
+const pathSegments=[...cape.trails,...trails].flatMap(route=>route.slice(1).map(([c,d,j],i)=>{
+ const [a,b,h]=route[i],u=c-a,v=d-b;
+ return [a,b,h,u,v,j,1/(u*u+v*v)];
+}));
 export function track(x,z){
- const original=cape.track(x,z);let best=original.d**2,height=original.height;
- for(const route of trails)for(let i=1;i<route.length;i++){
-  const [a,b,h]=route[i-1],[c,d,j]=route[i],u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v));
-  const dd=(x-a-t*u)**2+(z-b-t*v)**2;
-  if(dd<best){best=dd;height=lerp(h,j,t);}
+ let d2=100,nearest=0;
+ const hits=[];
+ for(const [a,b,h,u,v,j,inv] of pathSegments){
+  const dx=x-a,dz=z-b;
+  if(Math.abs(dx)>Math.abs(u)+1.4||Math.abs(dz)>Math.abs(v)+1.4)continue;
+  const t=clamp((dx*u+dz*v)*inv),q=(dx-t*u)**2+(dz-t*v)**2;
+  const y=lerp(h,j,t);
+  if(q<d2){d2=q;nearest=y;}
+  hits.push(q,y);
  }
- return {d:Math.sqrt(best),height};
+ const d=Math.sqrt(d2);
+ let y=0,total=0;
+ for(let i=0;i<hits.length;i+=2){
+  const q=1-sm((Math.sqrt(hits[i])-d)/.34);
+  const w=q*q;y+=w*hits[i+1];total+=w;
+ }
+ return {d,height:total?y/total:nearest};
 }
-export function waters(x,z){
- if(z>45.4)return cape.waters(x,z);
- const f=(oval(x,z,99.21,39.45,1.97,.98)-1)*1.03, n=.09*Math.sin(z*4.4+x*3.8)+.036*Math.cos(x*11-z*8);
- return {river:99,part:'study',lake:f+n,brook:99};
+export function waters(x,z,road=track(x,z).d){
+ const base=z>45.4?cape.waters(x,z):{
+  river:99,part:'study',brook:99,
+  lake:(oval(x,z,99.21,39.45,1.97,.98)-1)*1.03+.09*Math.sin(z*4.4+x*3.8)+.036*Math.cos(x*11-z*8)
+ };
+ // Carve a dry, visible shoulder out of the lake mask itself, not just
+ // out of collision. The road stays on the bank and the lake remains solid.
+ return {...base,lake:Math.max(base.lake,(.54-road)*.84)};
 }
+const southHeight=(x,z,d=cape.coast(x,z))=>cape.heightAt(x,z,d,track,waters,true);
+const southPigment=(x,z,y,d)=>cape.pigment(x,z,y,d,track,waters,southHeight);
 const blend=(x,z)=>sm((newCoast(x,z)-cape.coast(x,z)+.32)/1.54)*sm((49-z)/3.55);
 export function heightAt(x,z,d=coast(x,z)){
  const section=blend(x,z),rd=track(x,z);
  if(d<=0)return sea;
- if(section<.001)return cape.heightAt(x,z,cape.coast(x,z));
+ if(section<.001)return southHeight(x,z);
  const base=.10+noise(x,z)*.019+.14*hill(x,z,100.4,35.9,3.3,3.1)+.073*hill(x,z,103.1,42.2,3.7,2.4);
  const top=oval(x,z,97.39,36.72,2.9,2.23);
  const rock=.18*(1-sm((top-.59)/.57))+.38*(1-sm((top-.49)/.39));
  let y=base+rock;
- const wet=waters(x,z).lake;
+ const wet=waters(x,z,rd.d).lake;
  y=lerp(.105+noise(x,z)*.010,y,sm((wet+.12)/.46));
  // The switchbacks cross physical slopes. No collision-only ridge barriers.
- y=lerp(y,rd.height,sm((.97-rd.d)/.69)*sm(d/.61));
- y=lerp(sea,y,sm(d/(x>103&&z>37.5?.95:.61)));
- return lerp(cape.heightAt(x,z,cape.coast(x,z)),y,section);
+ y=lerp(y,rd.height,sm((1.02-rd.d)/.59)*sm(d/.61));
+ y=lerp(sea,y,sm(d/lerp(.61,.95,sm((x-102.4)/1.2)*sm((z-36.95)/1.1))));
+ return lerp(southHeight(x,z),y,section);
 }
 export function pigment(x,z,y,d){
- const section=blend(x,z);if(section<.001)return cape.pigment(x,z,y,d);
+ const section=blend(x,z);if(section<.001)return southPigment(x,z,y,d);
  const n=.50+.50*noise(x,z),t=track(x,z),wet=waters(x,z).lake;
- if(d<=0)return cape.pigment(x,z,y,d);
+ if(d<=0)return southPigment(x,z,y,d);
  if(wet<.017)return rgb([34,101,120],[125,177,162],sm((wet+.51)/.57)*.81+n*.10);
  const wetBand=sm((.75-wet)/.76)*sm((y-.08)/.088);
  const turf=rgb([85,127,84],[161,165,103],n*.68+hill(x,z,102.3,40.6,2.33,2.14)*.26);
@@ -85,7 +107,7 @@ export function pigment(x,z,y,d){
  c=rgb(c,[185,166,117],grit*.29);
  c=rgb(c,rgb([141,169,147],[225,199,146],sm((d-.10)/.38)),sm((.88-d)/.72)*(1-sm((y-.125)/.21)));
  c=rgb(c,rgb([163,144,106],[223,192,139],n),sm((.43+.025*n-t.d)/.18)*sm((d-.10)/.32)*.92);
- return rgb(cape.pigment(x,z,y,d),c,section);
+ return rgb(southPigment(x,z,y,d),c,section);
 }
 function canPlace(x,z,type){
  return coast(x,z)>.35&&waters(x,z).lake>(type==='reed'?.028:.14)&&track(x,z).d>(type==='reed'?.26:.52);
@@ -114,5 +136,28 @@ for(const [a,b,rx,rz,count] of [[103.11,43.74,2.3,2.17,26],[103.12,38.47,3.2,2.7
   if(canPlace(x,z,type)&&(type!=='tree'||oval(x,z,97.63,36.92,.93,.70)>1)&&!objects.some(o=>o.radius>0&&(x-o.x)**2+(z-o.z)**2<.22**2))objects.push(scatter(x,z,i,type));
  }
 }
-export const props=[...cape.props.filter(p=>track(p.x,p.z).d>(p.radius?.46:.27)),...objects];
+// Reserve the visible shoulder plus the actor and scenery footprints.
+export const WALK_SHOULDER=.32;
+const signedClearance=p=>WALK_SHOULDER+.16+p.radius;
+const placed=[];
+for(const p of [...cape.props,...objects]){
+ const valid=(x,z)=>canPlace(x,z,p.type)&&track(x,z).d>signedClearance(p)&&
+  !placed.some(o=>o.radius>0&&Math.hypot(x-o.x,z-o.z)<o.radius+p.radius+.10);
+ if(!p.radius){
+  if(track(p.x,p.z).d>.27)placed.push(p);
+  continue;
+ }
+ if(valid(p.x,p.z)){placed.push(p);continue;}
+ // Move the same trunk/stone and its collider together; drop only when
+ // no dry spot nearby can hold it without pinching the corridor.
+ let fitted=false;
+ for(const distance of [.13,.26,.39,.52]){
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6,x=p.x+distance*Math.cos(a),z=p.z+distance*Math.sin(a);
+   if(valid(x,z)){placed.push({...p,x,z});fitted=true;break;}
+  }
+  if(fitted)break;
+ }
+}
+export const props=placed;
 export const obstacle=(x,z)=>props.some(p=>p.radius>0&&(x-p.x)**2+(z-p.z)**2<p.radius**2);
