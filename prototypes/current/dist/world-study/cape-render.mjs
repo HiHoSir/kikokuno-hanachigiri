@@ -6,8 +6,8 @@ import {loadHizuki} from './hizuki-c2.mjs?v=field-cel1';
 import {celBand,CEL_LIGHT,CEL_TINT} from './cel-light.mjs?v=field-cel1';
 import {curveIslandHeight} from './globe.mjs?v=cape-highland1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
-import {fromWorld,coast,SEA,sm} from './model.mjs?v=cape-walk1';
-import {projectCape,right,up,depth,FOCAL,NEAR,FAR,LENS_CURVE} from './cape-view.mjs?v=cape-lens1';
+import {fromWorld,coast,SEA,sm} from './model.mjs?v=citadel1';
+import {projectCape,right,up,depth,FOCAL,NEAR,FAR,LENS_CURVE} from './cape-view.mjs?v=citadel1';
 
 const vertex=`
  attribute vec3 pos,col;
@@ -45,7 +45,7 @@ const fragment=`
  precision highp float;
  uniform sampler2D atlas;
  uniform mediump int mode;
- uniform float opacity,clock,skyLine;
+ uniform float opacity,clock,skyLine,citadel;
  uniform vec2 texel;
  uniform vec4 frame;
  uniform vec3 edge;
@@ -53,6 +53,7 @@ const fragment=`
  varying vec2 uv;
  varying float range,sea;
  vec3 sky(float y){
+  if(citadel>.5)return mix(vec3(.48,.189,.235),vec3(.085,.054,.127),smoothstep(-.14,.51,y));
   return mix(vec3(.81,.87,.83),vec3(.38,.63,.77),smoothstep(-.03,.66,y));
  }
  void main(){
@@ -64,7 +65,16 @@ const fragment=`
     float v=(y-(.15+sin(j*2.9)*.095)+sin(uv.x*14.+j*1.7)*.008)/(.045+.008*j);
     cloud=max(cloud,smoothstep(.11,.94,1.-u*u-v*v)*(.69-.11*j));
    }
-   gl_FragColor=vec4(mix(sky(y),vec3(.97,.95,.85),cloud),1.);return;
+   vec3 backdrop=mix(sky(y),citadel>.5?vec3(.272,.138,.21):vec3(.97,.95,.85),cloud);
+   if(citadel>.5){
+    vec2 moon=(uv-vec2(.73,.814))*vec2(1.57,1.);
+    float r=length(moon),outer=exp(-abs(r-.069)*33.);
+    backdrop+=vec3(.46,.102,.105)*outer*.79;
+    float rim=1.-smoothstep(.002,.008,abs(r-.067));
+    backdrop=mix(backdrop,vec3(.99,.34,.204),rim*(.45+.55*smoothstep(-.09,.04,moon.y)));
+    backdrop=mix(backdrop,vec3(.118,.055,.126),1.-smoothstep(.059,.064,r));
+   }
+   gl_FragColor=vec4(backdrop,1.);return;
   }
   if(mode==2){
    vec4 c=texture2D(atlas,clamp(uv,frame.xy,frame.zw));
@@ -93,9 +103,13 @@ const fragment=`
    float ripples=smoothstep(.92,1.,raw)*smoothstep(.48,.95,.5+.5*sin(point.x*20.-point.z*21.));
    c+=vec3(.045,.081,.096)*ripples*(1.-smoothstep(5.,9.,range));
    float fog=smoothstep(5.4,10.7,range);
-   c=mix(c,vec3(.76,.85,.82),fog*.97);
+   c=mix(c,citadel>.5?vec3(.40,.157,.238):vec3(.76,.85,.82),fog*.97);
   }else{
-   c=mix(c,vec3(.62,.76,.75),smoothstep(7.5,15.5,range)*.77);
+   if(citadel>.5){
+    float hot=smoothstep(.11,.44,c.r-c.g)*smoothstep(.25,.65,c.r);
+    c=mix(c,vec3(.33,.135,.211),smoothstep(6.,13.,range)*(.44-.32*hot));
+    c+=vec3(.27,.084,.025)*hot*(.92+.08*sin(clock*2.+point.x*10.+point.z*8.));
+   }else c=mix(c,vec3(.62,.76,.75),smoothstep(7.5,15.5,range)*.77);
   }
   gl_FragColor=vec4(c,1.);
  }
@@ -107,13 +121,14 @@ const fadeColor=[[47,31,42],[50,45,56],[34,36,50]].map(rgb=>rgb.map(v=>v/255));
 // water and beach colors are already in the authored terrain mesh.
 const deepWater=[21,88,132];
 function packWorld(mesh,cel){
- const dst=new Float32Array(mesh.length*7/6),sun=sunMap(mesh);
+ const dst=new Float32Array(mesh.length*7/6),sun=sunMap(mesh),waterTone=mesh.citadel?[39,26,52]:deepWater;
  const ranges=mesh.outlineRanges??[];let r=0;
  for(let i=0,j=0;i<mesh.length;i+=18){
   while(r<ranges.length&&ranges[r][1]<=i)r++;
   const [inc,du,dv]=surfaceLight(mesh,i,depth);
   const ocean=i<mesh.oceanFloats,covered=cel&&ranges[r]?.[0]<=i;
   for(let v=0;v<18;v+=6,j+=7){
+   const hot=mesh.citadel&&mesh[i+v+3]>140&&mesh[i+v+3]>mesh[i+v+4]*1.55;
    const x=mesh[i+v],y=mesh[i+v+1],z=mesh[i+v+2],light=inc>0?inc*sun(x,y,z,inc,du,dv):0;
    const sea=ocean||y-(mesh.fieldLens?0:curveIslandHeight(cameras.islandHighland,x,z))<=SEA+.001;
    const shoal=sea&&!ocean?sm((coast(...fromWorld(x,z)).d+1.05)/.96):0;
@@ -122,7 +137,7 @@ function packWorld(mesh,cel){
    dst[j]=x;dst[j+1]=y;dst[j+2]=z;
    for(let k=0;k<3;k++){
     const base=mesh[i+v+3+k];
-    dst[j+3+k]=(sea?deepWater[k]+(base-deepWater[k])*shoal:base*factor+tint[k])/255;
+    dst[j+3+k]=(sea?waterTone[k]+(base-waterTone[k])*shoal:hot?base:base*factor+tint[k])/255;
    }
    dst[j+6]=+sea;
   }
@@ -148,7 +163,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
  const gl=surface.getContext('webgl',{alpha:false,antialias:true,depth:true});
  if(!gl)throw Error('WebGL unavailable');
  const p=program(gl),attr=Object.fromEntries(['pos','col','texcoord','water','reedPlacement','reedColorsA','reedColorsB'].map(n=>[n,gl.getAttribLocation(p,n)]));
- const u=Object.fromEntries(['eye','cr','cu','cd','target','lensCurve','xyScale','zScale','mode','clock','skyLine','atlas','opacity','texel','frame','edge'].map(n=>[n,gl.getUniformLocation(p,n)]));
+ const u=Object.fromEntries(['eye','cr','cu','cd','target','lensCurve','xyScale','zScale','mode','clock','skyLine','citadel','atlas','opacity','texel','frame','edge'].map(n=>[n,gl.getUniformLocation(p,n)]));
  const [lead,...others]=partyMode?await loadParty(cel):[await loadHizuki(cel)];
  const poses=new Map([['hizuki',lead],...PARTY_CAST.slice(1).map((a,i)=>[a.id,others[i]])]);
  const terrain=gl.createBuffer(),sprite=gl.createBuffer(),background=gl.createBuffer(),textures=new Map();
@@ -177,7 +192,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
  gl.uniform3fv(u.cr,right);gl.uniform3fv(u.cu,up);gl.uniform3fv(u.cd,depth);
  gl.uniform2f(u.xyScale,2*FOCAL/W,2*FOCAL/H);
  gl.uniform2f(u.zScale,(FAR+NEAR)/(FAR-NEAR),-2*NEAR*FAR/(FAR-NEAR));
- gl.uniform1i(u.atlas,0);
+ gl.uniform1i(u.atlas,0);gl.uniform1f(u.citadel,mesh.citadel?1:0);
  const bind=(buffer,stride,pos,other={})=>{
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   for(const [n,loc] of Object.entries(attr)){
@@ -217,7 +232,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
   // Per-pixel alpha and depth testing keep the terrain in front when needed.
   gl.uniform1i(u.mode,2);gl.uniform1f(u.opacity,a.opacity??1);
   gl.uniform3fv(u.edge,fadeColor[PARTY_CAST.findIndex(b=>b.id===who)]);
-  const outline=cel?Math.max(.70,d/(FOCAL*scale)):0;
+  const outline=cel?Math.max(.70,d/((view.focal??FOCAL)*scale)):0;
   gl.uniform2f(u.texel,outline/t.w,outline/t.h);
   gl.uniform4f(u.frame,(f.x+.5)/t.w,(f.y+.5)/t.h,(f.x+f.w-.5)/t.w,(f.y+f.h-.5)/t.h);
   draw(quad.flatMap(i=>{
@@ -244,6 +259,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
    gl.uniform1i(u.mode,0);gl.uniform1f(u.skyLine,.55);
    bind(background,20,[3,0],{texcoord:[2,12]});gl.drawArrays(gl.TRIANGLES,0,6);
    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+   const f=view.focal??FOCAL;gl.uniform2f(u.xyScale,2*f/W,2*f/H);
    gl.uniform3fv(u.eye,view.eye);gl.uniform3fv(u.target,view.target);gl.uniform3f(u.lensCurve,LENS_CURVE[0],LENS_CURVE[1],view.fieldLens?LENS_CURVE[2]:0);gl.uniform1f(u.clock,time);gl.uniform1i(u.mode,1);
    bind(terrain,28,[3,0],{col:[3,12],water:[1,24]});
    if(index){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.drawElements(gl.TRIANGLES,terrainCount,wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);}

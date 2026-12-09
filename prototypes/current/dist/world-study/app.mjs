@@ -1,5 +1,5 @@
-import {capeView,capeInput,projectCape} from './cape-view.mjs?v=cape-lens1';
-import {studyProfile} from './study-profile.mjs?v=cape-walk1';
+import {capeView,capeInput,projectCape} from './cape-view.mjs?v=citadel1';
+import {studyProfile} from './study-profile.mjs?v=citadel1';
 import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
 import {PASS_APPROACH} from './pass-route-ink.mjs?v=pass-route1';
@@ -9,17 +9,17 @@ import {createEncounter} from './encounter-view.mjs?v=sky1';
 import {dockMapPad} from '../map-pad.mjs?v=landscape1';
 import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
-import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=cape-walk1';
+import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=citadel1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=cape-reuse1';
-import {actorGround} from './landform.mjs?v=cape-walk1';
+import {build,grade} from './art.mjs?v=citadel1';
+import {actorGround} from './landform.mjs?v=citadel1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-walk1';
+import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=citadel1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
-import {createPartyTrail} from './party-trail.mjs?v=cape-walk1';
+import {createPartyTrail} from './party-trail.mjs?v=citadel1';
 import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
-const study=studyProfile(),studyIsland=Boolean(study),cape=study?.id==='cape',marks=study?{...baseMarks,...study.marks}:baseMarks;
+const study=studyProfile(),studyIsland=Boolean(study),citadel=study?.id==='citadel',cape=study?.id==='cape'||citadel,marks=study?{...baseMarks,...study.marks}:baseMarks;
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
 const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]},keys=new Set();
 const at=(x,z,y=SEA+.009)=>dolly?projectCape(camera,X(x),y,Z(z)):inView(camera,x,z,y);
@@ -31,7 +31,7 @@ const stage=$('scene').closest('.stage'),battle=$('battle-walk');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),random=params.get('encounter')==='random';
 const globe=cape||studyIsland&&params.get('view')==='globe',lowCamera=globe||studyIsland&&params.get('view')==='horizon',fieldCamera=globe?(study?.camera??'islandGlobe'):lowCamera?'islandHorizon':CAM;
 if(lowCamera){cloudOn=false;$('clouds').hidden=true;}
-const fieldLens=params.get('tracking')==='lens';
+const fieldLens=citadel||params.get('tracking')==='lens';
 const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail():null;
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
@@ -118,7 +118,10 @@ function findSight(){
 }
 
 const labelPins=[];
-const rideView=a=>capeView(a,actorGround(p.x,p.z,a.foot),fieldLens);
+const rideView=a=>{
+ const near=clamp((38.1-p.z)/2.75),lens=citadel?mix(820,1110,near*near*(3-2*near)):undefined;
+ return capeView(a,actorGround(p.x,p.z,a.foot),fieldLens,lens);
+};
 function resetView(){const a=avatar(p);return dolly?rideView(a):follow(null,fieldFocus(a),0,true,1,fieldCamera);}
 function fieldFocus(a){
  if(!cape)return a;
@@ -130,7 +133,7 @@ function fieldFocus(a){
 }
 function labels(){
  const svg=$('mapLabels'),ns='http://www.w3.org/2000/svg';
- const configs=cape?{capeStart:[-25,-12],capePines:[-36,-17],capeGrass:[-33,-14],capeView:[10,-17],capePool:[-52,17],capeCove:[10,15],...(study.exclusive?{capeGlen:[10,10],capeLake:[-64,-19],capeRamp:[-63,10],capeHigh:[8,-14],capeHead:[9,-12],capeInlet:[10,-8]}:{})}:{gateArrival:[-12,-16],windbridge:[-21,21],skylook:[-32,-18],skypool:[-42,18],skyledge:[-34,18],skyrear:[-23,-13],clawGate:[-18,-14],clawRim:[-20,-16],clawStone:[-25,14],clawCove:[-8,14],mossPort:[-21,-10],mossTop:[-15,-15],mossLake:[-16,15],shiomachi:[12,18],kozuene:[-17,15],originalForest:[10,-8],cave:[-43,12],tunnelEast:[-88,-12],tunnelWest:[-105,-13],hotspring:[-10,11],fox:[-13,-8],windHill:[-30,-10],desertRuins:[5,-11],tideBeach:[-38,14],home:[10,14],shrine:[-53,-7],homePort:[-11,-11],falls:[-5,-17],westPort:[-12,13],field:[-42,-13],autumn:[10,-4],ice:[-69,-8],canyon:[14,-5],dunes:[1,14],eastPort:[-22,14],eastLake:[-95,-7],southShrine:[-56,21],reefShrine:[-100,12]};
+ const configs=citadel?Object.fromEntries(Object.keys(study.marks).map(id=>[id,[8,-14]])):cape?{capeStart:[-25,-12],capePines:[-36,-17],capeGrass:[-33,-14],capeView:[10,-17],capePool:[-52,17],capeCove:[10,15],...(study.exclusive?{capeGlen:[10,10],capeLake:[-64,-19],capeRamp:[-63,10],capeHigh:[8,-14],capeHead:[9,-12],capeInlet:[10,-8]}:{})}:{gateArrival:[-12,-16],windbridge:[-21,21],skylook:[-32,-18],skypool:[-42,18],skyledge:[-34,18],skyrear:[-23,-13],clawGate:[-18,-14],clawRim:[-20,-16],clawStone:[-25,14],clawCove:[-8,14],mossPort:[-21,-10],mossTop:[-15,-15],mossLake:[-16,15],shiomachi:[12,18],kozuene:[-17,15],originalForest:[10,-8],cave:[-43,12],tunnelEast:[-88,-12],tunnelWest:[-105,-13],hotspring:[-10,11],fox:[-13,-8],windHill:[-30,-10],desertRuins:[5,-11],tideBeach:[-38,14],home:[10,14],shrine:[-53,-7],homePort:[-11,-11],falls:[-5,-17],westPort:[-12,13],field:[-42,-13],autumn:[10,-4],ice:[-69,-8],canyon:[14,-5],dunes:[1,14],eastPort:[-22,14],eastLake:[-95,-7],southShrine:[-56,21],reefShrine:[-100,12]};
  for(const [id,[dx,dy]] of Object.entries(configs)){
   const [x,z,name]=marks[id];
   const pin=document.createElementNS(ns,'g'),d=document.createElementNS(ns,'circle'),l=document.createElementNS(ns,'text');
@@ -372,7 +375,7 @@ try{
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(study?.exclusive&&params.get('tracking')!=='pan'){
   try{
-   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-reuse1');
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=citadel1');
    renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel,params.get('mesh')!=='expanded');
    dolly=true;$('scene').dataset.camera=fieldLens?'lens':'dolly';
    if(qa)$('scene').dataset.resources=JSON.stringify(renderer.resourceStats);
@@ -402,7 +405,12 @@ try{
  if(studyIsland){
   const target=$('target');target.replaceChildren(...Object.entries(study.marks).map(([id,m])=>new Option(m[2]+'へ',id)));
   target.value=study.goal;$('reset').textContent=study.reset;
-  if(cape){
+  if(citadel){
+   document.title='黒燼の居城（フィールド試作） | 鬼哭の花契り';
+   const set=(selector,value)=>{const node=document.querySelector(selector);if(node)node.textContent=value;};
+   set('header h1','黒燼の居城');
+   set('header p','赤い輪の月の下、灰哭の尾根から黒い居城へ。裂け谷は、崩れ鳥居の先に残った石道で渡れます。');
+  }else  if(cape){
    document.title='潮風の岬（地形試作） | 鬼哭の花契り';
    const set=(selector,text)=>{document.querySelector(selector).textContent=text;};
    set('header .kicker','鬼哭の花契り　｜　フィールド試作');

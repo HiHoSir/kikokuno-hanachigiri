@@ -19,13 +19,13 @@ export function fieldCurve(view,x,z){
 const dot=(v,q)=>v[0]*q[0]+v[1]*q[1]+v[2]*q[2];
 
 // Move the eye and the focus together, not the viewport or the world.
-export function capeView(actor,ground=actor.foot,fieldLens=false){
+export function capeView(actor,ground=actor.foot,fieldLens=false,focal=FOCAL){
  const target=[actor.x,ground+.15,actor.z];
- return {target,fieldLens,eye:target.map((v,i)=>v+DISTANCE*depth[i]),viewScale:1};
+ return {target,fieldLens,focal,eye:target.map((v,i)=>v+DISTANCE*depth[i]),viewScale:1};
 }
 export function projectCape(view,x,y,z){
- const v=[x-view.eye[0],y-view.eye[1],z-view.eye[2]],d=-dot(v,depth);
- return [W/2+FOCAL*dot(v,right)/d,H/2-FOCAL*(dot(v,up)-up[1]*fieldCurve(view,x,z))/d,d];
+ const f=view.focal??FOCAL,v=[x-view.eye[0],y-view.eye[1],z-view.eye[2]],d=-dot(v,depth);
+ return [W/2+f*dot(v,right)/d,H/2-f*(dot(v,up)-up[1]*fieldCurve(view,x,z))/d,d];
 }
 export function capeInput(view,actor,x,y){
  if(!x&&!y)return [0,0];
