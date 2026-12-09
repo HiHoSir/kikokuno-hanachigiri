@@ -2,7 +2,7 @@ import {W,H,project,makeSoftware} from '../corner/render.mjs?v=c2-world';
 import {CAM,SEA,X,Z,clamp} from './model.mjs?v=fieldparity1';
 import {basinCenter,poolY} from './skybasin.mjs';
 import {loadHizuki} from './hizuki-c2.mjs';
-import {loadParty} from './party-art.mjs?v=unified2';
+import {loadParty,PARTY_CAST} from './party-art.mjs?v=unified2';
 export const MAG=8.85, ATLAS_SCALE=2.50, ACTOR_SCALE=.127, EAST_PADDING=184;
 const DISPLAY_SCALE=MAG/ATLAS_SCALE;
 export const ATLAS_W=Math.round((W+EAST_PADDING)*ATLAS_SCALE),ATLAS_H=Math.round(H*ATLAS_SCALE),CROP_W=W/DISPLAY_SCALE,CROP_H=H/DISPLAY_SCALE;
@@ -32,6 +32,7 @@ export function inView(cam,x,z,y=SEA+.009){
 function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false){
  const [poseFor,...partyPoses]=partyMode?await loadParty():[await loadHizuki()];
+ const followerPose=new Map(PARTY_CAST.slice(1).map((entry,i)=>[entry.id,partyPoses[i]]));
  const atlas=surface(ATLAS_W,ATLAS_H),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
  const actor=surface(128,160),patch=actor.getContext('2d');
  const renderer=makeSoftware(back,null,ATLAS_SCALE,true,EAST_PADDING);
@@ -45,7 +46,7 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
    const zoom=cam.viewScale??1;
    out.drawImage(atlas,cam.left,cam.top,CROP_W/zoom,CROP_H/zoom,0,0,W,H);
    if(!p)return;
-   const subjects=[{p,pose:poseFor(p),lead:true},...party.map((a,i)=>({p:a,pose:partyPoses[i](a)}))];
+   const subjects=[{p,pose:poseFor(p),lead:true},...party.filter(a=>a.opacity>0).map(a=>({p:a,pose:followerPose.get(a.id)(a)}))];
    for(const q of subjects)q.depth=project(CAM,q.p.x,q.p.foot,q.p.z)[2];
    subjects.sort((a,b)=>a.depth-b.depth);
    let leader;
@@ -53,7 +54,9 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
     const {patch:data,x,y,blocked,drawn}=renderer.paintActor(patch,{...actorState,pose,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
     if(x+data.width>0&&y+data.height>0&&x<W&&y<H){
      patch.putImageData(data,0,0);
-     out.drawImage(actor,0,0,data.width,data.height,x,y,data.width,data.height);
+     out.globalAlpha=actorState.opacity??1;
+    out.drawImage(actor,0,0,data.width,data.height,x,y,data.width,data.height);
+    out.globalAlpha=1;
     }
     if(lead)leader={blocked,drawn,pose:[pose.motion,pose.dir,pose.col]};
    }

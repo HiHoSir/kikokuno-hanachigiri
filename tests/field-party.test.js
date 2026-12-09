@@ -44,3 +44,34 @@ test('party renderer selects each approved character and uses the same unmirrore
   assert.equal(partyFrame({dir:2,dist:.51,moving:false},cycle).x,0);
  }
 });
+
+test('an abrupt U-turn does not walk the leader through the two followers or swap their places',()=>{
+ const party=createPartyTrail({canTraverse:()=>true,sx:1,sz:1,gap:.245});
+ const start={x:0,z:0,dir:2};
+ party.reset(start);
+ for(let i=1;i<=35;i++)party.advance([{x:i*.025,z:0,dir:2}],1/24);
+ let pair,seenFade=false;
+ for(let i=1;i<=20;i++){
+  const x=.875-i*.025;
+  pair=party.advance([{x,z:0,dir:6}],1/24);
+  seenFade ||= pair.some(p=>p.opacity<1);
+  assert.ok(pair.every(p=>p.opacity===0||Math.abs(p.x-x)>.12),'visible follower never crosses the leader');
+ }
+ assert.ok(seenFade);
+ assert.deepEqual(pair.map(p=>p.id),['shirotae','ainagi']);
+ assert.ok(pair[0].x>.375&&pair[1].x>pair[0].x,'return leg follows the new direction in the same order');
+ assert.ok(pair.every(p=>p.opacity===1));
+});
+
+test('regroup can compress the party against a dead end without placing anybody in a wall',()=>{
+ const canTraverse=(ax,az,bx,bz)=>[ax,bx].every(x=>x>=0&&x<=.49)&&Math.abs(az)<.001&&Math.abs(bz)<.001;
+ const party=createPartyTrail({canTraverse,sx:1,sz:1,gap:.245});
+ party.reset({x:.12,z:0,dir:2});
+ for(let i=1;i<=14;i++)party.advance([{x:.12+i*.025,z:0,dir:2}],1/24);
+ let pair;
+ for(let i=1;i<=15;i++){
+  pair=party.advance([{x:.47-i*.025,z:0,dir:6}],1/24);
+  assert.ok(pair.every(p=>canTraverse(p.x,p.z,p.x,p.z)));
+ }
+ assert.ok(pair[1].x>pair[0].x&&pair[0].x>.095);
+});
