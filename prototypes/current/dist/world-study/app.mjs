@@ -1,3 +1,4 @@
+import {islandStudyOn,islandMarks} from './small-island-form.mjs?v=island-study1';
 import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
 import {PASS_APPROACH} from './pass-route-ink.mjs?v=pass-route1';
@@ -7,16 +8,17 @@ import {createEncounter} from './encounter-view.mjs?v=sky1';
 import {dockMapPad} from '../map-pad.mjs?v=landscape1';
 import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
-import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=ridge-rebuild1';
-import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=ridge-vista1';
-import {actorGround} from './landform.mjs?v=ridge-rebuild1';
+import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=island-study1';
+import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
+import {build,grade} from './art.mjs?v=island-study1';
+import {actorGround} from './landform.mjs?v=island-study1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=ridge-vista1';
+import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=island-study1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
-import {createPartyTrail} from './party-trail.mjs?v=ridge-rebuild1';
+import {createPartyTrail} from './party-trail.mjs?v=island-study1';
 import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
+const studyIsland=islandStudyOn(),marks=studyIsland?{...baseMarks,...islandMarks}:baseMarks;
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
 const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]},keys=new Set();
 const at=(x,z,y)=>inView(camera,x,z,y);
@@ -347,14 +349,14 @@ $('clouds').onclick=()=>{cloudOn=!cloudOn;$('clouds').setAttribute('aria-pressed
 reduce.addEventListener?.('change',()=>{fxAt=-Infinity;cloudDirty=true;});
 try{
  const requested=params.get('start');
- combat=!partyMode&&params.get('encounter')!=='off';
- if(partyMode){battle.hidden=true;$('encounter-links').hidden=true;}
+ combat=!studyIsland&&!partyMode&&params.get('encounter')!=='off';
+ if(partyMode||studyIsland){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
- $('reset').onclick=()=>{reset();if(combat)fightUI();};$('tour').onclick=()=>demo($('target').value);
+ $('reset').onclick=()=>{reset(studyIsland?'studyBeach':'home');if(combat)fightUI();};$('tour').onclick=()=>demo($('target').value);
  addEventListener('keydown',e=>{if(!pending&&view!=='ref'&&dirs[e.code]&&e.target.tagName!=='SELECT'){e.preventDefault();if(!e.repeat)cancelWalk();keys.add(e.code);}});
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',inputClear);document.addEventListener('visibilitychange',()=>{if(document.hidden)inputClear();else{dirty=true;cloudDirty=true;}});
  if(combat){
@@ -367,11 +369,14 @@ try{
  }
  const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','bridge','skylook','skyledge']);
  const passFoot=requested==='passFoot'||requested==='ridgeLow';
- const start=passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
- if(passFoot){
+ const start=studyIsland?(Object.hasOwn(islandMarks,requested)?requested:'studyBeach'):passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
+ if(studyIsland){
+  const target=$('target');target.replaceChildren(...Object.entries(islandMarks).map(([id,m])=>new Option(m[2]+'へ',id)));
+  target.value='studyShelf';$('reset').textContent='砂浜から';
+ }else if(passFoot){
   const target=$('target');target.add(new Option('雲見峠へ','pass'));target.value='pass';
  }else if(start==='clawCove')$('target').value='skylook';
- testId=start;reset(start,requested==='ridgeLow'?RIDGE_ENTRY:passFoot?PASS_APPROACH:null);
+ testId=start;reset(start,studyIsland?null:requested==='ridgeLow'?RIDGE_ENTRY:passFoot?PASS_APPROACH:null);
  if(combat)fightUI();
  if(start===threshold.arrival){
   $('target').value='eastLake';

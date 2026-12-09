@@ -1,5 +1,5 @@
 import {W,H,project,makeSoftware} from '../corner/render.mjs?v=field-cel1';
-import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=ridge-rebuild1';
+import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=island-study1';
 import {basinCenter,poolY} from './skybasin.mjs';
 import {loadHizuki} from './hizuki-c2.mjs?v=field-cel1';
 import {loadParty,PARTY_CAST} from './party-art.mjs?v=field-cel1';

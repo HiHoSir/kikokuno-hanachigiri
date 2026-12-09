@@ -1,3 +1,4 @@
+import {islandStudyOn,islandCoast as studyCoast,islandHeightAt,islandWater,islandMarks,islandRoads,islandBridge,islandObstacle} from './small-island-form.mjs?v=island-study1';
 import {ridgeTrial,ridgeExtent,ridgeForm} from './ridge-form.mjs?v=ridge-rebuild1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {decorationBlocks} from './biota.mjs?v=fieldparity1';
@@ -6,8 +7,11 @@ import {ringHeight,ringWalkable,ringRoad,span} from './skybasin.mjs?v=basin1';
 import {inIsland,islandCoast,islandHeight,openCell,cellAt,stride,isOriginal,islandTrip,center as oldCenter,data as oldIsland} from './hanamusubi.mjs?v=canon1';
 import {scarAt,scarHeight} from './claw.mjs?v=canon1';
 import {buildingBlocks} from './settlements.mjs?v=fieldparity1';
-import {lands,islets,marks,roads,quays,ferries} from './world-data.mjs?v=fieldparity1';
+import {lands,islets,marks as worldMarks,roads as worldRoads,quays,ferries} from './world-data.mjs?v=fieldparity1';
 const RIDGE_TRIAL=ridgeTrial();
+const ISLAND_STUDY=islandStudyOn();
+const marks=ISLAND_STUDY?{...worldMarks,...islandMarks}:worldMarks;
+const roads=ISLAND_STUDY?[...worldRoads,...islandRoads]:worldRoads;
 export const CAM='worldAtlas', SEA=-.085, sx=.137, sz=.162/Math.sin(57*Math.PI/180);
 export const X=x=>(x-50)*sx,Z=z=>(z-28)*sz;
 export const fromWorld=(x,z)=>[x/sx+50,z/sz+28];
@@ -32,6 +36,7 @@ const bounds=Object.entries(lands).map(([id,p])=>[id,p,Math.min(...p.map(a=>a[0]
 export function coast(x,z){
  const original=islandCoast(x,z);if(original)return original;
  let d=-5,id='sea';
+ if(ISLAND_STUDY){const q=studyCoast(x,z);if(q>d){d=q;id='study';}}
  for(const [k,p,x0,x1,z0,z1] of bounds){
   if(x<x0-4||x>x1+4||z<z0-4||z>z1+4)continue;
   const s=polySigned(x,z,p)+wave(x*4.8,z*4.8)*.245;if(s>d){d=s;id=k;}
@@ -72,6 +77,7 @@ export const pathInfo=(x,z)=>{
  let d=1e3, id='';for(const r of landRoutes){const a=pathDist(x,z,r.points);if(a<d){d=a;id=r.a+'-'+r.b;}}return {d,id};
 };
 export function waters(x,z){
+ if(ISLAND_STUDY&&studyCoast(x,z)>-.35)return islandWater(x,z);
  const a=x>22&&x<42&&z>10&&z<35?pathDist(x,z,fixedRiver):99;
  const b=99;
  let l=99;for(const [u,v,w,h] of lake){
@@ -89,6 +95,7 @@ export function waters(x,z){
  return {river:Math.min(a-.225,b-.145,m-.21),part:m<Math.min(a,b)?'moss':a<b?'main':'home',lake:l,brook:brookAt(x,z)};
 }
 export const bridges=[[[12.42,48.69],[14.15,48.52],.44],[[32.60,24.52],[34.32,23.91],.48],[[38.02,30.44],[39.42,30.50],.46]];
+if(ISLAND_STUDY)bridges.push(islandBridge);
 export const bridgeZone=(x,z)=>bridges.some(([a,b,w])=>segment(x,z,a,b)<w);
 function deck(x,z){
  for(const [a,b,w] of bridges){const dx=b[0]-a[0],dz=b[1]-a[1],t=((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz);
@@ -99,6 +106,7 @@ function deck(x,z){
 export function terrain(x,z,c=coast(x,z)){
  if(inIsland(x,z))return islandHeight(x,z);
  const {d,id}=c;
+ if(id==='study')return islandHeightAt(x,z,d);
  if(d<=0)return SEA- .023+Math.max(-.4,d*.095);
  if(id==='skybasin')return ringHeight(x,z,d);
  const rock=wave(x*1.34,z*1.27);
@@ -151,6 +159,11 @@ export function walkable(x,z){
  if(span(x,z).walk)return true;
  if(inIsland(x,z))return openCell(...cellAt(x,z));
  const c=coast(x,z);if(c.id==='skybasin')return ringWalkable(x,z,c.d);
+ if(c.id==='study'){
+  if(c.d<.145||islandObstacle(x,z))return false;
+  const w=islandWater(x,z),r=pathInfo(x,z).d,delta=Math.max(Math.abs(terrain(x+.20,z)-terrain(x-.20,z)),Math.abs(terrain(x,z+.20)-terrain(x,z-.20)));
+  return w.lake>=.025&&(w.river>=.095||bridgeZone(x,z))&&(r<.48||delta<.187);
+ }
  if(decorationBlocks(x,z)||buildingBlocks(x,z)||c.d<.29||['sea','islet','volcano'].includes(c.id))return false;
  const w=waters(x,z),r=pathInfo(x,z).d,h=terrain(x,z,c);
  if(w.lake<.05||w.brook<.012||w.river<.16&&!bridgeZone(x,z))return false;
@@ -166,7 +179,7 @@ export function avatar(p){return {x:X(p.x),z:Z(p.z),foot:support(p.x,p.z),dist:p
 const FOOT=.021, PROBE_STEP=.022;
 function solidFoot(x,z){
  const c=coast(x,z);
- if(c.id==='skybasin'||span(x,z).walk)return walkable(x,z);
+ if(c.id==='skybasin'||span(x,z).walk||c.id==='study')return walkable(x,z);
  if(c.d<.26||['sea','islet','volcano'].includes(c.id)||buildingBlocks(x,z,.06)||decorationBlocks(x,z))return false;
  const w=waters(x,z);
  return w.lake>=.035&&w.brook>=.005&&(w.river>=.135||bridgeZone(x,z));
