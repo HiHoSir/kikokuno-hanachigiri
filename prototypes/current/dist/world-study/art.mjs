@@ -1,3 +1,5 @@
+import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=island-globe1';
+import {cameras} from '../webgl/camera.mjs?v=island-globe1';
 import {islandStudyOn,islandPigment,islandProps,islandCoast,islandTrack,islandWater} from './small-island-form.mjs?v=island-study1';
 import {ridgeChisel,valleyVeil} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
@@ -18,7 +20,7 @@ import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
 import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=island-study1';
-import {unprojectSample} from '../corner/render.mjs?v=island-sky1';
+import {unprojectSample} from '../corner/render.mjs?v=island-globe1';
 const STUDY=islandStudyOn();
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
@@ -793,7 +795,9 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  if(horizonTrial){
   // Only this island and its water belong to the study. Keep the surrounding
   // trial continents out of the camera atlas, without changing world data.
-  const part=[],ranges=[];let r=0;
+  const globe=horizonTrial==='islandGlobe',part=[],ranges=[];let r=0;
+  const camera=cameras.islandGlobe;
+  if(globe)addCurvedSea(part,camera);
   for(let i=0;i<g.length;i+=18){
    const [x,z]=fromWorld((g[i]+g[i+6]+g[i+12])/3,(g[i+2]+g[i+8]+g[i+14])/3);
    if(x<96||x>116||z<39||z>55)continue;
@@ -804,14 +808,21 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
     if(prior?.[1]===part.length&&prior[2]===tag[2])prior[1]+=18;
     else ranges.push([part.length,part.length+18,tag[2]]);
    }
-   for(let j=0;j<18;j++)part.push(g[i+j]);
+   for(let j=0;j<18;j+=6){
+    const x=g[i+j],z=g[i+j+2],drop=globe?curveIslandHeight(camera,x,z):0;
+    part.push(x,g[i+j+1]+drop,z,g[i+j+3],g[i+j+4],g[i+j+5]);
+   }
   }
   // Two quiet land silhouettes sit across open water. No labels or paths
   // imply that these distant, non-playable places are destinations.
   const c=Math.cos(32*Math.PI/180),s=Math.sin(32*Math.PI/180);
-  for(const [x,z,w,h] of [[-3.4,-18,4.6,1.19],[3.6,-23,6.1,1.50]]){
+  for(const [x,z,w,h] of globe?[[-3.15,-4.85,2.1,.55],[3.6,-6.12,2.95,.89]]:[[-3.4,-18,4.6,1.19],[3.6,-23,6.1,1.50]]){
    const ridges=[0,.30,.40,.61,.55,.64,.78,.71,1,.91,.86,.57,.42,.39,.23,.13,0];
-   const pts=(u,y)=>[X(106.18)+c*u-s*z,y,Z(47.48)+s*u+c*z];
+   const pts=(u,y)=>{
+    if(!globe)return [X(106.18)+c*u-s*z,y,Z(47.48)+s*u+c*z];
+    const [wx,wz]=globePoint(camera,u,-z);
+    return [wx,y+curveIslandHeight(camera,wx,wz),wz];
+   };
    for(let j=0;j<ridges.length-1;j++){
     const a=x-w/2+w*j/(ridges.length-1),b=a+w/(ridges.length-1);
     const dry=[125+j%3*5,154+j%3*4,153+j%3*4];
@@ -848,12 +859,15 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
  const stops=passTags?passToeStops(canTraverse):null;
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
- const horizon=camera.origin?camera.lens.centerY-s*camera.lens.distance*camera.lens.zoom*Math.tan(camera.pitch*Math.PI/180):null;
+ const globe=camera.curvedSea;
+ const horizon=globe?globeHorizon()*s/44.2-(camera.region?.top??0):
+  camera.origin?camera.lens.centerY-s*camera.lens.distance*camera.lens.zoom*Math.tan(camera.pitch*Math.PI/180):null;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const k=j*w+i,p=k*4,t=k*3;
   const skyY=horizon===null?0:(j+.5-horizon)/(s/44.2);
-  if(!Number.isFinite(depth[k])){output.set(horizon===null?[17,66,101,255]:[...openSky((i+(camera.region?.left??0))/(s/44.2),skyY),255],p);continue;}
-  const [x,y,z]=unprojectSample(camera,i+.50,j+.50,depth[k],s,ox,oy);
+  if(!Number.isFinite(depth[k])){output.set(horizon===null?[17,66,101,255]:[...openSky((i+(camera.region?.left??0))/(s/44.2),globe?Math.min(-.001,skyY):skyY),255],p);continue;}
+  const [x,hy,z]=unprojectSample(camera,i+.50,j+.50,depth[k],s,ox,oy);
+  const y=globe?hy-curveIslandHeight(camera,x,z):hy;
   const [wx,wz]=fromWorld(x,z),face=faces[t];
   const study=STUDY&&wx>99.3&&wx<113.4&&wz>43&&wz<52.25;
   const studyD=study?islandCoast(wx,wz):2;
@@ -908,8 +922,14 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
   const haze=vista?valleyVeil(wx,wz,y):0;
   const remoteness=horizon===null?0:Math.max(0,camera.origin[2]-z);
   const open=water&&!stream&&horizon!==null?sm((-islandCoast(wx,wz)-.72)/1.13):0;
-  const air=horizon===null?0:water?open:sm((remoteness-2.35)/12);
+  const air=horizon===null?0:water?open:sm((remoteness-2.35)/(globe?4.6:12));
   const distant=air?water?openSky((i+(camera.region?.left??0))/(s/44.2),Math.max(0,skyY)):[151,190,195]:null;
+  if(globe&&distant&&water&&y<SEA+.009){
+   const {right:[rx,,rz],origin:[cx,,cz]}=camera;
+   const forward=(x-cx)*rz-(z-cz)*rx;
+   const mist=sm((forward-1.65)/2.7)*.68;
+   for(let k=0;k<3;k++)distant[k]=mix(distant[k],[204,219,213][k],mist);
+  }
   const inkedPass=passTags??surfaceTags;
   const tread=inkedPass&&!inkedPass[k]&&inPassTread(wx,wz)?passTread(wx,wz,pathInfo(wx,wz).d,walkable(wx,wz)):0;
   const toe=stops&&!passTags[k]?passToe(wx,wz,stops):0;

@@ -10,10 +10,10 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=island-study1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=island-sky1';
+import {build,grade} from './art.mjs?v=island-globe1';
 import {actorGround} from './landform.mjs?v=island-study1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=island-sky1';
+import {follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=island-globe1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
 import {createPartyTrail} from './party-trail.mjs?v=island-study1';
@@ -28,7 +28,7 @@ let trailAnchor=null,stalled=0,hiddenBody=false;
 let fight, pending=null, cooldown=null, combat=false,lastFightUI=0;
 const stage=$('scene').closest('.stage'),battle=$('battle-walk');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),random=params.get('encounter')==='random';
-const lowCamera=studyIsland&&params.get('view')==='horizon',fieldCamera=lowCamera?'islandHorizon':CAM;
+const globe=studyIsland&&params.get('view')==='globe',lowCamera=globe||studyIsland&&params.get('view')==='horizon',fieldCamera=globe?'islandGlobe':lowCamera?'islandHorizon':CAM;
 if(lowCamera){cloudOn=false;$('clouds').hidden=true;}
 const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail():null;
 let members=[];
@@ -224,6 +224,7 @@ const waves=[];for(let i=0;i<310;i++){
 function surf(time){
  g.clearRect(0,0,W,H);
  for(const w of waves){
+  if(globe&&Math.hypot(w.x-106.18,w.z-47.48)>8)continue;
   const f=.5+.5*Math.sin(w.j*24+time*(.9+w.tone)), x=w.x+Math.sin(time*.76+w.j*48)*.11;
   if(!renderer.visible(fieldCamera,X(x),SEA+.008,Z(w.z),.013))continue;
   const [a,b]=at(x,w.z);
@@ -280,7 +281,7 @@ function tick(t){
   }else if(pad.some(Boolean)||keys.size){
    let x=0,y=0;for(const k of keys){x+=dirs[k][0];y+=dirs[k][1];}
    const input=pad.some(Boolean)?pad:[x,y];
-   const [a,b]=lowCamera?horizonInput(avatar(p),...input):screenMove(CAM,...input);
+   const [a,b]=lowCamera?horizonInput(avatar(p),...input,fieldCamera):screenMove(CAM,...input);
    manual=moved=moveInput(p,a,b,dt);if(moved)record?.(p);
   }
   p.moving=moved;
@@ -355,7 +356,7 @@ try{
  combat=!studyIsland&&!partyMode&&params.get('encounter')!=='off';
  if(partyMode||studyIsland){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial,lowCamera),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel,fieldCamera);
+ renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial,lowCamera?fieldCamera:false),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel,fieldCamera);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;

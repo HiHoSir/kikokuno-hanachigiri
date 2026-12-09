@@ -2,7 +2,7 @@ import {inkScenery,actorContour} from './outline.mjs?v=field-ink1';
 import {scenicRaster} from './toon.mjs?v=sunlight2';
 import {sunMap,surfaceLight} from './sun.mjs?v=sunlight2';
 import {hillsideGeometry} from './hillside.mjs?v=world-perspective';
-import {cameras} from '../webgl/camera.mjs?v=island-sky1';
+import {cameras} from '../webgl/camera.mjs?v=island-globe1';
 import {cell,poseFor,hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
 export const W=660,H=420,S=44.2,OX=332,OY=263;
 const C=[31,55,51],atlasW=W,atlasH=H,atlasScale=S,atlasOX=OX,atlasOY=OY;
@@ -174,7 +174,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   return ix>=0&&ix<W&&iy>=0&&iy<H&&d>=depth[ix+iy*W]-tolerance;
  }
  function paintActor(g,p,face,left,top,outputScale=1){
-  const strict=cam==='worldAtlas'||cam==='islandHorizon', c=cameras[cam], lift=strict?.003:.012;
+  const c=cameras[cam],strict=cam==='worldAtlas'||Boolean(c.origin),lift=strict?.003:.012;
   const [x,y,d]=project(cam,p.x,p.foot+lift,p.z);
   const art=p.pose,w0=art?.w??cell.w,h0=art?.h??cell.h;
   const pix=S*PIXEL*(p.actorScale??c.actorScale??1)*magnification(c,d)*(art?.relative??cell.scale);

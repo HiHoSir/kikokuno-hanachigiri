@@ -1,5 +1,6 @@
-import {cameras} from '../webgl/camera.mjs?v=island-sky1';
-import {W,H,S,project,makeSoftware} from '../corner/render.mjs?v=island-sky1';
+import {globeHorizon} from './globe.mjs?v=island-globe1';
+import {cameras} from '../webgl/camera.mjs?v=island-globe1';
+import {W,H,S,project,makeSoftware} from '../corner/render.mjs?v=island-globe1';
 import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=island-study1';
 import {basinCenter,poolY} from './skybasin.mjs';
 import {loadHizuki} from './hizuki-c2.mjs?v=field-cel1';
@@ -9,26 +10,29 @@ const DISPLAY_SCALE=MAG/ATLAS_SCALE;
 export const ATLAS_W=Math.round((W+EAST_PADDING)*ATLAS_SCALE),ATLAS_H=Math.round(H*ATLAS_SCALE),CROP_W=W/DISPLAY_SCALE,CROP_H=H/DISPLAY_SCALE;
 const anchorAt=(w,h,anchor=[.50,.56])=>[w*anchor[0],h*anchor[1]];
 export const skyLine=(c,s=S)=>c.lens.centerY-s*c.lens.distance*c.lens.zoom*Math.tan(c.pitch*Math.PI/180);
+const coastalKey=key=>key==='islandHorizon'||key==='islandGlobe';
+const globeLine=globeHorizon();
 const horizonScale=5.25;
 const horizonRegion={left:Math.round(246*horizonScale),top:Math.round(107*horizonScale),width:Math.round(176*horizonScale),height:Math.round(121*horizonScale)};
 export function atlasSettings(key){
- if(key==='islandHorizon')return {scale:horizonScale,region:horizonRegion,w:horizonRegion.width,h:horizonRegion.height};
+ if(coastalKey(key))return {scale:horizonScale,region:horizonRegion,w:horizonRegion.width,h:horizonRegion.height};
  return {scale:ATLAS_SCALE,region:null,w:ATLAS_W,h:ATLAS_H};
 }
 export function cameraTarget(a,viewScale=1,key=CAM){
  const [x,y]=project(key,a.x,a.foot,a.z),layout=atlasSettings(key);
  const crop=layout.scale/(MAG*viewScale),w=W*crop,h=H*crop,anchor=anchorAt(w,h,a.screenAnchor);
- if(key==='islandHorizon'){
-  const relative=(y-skyLine(cameras[key]))*layout.scale/h;
-  anchor[1]=h*clamp(.30+relative,.55,.89);
+ if(coastalKey(key)){
+  const curved=key==='islandGlobe';
+  const relative=(y-(curved?globeLine:skyLine(cameras[key])))*layout.scale/h;
+  anchor[1]=h*clamp((curved?.22:.30)+relative,curved?.49:.55,.89);
  }
  return [clamp(x*layout.scale-(layout.region?.left??0)-anchor[0],0,layout.w-Math.ceil(w)),clamp(y*layout.scale-(layout.region?.top??0)-anchor[1],0,layout.h-Math.ceil(h))];
 }
-export function horizonInput(p,x,y){
+export function horizonInput(p,x,y,key='islandHorizon'){
  if(!x&&!y)return [0,0];
- const [u,v]=project('islandHorizon',p.x,p.foot,p.z);
- const [a,c]=project('islandHorizon',p.x+.0001,p.foot,p.z);
- const [b,d]=project('islandHorizon',p.x,p.foot,p.z+.0001);
+ const [u,v]=project(key,p.x,p.foot,p.z);
+ const [a,c]=project(key,p.x+.0001,p.foot,p.z);
+ const [b,d]=project(key,p.x,p.foot,p.z+.0001);
  const j=a-u,k=b-u,l=c-v,m=d-v,det=j*m-k*l;
  return [.0001*(m*x-k*y)/det,.0001*(j*y-l*x)/det];
 }
@@ -54,7 +58,7 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
  const [poseFor,...partyPoses]=partyMode?await loadParty(cel):[await loadHizuki(cel)];
  const inks={hizuki:[47,31,42],shirotae:[50,45,56],ainagi:[34,36,50]};
  const followerPose=new Map(PARTY_CAST.slice(1).map((entry,i)=>[entry.id,partyPoses[i]]));
- const layout=atlasSettings(key),horizon=key==='islandHorizon',display=MAG/layout.scale;
+ const layout=atlasSettings(key),horizon=coastalKey(key),display=MAG/layout.scale;
  if(horizon)highBridge=false;
  const atlas=surface(layout.w,layout.h),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
  // Party actors write directly to separate canvases. In particular, never
@@ -95,14 +99,14 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
     layer.image.dataset.pose='';
    }
    if(!p)return;
-   const screenPose=a=>horizon?{...a,dir:(a.dir+1)%8}:a;
+   const screenPose=a=>horizon?{...a,dir:(a.dir+Math.round(cameras[key].yaw/45)+8)%8}:a;
    const subjects=[{id:'hizuki',p,pose:poseFor(screenPose(p)),lead:true},...party.filter(a=>a.opacity>0).map(a=>({id:a.id,p:a,pose:followerPose.get(a.id)(screenPose(a))}))];
    for(const q of subjects)q.depth=project(key,q.p.x,q.p.foot,q.p.z)[2];
    subjects.sort((a,b)=>a.depth-b.depth);
    let leader;
    for(const [rank,{id,p:actorState,pose,lead}] of subjects.entries()){
     const layer=layers.get(id),g=layer?.ctx??patch;
-    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(g,{...actorState,pose,ink:ink?inks[id]:null,inkWidth:cel?1.02:undefined,actorScale:key==='islandHorizon'?ACTOR_SCALE/cameras[key].lens.zoom:ACTOR_SCALE},0,cam.left,cam.top,display*zoom);
+    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(g,{...actorState,pose,ink:ink?inks[id]:null,inkWidth:cel?1.02:undefined,actorScale:horizon?ACTOR_SCALE/cameras[key].lens.zoom:ACTOR_SCALE},0,cam.left,cam.top,display*zoom);
     if(x+data.width>0&&y+data.height>0&&x<W&&y<H){
      if(layer){
       layer.image.style.zIndex=String(rank);
