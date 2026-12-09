@@ -208,7 +208,7 @@ export function moveInput(p,worldX,worldZ,dt){
  const travel=dt*WALK_RATE/m;
  return step(p,worldX*travel/sx,worldZ*travel/sz);
 }
-export function followWaypoints(p,points,index,budget){
+export function followWaypoints(p,points,index,budget,onStep){
  const eps=1e-6;let moved=false,blocked=false;
  while(index<points.length){
   const [x,z]=points[index],dx=x-p.x,dz=z-p.z,d=groundDistance(dx,dz);
@@ -217,7 +217,7 @@ export function followWaypoints(p,points,index,budget){
   const spend=Math.min(d,budget),f=spend/d;
   const ok=step(p,dx*f,dz*f,false);
   if(!ok){blocked=true;break;}
-  moved=true;budget-=spend;
+  moved=true;budget-=spend;onStep?.(p);
   // Keep the unspent part of the frame when a corner is reached.
   if(groundDistance(x-p.x,z-p.z)<eps)index++;
  }

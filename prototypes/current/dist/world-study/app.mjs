@@ -9,9 +9,10 @@ import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
 import {build,grade} from './art.mjs?v=lookout1';
 import {actorGround} from './landform.mjs?v=fieldparity1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=lookout1';
+import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=party1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
+import {createPartyTrail} from './party-trail.mjs?v=party1';
 import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
 const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]},keys=new Set();
@@ -22,6 +23,10 @@ let trailAnchor=null,stalled=0,hiddenBody=false;
 let fight, pending=null, cooldown=null, combat=false,lastFightUI=0;
 const stage=$('scene').closest('.stage'),battle=$('battle-walk');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),random=params.get('encounter')==='random';
+const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail():null;
+let members=[];
+const seedParty=()=>{if(party)members=party.reset(p);};
+if(partyMode){$('party-roster').hidden=false;document.title='三人で散策 | 鬼哭の花契り';}
 const legacy=params.has('classic'),curated=legacy?zones:skyZones;
 const encounterClock=createEncounterClock();
 let testId='',testRun=false,deferrals=0,pausedDemo=null;
@@ -77,7 +82,7 @@ function recoveryPrompt(){
 recover.onclick=()=>{
  if(!trailAnchor||recover.hidden||boat||tunnel||leg)return;
  inputClear();
- Object.assign(p,trailAnchor,{moving:false});stalled=0;hiddenBody=false;
+ Object.assign(p,trailAnchor,{moving:false});seedParty();stalled=0;hiddenBody=false;
  camera=follow(null,avatar(p),0,true);place=nearby(p)||'';
  if(combat)fightUI();
  status(place?marks[place][2]+'の道に戻りました':'通ってきた道に戻りました');
@@ -153,7 +158,7 @@ function reset(where='home'){
  if(pending)endFight();cooldown=null;encounterClock.reset();testRun=false;deferrals=0;
  if(random)testMessage.textContent='ランダム接敵の試験中。村・港・橋の上では戦闘を始めません。';
  inputClear();boat=null;tunnel=0;$('tunnelCurtain').classList.remove('show');leg=null;plan=[];dest='';way=0;
- p=player(where);trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,avatar(p),0,true);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
+ p=player(where);seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,avatar(p),0,true);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
 }
 function begin(legs,target){
  if(boat||tunnel)return;
@@ -234,10 +239,11 @@ function tick(t){
  if(pending){if(!document.hidden)fight.paint(t);requestAnimationFrame(tick);return;}
  if(view!=='ref'&&!document.hidden){
   let moved=false,manual=false,was=p.moving,before=p.dist;
+  const trail=party?[]:null,record=trail?q=>trail.push({x:q.x,z:q.z}):undefined;
   if(tunnel){
    tunnel=Math.max(0,tunnel-dt);
    if(!tunnel){
-    p=player(leg.to);camera=follow(null,avatar(p),0,true);$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
+    p=player(leg.to);seedParty();camera=follow(null,avatar(p),0,true);$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
     getLeg();dirty=true;fxAt=-Infinity;
    }
   }else if(boat&&leg){
@@ -245,7 +251,7 @@ function tick(t){
    if(d<.035){
     way++;
     if(way>=leg.points.length){
-     const atPort=leg.to;p=player(atPort);boat=null;trailAnchor=null;noteTrail();place=atPort;$('tour').disabled=false;getLeg();
+     const atPort=leg.to;p=player(atPort);seedParty();boat=null;trailAnchor=null;noteTrail();place=atPort;$('tour').disabled=false;getLeg();
     }
    }else{
     const k=Math.min(d,dt*12.5)/d;
@@ -254,7 +260,7 @@ function tick(t){
   }else if(leg?.mode==='walk'){
    let budget=dt*WALK_RATE;
    while(leg?.mode==='walk'){
-    const r=followWaypoints(p,leg.points,way,budget);
+    const r=followWaypoints(p,leg.points,way,budget,record);
     way=r.index;budget=r.budget;moved ||= r.moved;
     if(r.blocked){cancelWalk();status('道が途切れました');break;}
     if(!r.arrived)break;
@@ -263,9 +269,12 @@ function tick(t){
   }else if(pad.some(Boolean)||keys.size){
    let x=0,y=0;for(const k of keys){x+=dirs[k][0];y+=dirs[k][1];}
    const [a,b]=screenMove(CAM,...(pad.some(Boolean)?pad:[x,y]));
-   manual=moved=moveInput(p,a,b,dt);
+   manual=moved=moveInput(p,a,b,dt);if(moved)record?.(p);
   }
   p.moving=moved;
+  const followersWereMoving=members.some(m=>m.moving);
+  if(party&&!boat&&!tunnel){if(moved&&!trail.length)record(p);members=party.advance(trail);}
+  if(qa&&party)$('scene').dataset.party=JSON.stringify(members.map(m=>[m.x,m.z,m.dir,m.dist,m.moving]));
   if(!boat&&moved)findSight();
   if(moved&&!boat)noteTrail();
   if(!boat&&!leg&&(pad.some(Boolean)||keys.size)){
@@ -285,8 +294,9 @@ function tick(t){
   const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
   if(qa)$('scene').dataset.viewScale=camera.viewScale.toFixed(2);
-  if(dirty||shifted||moved||was!==moved){
-   const shown=renderer.paint(camera,boat?null:{...model,foot:actorGround(p.x,p.z,model.foot)});
+  if(dirty||shifted||moved||was!==moved||followersWereMoving!==members.some(m=>m.moving)){
+   const companions=boat||tunnel?[]:members.map(a=>{const q=avatar(a);return {...q,foot:actorGround(a.x,a.z,q.foot)};});
+   const shown=renderer.paint(camera,boat?null:{...model,foot:actorGround(p.x,p.z,model.foot)},companions);
    if(qa)$('scene').dataset.pose=shown?.pose?.join(':')??'';
    hiddenBody=Boolean(shown&&shown.blocked>0&&shown.drawn<=shown.blocked*.10);
    positionLabels();dirty=false;
@@ -329,9 +339,10 @@ $('clouds').onclick=()=>{cloudOn=!cloudOn;$('clouds').setAttribute('aria-pressed
 reduce.addEventListener?.('change',()=>{fxAt=-Infinity;cloudDirty=true;});
 try{
  const requested=params.get('start');
- combat=params.get('encounter')!=='off';
+ combat=!partyMode&&params.get('encounter')!=='off';
+ if(partyMode){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),build,grade,combat);
+ renderer=await createAtlasRenderer($('scene'),build,grade,combat,partyMode);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
@@ -347,7 +358,7 @@ try{
   },()=>endFight(true),reduce,()=>endFight(false,true));
  }
  const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','skylook','skyledge']);
- const start=allowed.has(requested)?requested:'home';
+ const start=allowed.has(requested)?requested:partyMode?'field':'home';
  if(start==='clawCove')$('target').value='skylook';
  testId=start;reset(start);
  if(combat)fightUI();

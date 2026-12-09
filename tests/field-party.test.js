@@ -1,0 +1,34 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createPartyTrail} from '../prototypes/current/dist/world-study/party-trail.mjs';
+import {canTraverse, groundDistance, player, moveInput} from '../prototypes/current/dist/world-study/model.mjs';
+
+test('three-person field trail follows both sides of a sharp turn without cutting the corner',()=>{
+ const party=createPartyTrail({canTraverse:()=>true,sx:1,sz:1,gap:.25});
+ const p={x:0,z:0,dir:4,dist:0}; let rows=party.reset(p);
+ assert.equal(rows.length,2); assert.equal(rows[0].z,.25);assert.equal(rows[1].z,.50);
+ for(let i=1;i<=20;i++)rows=party.advance([{x:i*.025,z:0,dir:2}]);
+ for(let j=1;j<=6;j++)rows=party.advance([{x:.5,z:-j*.025,dir:4}]);
+ assert.ok(rows[0].x>.38&&rows[0].x<.42); assert.equal(rows[0].z,0);
+ assert.ok(rows[1].x>.13&&rows[1].x<.17); assert.equal(rows[1].z,0);
+ const stop=party.advance([]);
+ assert.equal(stop[0].moving,false);assert.equal(stop[0].dist,rows[0].dist);
+});
+
+test('world follower positions are walkable on actual field and reset without crossing blocked terrain',()=>{
+ const party=createPartyTrail();const p=player('field');let rows=party.reset(p);
+ assert.ok(groundDistance(rows[0].x-p.x,rows[0].z-p.z)>.15);
+ assert.ok(groundDistance(rows[1].x-rows[0].x,rows[1].z-rows[0].z)>.15);
+ let moved=0;
+ for(let i=0;i<180;i++){
+  const angle=Math.floor(i/30)*Math.PI/3;
+  const go=moveInput(p,Math.sin(angle),Math.cos(angle),.033);
+  moved+=Number(go);
+  const next=party.advance(go?[p]:[]);
+  for(let j=0;j<2;j++)assert.ok(canTraverse(rows[j].x,rows[j].z,next[j].x,next[j].z));
+  rows=next;
+ }
+ assert.ok(moved>30);
+ const reset=player('skylook');
+ rows=party.reset(reset);assert.ok(rows.every(r=>groundDistance(r.x-reset.x,r.z-reset.z)<.60&&r.moving===false));
+});
