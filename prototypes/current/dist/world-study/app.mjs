@@ -6,10 +6,10 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=fieldparity1';
 import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=lookout1';
+import {build,grade} from './art.mjs?v=bridge-diorama1';
 import {actorGround} from './landform.mjs?v=fieldparity1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=party-draw4';
+import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=bridge-diorama1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
 import {createPartyTrail} from './party-trail.mjs?v=walk-turn5';
@@ -27,6 +27,7 @@ const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail()
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
 if(partyMode){$('party-roster').hidden=false;document.title='三人で散策 | 鬼哭の花契り';}
+const diorama=params.get('diorama')==='bridge';
 const legacy=params.has('classic'),curated=legacy?zones:skyZones;
 const encounterClock=createEncounterClock();
 let testId='',testRun=false,deferrals=0,pausedDemo=null;
@@ -342,7 +343,7 @@ try{
  combat=!partyMode&&params.get('encounter')!=='off';
  if(partyMode){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),build,grade,combat,partyMode);
+ renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama),(...a)=>grade(...a,diorama),combat,partyMode,diorama);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
@@ -357,7 +358,7 @@ try{
    status(e.zone.name+'：岩根の守り手');
   },()=>endFight(true),reduce,()=>endFight(false,true));
  }
- const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','skylook','skyledge']);
+ const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','bridge','skylook','skyledge']);
  const start=allowed.has(requested)?requested:partyMode?'field':'home';
  if(start==='clawCove')$('target').value='skylook';
  testId=start;reset(start);

@@ -1,3 +1,4 @@
+import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact} from './bridge-diorama.mjs?v=bridge-diorama1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota} from './biota.mjs?v=coast-light2';
@@ -9,7 +10,7 @@ import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as cano
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld} from './model.mjs?v=fieldparity1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable} from './model.mjs?v=fieldparity1';
 import {unprojectSample} from '../corner/render.mjs?v=pathguard1';
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
@@ -153,7 +154,7 @@ function material(x,z,h,c=coast(x,z)){
  }else if(w.river<.013)col=w.part==='moss'?mc([41,103,106],[101,165,144],.56+n*.48):mc([46,132,168],[119,194,198],.58+n*.45);
  return col;
 }
-export function build(withBiota=true,battleBuildings=null){
+export function build(withBiota=true,battleBuildings=null,diorama=false){
  const g=[];let seed=5227;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  if(battleBuildings)battleBuildings.trees=[];
@@ -441,7 +442,14 @@ export function build(withBiota=true,battleBuildings=null){
    Q(P(x+ux*w,y,z+uz*w),P(xx+ux*w,yy,zz+uz*w),P(xx-ux*w,yy,zz-uz*w),P(x-ux*w,y,z-uz*w),tint([171,128,84],.83+rand()*.35));
   }
  }
- for(const [a,b,w] of bridges)walkway(a,b,w*.90,true);
+ for(const [a,b,w] of bridges){
+  walkway(a,b,w*.90,true);
+  if(diorama&&isFlowerBridge(a,b)){
+   const quad=(a,b,c,d,col)=>Q(P(...a),P(...b),P(...c),P(...d),col);
+   const tri=(a,b,c,col)=>T(P(...a),P(...b),P(...c),col);
+   emitBridgeDetails({quad,tri,terrain,walkable,pathInfo},bridgeSection(a,b,w*.90,terrain));
+  }
+ }
  for(const [id,kind,nominal] of landmarks){
   const k=['harbor','tower','torii'].includes(kind)?nominal*harborScale:nominal;
   const [x,z]=marks[id];
@@ -746,7 +754,8 @@ export function build(withBiota=true,battleBuildings=null){
  }:null);
  return new Float32Array(g);
 }
-export function grade(src,depth,w,h,camera,faces,sun){
+export function grade(src,depth,w,h,camera,faces,sun,diorama=false){
+ const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const k=j*w+i,p=k*4,t=k*3;
@@ -771,8 +780,21 @@ export function grade(src,depth,w,h,camera,faces,sun){
   const l=water?.93:.57+.54*diff;
   const detail=surfaceInk(wx,wz,y,src[p],src[p+1],src[p+2],inc);
   const tex=Math.sin(x*43+z*35+y*38)*(water?.65:1.34)+Math.cos(x*27-z*48+y*32)*(water?.48:.93)+detail;
-  const edge=1-.11*sm(((i/w-.50)**2+(j/h-.47)**2)*2.1);
-  for(let g=0;g<3;g++)output[p+g]=clamp((src[p+g]*l+[6,12,18][g]+diff*[10,8,1][g]+tex)*edge,0,255);
+  const u=(i+(camera.region?.left??0))/(camera.fullW??w),v=(j+(camera.region?.top??0))/(camera.fullH??h);
+  const edge=1-.11*sm(((u-.50)**2+(v-.47)**2)*2.1);
+  const local=bridge&&wx>30.35&&wx<36.65&&wz>21.5&&wz<27;
+  let shade=0,bank=0;
+  if(local){
+   shade=bridgeContact(bridge,wx,y,wz);
+   const river=waters(wx,wz).river;
+   const width=sm((2.50-Math.hypot((wx-33.46)*.85,wz-24.24))/1.3);
+   // A crisp wet edge and a warm exposed ledge on the banks, without touching terrain height.
+   bank=width*sm((.23-Math.abs(river-.077))/.16)*sm((.165+Math.max(0,river)*.12-y)/.041);
+  }
+  for(let g=0;g<3;g++){
+   const raw=(src[p+g]*l+[6,12,18][g]+diff*[10,8,1][g]+tex)*edge;
+   output[p+g]=clamp(raw*(1-shade*[1,.82,.66][g])+(raw*[.17,.05,-.20][g]+[4,2,-1][g])*bank,0,255);
+  }
   output[p+3]=255;
  }
  return output;

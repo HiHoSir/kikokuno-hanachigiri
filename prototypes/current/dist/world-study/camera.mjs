@@ -1,5 +1,5 @@
-import {W,H,project,makeSoftware} from '../corner/render.mjs?v=c2-world';
-import {CAM,SEA,X,Z,clamp} from './model.mjs?v=fieldparity1';
+import {W,H,project,makeSoftware} from '../corner/render.mjs?v=bridge-diorama1';
+import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=fieldparity1';
 import {basinCenter,poolY} from './skybasin.mjs';
 import {loadHizuki} from './hizuki-c2.mjs';
 import {loadParty,PARTY_CAST} from './party-art.mjs?v=unified2';
@@ -30,7 +30,7 @@ export function inView(cam,x,z,y=SEA+.009){
  return [(u*ATLAS_SCALE-cam.left)*scale,(v*ATLAS_SCALE-cam.top)*scale,d];
 }
 function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false){
+export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false,highBridge=false){
  const [poseFor,...partyPoses]=partyMode?await loadParty():[await loadHizuki()];
  const followerPose=new Map(PARTY_CAST.slice(1).map((entry,i)=>[entry.id,partyPoses[i]]));
  const atlas=surface(ATLAS_W,ATLAS_H),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
@@ -50,13 +50,20 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
  const renderer=makeSoftware(back,null,ATLAS_SCALE,true,EAST_PADDING);
  const img=back.createImageData(ATLAS_W,ATLAS_H);
  const battleBuildings=keepMesh?[]:null,mesh=geom(true,battleBuildings);
- img.data.set(renderer.raster(mesh,CAM,[],null,grade));back.putImageData(img,0,0);
+ let sharedSun;
+ const rootGrade=highBridge?(...a)=>{sharedSun=a[6];return grade(...a);}:grade;
+ img.data.set(renderer.raster(mesh,CAM,[],null,rootGrade));back.putImageData(img,0,0);
+ const detail=highBridge?bridgeTile(mesh,grade,sharedSun):null;
  out.imageSmoothingEnabled=false;
  return {
   visible:renderer.visible,mesh:keepMesh?mesh:null,battleBuildings,
   paint(cam,p,party=[]){
    const zoom=cam.viewScale??1;
    out.drawImage(atlas,cam.left,cam.top,CROP_W/zoom,CROP_H/zoom,0,0,W,H);
+   if(detail&&overlaps(detail,cam,CROP_W/zoom,CROP_H/zoom)){
+    const k=DISPLAY_SCALE*zoom;
+    out.drawImage(detail.image,(detail.x-cam.left)*k,(detail.y-cam.top)*k,detail.span*k,detail.span*k);
+   }
    for(const layer of layers.values()){
     if(layer.rect)layer.ctx.clearRect(...layer.rect);
     layer.rect=null;
@@ -87,4 +94,28 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
    return leader;
   }
  };
+}
+
+// Only the little bridge square receives a double-density, once-baked texture.
+// Its coordinates and sun map are the same as the main atlas.
+const BRIDGE_REGION=96,BRIDGE_ZOOM=2;
+function overlaps(tile,cam,w,h){
+ return tile.x+tile.span>cam.left&&tile.x<cam.left+w&&tile.y+tile.span>cam.top&&tile.y<cam.top+h;
+}
+function bridgeTile(mesh,grade,sun){
+ const pos=[33.45,24.25],span=BRIDGE_REGION,side=span*BRIDGE_ZOOM;
+ const [cx,cy]=project(CAM,X(pos[0]),support(...pos),Z(pos[1]));
+ const x=Math.round(cx*ATLAS_SCALE)-span/2,y=Math.round(cy*ATLAS_SCALE)-span/2;
+ const region={left:x*BRIDGE_ZOOM,top:y*BRIDGE_ZOOM,width:side,height:side};
+ const image=surface(side,side),ctx=image.getContext('2d');
+ const local=makeSoftware(ctx,null,ATLAS_SCALE*BRIDGE_ZOOM,true,EAST_PADDING,region);
+ const frame=ctx.createImageData(side,side);
+ frame.data.set(local.raster(mesh,CAM,[],null,grade,sun));
+ for(let j=0;j<side;j++)for(let i=0;i<side;i++){
+  const d=Math.min(i,j,side-1-i,side-1-j);
+  const t=clamp(d/20);
+  frame.data[(j*side+i)*4+3]=Math.round(255*t*t*(3-2*t));
+ }
+ ctx.putImageData(frame,0,0);
+ return {image,x,y,span};
 }

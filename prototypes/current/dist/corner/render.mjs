@@ -53,13 +53,15 @@ function groundShade(x,y,z,casters){
  }
  return 1;
 }
-export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidth=0){
- const W=Math.round((atlasW+extraWidth)*scale),H=Math.round(atlasH*scale),S=atlasScale*scale,OX=atlasOX*scale,OY=atlasOY*scale;
+export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidth=0,region=null){
+ const fullW=Math.round((atlasW+extraWidth)*scale),fullH=Math.round(atlasH*scale);
+ const W=region?.width??fullW,H=region?.height??fullH,S=atlasScale*scale,OX=atlasOX*scale,OY=atlasOY*scale;
+ const left=region?.left??0,top=region?.top??0;
  const project=(key,x,y,z)=>{
-  if(scale===1)return projectAt(key,x,y,z,S,OX,OY);
+  if(scale===1&&!region)return projectAt(key,x,y,z,S,OX,OY);
   // Scale the entire projection, including camera offsets, without changing world depth.
   const [a,b,d]=projectAt(key,x,y,z,atlasScale,atlasOX,atlasOY);
-  return [a*scale,b*scale,d];
+  return [a*scale-left,b*scale-top,d];
  };
  let data=null,base=new Uint8ClampedArray(W*H*4),depth=new Float32Array(W*H);
  let cam='angled', scenic=null;
@@ -70,6 +72,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
  function drawMesh(verts,key,casters,base,depth,faces=null){
   for(let i=0;i<verts.length;i+=18){
    const a=project(key,verts[i],verts[i+1],verts[i+2]),b=project(key,verts[i+6],verts[i+7],verts[i+8]),c=project(key,verts[i+12],verts[i+13],verts[i+14]);
+   if(region&&(Math.max(a[0],b[0],c[0])<0||Math.min(a[0],b[0],c[0])>=W||Math.max(a[1],b[1],c[1])<0||Math.min(a[1],b[1],c[1])>=H))continue;
    const denominator=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
    if(Math.abs(denominator)<.00001)continue;
    const xl=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),xr=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0])));
@@ -96,7 +99,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
    }
   }
  }
- function raster(verts,key,casters=[],lamps=null,customGrade=null){
+ function raster(verts,key,casters=[],lamps=null,customGrade=null,sharedSun=null){
   cam=key;scenic=null;
   depth.fill(-Infinity);
   fill(base);
@@ -104,7 +107,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   drawMesh(verts,key,(lamps||customGrade)?[]:casters,base,depth,(lamps||customGrade)?incidence:null);
   if(customGrade){
    const c=cameras[key],lens=c.lens?{...c.lens,centerY:c.lens.centerY*scale}:null;
-   scenic=customGrade(base,depth,W,H,{...c,lens,s:S,ox:OX+(c.offset?.[0]??0)*scale,oy:OY+(c.offset?.[1]??0)*scale},incidence,sunMap(verts));
+   scenic=customGrade(base,depth,W,H,{...c,lens,s:S,ox:OX+(c.offset?.[0]??0)*scale-left,oy:OY+(c.offset?.[1]??0)*scale-top,region,fullW,fullH},incidence,sharedSun??sunMap(verts));
   }else if(lamps){
    hillside??=hillsideGeometry();
    back??=new Uint8ClampedArray(W*H*4);
