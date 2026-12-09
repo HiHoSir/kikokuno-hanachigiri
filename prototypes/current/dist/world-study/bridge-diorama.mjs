@@ -15,7 +15,7 @@ export function bridgeSection(a,b,half,terrain){
  }};
 }
 
-export function emitBridgeDetails({quad,tri,terrain,walkable,pathInfo,waters},f,level=1){
+export function emitBridgeDetails({quad,tri,terrain,walkable,pathInfo,waters},f,level=1,onDeck=()=>{}){
  const {point:p,top:h,half:w}=f;
  const co={timber:[141,91,56],end:[113,95,74],rail:[170,95,57],highlight:[212,145,84]};
  const slab=(a,b,l,r,lo,hi,c)=>{
@@ -52,6 +52,7 @@ export function emitBridgeDetails({quad,tri,terrain,walkable,pathInfo,waters},f,
    if(i%2===0)grain(.020,-w*.51,.017);
   }
  }
+ onDeck();
  // A handful of shaped stones in the wet zone only. Walkable banks and bridge stay clear.
  let count=0;
  for(let i=0;i<100&&count<11;i++){

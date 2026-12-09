@@ -1,3 +1,4 @@
+import {inkScenery,actorContour} from './outline.mjs?v=field-ink1';
 import {scenicRaster} from './toon.mjs?v=sunlight2';
 import {sunMap,surfaceLight} from './sun.mjs?v=sunlight2';
 import {hillsideGeometry} from './hillside.mjs?v=world-perspective';
@@ -69,7 +70,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
  function fill(pixels){
   for(let i=0;i<pixels.length;i+=4){pixels[i]=C[0];pixels[i+1]=C[1];pixels[i+2]=C[2];pixels[i+3]=255;}
  }
- function drawMesh(verts,key,casters,base,depth,faces=null){
+ function drawMesh(verts,key,casters,base,depth,faces=null,marks=null,classes=null){
   for(let i=0;i<verts.length;i+=18){
    const a=project(key,verts[i],verts[i+1],verts[i+2]),b=project(key,verts[i+6],verts[i+7],verts[i+8]),c=project(key,verts[i+12],verts[i+13],verts[i+14]);
    if(region&&(Math.max(a[0],b[0],c[0])<0||Math.min(a[0],b[0],c[0])>=W||Math.max(a[1],b[1],c[1])<0||Math.min(a[1],b[1],c[1])>=H))continue;
@@ -79,6 +80,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
    const yl=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),yr=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));
    const r=verts[i+3],g=verts[i+4],blue=verts[i+5];
    const facing=faces?surfaceLight(verts,i,cameras[key].depth):null;
+   const kind=classes?.[i/18]??0;
    const y0=verts[i+1],y1=verts[i+7],y2=verts[i+13];
    const isGround=casters.length&&Math.max(y0,y1,y2)<2.04&&Math.min(y0,y1,y2)>=-.001;
    for(let y=yl;y<=yr;y++)for(let x=xl;x<=xr;x++){
@@ -89,6 +91,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
     const d=a[2]*u+b[2]*v+c[2]*w,j=y*W+x;
     if(d<depth[j]-1e-5)continue;
     depth[j]=d;
+    if(marks)marks[j]=kind;
     if(faces){const k=j*3;faces[k]=facing[0];faces[k+1]=facing[1];faces[k+2]=facing[2];}
     const noise=((x*199+y*71+(x*y)%67)%19-9)*.31;
     const light=isGround?groundShade(verts[i]*u+verts[i+6]*v+verts[i+12]*w,y0*u+y1*v+y2*w,verts[i+2]*u+verts[i+8]*v+verts[i+14]*w,casters):1;
@@ -104,7 +107,10 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   depth.fill(-Infinity);
   fill(base);
   if(lamps||customGrade)incidence??=new Float32Array(W*H*3);
-  drawMesh(verts,key,(lamps||customGrade)?[]:casters,base,depth,(lamps||customGrade)?incidence:null);
+  const tags=verts.outlineRanges?new Uint8Array(W*H):null;
+  const classes=tags?new Uint8Array(verts.length/18):null;
+  if(classes)for(const [from,to,kind] of verts.outlineRanges)classes.fill(kind,from/18,to/18);
+  drawMesh(verts,key,(lamps||customGrade)?[]:casters,base,depth,(lamps||customGrade)?incidence:null,tags,classes);
   if(customGrade){
    const c=cameras[key],lens=c.lens?{...c.lens,centerY:c.lens.centerY*scale}:null;
    scenic=customGrade(base,depth,W,H,{...c,lens,s:S,ox:OX+(c.offset?.[0]??0)*scale-left,oy:OY+(c.offset?.[1]??0)*scale-top,region,fullW,fullH},incidence,sharedSun??sunMap(verts));
@@ -116,6 +122,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
    drawMesh(hillside,key,[],back,backDepth);
    scenic=scenicRaster(base,depth,W,H,lamps,back,backDepth,{...cameras[key],s:S,ox:OX,oy:OY},incidence,sunMap(verts));
   }
+  if(tags&&scenic)inkScenery(scenic,tags,W,H,scale/2.5);
   return scenic;
  }
  function render(p,face,display,reveal=false){
@@ -173,6 +180,11 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   const h=Math.ceil((Math.max(y0+pix*h0,y+S*.038)-top)*outputScale)-yy+1;
   const patch=g.createImageData(w,h),f=art?null:poseFor(face,p.moving,p.dist),pixels=art?.pixels??sheet;
   const rise=c.lens?0:c.depth[1]/(S*c.up[1]);
+  const source=(u,v)=>{
+   u=Math.floor(u);v=Math.floor(v);
+   return u>=0&&u<w0&&v>=0&&v<h0?pixels[((art.y+v)*art.width+art.x+u)*4+3]:0;
+  };
+  const rad=1.24/(pix*outputScale),ink=p.ink;
   let blocked=0,drawn=0;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
    // In the zoomed map, sample the sprite at final viewport resolution.
@@ -183,7 +195,9 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
    const k=(j*w+i)*4,k0=a*4;
    const sx=Math.floor((atX-x0)/pix),sy=Math.floor((atY-y0)/pix),texture=4*(art?((art.y+sy)*art.width+art.x+sx):((f.row*cell.h+sy)*atlasWidth+f.col*cell.w+sx));
    const opaque=sx>=0&&sx<w0&&sy>=0&&sy<h0&&pixels[texture+3]>=138;
-   const sprite=opaque&&d+(strict?.0015:.007)+(y-atY)*rise>=depth[a];
+   const front=d+(strict?.0015:.007)+(y-atY)*rise>=depth[a];
+   const sprite=opaque&&front;
+   const line=ink&&art&&front&&!opaque?actorContour(source,(atX-x0)/pix,(atY-y0)/pix,rad):0;
    if(opaque){if(sprite)drawn++;else blocked++;}
    let shade=((ax-x)/(S*.068))**2+((ay-y)/(S*.029))**2<1&&Math.abs(depth[a]-d)<.15;
    if(strict&&shade){
@@ -192,11 +206,12 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
     const [wx,wy,wz]=unprojectSample(c,ax+.5-(c.offset?.[0]??0)*scale,ay+.5-(c.offset?.[1]??0)*scale,depth[a],S,OX,OY);
     shade=Math.abs(wy-p.foot)<.028&&Math.hypot(wx-p.x,wz-p.z)<.085;
    }
-   if(!sprite&&!shade)continue;
+   if(!sprite&&!shade&&!line)continue;
    // A tiny alpha patch preserves the cached backdrop and its depth-tested occlusion.
    if(sprite){for(let j=0;j<3;j++)patch.data[k+j]=pixels[texture+j];}
+   else if(line){for(let j=0;j<3;j++)patch.data[k+j]=ink[j];}
    else{for(let j=0;j<3;j++)patch.data[k+j]=(scenic??base)[k0+j]*.74;}
-   patch.data[k+3]=255;
+   patch.data[k+3]=line||255;
   }
   return {patch,x:xx,y:yy,blocked,drawn};
  }

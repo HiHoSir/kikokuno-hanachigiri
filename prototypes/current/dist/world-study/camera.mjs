@@ -1,4 +1,4 @@
-import {W,H,project,makeSoftware} from '../corner/render.mjs?v=bridge-diorama1';
+import {W,H,project,makeSoftware} from '../corner/render.mjs?v=field-ink1';
 import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=fieldparity1';
 import {basinCenter,poolY} from './skybasin.mjs';
 import {loadHizuki} from './hizuki-c2.mjs';
@@ -30,8 +30,9 @@ export function inView(cam,x,z,y=SEA+.009){
  return [(u*ATLAS_SCALE-cam.left)*scale,(v*ATLAS_SCALE-cam.top)*scale,d];
 }
 function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false,highBridge=false){
+export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false,highBridge=false,ink=false){
  const [poseFor,...partyPoses]=partyMode?await loadParty():[await loadHizuki()];
+ const inks={hizuki:[47,31,42],shirotae:[50,45,56],ainagi:[34,36,50]};
  const followerPose=new Map(PARTY_CAST.slice(1).map((entry,i)=>[entry.id,partyPoses[i]]));
  const atlas=surface(ATLAS_W,ATLAS_H),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
  // Party actors write directly to separate canvases. In particular, never
@@ -78,7 +79,7 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
    let leader;
    for(const [rank,{id,p:actorState,pose,lead}] of subjects.entries()){
     const layer=layers.get(id),g=layer?.ctx??patch;
-    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(g,{...actorState,pose,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
+    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(g,{...actorState,pose,ink:ink?inks[id]:null,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
     if(x+data.width>0&&y+data.height>0&&x<W&&y<H){
      if(layer){
       layer.image.style.zIndex=String(rank);

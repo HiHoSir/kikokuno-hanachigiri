@@ -1,4 +1,4 @@
-import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact,riverFinish} from './bridge-diorama.mjs?v=bridge-diorama2';
+import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact,riverFinish} from './bridge-diorama.mjs?v=field-ink1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota} from './biota.mjs?v=coast-light2';
@@ -154,11 +154,13 @@ function material(x,z,h,c=coast(x,z)){
  }else if(w.river<.013)col=w.part==='moss'?mc([41,103,106],[101,165,144],.56+n*.48):mc([46,132,168],[119,194,198],.58+n*.45);
  return col;
 }
-export function build(withBiota=true,battleBuildings=null,diorama=false){
- const g=[];let seed=5227;
+export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false){
+ const g=[],outlineRanges=outline?[]:null;let seed=5227;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  if(battleBuildings)battleBuildings.trees=[];
+ const markInk=(from,kind)=>{if(outlineRanges&&g.length>from)outlineRanges.push([from,g.length,kind]);};
  const markTree=(from,x,y,z,h,broad=false,style='mixed')=>{
+  markInk(from,1);
   if(battleBuildings&&g.length>from)battleBuildings.trees.push({
    from,to:g.length,x:X(x),y,z:Z(z),h,broad,style,sx:1.52,sy:Math.min(7,Math.max(3.1,(.60+h*1.25)/h))
   });
@@ -225,7 +227,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
  }
 
  function lump(x,y,z,r,high,col,kind=0){
-  const cnt=kind===1?5:6,t=rand()*6.28,m=[],a=[],b=[];
+  const from=g.length,cnt=kind===1?5:6,t=rand()*6.28,m=[],a=[],b=[];
   for(let k=0;k<cnt;k++){
    const w=t+k*6.283185/cnt,rr=r*(.80+rand()*.27),dx=Math.cos(w)*rr,dz=Math.sin(w)*rr*.78;
    a.push(P(x+dx*.62,y,z+dz*.62));m.push(P(x+dx,y+high*(.50+rand()*.16),z+dz));b.push(P(x+dx*.51+r*.08,y+high*(.83+rand()*.16),z+dz*.51));
@@ -234,6 +236,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
    const j=(k+1)%cnt, c=tint(col,.86+rand()*.27);
    Q(a[k],a[j],m[j],m[k],tint(c,.82));Q(m[k],m[j],b[j],b[k],c);T(b[k],b[j],P(x+.09*r,y+high,z),tint(c,1.09));
   }
+  if(high>=.075)markInk(from,3);
  }
  function cedar(x,y,z,h,c,broad=false){
   const canon=inIsland(x,z);
@@ -251,7 +254,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
     for(let k=0;k<7;k++)T(a[k],a[(k+1)%7],p,tint(c,.78+rand()*.29+i*.092));
    }
   }
-  if(!canon)markTree(from,x,y,z,h,broad);
+  if(!canon)markTree(from,x,y,z,h,broad);else markInk(from,1);
  }
  // Separate objects have a deterministic seed and are placed by foot, independent of the concept image.
  for(let i=0;i<9300;i++){
@@ -391,10 +394,15 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
   }
  }
  const houseTools={P,T,Q,terrain};
+ function inkHouse(params,tools){
+  const from=g.length;
+  drawHouse(params,tools);
+  markInk(from,2);
+ }
  function house(x,z,k,roof=[89,74,64],y){
   if(!inIsland(x,z)&&y==null)k=houseScale(k,roof[0]>130?'hut':'farmhouse');
 
-  drawHouse({x,z,scale:k,yaw:0,style:y==null?(roof[0]>130?'hut':'farmhouse'):'watch',base:y},houseTools);
+  inkHouse({x,z,scale:k,yaw:0,style:y==null?(roof[0]>130?'hut':'farmhouse'):'watch',base:y},houseTools);
  }
  function compound(id){
   for(const b of compounds[id]??[]){
@@ -406,9 +414,9 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
     const target=b.style==='hut'?1.43:b.style==='watch'?1.48:1.32;
     drawHouse({...b,scale:target,xzScale:target*.96,battle:true},houseTools);
     const vertices=new Float32Array(g.splice(begin));
-    drawHouse(b,houseTools);
+    inkHouse(b,houseTools);
     battleBuildings.push({from:begin,to:g.length,vertices});
-   }else drawHouse(b,houseTools);
+   }else inkHouse(b,houseTools);
   }
   if(id==='home')for(const [x,z,h] of [[10.76,36.46,.31],[8.90,37.98,.33],[12.47,35.54,.28],[13.05,39.57,.31],[13.82,38.73,.24],[11.14,38.05,.21],[9.8,38.41,.22],[11.94,39.59,.20]]){
    cedar(x,terrain(x,z),z,h,mc([182,81,128],[234,145,169],rand()),true);
@@ -416,17 +424,18 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
   if(id==='autumn')for(const [x,z,h] of [[37.03,17.48,.27],[38.55,15.48,.30],[39.94,17.59,.31],[40.34,18.52,.28],[36.7,19.13,.23]])cedar(x,terrain(x,z),z,h,mc([171,65,51],[236,129,70],rand()),true);
  }
  function torii(x,z,k){
-  const h=terrain(x,z),red=[182,66,46],wood=[144,73,58];
+  const from=g.length,h=terrain(x,z),red=[182,66,46],wood=[144,73,58];
   for(const a of [-.34,.34])box(x+a*k,h,z,.102*k,.31*k,.102*k,red);
   box(x,h+.211*k,z,1.03*k,.038*k,.09*k,red);
   box(x,h+.31*k,z,1.22*k,.048*k,.11*k,[205,90,55]);
   box(x,h+.348*k,z,1.31*k,.026*k,.135*k,[121,60,44]);
   box(x,h-.011,z,1.0*k,.017*k,.53*k,[155,142,100]);
+  markInk(from,2);
   if(inIsland(x,z))house(x+.13*k,z-.64*k,.79*k,wood);
-  else drawHouse({x:x+.13*k,z:z-.64*k,style:'hut',scale:.79*k,yaw:0},houseTools);
+  else inkHouse({x:x+.13*k,z:z-.64*k,style:'hut',scale:.79*k,yaw:0},houseTools);
  }
  function walkway(a,b,w,rail=false){
-  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),ux=-dz/len,uz=dx/len;
+  const from=g.length,dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),ux=-dz/len,uz=dx/len;
   const sides=t=>[a[0]+dx*t,a[1]+dz*t];
   const h0=terrain(...a)+.029,h1=Math.max(SEA+.060,terrain(...b)+.029);
   const N=Math.ceil(len/.17);
@@ -441,13 +450,15 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
    }
    Q(P(x+ux*w,y,z+uz*w),P(xx+ux*w,yy,zz+uz*w),P(xx-ux*w,yy,zz-uz*w),P(x-ux*w,y,z-uz*w),tint([171,128,84],.83+rand()*.35));
   }
+  markInk(from,2);
  }
  for(const [a,b,w] of bridges){
   walkway(a,b,w*.90,true);
   if(diorama&&isFlowerBridge(a,b)){
    const quad=(a,b,c,d,col)=>Q(P(...a),P(...b),P(...c),P(...d),col);
    const tri=(a,b,c,col)=>T(P(...a),P(...b),P(...c),col);
-   emitBridgeDetails({quad,tri,terrain,walkable,pathInfo,waters},bridgeSection(a,b,w*.90,terrain),diorama===2?2:1);
+   const from=g.length;
+   emitBridgeDetails({quad,tri,terrain,walkable,pathInfo,waters},bridgeSection(a,b,w*.90,terrain),diorama===2?2:1,()=>markInk(from,2));
   }
  }
  for(const [id,kind,nominal] of landmarks){
@@ -709,7 +720,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
   if(key==='falls')continue;
   if(key==='home'||key==='shiomachi'||key==='kozuene'){
    const style=key==='home'?'thatch':key==='shiomachi'?'ferry':'farmhouse';
-   drawHouse({x,z:z-.16,style,scale:.47,yaw:0,base:h},houseTools);
+   inkHouse({x,z:z-.16,style,scale:.47,yaw:0,base:h},houseTools);
    if(key==='home')for(const [u,v] of [[i-1,j-1],[i+2,j-1],[i+1,j+1]]){
     const [x,z]=canonCenter([u,v]);if(canonDry(u,v))cedar(x,hCell(u,v)-.01,z,.106+rand()*.036,[217,123,155],true);
    }
@@ -719,11 +730,11 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
    lump(x,h+.02,z-.12,.145,.135,[106,111,101],1);
    box(x,h,z-.050,.091,.078,.036,[34,41,42]);
   }else{
-   drawHouse({x:x-.06,z:z-.12,style:key==='homePort'?'ferry':'hut',scale:.34,yaw:0,base:h},houseTools);
+   inkHouse({x:x-.06,z:z-.12,style:key==='homePort'?'ferry':'hut',scale:.34,yaw:0,base:h},houseTools);
   }
  }
  for(const [label,[i,j]] of island.restStops){
-  const [x,z]=canonCenter([i,j]);drawHouse({x,z:z-.086,style:'hut',scale:.33,yaw:0,base:hCell(i,j)},houseTools);
+  const [x,z]=canonCenter([i,j]);inkHouse({x,z:z-.086,style:'hut',scale:.33,yaw:0,base:hCell(i,j)},houseTools);
  }
  // The authentically located four-wide waterfall footprint, redrawn in 3D
  // rather than imported as a sprite from the first-game perspective.
@@ -742,17 +753,19 @@ export function build(withBiota=true,battleBuildings=null,diorama=false){
  // Only this pier and its open-sea route are sequel-specific; they do not replace an old landmark.
  const [portX,portZ]=canonTargets.homePort.at,[pierX,pierZ]=quays.homePort;
  walkway([portX,portZ],[pierX,pierZ],.086);
- if(withBiota)placeBiota({T,Q,P,box,ground:(x,z)=>actorGround(x,z,terrain(x,z))},battleBuildings?(item,emit)=>{
+ if(withBiota)placeBiota({T,Q,P,box,ground:(x,z)=>actorGround(x,z,terrain(x,z))},(battleBuildings||outlineRanges)?(item,emit)=>{
   const [x,z,h,,type,style]=item,from=g.length;
   const close=type==='tree'&&style==='pine'&&x>=93.7&&x<=98.25&&z>=14.0&&z<=19.4;
-  if(close){
+  if(close&&battleBuildings){
    emit(true);
    const vertices=new Float32Array(g.splice(from));emit(false);
    battleBuildings.push({from,to:g.length,vertices,coast:true,material:3});
   }else emit(false);
   if(type==='tree')markTree(from,x,actorGround(x,z,terrain(x,z)),z,h,['alder','maple','mixed'].includes(style),style);
  }:null);
- return new Float32Array(g);
+ const mesh=new Float32Array(g);
+ if(outlineRanges)mesh.outlineRanges=outlineRanges;
+ return mesh;
 }
 export function grade(src,depth,w,h,camera,faces,sun,diorama=false){
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
