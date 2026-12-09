@@ -1,10 +1,11 @@
+import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ground-reading1';
 import {mountainScarp,inPassTread,passTread,passToeStops,passToe} from './pass-route-ink.mjs?v=pass-route1';
 import {routeCue} from './bridge-route-ink.mjs?v=bridge-route1';
 import {CEL_LIGHT,CEL_TINT,celBand} from './cel-light.mjs?v=field-cel1';
 import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact,riverFinish} from './bridge-diorama.mjs?v=field-ink1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
-import {placeBiota} from './biota.mjs?v=coast-light2';
+import {placeBiota,decorationBlocks} from './biota.mjs?v=ground-reading1';
 import {continentalShape} from './continental-relief.mjs?v=continental1';
 import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=fieldparity1';
 import {surfaceInk,snowCover,iceAt,detailPoints} from './terrain-detail.mjs?v=detail1';
@@ -157,7 +158,7 @@ function material(x,z,h,c=coast(x,z)){
  }else if(w.river<.013)col=w.part==='moss'?mc([41,103,106],[101,165,144],.56+n*.48):mc([46,132,168],[119,194,198],.58+n*.45);
  return col;
 }
-export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false,passTrial=false){
+export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false,passTrial=false,surfaceTrial=false){
  const g=[],outlineRanges=outline?[]:null;let seed=5227;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  if(battleBuildings)battleBuildings.trees=[];
@@ -756,8 +757,8 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  // Only this pier and its open-sea route are sequel-specific; they do not replace an old landmark.
  const [portX,portZ]=canonTargets.homePort.at,[pierX,pierZ]=quays.homePort;
  walkway([portX,portZ],[pierX,pierZ],.086);
- if(withBiota)placeBiota({T,Q,P,box,ground:(x,z)=>actorGround(x,z,terrain(x,z))},(battleBuildings||outlineRanges)?(item,emit)=>{
-  const [x,z,h,,type,style]=item,from=g.length;
+ if(withBiota)placeBiota({T,Q,P,box,blockerLook:surfaceTrial?inSurfaceStudy:null,ground:(x,z)=>actorGround(x,z,terrain(x,z))},(battleBuildings||outlineRanges)?(item,emit)=>{
+  const [x,z,h,,type,style,radius]=item,from=g.length;
   const close=type==='tree'&&style==='pine'&&x>=93.7&&x<=98.25&&z>=14.0&&z<=19.4;
   if(close&&battleBuildings){
    emit(true);
@@ -765,6 +766,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
    battleBuildings.push({from,to:g.length,vertices,coast:true,material:3});
   }else emit(false);
   if(type==='tree')markTree(from,x,actorGround(x,z,terrain(x,z)),z,h,['alder','maple','mixed'].includes(style),style);
+  else if(surfaceTrial&&radius>0&&inSurfaceStudy(x,z))markInk(from,3);
  }:null);
  if(passTrial){
   const from=g.length;
@@ -775,7 +777,8 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  if(outlineRanges)mesh.outlineRanges=outlineRanges;
  return mesh;
 }
-export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null,passTags=null){
+export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null,passTags=null,surfaceTags=null){
+ const landRead=surfaceTags?createLandRead(terrain,pathInfo,(x,z)=>decorationBlocks(x,z)||buildingBlocks(x,z)):null;
  const stops=passTags?passToeStops(canTraverse):null;
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
@@ -825,7 +828,9 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
     bank*=.38;
    }
   }
-  const tread=passTags&&!passTags[k]&&inPassTread(wx,wz)?passTread(wx,wz,pathInfo(wx,wz).d,walkable(wx,wz)):0;
+  const land=landRead&&!surfaceTags[k]&&!water?landRead(wx,wz):null;
+  const inkedPass=passTags??surfaceTags;
+  const tread=inkedPass&&!inkedPass[k]&&inPassTread(wx,wz)?passTread(wx,wz,pathInfo(wx,wz).d,walkable(wx,wz)):0;
   const toe=stops&&!passTags[k]?passToe(wx,wz,stops):0;
   for(let g=0;g<3;g++){
    const raw=(src[p+g]*l+(cel>=0?CEL_TINT[cel][g]+tex*.18:[6,12,18][g]+diff*[10,8,1][g]+tex))*edge;
@@ -842,6 +847,17 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
     color=mix(color,[216,188,135][g],stone*.28);
     color=mix(color,[62,86,77][g]+rock*[21,16,14][g],cut*.65);
     color=mix(color,[189,170,114][g]+rock*7,lip*.62);
+   }
+   if(land){
+    const {rock,rim,high,foot}=land;
+    // Color the original sloping facets, not a wall placed over the slope.
+    // The underlying contours and existing caster shadows still read.
+    color+=high*[2,7,3][g];
+    const layer=celBand(diff),grit=.5+.5*Math.sin(y*74+wx*6.5+wz*2.8);
+    const slate=[84,103,114][g]+layer*[19,17,15][g]+grit*6;
+    color=mix(color,slate,rock*.86);
+    color-=rim*rock*[22,19,13][g];
+    color*=1-foot*.28;
    }
    if(tread){
     const worn=.5+.5*Math.sin(wx*31+wz*18);

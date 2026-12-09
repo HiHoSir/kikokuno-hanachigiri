@@ -28,7 +28,7 @@ export function placeBiota(tools,wrap){
   else plant(tools,item,false);
  }
 }
-function plant({T,Q,P,ground,box},[x,z,h,turn,type,style,r],detail){
+function plant({T,Q,P,ground,box,blockerLook},[x,z,h,turn,type,style,r],detail){
   const y=ground(x,z), form=greens[style]??greens.mixed;
   const phase=(Math.sin(turn*13.127+x*4.78+z*1.12)+1)/2;
   const p=(u,v,f)=>P(x+u,y+f,z+v);
@@ -38,10 +38,11 @@ function plant({T,Q,P,ground,box},[x,z,h,turn,type,style,r],detail){
    const isRound=style==='alder'||style==='maple'||style==='mixed'&&phase>.32;
    // Split canopies, lit tips, and visible trunks. Lower crowns have
    // uneven silhouettes rather than repeating the same cone.
-   const bark=style==='fir'?[87,91,79]:[89,67,45], trunk=.038+phase*.018;
+   const visibleFoot=r>0&&blockerLook?.(x,z);
+   const bark=visibleFoot?[139,104,71]:style==='fir'?[87,91,79]:[89,67,45], trunk=.038+phase*.018;
    const tilt=style==='pine'?.045+phase*.054:phase*.032;
    const ox=Math.cos(turn)*tilt,oz=Math.sin(turn)*tilt;
-   for(let i=0;i<3;i++)T(radial(i*2.094+turn,-.025,trunk),radial((i+1)*2.094+turn,-.025,trunk),p(ox*.48,oz*.48,h*.65),lerp(bark,[144,110,73],i*.21));
+   for(let i=0;i<3;i++)T(radial(i*2.094+turn,-.025,trunk),radial((i+1)*2.094+turn,-.025,trunk),p(ox*.48,oz*.48,h*.65),lerp(bark,visibleFoot?[172,133,91]:[144,110,73],i*.21));
    const half=(f,s,v,n)=>{
     const ring=[];for(let k=0;k<n;k++){
      const a=turn+k*6.283185/n,r=s*(1+.18*Math.cos(k*13+turn)),off=Math.cos(a)*r,q=Math.sin(a)*r;
