@@ -34,7 +34,19 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
  const [poseFor,...partyPoses]=partyMode?await loadParty():[await loadHizuki()];
  const followerPose=new Map(PARTY_CAST.slice(1).map((entry,i)=>[entry.id,partyPoses[i]]));
  const atlas=surface(ATLAS_W,ATLAS_H),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
- const actor=surface(128,160),patch=actor.getContext('2d');
+ // Party actors write directly to separate canvases. In particular, never
+ // queue canvas-as-image draws from a scratch buffer that is overwritten
+ // as the next person is rendered in the same frame.
+ const layers=new Map();
+ if(partyMode){
+  const group=document.createElement('div');group.className='layers';group.setAttribute('aria-hidden','true');group.style.isolation='isolate';
+  for(const {id} of PARTY_CAST){
+   const image=surface(W,H);image.className='layers';image.dataset.actor=id;
+   group.append(image);layers.set(id,{image,ctx:image.getContext('2d'),rect:null});
+  }
+  canvas.after(group);
+ }
+ const actor=partyMode?null:surface(128,160),patch=actor?.getContext('2d');
  const renderer=makeSoftware(back,null,ATLAS_SCALE,true,EAST_PADDING);
  const img=back.createImageData(ATLAS_W,ATLAS_H);
  const battleBuildings=keepMesh?[]:null,mesh=geom(true,battleBuildings);
@@ -45,18 +57,30 @@ export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,party
   paint(cam,p,party=[]){
    const zoom=cam.viewScale??1;
    out.drawImage(atlas,cam.left,cam.top,CROP_W/zoom,CROP_H/zoom,0,0,W,H);
+   for(const layer of layers.values()){
+    if(layer.rect)layer.ctx.clearRect(...layer.rect);
+    layer.rect=null;
+    layer.image.dataset.pose='';
+   }
    if(!p)return;
-   const subjects=[{p,pose:poseFor(p),lead:true},...party.filter(a=>a.opacity>0).map(a=>({p:a,pose:followerPose.get(a.id)(a)}))];
+   const subjects=[{id:'hizuki',p,pose:poseFor(p),lead:true},...party.filter(a=>a.opacity>0).map(a=>({id:a.id,p:a,pose:followerPose.get(a.id)(a)}))];
    for(const q of subjects)q.depth=project(CAM,q.p.x,q.p.foot,q.p.z)[2];
    subjects.sort((a,b)=>a.depth-b.depth);
    let leader;
-   for(const {p:actorState,pose,lead} of subjects){
-    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(patch,{...actorState,pose,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
+   for(const [rank,{id,p:actorState,pose,lead}] of subjects.entries()){
+    const layer=layers.get(id),g=layer?.ctx??patch;
+    const {patch:data,x,y,blocked,drawn}=renderer.paintActor(g,{...actorState,pose,actorScale:ACTOR_SCALE},0,cam.left,cam.top,DISPLAY_SCALE*zoom);
     if(x+data.width>0&&y+data.height>0&&x<W&&y<H){
-     patch.putImageData(data,0,0);
-     out.globalAlpha=actorState.opacity??1;
-    out.drawImage(actor,0,0,data.width,data.height,x,y,data.width,data.height);
-    out.globalAlpha=1;
+     if(layer){
+      layer.image.style.zIndex=String(rank);
+      layer.image.style.opacity=String(actorState.opacity??1);
+      layer.image.dataset.pose=[pose.motion,pose.dir,pose.col].join(':');
+      layer.ctx.putImageData(data,x,y);
+      layer.rect=[x,y,data.width,data.height];
+     }else{
+      patch.putImageData(data,0,0);
+      out.drawImage(actor,0,0,data.width,data.height,x,y,data.width,data.height);
+     }
     }
     if(lead)leader={blocked,drawn,pose:[pose.motion,pose.dir,pose.col]};
    }
