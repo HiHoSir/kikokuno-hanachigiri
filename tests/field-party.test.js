@@ -32,3 +32,15 @@ test('world follower positions are walkable on actual field and reset without cr
  const reset=player('skylook');
  rows=party.reset(reset);assert.ok(rows.every(r=>groundDistance(r.x-reset.x,r.z-reset.z)<.60&&r.moving===false));
 });
+
+import {PARTY_CAST,partyFrame} from '../prototypes/current/dist/world-study/party-art.mjs';
+test('party renderer selects each approved character and uses the same unmirrored orientation order',()=>{
+ assert.deepEqual(PARTY_CAST.map(c=>c.id),['hizuki','shirotae','ainagi']);
+ for(const {cycle} of PARTY_CAST){
+  const directions=Array.from({length:8},(_,dir)=>partyFrame({dir,dist:.27,moving:true},cycle));
+  assert.deepEqual(directions.map(x=>x.dir),['S','SE','E','NE','N','NW','W','SW']);
+  assert.deepEqual(directions.map(x=>x.y),Array.from({length:8},(_,n)=>n*144));
+  assert.ok(directions.every(x=>x.col>=1&&x.col<=8&&x.ax===48&&x.ay===126));
+  assert.equal(partyFrame({dir:2,dist:.51,moving:false},cycle).x,0);
+ }
+});

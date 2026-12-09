@@ -2,7 +2,7 @@ import {W,H,project,makeSoftware} from '../corner/render.mjs?v=c2-world';
 import {CAM,SEA,X,Z,clamp} from './model.mjs?v=fieldparity1';
 import {basinCenter,poolY} from './skybasin.mjs';
 import {loadHizuki} from './hizuki-c2.mjs';
-import {loadParty} from './party-art.mjs?v=party1';
+import {loadParty} from './party-art.mjs?v=unified2';
 export const MAG=8.85, ATLAS_SCALE=2.50, ACTOR_SCALE=.127, EAST_PADDING=184;
 const DISPLAY_SCALE=MAG/ATLAS_SCALE;
 export const ATLAS_W=Math.round((W+EAST_PADDING)*ATLAS_SCALE),ATLAS_H=Math.round(H*ATLAS_SCALE),CROP_W=W/DISPLAY_SCALE,CROP_H=H/DISPLAY_SCALE;
@@ -31,7 +31,7 @@ export function inView(cam,x,z,y=SEA+.009){
 }
 function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 export async function createAtlasRenderer(canvas,geom,grade,keepMesh=false,partyMode=false){
- const [poseFor,partyPoses]=await Promise.all([loadHizuki(),partyMode?loadParty():[]]);
+ const [poseFor,...partyPoses]=partyMode?await loadParty():[await loadHizuki()];
  const atlas=surface(ATLAS_W,ATLAS_H),back=atlas.getContext('2d',{alpha:false}),out=canvas.getContext('2d',{alpha:false});
  const actor=surface(128,160),patch=actor.getContext('2d');
  const renderer=makeSoftware(back,null,ATLAS_SCALE,true,EAST_PADDING);
