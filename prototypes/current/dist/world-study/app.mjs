@@ -1,4 +1,4 @@
-import {capeView,capeInput,projectCape} from './cape-view.mjs?v=cape-dolly1';
+import {capeView,capeInput,projectCape} from './cape-view.mjs?v=cape-lens1';
 import {studyProfile} from './study-profile.mjs?v=cape-highland1';
 import {ridgeVistaAt} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
@@ -11,7 +11,7 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=cape-highland1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=cape-dolly1';
+import {build,grade} from './art.mjs?v=cape-lens1';
 import {actorGround} from './landform.mjs?v=cape-highland1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
 import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-center1';
@@ -31,6 +31,7 @@ const stage=$('scene').closest('.stage'),battle=$('battle-walk');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),random=params.get('encounter')==='random';
 const globe=cape||studyIsland&&params.get('view')==='globe',lowCamera=globe||studyIsland&&params.get('view')==='horizon',fieldCamera=globe?(study?.camera??'islandGlobe'):lowCamera?'islandHorizon':CAM;
 if(lowCamera){cloudOn=false;$('clouds').hidden=true;}
+const fieldLens=params.get('tracking')==='lens';
 const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail():null;
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
@@ -117,7 +118,7 @@ function findSight(){
 }
 
 const labelPins=[];
-const rideView=a=>capeView(a,actorGround(p.x,p.z,a.foot));
+const rideView=a=>capeView(a,actorGround(p.x,p.z,a.foot),fieldLens);
 function resetView(){const a=avatar(p);return dolly?rideView(a):follow(null,fieldFocus(a),0,true,1,fieldCamera);}
 function fieldFocus(a){
  if(!cape)return a;
@@ -371,9 +372,9 @@ try{
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(study?.exclusive&&params.get('tracking')!=='pan'){
   try{
-   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-dolly1');
-   renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera),partyMode,cel);
-   dolly=true;$('scene').dataset.camera='dolly';
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-lens1');
+   renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel);
+   dolly=true;$('scene').dataset.camera=fieldLens?'lens':'dolly';
   }catch(error){
    console.warn('Moving cape camera unavailable; using the fixed projection.',error);
    $('scene').dataset.camera='pan-fallback';

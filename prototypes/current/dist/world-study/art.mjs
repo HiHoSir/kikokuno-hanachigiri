@@ -1,4 +1,4 @@
-import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=cape-highland1';
+import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=cape-lens1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
 import {studyProfile} from './study-profile.mjs?v=cape-highland1';
 import {ridgeChisel,valleyVeil} from './ridge-vista.mjs?v=ridge-vista1';
@@ -166,7 +166,7 @@ function material(x,z,h,c=coast(x,z)){
  }else if(w.river<.013)col=w.part==='moss'?mc([41,103,106],[101,165,144],.56+n*.48):mc([46,132,168],[119,194,198],.58+n*.45);
  return col;
 }
-export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false,passTrial=false,surfaceTrial=false,horizonTrial=false){
+export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false,passTrial=false,surfaceTrial=false,horizonTrial=false,fieldLens=false){
  const g=[],outlineRanges=outline?[]:null;let seed=5227;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  if(battleBuildings)battleBuildings.trees=[];
@@ -825,7 +825,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   // trial continents out of the camera atlas, without changing world data.
   const camera=cameras[horizonTrial],globe=camera.curvedSea,part=[],ranges=[];let r=0;
   const wide=STUDY.exclusive,[x0,x1,z0,z1]=wide?STUDY.region:[96,116,39,55];
-  if(globe)addCurvedSea(part,camera);
+  if(globe)addCurvedSea(part,camera,fieldLens);
   const oceanFloats=part.length;
   for(let i=0;i<g.length;i+=18){
    const [x,z]=fromWorld((g[i]+g[i+6]+g[i+12])/3,(g[i+2]+g[i+8]+g[i+14])/3);
@@ -838,7 +838,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
     else ranges.push([part.length,part.length+18,tag[2]]);
    }
    for(let j=0;j<18;j+=6){
-    const x=g[i+j],z=g[i+j+2],drop=globe?curveIslandHeight(camera,x,z):0;
+    const x=g[i+j],z=g[i+j+2],drop=globe&&!fieldLens?curveIslandHeight(camera,x,z):0;
     part.push(x,g[i+j+1]+drop,z,g[i+j+3],g[i+j+4],g[i+j+5]);
    }
   }
@@ -850,7 +850,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
    const pts=(u,y)=>{
     if(!globe)return [X(106.18)+c*u-s*z,y,Z(47.48)+s*u+c*z];
     const [wx,wz]=globePoint(camera,u,-z);
-    return [wx,y+curveIslandHeight(camera,wx,wz),wz];
+    return [wx,y+(fieldLens?0:curveIslandHeight(camera,wx,wz)),wz];
    };
    for(let j=0;j<ridges.length-1;j++){
     const a=x-w/2+w*j/(ridges.length-1),b=a+w/(ridges.length-1);
@@ -859,7 +859,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
     for(const k of [0,1,2,0,2,3])part.push(...verts[k],...dry);
    }
   }
-  const mesh=new Float32Array(part);mesh.oceanFloats=oceanFloats;if(outlineRanges)mesh.outlineRanges=ranges;
+  const mesh=new Float32Array(part);mesh.oceanFloats=oceanFloats;mesh.fieldLens=fieldLens;if(outlineRanges)mesh.outlineRanges=ranges;
   return mesh;
  }
  const mesh=new Float32Array(g);

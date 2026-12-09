@@ -6,13 +6,13 @@ import {celBand,CEL_LIGHT,CEL_TINT} from './cel-light.mjs?v=field-cel1';
 import {curveIslandHeight} from './globe.mjs?v=cape-highland1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
 import {fromWorld,coast,SEA,sm} from './model.mjs?v=cape-highland1';
-import {projectCape,right,up,depth,FOCAL,NEAR,FAR} from './cape-view.mjs?v=cape-dolly1';
+import {projectCape,right,up,depth,FOCAL,NEAR,FAR,LENS_CURVE} from './cape-view.mjs?v=cape-lens1';
 
 const vertex=`
  attribute vec3 pos,col;
  attribute vec2 texcoord;
  attribute float water;
- uniform vec3 eye,cr,cu,cd;
+ uniform vec3 eye,cr,cu,cd,target,lensCurve;
  uniform vec2 xyScale,zScale;
  uniform mediump int mode;
  varying vec3 dye,point;
@@ -23,7 +23,13 @@ const vertex=`
   if(mode==0){range=0.;gl_Position=vec4(pos.xy,0.,1.);return;}
   vec3 d=pos-eye;
   range=-dot(d,cd);
-  gl_Position=vec4(dot(d,cr)*xyScale.x,dot(d,cu)*xyScale.y,zScale.x*range+zScale.y,range);
+  // This changes only the camera's vertical image coordinate; clipping,
+  // lighting, world positions and the depth test still use the original mesh.
+  vec2 delta=pos.xz-target.xz;
+  float side=dot(delta,cr.xz),away=dot(delta,vec2(cr.z,-cr.x));
+  float bend=max(0.,length(vec2(side*lensCurve.y,max(0.,away)))-lensCurve.x);
+  float imageY=dot(d,cu)-cu.y*lensCurve.z*bend*bend;
+  gl_Position=vec4(dot(d,cr)*xyScale.x,imageY*xyScale.y,zScale.x*range+zScale.y,range);
  }
 `;
 const fragment=`
@@ -100,7 +106,7 @@ function packWorld(mesh,cel){
   const ocean=i<mesh.oceanFloats,covered=cel&&ranges[r]?.[0]<=i;
   for(let v=0;v<18;v+=6,j+=7){
    const x=mesh[i+v],y=mesh[i+v+1],z=mesh[i+v+2],light=inc>0?inc*sun(x,y,z,inc,du,dv):0;
-   const sea=ocean||y-curveIslandHeight(cameras.islandHighland,x,z)<=SEA+.001;
+   const sea=ocean||y-(mesh.fieldLens?0:curveIslandHeight(cameras.islandHighland,x,z))<=SEA+.001;
    const shoal=sea&&!ocean?sm((coast(...fromWorld(x,z)).d+1.05)/.96):0;
    const band=covered?celBand(light):-1, factor=band<0?.57+.54*light:CEL_LIGHT[band];
    const tint=band<0?[6+light*10,12+light*8,18+light]:CEL_TINT[band];
@@ -133,7 +139,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel){
  const gl=surface.getContext('webgl',{alpha:false,antialias:true,depth:true});
  if(!gl)throw Error('WebGL unavailable');
  const p=program(gl),attr=Object.fromEntries(['pos','col','texcoord','water'].map(n=>[n,gl.getAttribLocation(p,n)]));
- const u=Object.fromEntries(['eye','cr','cu','cd','xyScale','zScale','mode','clock','skyLine','atlas','opacity','texel','frame','edge'].map(n=>[n,gl.getUniformLocation(p,n)]));
+ const u=Object.fromEntries(['eye','cr','cu','cd','target','lensCurve','xyScale','zScale','mode','clock','skyLine','atlas','opacity','texel','frame','edge'].map(n=>[n,gl.getUniformLocation(p,n)]));
  const [lead,...others]=partyMode?await loadParty(cel):[await loadHizuki(cel)];
  const poses=new Map([['hizuki',lead],...PARTY_CAST.slice(1).map((a,i)=>[a.id,others[i]])]);
  const terrain=gl.createBuffer(),sprite=gl.createBuffer(),background=gl.createBuffer(),textures=new Map();
@@ -210,7 +216,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel){
    gl.uniform1i(u.mode,0);gl.uniform1f(u.skyLine,.55);
    bind(background,20,[3,0],{texcoord:[2,12]});gl.drawArrays(gl.TRIANGLES,0,6);
    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-   gl.uniform3fv(u.eye,view.eye);gl.uniform1f(u.clock,time);gl.uniform1i(u.mode,1);
+   gl.uniform3fv(u.eye,view.eye);gl.uniform3fv(u.target,view.target);gl.uniform3f(u.lensCurve,LENS_CURVE[0],LENS_CURVE[1],view.fieldLens?LENS_CURVE[2]:0);gl.uniform1f(u.clock,time);gl.uniform1i(u.mode,1);
    bind(terrain,28,[3,0],{col:[3,12],water:[1,24]});gl.drawArrays(gl.TRIANGLES,0,packed.length/7);
    const cast=(hero?[hero,...party]:[]).filter(a=>(a.opacity??1)>0);
    cast.sort((a,b)=>projectCape(view,b.x,b.foot,b.z)[2]-projectCape(view,a.x,a.foot,a.z)[2]);

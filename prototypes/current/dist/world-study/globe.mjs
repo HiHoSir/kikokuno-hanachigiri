@@ -22,12 +22,12 @@ export function globeHorizon(camera=cameras.islandGlobe){
  }
  return min;
 }
-export function addCurvedSea(vertices,camera){
+export function addCurvedSea(vertices,camera,flat=false){
  const N=100,M=110,step=.185;
  const v=(i,j)=>{
   const [x,z]=globePoint(camera,(i-N/2)*step,(j-18)*step);
   // Keep the existing shore layer just above this larger ocean surface.
-  return [x,GLOBE_SEA-.002+curveIslandHeight(camera,x,z),z,28,107,150];
+  return [x,GLOBE_SEA-.002+(flat?0:curveIslandHeight(camera,x,z)),z,28,107,150];
  };
  let line=Array.from({length:N+1},(_,i)=>v(i,0));
  for(let j=1;j<=M;j++){
