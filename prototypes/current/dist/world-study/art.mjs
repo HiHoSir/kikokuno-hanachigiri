@@ -1,6 +1,6 @@
-import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=island-globe1';
-import {cameras} from '../webgl/camera.mjs?v=island-globe1';
-import {studyProfile} from './study-profile.mjs?v=field-cape1';
+import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=cape-highland1';
+import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
+import {studyProfile} from './study-profile.mjs?v=cape-highland1';
 import {ridgeChisel,valleyVeil} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
 import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ridge-rebuild1';
@@ -12,15 +12,15 @@ import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota,decorationBlocks} from './biota.mjs?v=ground-reading1';
 import {continentalShape} from './continental-relief.mjs?v=continental1';
-import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=field-cape1';
+import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=cape-highland1';
 import {surfaceInk,snowCover,iceAt,detailPoints} from './terrain-detail.mjs?v=detail1';
 import {deck,deckAt,deckHeight,fallsLine,basinAt,ringRoad,poolY,shelfAlcove} from './skybasin.mjs?v=basin1';
 import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as canonTile,HI,dry as canonDry,targets as canonTargets,shoreDry} from './hanamusubi.mjs?v=canon1';
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=field-cape1';
-import {unprojectSample} from '../corner/render.mjs?v=island-globe1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=cape-highland1';
+import {unprojectSample} from '../corner/render.mjs?v=cape-highland1';
 const STUDY=studyProfile();
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
@@ -238,6 +238,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   for(let v=j;v<Math.min(j+2,nz);v++)for(let u=i;u<Math.min(i+2,nx);u++)plot(u,v,1,refined(u,v));
  }
 
+ const groundEnd=g.length;
  function lump(x,y,z,r,high,col,kind=0){
   const from=g.length,cnt=kind===1?5:6,t=rand()*6.28,m=[],a=[],b=[];
   for(let k=0;k<cnt;k++){
@@ -781,6 +782,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   for(const face of mountainScarp(walkable,landSample))T(...face.points.map(q=>P(...q)),face.color);
   markInk(from,3);
  }
+ const studyPropsFrom=g.length;
  if(STUDY)for(const p of STUDY.props){
   const {x,z,type,size}=p,y=landSample(x,z);
   if(type==='tree'){
@@ -821,12 +823,12 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  if(horizonTrial){
   // Only this island and its water belong to the study. Keep the surrounding
   // trial continents out of the camera atlas, without changing world data.
-  const globe=horizonTrial==='islandGlobe',part=[],ranges=[];let r=0;
-  const camera=cameras.islandGlobe;
+  const camera=cameras[horizonTrial],globe=camera.curvedSea,part=[],ranges=[];let r=0;
+  const wide=STUDY.exclusive,[x0,x1,z0,z1]=wide?STUDY.region:[96,116,39,55];
   if(globe)addCurvedSea(part,camera);
   for(let i=0;i<g.length;i+=18){
    const [x,z]=fromWorld((g[i]+g[i+6]+g[i+12])/3,(g[i+2]+g[i+8]+g[i+14])/3);
-   if(x<96||x>116||z<39||z>55)continue;
+   if(x<x0||x>x1||z<z0||z>z1||wide&&i>=groundEnd&&i<studyPropsFrom)continue;
    if(Math.max(g[i+1],g[i+7],g[i+13])>SEA+.014&&STUDY.coast(x,z)<-.17)continue;
    while(outlineRanges&&r<outlineRanges.length&&outlineRanges[r][1]<=i)r++;
    const tag=outlineRanges?.[r],prior=ranges.at(-1);
@@ -842,7 +844,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   // Two quiet land silhouettes sit across open water. No labels or paths
   // imply that these distant, non-playable places are destinations.
   const c=Math.cos(32*Math.PI/180),s=Math.sin(32*Math.PI/180);
-  for(const [x,z,w,h] of globe?[[-3.15,-4.85,2.1,.55],[3.6,-6.12,2.95,.89]]:[[-3.4,-18,4.6,1.19],[3.6,-23,6.1,1.50]]){
+  for(const [x,z,w,h] of globe?(wide?[[-3.75,-7.6,2.3,.82],[4.15,-8.3,3.05,1.05]]:[[-3.15,-4.85,2.1,.55],[3.6,-6.12,2.95,.89]]):[[-3.4,-18,4.6,1.19],[3.6,-23,6.1,1.50]]){
    const ridges=[0,.30,.40,.61,.55,.64,.78,.71,1,.91,.86,.57,.42,.39,.23,.13,0];
    const pts=(u,y)=>{
     if(!globe)return [X(106.18)+c*u-s*z,y,Z(47.48)+s*u+c*z];
@@ -886,7 +888,7 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
  const globe=camera.curvedSea;
- const horizon=globe?globeHorizon()*s/44.2-(camera.region?.top??0):
+ const horizon=globe?globeHorizon(cameras[camera.key??'islandGlobe'])*s/44.2-(camera.region?.top??0):
   camera.origin?camera.lens.centerY-s*camera.lens.distance*camera.lens.zoom*Math.tan(camera.pitch*Math.PI/180):null;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const k=j*w+i,p=k*4,t=k*3;

@@ -1,11 +1,11 @@
-import {project} from '../corner/render.mjs?v=island-globe1';
-import {cameras} from '../webgl/camera.mjs?v=island-globe1';
+import {project} from '../corner/render.mjs?v=cape-highland1';
+import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
 
 export const GLOBE_SEA=-.085;
 export function curveIslandHeight(camera,x,z){
  const [cx,,cz]=camera.origin,[rx,,rz]=camera.right;
  const u=(x-cx)*rx+(z-cz)*rz,d=(x-cx)*rz-(z-cz)*rx;
- const r=Math.max(0,Math.hypot(u*.67,d)-1.72);
+ const r=Math.max(0,Math.hypot(u*.67,d)-(camera.curveFlat??1.72));
  // A flat neighborhood with a tangent continuation into a rounded cap, slightly wider across the view.
  // Rendering only: no coordinate changes to the island, paths or collision.
  return r?-.085*r*r:0;
@@ -18,7 +18,7 @@ export function globeHorizon(camera=cameras.islandGlobe){
  let min=Infinity;
  for(let d=0;d<16;d+=.08){
   const [x,z]=globePoint(camera,0,d);
-  min=Math.min(min,project('islandGlobe',x,GLOBE_SEA+curveIslandHeight(camera,x,z),z)[1]);
+  min=Math.min(min,project(camera.key??'islandGlobe',x,GLOBE_SEA+curveIslandHeight(camera,x,z),z)[1]);
  }
  return min;
 }

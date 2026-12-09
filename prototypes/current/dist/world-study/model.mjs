@@ -1,4 +1,4 @@
-import {studyProfile} from './study-profile.mjs?v=field-cape1';
+import {studyProfile} from './study-profile.mjs?v=cape-highland1';
 import {ridgeTrial,ridgeExtent,ridgeForm} from './ridge-form.mjs?v=ridge-rebuild1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {decorationBlocks} from './biota.mjs?v=fieldparity1';
@@ -36,7 +36,11 @@ const bounds=Object.entries(lands).map(([id,p])=>[id,p,Math.min(...p.map(a=>a[0]
 export function coast(x,z){
  const original=islandCoast(x,z);if(original)return original;
  let d=-5,id='sea';
- if(study){const q=study.coast(x,z);if(q>d){d=q;id='study';}}
+ if(study){
+  const q=study.coast(x,z),[x0,x1,z0,z1]=study.region;
+  if(study.exclusive&&x>=x0-2&&x<=x1+2&&z>=z0-2&&z<=z1+2)return {d:q,id:'study'};
+  if(q>d){d=q;id='study';}
+ }
  for(const [k,p,x0,x1,z0,z1] of bounds){
   if(x<x0-4||x>x1+4||z<z0-4||z>z1+4)continue;
   const s=polySigned(x,z,p)+wave(x*4.8,z*4.8)*.245;if(s>d){d=s;id=k;}

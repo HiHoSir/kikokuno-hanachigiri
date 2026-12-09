@@ -1,7 +1,7 @@
-import {globeHorizon} from './globe.mjs?v=island-globe1';
-import {cameras} from '../webgl/camera.mjs?v=island-globe1';
-import {W,H,S,project,makeSoftware} from '../corner/render.mjs?v=island-globe1';
-import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=island-study1';
+import {globeHorizon} from './globe.mjs?v=cape-highland1';
+import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
+import {W,H,S,project,makeSoftware} from '../corner/render.mjs?v=cape-highland1';
+import {CAM,SEA,X,Z,clamp,support} from './model.mjs?v=cape-highland1';
 import {basinCenter,poolY} from './skybasin.mjs';
 import {loadHizuki} from './hizuki-c2.mjs?v=field-cel1';
 import {loadParty,PARTY_CAST} from './party-art.mjs?v=field-cel1';
@@ -10,8 +10,8 @@ const DISPLAY_SCALE=MAG/ATLAS_SCALE;
 export const ATLAS_W=Math.round((W+EAST_PADDING)*ATLAS_SCALE),ATLAS_H=Math.round(H*ATLAS_SCALE),CROP_W=W/DISPLAY_SCALE,CROP_H=H/DISPLAY_SCALE;
 const anchorAt=(w,h,anchor=[.50,.56])=>[w*anchor[0],h*anchor[1]];
 export const skyLine=(c,s=S)=>c.lens.centerY-s*c.lens.distance*c.lens.zoom*Math.tan(c.pitch*Math.PI/180);
-const coastalKey=key=>key==='islandHorizon'||key==='islandGlobe';
-const globeLine=globeHorizon();
+const coastalKey=key=>key==='islandHorizon'||Boolean(cameras[key]?.curvedSea);
+const globeLines=Object.fromEntries(['islandGlobe','islandHighland'].map(key=>[key,globeHorizon(cameras[key])]));
 const horizonScale=5.25;
 const horizonRegion={left:Math.round(246*horizonScale),top:Math.round(107*horizonScale),width:Math.round(176*horizonScale),height:Math.round(121*horizonScale)};
 export function atlasSettings(key){
@@ -22,8 +22,8 @@ export function cameraTarget(a,viewScale=1,key=CAM){
  const [x,y]=project(key,a.x,a.foot,a.z),layout=atlasSettings(key);
  const crop=layout.scale/(MAG*viewScale),w=W*crop,h=H*crop,anchor=anchorAt(w,h,a.screenAnchor);
  if(coastalKey(key)){
-  const curved=key==='islandGlobe';
-  const relative=(y-(curved?globeLine:skyLine(cameras[key])))*layout.scale/h;
+  const curved=Boolean(cameras[key]?.curvedSea);
+  const relative=(y-(curved?globeLines[key]:skyLine(cameras[key])))*layout.scale/h;
   anchor[1]=h*clamp((curved?.22:.30)+relative,curved?.49:.55,.89);
  }
  return [clamp(x*layout.scale-(layout.region?.left??0)-anchor[0],0,layout.w-Math.ceil(w)),clamp(y*layout.scale-(layout.region?.top??0)-anchor[1],0,layout.h-Math.ceil(h))];
