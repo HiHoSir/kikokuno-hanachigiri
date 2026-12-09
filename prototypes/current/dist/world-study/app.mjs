@@ -1,19 +1,20 @@
+import {RIDGE_TRIAL,RIDGE_ENTRY} from './ridge-form.mjs?v=ridge-rebuild1';
 import {PASS_APPROACH} from './pass-route-ink.mjs?v=pass-route1';
-import {checks,testLeg,createEncounterClock,chooseEncounter,onBridge} from './random-encounter.mjs?v=sky1';
-import {encounterAt, nearestZone, demoLeg, cleared,zones,skyZones} from './encounter-plan.mjs?v=sky1';
+import {checks,testLeg,createEncounterClock,chooseEncounter,onBridge} from './random-encounter.mjs?v=ridge-rebuild1';
+import {encounterAt, nearestZone, demoLeg, cleared,zones,skyZones} from './encounter-plan.mjs?v=ridge-rebuild1';
 import {createEncounter} from './encounter-view.mjs?v=sky1';
 import {dockMapPad} from '../map-pad.mjs?v=landscape1';
 import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
-import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=fieldparity1';
+import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=ridge-rebuild1';
 import {marks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=ground-reading1';
-import {actorGround} from './landform.mjs?v=fieldparity1';
+import {build,grade} from './art.mjs?v=ridge-rebuild1';
+import {actorGround} from './landform.mjs?v=ridge-rebuild1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=field-cel1';
+import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=ridge-rebuild1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
-import {createPartyTrail} from './party-trail.mjs?v=walk-turn5';
+import {createPartyTrail} from './party-trail.mjs?v=ridge-rebuild1';
 import {bindPad,screenMove} from '../movement.mjs?v=atlas2';
 const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion: reduce)'),g=$('sea').getContext('2d'),sky=createCloudLayer($('wind'));
 const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]},keys=new Set();
@@ -28,7 +29,7 @@ const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail()
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
 if(partyMode){$('party-roster').hidden=false;document.title='三人で散策 | 鬼哭の花契り';}
-const readable=params.get('route')==='1',passTrial=params.get('route')==='pass',surfaceTrial=params.get('route')==='surface';
+const readable=params.get('route')==='1',passTrial=params.get('route')==='pass',surfaceTrial=RIDGE_TRIAL||params.get('route')==='surface';
 const variant=params.get('diorama'),cel=params.get('look')==='cel',ink=cel||readable||passTrial||surfaceTrial||params.get('ink')==='1';
 const diorama=variant==='bridge2'?2:variant==='bridge'?1:0;
 const legacy=params.has('classic'),curated=legacy?zones:skyZones;
@@ -362,10 +363,12 @@ try{
   },()=>endFight(true),reduce,()=>endFight(false,true));
  }
  const allowed=new Set([threshold.shrine,threshold.arrival,'eastPort','eastShore','shiomachi','clawCove','ice','dunes','clawRim','autumn','mossLake','mossPass','mossBridge','tideBeach','field','bridge','skylook','skyledge']);
- const passFoot=requested==='passFoot';
+ const passFoot=requested==='passFoot'||requested==='ridgeLow';
  const start=passFoot?'pass':allowed.has(requested)?requested:partyMode?'field':'home';
- if(start==='clawCove')$('target').value='skylook';
- testId=start;reset(start,passFoot?PASS_APPROACH:null);
+ if(passFoot){
+  const target=$('target');target.add(new Option('雲見峠へ','pass'));target.value='pass';
+ }else if(start==='clawCove')$('target').value='skylook';
+ testId=start;reset(start,requested==='ridgeLow'?RIDGE_ENTRY:passFoot?PASS_APPROACH:null);
  if(combat)fightUI();
  if(start===threshold.arrival){
   $('target').value='eastLake';

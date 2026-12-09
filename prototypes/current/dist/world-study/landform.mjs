@@ -1,4 +1,5 @@
-import {coast,terrain,waters,pathInfo,sm,SEA,bridgeZone,support} from './model.mjs?v=fieldparity1';
+import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
+import {coast,terrain,waters,pathInfo,sm,SEA,bridgeZone,support} from './model.mjs?v=ridge-rebuild1';
 import {inIsland} from './hanamusubi.mjs?v=canon1';
 import {scarAt} from './claw.mjs?v=canon1';
 import {buildingBlocks} from './settlements.mjs?v=fieldparity1';
@@ -15,7 +16,7 @@ export const FORM_PATCHES=[
 const CONTINENT_GRID=[[94.5,9.25,99.75,13.25],[93,15,100,22],[97.25,22,99,24.5],[47,17,50,20]];
 const inGrid=(x,z)=>CONTINENT_GRID.some(([a,b,c,d])=>x>=a&&x<c&&z>=b&&z<d);
 const patch=(x,z)=>FORM_PATCHES.find(([,a,b,c,d])=>x>a&&x<c&&z>b&&z<d);
-export const fineCell=(x,z)=>!!patch(x+STEP/2,z+STEP/2)||inGrid(x+STEP/2,z+STEP/2);
+export const fineCell=(x,z)=>!!patch(x+STEP/2,z+STEP/2)||inGrid(x+STEP/2,z+STEP/2)||(RIDGE_TRIAL&&ridgeExtent(x+STEP/2,z+STEP/2)>.15);
 const sine=(x,z)=>Math.sin(x)+.46*Math.sin(z);
 const shelf=v=>Math.exp(-v*v);
 export function relief(x,z,c=coast(x,z)){
@@ -71,7 +72,7 @@ export function relief(x,z,c=coast(x,z)){
  }
  }
  const coastal=sm((c.d-.025)/(kind==='tide'?.35:.60));
- return h*edge*road*dry*coastal;
+ return h*edge*road*dry*coastal*(RIDGE_TRIAL?1-.93*ridgeExtent(x,z):1);
 }
 export function landSample(x,z,c=coast(x,z)){
  return inIsland(x,z)?SEA-.008:c.d<=0?SEA:terrain(x,z,c)+relief(x,z,c);

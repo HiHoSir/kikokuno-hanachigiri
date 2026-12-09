@@ -1,3 +1,4 @@
+import {ridgeTrial,ridgeExtent,ridgeForm} from './ridge-form.mjs?v=ridge-rebuild1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {decorationBlocks} from './biota.mjs?v=fieldparity1';
 import {continentalShape} from './continental-relief.mjs?v=continental1';
@@ -6,6 +7,7 @@ import {inIsland,islandCoast,islandHeight,openCell,cellAt,stride,isOriginal,isla
 import {scarAt,scarHeight} from './claw.mjs?v=canon1';
 import {buildingBlocks} from './settlements.mjs?v=fieldparity1';
 import {lands,islets,marks,roads,quays,ferries} from './world-data.mjs?v=fieldparity1';
+const RIDGE_TRIAL=ridgeTrial();
 export const CAM='worldAtlas', SEA=-.085, sx=.137, sz=.162/Math.sin(57*Math.PI/180);
 export const X=x=>(x-50)*sx,Z=z=>(z-28)*sz;
 export const fromWorld=(x,z)=>[x/sx+50,z/sz+28];
@@ -141,6 +143,7 @@ export function terrain(x,z,c=coast(x,z)){
  h=mix(h,.05+.077*d,tidal*.92);
  if(id==='east'&&x>99&&z>6)h=scarHeight(x,z,h,rim,scarAt(x,z));
  if(id==='east'&&x>101&&z>29.0){const k=ringRoad(x,z);if(k.d<1.13)h=mix(h,k.h,1-sm((k.d-.27)/.86));}
+ if(RIDGE_TRIAL&&id==='main')h=ridgeForm(x,z,h,rd);
  return mix(SEA,h,sm(d/(.68+.82*tidal)));
 }
 export function support(x,z){const b=span(x,z);return b.walk?b.y:inIsland(x,z)?islandHeight(x,z):Math.max(terrain(x,z),deck(x,z));}
@@ -152,7 +155,7 @@ export function walkable(x,z){
  const w=waters(x,z),r=pathInfo(x,z).d,h=terrain(x,z,c);
  if(w.lake<.05||w.brook<.012||w.river<.16&&!bridgeZone(x,z))return false;
  if(x>100&&r>.54){const scar=scarAt(x,z);if(scar.zone>.40&&scar.wall>.57)return false;}
- if(r>.49&&(h>.77||Math.abs(terrain(x+.20,z)-terrain(x-.20,z))>.18||Math.abs(terrain(x,z+.20)-terrain(x,z-.20))>.18))return false;
+ if(r>.49&&((h>.77&&!(RIDGE_TRIAL&&ridgeExtent(x,z)>.65))||Math.abs(terrain(x+.20,z)-terrain(x-.20,z))>.18||Math.abs(terrain(x,z+.20)-terrain(x,z-.20))>.18))return false;
  return true;
 }
 export const point=id=>marks[id].slice(0,2);

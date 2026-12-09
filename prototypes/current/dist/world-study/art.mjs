@@ -1,4 +1,5 @@
-import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ground-reading1';
+import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
+import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ridge-rebuild1';
 import {mountainScarp,inPassTread,passTread,passToeStops,passToe} from './pass-route-ink.mjs?v=pass-route1';
 import {routeCue} from './bridge-route-ink.mjs?v=bridge-route1';
 import {CEL_LIGHT,CEL_TINT,celBand} from './cel-light.mjs?v=field-cel1';
@@ -7,14 +8,14 @@ import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota,decorationBlocks} from './biota.mjs?v=ground-reading1';
 import {continentalShape} from './continental-relief.mjs?v=continental1';
-import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=fieldparity1';
+import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=ridge-rebuild1';
 import {surfaceInk,snowCover,iceAt,detailPoints} from './terrain-detail.mjs?v=detail1';
 import {deck,deckAt,deckHeight,fallsLine,basinAt,ringRoad,poolY,shelfAlcove} from './skybasin.mjs?v=basin1';
 import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as canonTile,HI,dry as canonDry,targets as canonTargets,shoreDry} from './hanamusubi.mjs?v=canon1';
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=fieldparity1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=ridge-rebuild1';
 import {unprojectSample} from '../corner/render.mjs?v=pathguard1';
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
@@ -778,7 +779,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  return mesh;
 }
 export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null,passTags=null,surfaceTags=null){
- const landRead=surfaceTags?createLandRead(terrain,pathInfo,(x,z)=>decorationBlocks(x,z)||buildingBlocks(x,z)):null;
+ const landRead=surfaceTags?createLandRead(terrain,pathInfo,(x,z)=>decorationBlocks(x,z)||buildingBlocks(x,z),RIDGE_TRIAL?ridgeExtent:null):null;
  const stops=passTags?passToeStops(canTraverse):null;
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
@@ -828,6 +829,8 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
     bank*=.38;
    }
   }
+  const ridgeMix=RIDGE_TRIAL?ridgeExtent(wx,wz):0;
+  const mineral=RIDGE_TRIAL&&ridgeMix>.001?.5+.5*Math.sin(y*49.5+wx*3.84+wz*1.91+Math.sin(wx*4.1-wz*4.6)*.61):0;
   const land=landRead&&!surfaceTags[k]&&!water?landRead(wx,wz):null;
   const inkedPass=passTags??surfaceTags;
   const tread=inkedPass&&!inkedPass[k]&&inPassTread(wx,wz)?passTread(wx,wz,pathInfo(wx,wz).d,walkable(wx,wz)):0;
@@ -852,10 +855,19 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
     const {rock,rim,high,foot}=land;
     // Color the original sloping facets, not a wall placed over the slope.
     // The underlying contours and existing caster shadows still read.
+    const grit=.5+.5*Math.sin(y*74+wx*6.5+wz*2.8);
     color+=high*[2,7,3][g];
-    const layer=celBand(diff),grit=.5+.5*Math.sin(y*74+wx*6.5+wz*2.8);
-    const slate=[84,103,114][g]+layer*[19,17,15][g]+grit*6;
-    color=mix(color,slate,rock*.86);
+    if(ridgeMix>.001){
+     const warm=[176,153,97][g]+diff*[14,16,11][g]+grit*4;
+     const grass=[124,157,99][g]+diff*[12,14,9][g]+grit*5;
+     const summer=mix(warm,grass,sm((y-.36)/.49));
+     color=mix(color,summer,ridgeMix*land.fade*(1-rock)*.56);
+    }
+    const layer=celBand(diff);
+    const slate=RIDGE_TRIAL
+      ?[84,96,103][g]+layer*[23,20,18][g]+sm((mineral-.18)/.64)*[17,14,11][g]+Math.min(8,Math.max(-8,tex))*.64
+      :[84,103,114][g]+layer*[19,17,15][g]+grit*6;
+    color=mix(color,slate,rock*(RIDGE_TRIAL?.77:.86));
     color-=rim*rock*[22,19,13][g];
     color*=1-foot*.28;
    }

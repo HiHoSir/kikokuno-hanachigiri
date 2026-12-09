@@ -1,5 +1,5 @@
-import {X,Z,fromWorld,walkable,lineWalk,support} from './model.mjs?v=fieldparity1';
-import {actorGround} from './landform.mjs?v=fieldparity1';
+import {X,Z,fromWorld,walkable,lineWalk,support} from './model.mjs?v=ridge-rebuild1';
+import {actorGround} from './landform.mjs?v=ridge-rebuild1';
 export const zones={
  gateArrival:{at:[95.38,17.00],foe:[95.412,15.623],name:'海風の高台',camera:[25,.67,.18,.64,-.36],sky:[[105,157,189],[201,215,201]],mist:[171,191,177]},
  field:{at:[29.85,25.55],foe:[31.136,24.835],name:'花渡り野',camera:[15,.67,.18,.54,-.59],sky:[[111,155,179],[210,217,185]],mist:[168,190,158]},

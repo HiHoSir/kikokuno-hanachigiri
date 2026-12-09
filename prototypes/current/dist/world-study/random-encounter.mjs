@@ -1,10 +1,10 @@
 import {billboards,spriteRays} from './battle-silhouette.mjs';
-import {X,Z,fromWorld,canTraverse,walkable,support,bridgeZone,landRoutes} from './model.mjs?v=fieldparity1';
+import {X,Z,fromWorld,canTraverse,walkable,support,bridgeZone,landRoutes} from './model.mjs?v=ridge-rebuild1';
 import {inIsland} from './hanamusubi.mjs?v=canon1';
 import {span} from './skybasin.mjs?v=basin1';
-import {actorGround} from './landform.mjs?v=fieldparity1';
+import {actorGround} from './landform.mjs?v=ridge-rebuild1';
 import {marks} from './world-data.mjs?v=fieldparity1';
-import {cameraFor,SUBJECTS,zones,SKY_CAMERAS} from './encounter-plan.mjs?v=sky1';
+import {cameraFor,SUBJECTS,zones,SKY_CAMERAS} from './encounter-plan.mjs?v=ridge-rebuild1';
 import {battleSegments} from './battle-geometry.mjs';
 
 export const checks={
