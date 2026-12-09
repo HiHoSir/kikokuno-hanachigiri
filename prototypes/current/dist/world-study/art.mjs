@@ -1,9 +1,10 @@
+import {emitBamboo} from './springs-bamboo-art.mjs?v=bamboo1';
 import {emitSpringPlant} from './springs-art.mjs?v=springs1';
 import {emitCitadel} from './citadel-art.mjs?v=citadel1';
 import {REED_SHAPE,REED_COLORS} from './cape-reuse.mjs?v=cape-reuse1';
 import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=cape-lens1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
-import {studyProfile} from './study-profile.mjs?v=springs1';
+import {studyProfile} from './study-profile.mjs?v=bamboo1';
 import {ridgeChisel,valleyVeil} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
 import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ridge-rebuild1';
@@ -15,14 +16,14 @@ import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota,decorationBlocks} from './biota.mjs?v=ground-reading1';
 import {continentalShape} from './continental-relief.mjs?v=continental1';
-import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=springs1';
+import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=bamboo1';
 import {surfaceInk,snowCover,iceAt,detailPoints} from './terrain-detail.mjs?v=detail1';
 import {deck,deckAt,deckHeight,fallsLine,basinAt,ringRoad,poolY,shelfAlcove} from './skybasin.mjs?v=basin1';
 import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as canonTile,HI,dry as canonDry,targets as canonTargets,shoreDry} from './hanamusubi.mjs?v=canon1';
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=springs1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=bamboo1';
 import {unprojectSample} from '../corner/render.mjs?v=cape-highland1';
 const STUDY=studyProfile();
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
@@ -788,7 +789,9 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  const studyPropsFrom=g.length,reedSources=new Map();
  if(STUDY)for(const p of STUDY.props){
   const {x,z,type,size}=p,y=landSample(x,z);
-  if(STUDY.id==='springs'&&(type==='fern'||type==='flower')){
+  if(type==='bamboo'){
+   const from=g.length;emitBamboo(p,{P,T,Q,ground:landSample});markInk(from,1);
+  }else if(STUDY.id==='springs'&&(type==='fern'||type==='flower')){
    emitSpringPlant(p,y,{P,T,Q});
   }else if(STUDY.id==='springs'&&type==='springBroad'){
    const from=g.length,h=.10+size*.27,c=p.color;

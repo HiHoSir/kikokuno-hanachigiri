@@ -6,7 +6,7 @@ import {loadHizuki} from './hizuki-c2.mjs?v=field-cel1';
 import {celBand,CEL_LIGHT,CEL_TINT} from './cel-light.mjs?v=field-cel1';
 import {curveIslandHeight} from './globe.mjs?v=cape-highland1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
-import {fromWorld,coast,SEA,sm} from './model.mjs?v=springs1';
+import {fromWorld,coast,SEA,sm} from './model.mjs?v=bamboo1';
 import {projectCape,right,up,depth,FOCAL,NEAR,FAR,LENS_CURVE} from './cape-view.mjs?v=citadel1';
 
 const vertex=`

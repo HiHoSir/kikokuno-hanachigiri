@@ -1,4 +1,4 @@
-import {studyProfile} from './study-profile.mjs?v=springs1';
+import {studyProfile} from './study-profile.mjs?v=bamboo1';
 import {ridgeTrial,ridgeExtent,ridgeForm} from './ridge-form.mjs?v=ridge-rebuild1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {decorationBlocks} from './biota.mjs?v=fieldparity1';
