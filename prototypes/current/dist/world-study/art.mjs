@@ -1,3 +1,4 @@
+import {routeCue} from './bridge-route-ink.mjs?v=bridge-route1';
 import {CEL_LIGHT,CEL_TINT,celBand} from './cel-light.mjs?v=field-cel1';
 import {isFlowerBridge,bridgeSection,emitBridgeDetails,bridgeContact,riverFinish} from './bridge-diorama.mjs?v=field-ink1';
 import {fieldForm} from './field-form.mjs?v=fieldparity1';
@@ -11,7 +12,7 @@ import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as cano
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable} from './model.mjs?v=fieldparity1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone} from './model.mjs?v=fieldparity1';
 import {unprojectSample} from '../corner/render.mjs?v=pathguard1';
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
@@ -768,7 +769,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  if(outlineRanges)mesh.outlineRanges=outlineRanges;
  return mesh;
 }
-export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null){
+export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null){
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -799,10 +800,15 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null)
   const u=(i+(camera.region?.left??0))/(camera.fullW??w),v=(j+(camera.region?.top??0))/(camera.fullH??h);
   const edge=1-.11*sm(((u-.50)**2+(v-.47)**2)*2.1);
   const local=bridge&&wx>30.35&&wx<36.65&&wz>21.5&&wz<27;
-  let shade=0,bank=0,finish=null;
+  let shade=0,bank=0,finish=null,route=null;
   if(local){
    shade=bridgeContact(bridge,wx,y,wz);
    const river=waters(wx,wz).river;
+   if(routeTags&&!routeTags[k]&&river<2.05){
+    // Only evaluate movement eligibility in the narrow painted region.
+    const pass=walkable(wx,wz);
+    route=routeCue(bridge,wx,wz,river,pathInfo(wx,wz).d,pass,bridgeZone(wx,wz));
+   }
    const width=sm((2.50-Math.hypot((wx-33.46)*.85,wz-24.24))/1.3);
    // A crisp wet edge and a warm exposed ledge on the banks, without touching terrain height.
    bank=width*sm((.23-Math.abs(river-.077))/.16)*sm((.165+Math.max(0,river)*.12-y)/.041);
@@ -819,6 +825,14 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null)
     const {water,bank,glint,seam}=finish;
     color+=water*([-.17,-.055,-.12][g]*raw+[0,1,-1][g])+glint*[46,57,41][g];
     color+=bank*([.22,-.035,-.19][g]*raw+[4,2,1][g])-seam*[24,22,15][g];
+   }
+   if(route){
+    const {trail,cut,lip,stone}=route;
+    const rock=.5+.5*Math.sin(wx*21+wz*15+y*40);
+    color=mix(color,[190,157,105][g]+tex*.55,trail*.64);
+    color=mix(color,[216,188,135][g],stone*.28);
+    color=mix(color,[62,86,77][g]+rock*[21,16,14][g],cut*.65);
+    color=mix(color,[189,170,114][g]+rock*7,lip*.62);
    }
    output[p+g]=clamp(color*(1-shade*[1,.82,.66][g])+(raw*[.17,.05,-.20][g]+[4,2,-1][g])*bank,0,255);
   }
