@@ -1,8 +1,9 @@
+import {emitSpringPlant} from './springs-art.mjs?v=springs1';
 import {emitCitadel} from './citadel-art.mjs?v=citadel1';
 import {REED_SHAPE,REED_COLORS} from './cape-reuse.mjs?v=cape-reuse1';
 import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=cape-lens1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
-import {studyProfile} from './study-profile.mjs?v=citadel1';
+import {studyProfile} from './study-profile.mjs?v=springs1';
 import {ridgeChisel,valleyVeil} from './ridge-vista.mjs?v=ridge-vista1';
 import {RIDGE_TRIAL,ridgeExtent} from './ridge-form.mjs?v=ridge-rebuild1';
 import {inSurfaceStudy,createLandRead} from './land-reading.mjs?v=ridge-rebuild1';
@@ -14,14 +15,14 @@ import {fieldForm} from './field-form.mjs?v=fieldparity1';
 import {treeHeight,rockScale,cargoScale,harborScale,houseScale,roadProfiles} from './field-scale.mjs?v=fieldparity1';
 import {placeBiota,decorationBlocks} from './biota.mjs?v=ground-reading1';
 import {continentalShape} from './continental-relief.mjs?v=continental1';
-import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=citadel1';
+import {STEP,X0,Z0,fineCell,landSample,actorGround} from './landform.mjs?v=springs1';
 import {surfaceInk,snowCover,iceAt,detailPoints} from './terrain-detail.mjs?v=detail1';
 import {deck,deckAt,deckHeight,fallsLine,basinAt,ringRoad,poolY,shelfAlcove} from './skybasin.mjs?v=basin1';
 import {data as island,inIsland,toAtlas,center as canonCenter,hCell,tile as canonTile,HI,dry as canonDry,targets as canonTargets,shoreDry} from './hanamusubi.mjs?v=canon1';
 import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
-import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=citadel1';
+import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=springs1';
 import {unprojectSample} from '../corner/render.mjs?v=cape-highland1';
 const STUDY=studyProfile();
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
@@ -787,7 +788,30 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
  const studyPropsFrom=g.length,reedSources=new Map();
  if(STUDY)for(const p of STUDY.props){
   const {x,z,type,size}=p,y=landSample(x,z);
-  if(STUDY.id==='citadel'&&type!=='rock'){
+  if(STUDY.id==='springs'&&(type==='fern'||type==='flower')){
+   emitSpringPlant(p,y,{P,T,Q});
+  }else if(STUDY.id==='springs'&&type==='springBroad'){
+   const from=g.length,h=.10+size*.27,c=p.color;
+   box(x,y-.02,z,size*.14,h*.73,size*.115,[92,72,50]);
+   for(const [u,v,w,a,b] of [[-.26,.45,.16,.65,.38],[.22,.53,-.27,.72,.41],[.38,.49,.30,.62,.40],[-.11,.67,-.02,.78,.48],[.03,.83,.04,.66,.39]]){
+    lump(x+size*u,y+h*v,z+size*w,size*a,h*b,tint(c,.79+v*.37));
+   }
+   markInk(from,1);
+  }else if(STUDY.id==='springs'&&type==='ancient'){
+   const from=g.length;
+   // The twisted base shares the broadleaf crown material with nearby trees.
+   for(const [ux,uz,s] of [[.28,.24,.30],[-.42,.17,.29],[.16,-.34,.28],[-.11,-.30,.21]]){
+    const base=landSample(x+ux,z+uz);
+    lump(x+ux,base-.028,z+uz,s,.061,[87,115,74],1);
+   }
+   box(x,y-.055,z,.32,.205,.27,[96,72,53]);cedar(x-.10,y+.08,z+.025,size,[101,156,67],true);
+   markInk(from,1);
+  }else if(STUDY.id==='springs'&&type==='mossRock'){
+   const from=g.length;
+   lump(x,y-.049,z,size*.80,size*.37,[111,125,117],1);
+   lump(x-.06,y+size*.18,z-.056,size*.63,size*.18,[115,147,73],1);
+   markInk(from,3);
+  }else if(STUDY.id==='citadel'&&type!=='rock'){
    const from=g.length;emitCitadel(p,y,{T,Q,P,box});markInk(from,3);
   }else if(type==='tree'){
    const crown=p.color??(x<104.10?[73,115,72]:[100,137,80]);
@@ -867,7 +891,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
     for(const k of [0,1,2,0,2,3])part.push(...verts[k],...dry);
    }
   }
-  const mesh=new Float32Array(part);mesh.oceanFloats=oceanFloats;mesh.fieldLens=fieldLens;mesh.reeds=reedMeshes;mesh.citadel=STUDY.id==='citadel';if(outlineRanges)mesh.outlineRanges=ranges;
+  const mesh=new Float32Array(part);mesh.oceanFloats=oceanFloats;mesh.fieldLens=fieldLens;mesh.reeds=reedMeshes;mesh.citadel=STUDY.id==='citadel';mesh.springs=STUDY.id==='springs';if(outlineRanges)mesh.outlineRanges=ranges;
   return mesh;
  }
  const mesh=new Float32Array(g);
