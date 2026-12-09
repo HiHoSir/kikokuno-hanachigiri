@@ -1,3 +1,4 @@
+import {shareVertices,shareReeds,REED_TEMPLATE} from './cape-reuse.mjs?v=cape-reuse1';
 import {W,H,PIXEL} from '../corner/render.mjs?v=cape-highland1';
 import {surfaceLight,sunMap} from '../corner/sun.mjs?v=sunlight2';
 import {loadParty,PARTY_CAST} from './party-art.mjs?v=field-cel1';
@@ -12,6 +13,8 @@ const vertex=`
  attribute vec3 pos,col;
  attribute vec2 texcoord;
  attribute float water;
+ attribute vec4 reedPlacement;
+ attribute vec3 reedColorsA,reedColorsB;
  uniform vec3 eye,cr,cu,cd,target,lensCurve;
  uniform vec2 xyScale,zScale;
  uniform mediump int mode;
@@ -21,11 +24,17 @@ const vertex=`
  void main(){
   dye=col;uv=texcoord;point=pos;sea=water;
   if(mode==0){range=0.;gl_Position=vec4(pos.xy,0.,1.);return;}
-  vec3 d=pos-eye;
+  if(mode==4){
+   point=reedPlacement.xyz+vec3(pos.x,pos.y*reedPlacement.w,pos.z);
+   float key=texcoord.x;
+   float colorCode=key<1.5?(key<.5?reedColorsA.x:reedColorsA.y):key<3.5?(key<2.5?reedColorsA.z:reedColorsB.x):(key<4.5?reedColorsB.y:reedColorsB.z);
+   dye=vec3(floor(colorCode/65536.),mod(floor(colorCode/256.),256.),mod(colorCode,256.))/255.;
+  }
+  vec3 d=point-eye;
   range=-dot(d,cd);
   // This changes only the camera's vertical image coordinate; clipping,
   // lighting, world positions and the depth test still use the original mesh.
-  vec2 delta=pos.xz-target.xz;
+  vec2 delta=point.xz-target.xz;
   float side=dot(delta,cr.xz),away=dot(delta,vec2(cr.z,-cr.x));
   float bend=max(0.,length(vec2(side*lensCurve.y,max(0.,away)))-lensCurve.x);
   float imageY=dot(d,cu)-cu.y*lensCurve.z*bend*bend;
@@ -132,19 +141,37 @@ function program(gl){
  gl.useProgram(p);return p;
 }
 
-export async function createCapeRenderer(canvas,build,partyMode,cel){
+export async function createCapeRenderer(canvas,build,partyMode,cel,reuse=true){
  // Obtain and validate WebGL on a disposable surface so the 2D fallback
  // can still use the original canvas if startup fails.
  const surface=document.createElement('canvas');surface.width=W;surface.height=H;
  const gl=surface.getContext('webgl',{alpha:false,antialias:true,depth:true});
  if(!gl)throw Error('WebGL unavailable');
- const p=program(gl),attr=Object.fromEntries(['pos','col','texcoord','water'].map(n=>[n,gl.getAttribLocation(p,n)]));
+ const p=program(gl),attr=Object.fromEntries(['pos','col','texcoord','water','reedPlacement','reedColorsA','reedColorsB'].map(n=>[n,gl.getAttribLocation(p,n)]));
  const u=Object.fromEntries(['eye','cr','cu','cd','target','lensCurve','xyScale','zScale','mode','clock','skyLine','atlas','opacity','texel','frame','edge'].map(n=>[n,gl.getUniformLocation(p,n)]));
  const [lead,...others]=partyMode?await loadParty(cel):[await loadHizuki(cel)];
  const poses=new Map([['hizuki',lead],...PARTY_CAST.slice(1).map((a,i)=>[a.id,others[i]])]);
  const terrain=gl.createBuffer(),sprite=gl.createBuffer(),background=gl.createBuffer(),textures=new Map();
- const packed=packWorld(build(),cel);
- gl.bindBuffer(gl.ARRAY_BUFFER,terrain);gl.bufferData(gl.ARRAY_BUFFER,packed,gl.STATIC_DRAW);
+ const angle=reuse?gl.getExtension('ANGLE_instanced_arrays'):null;
+ const mesh=build(),packed=packWorld(mesh,cel);
+ const {geometry,instances}=shareReeds(packed,angle?mesh.reeds:null);
+ const {vertices,indices}=reuse?shareVertices(geometry,Boolean(gl.getExtension('OES_element_index_uint'))):{vertices:geometry,indices:null};
+ const index=indices?gl.createBuffer():null,wide=indices instanceof Uint32Array;
+ const quadBlade=instances?gl.createBuffer():null,reedData=instances?gl.createBuffer():null;
+ const terrainCount=indices?.length??vertices.length/7,reedCount=instances?.length/10||0;
+ const resourceStats={
+  before:packed.byteLength,
+  resident:vertices.byteLength+(indices?.byteLength??0)+(instances?.byteLength??0)+(instances?6*5*4:0),
+  reeds:reedCount,
+ };
+ gl.bindBuffer(gl.ARRAY_BUFFER,terrain);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+ if(index){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);}
+ if(instances){
+  const blade=new Float32Array(6*5);
+  for(let i=0;i<6;i++){blade.set(REED_TEMPLATE.subarray(i*3,i*3+3),i*5);blade[i*5+3]=i;}
+  gl.bindBuffer(gl.ARRAY_BUFFER,quadBlade);gl.bufferData(gl.ARRAY_BUFFER,blade,gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,reedData);gl.bufferData(gl.ARRAY_BUFFER,instances,gl.STATIC_DRAW);
+ }
  gl.bindBuffer(gl.ARRAY_BUFFER,background);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(quad.flatMap(i=>[[-1,1,0,0,1],[-1,-1,0,0,0],[1,-1,0,1,0],[1,1,0,1,1]][i])),gl.STATIC_DRAW);
  gl.uniform3fv(u.cr,right);gl.uniform3fv(u.cu,up);gl.uniform3fv(u.cd,depth);
@@ -210,6 +237,7 @@ export async function createCapeRenderer(canvas,build,partyMode,cel){
  gl.viewport(0,0,W,H);
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  return {
+  resourceStats,
   paint(view,hero,party,time){
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
@@ -217,7 +245,21 @@ export async function createCapeRenderer(canvas,build,partyMode,cel){
    bind(background,20,[3,0],{texcoord:[2,12]});gl.drawArrays(gl.TRIANGLES,0,6);
    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
    gl.uniform3fv(u.eye,view.eye);gl.uniform3fv(u.target,view.target);gl.uniform3f(u.lensCurve,LENS_CURVE[0],LENS_CURVE[1],view.fieldLens?LENS_CURVE[2]:0);gl.uniform1f(u.clock,time);gl.uniform1i(u.mode,1);
-   bind(terrain,28,[3,0],{col:[3,12],water:[1,24]});gl.drawArrays(gl.TRIANGLES,0,packed.length/7);
+   bind(terrain,28,[3,0],{col:[3,12],water:[1,24]});
+   if(index){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.drawElements(gl.TRIANGLES,terrainCount,wide?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);}
+   else gl.drawArrays(gl.TRIANGLES,0,terrainCount);
+   if(reedCount){
+    gl.uniform1i(u.mode,4);
+    bind(quadBlade,20,[3,0],{texcoord:[2,12]});
+    gl.bindBuffer(gl.ARRAY_BUFFER,reedData);
+    const instanceNames=[['reedPlacement',4,0],['reedColorsA',3,16],['reedColorsB',3,28]];
+    for(const [a,n,off] of instanceNames){
+     gl.enableVertexAttribArray(attr[a]);gl.vertexAttribPointer(attr[a],n,gl.FLOAT,false,40,off);
+     angle.vertexAttribDivisorANGLE(attr[a],1);
+    }
+    angle.drawArraysInstancedANGLE(gl.TRIANGLES,0,6,reedCount);
+    for(const [a] of instanceNames)angle.vertexAttribDivisorANGLE(attr[a],0);
+   }
    const cast=(hero?[hero,...party]:[]).filter(a=>(a.opacity??1)>0);
    cast.sort((a,b)=>projectCape(view,b.x,b.foot,b.z)[2]-projectCape(view,a.x,a.foot,a.z)[2]);
    gl.enable(gl.BLEND);gl.depthMask(false);cast.forEach(shadow);gl.depthMask(true);

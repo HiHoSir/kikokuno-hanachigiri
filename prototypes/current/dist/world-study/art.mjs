@@ -1,3 +1,4 @@
+import {REED_SHAPE,REED_COLORS} from './cape-reuse.mjs?v=cape-reuse1';
 import {curveIslandHeight,globePoint,globeHorizon,addCurvedSea} from './globe.mjs?v=cape-lens1';
 import {cameras} from '../webgl/camera.mjs?v=cape-highland1';
 import {studyProfile} from './study-profile.mjs?v=cape-walk1';
@@ -782,7 +783,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   for(const face of mountainScarp(walkable,landSample))T(...face.points.map(q=>P(...q)),face.color);
   markInk(from,3);
  }
- const studyPropsFrom=g.length;
+ const studyPropsFrom=g.length,reedSources=new Map();
  if(STUDY)for(const p of STUDY.props){
   const {x,z,type,size}=p,y=landSample(x,z);
   if(type==='tree'){
@@ -810,9 +811,10 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
    markInk(from,3);
   }else if(type==='reed'){
    for(let i=0;i<3;i++){
-    const bx=x+(i-1)*.046,bz=z-.022+i*.021,tx=bx+.038,tz=bz-.012,base=landSample(bx,bz);
-    T(P(bx-.014,base,bz),P(bx+.011,base,bz),P(tx,base+size,tz),[128,148,91]);
-    T(P(tx-.015,base+size*.73,tz+.009),P(tx+.021,base+size*1.13,tz-.004),P(tx+.036,base+size*1.17,tz-.006),[230,210,157]);
+    const bx=x+(i-1)*.046,bz=z-.022+i*.021,base=landSample(bx,bz);
+    if(fieldLens)reedSources.set(g.length,[X(bx),base,Z(bz),size]);
+    const vertices=REED_SHAPE.map(([u,v,w])=>P(bx+u,base+size*v,bz+w));
+    T(...vertices.slice(0,3),REED_COLORS[0]);T(...vertices.slice(3),REED_COLORS[1]);
    }
   }else{
    const from=g.length;
@@ -826,12 +828,15 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
   const camera=cameras[horizonTrial],globe=camera.curvedSea,part=[],ranges=[];let r=0;
   const wide=STUDY.exclusive,[x0,x1,z0,z1]=wide?STUDY.region:[96,116,39,55];
   if(globe)addCurvedSea(part,camera,fieldLens);
-  const oceanFloats=part.length;
+  const oceanFloats=part.length,reedMeshes=[];let reedFirst=-1;
   for(let i=0;i<g.length;i+=18){
    const [x,z]=fromWorld((g[i]+g[i+6]+g[i+12])/3,(g[i+2]+g[i+8]+g[i+14])/3);
    if(x<x0||x>x1||z<z0||z>z1||wide&&i>=groundEnd&&i<studyPropsFrom)continue;
    if(Math.max(g[i+1],g[i+7],g[i+13])>SEA+.014&&STUDY.coast(x,z)<-.17)continue;
    while(outlineRanges&&r<outlineRanges.length&&outlineRanges[r][1]<=i)r++;
+   const blade=reedSources.get(i-18);
+   if(blade&&reedFirst===i-18)reedMeshes.push([part.length-18,...blade]);
+   if(reedSources.has(i))reedFirst=i;
    const tag=outlineRanges?.[r],prior=ranges.at(-1);
    if(tag&&tag[0]<=i){
     if(prior?.[1]===part.length&&prior[2]===tag[2])prior[1]+=18;
@@ -859,7 +864,7 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
     for(const k of [0,1,2,0,2,3])part.push(...verts[k],...dry);
    }
   }
-  const mesh=new Float32Array(part);mesh.oceanFloats=oceanFloats;mesh.fieldLens=fieldLens;if(outlineRanges)mesh.outlineRanges=ranges;
+  const mesh=new Float32Array(part);mesh.oceanFloats=oceanFloats;mesh.fieldLens=fieldLens;mesh.reeds=reedMeshes;if(outlineRanges)mesh.outlineRanges=ranges;
   return mesh;
  }
  const mesh=new Float32Array(g);

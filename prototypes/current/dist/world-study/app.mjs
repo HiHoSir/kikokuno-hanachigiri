@@ -11,7 +11,7 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=cape-walk1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=cape-walk1';
+import {build,grade} from './art.mjs?v=cape-reuse1';
 import {actorGround} from './landform.mjs?v=cape-walk1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
 import {centerFocus,follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=cape-walk1';
@@ -372,9 +372,10 @@ try{
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(study?.exclusive&&params.get('tracking')!=='pan'){
   try{
-   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-walk1');
-   renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel);
+   const {createCapeRenderer}=await import('./cape-render.mjs?v=cape-reuse1');
+   renderer=await createCapeRenderer($('scene'),()=>build(true,null,false,ink,false,false,fieldCamera,fieldLens),partyMode,cel,params.get('mesh')!=='expanded');
    dolly=true;$('scene').dataset.camera=fieldLens?'lens':'dolly';
+   if(qa)$('scene').dataset.resources=JSON.stringify(renderer.resourceStats);
   }catch(error){
    console.warn('Moving cape camera unavailable; using the fixed projection.',error);
    $('scene').dataset.camera='pan-fallback';
