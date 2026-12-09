@@ -2,7 +2,7 @@ import {inkScenery,actorContour} from './outline.mjs?v=field-ink1';
 import {scenicRaster} from './toon.mjs?v=sunlight2';
 import {sunMap,surfaceLight} from './sun.mjs?v=sunlight2';
 import {hillsideGeometry} from './hillside.mjs?v=world-perspective';
-import {cameras} from '../webgl/camera.mjs?v=shrine-sanctum1';
+import {cameras} from '../webgl/camera.mjs?v=island-sky1';
 import {cell,poseFor,hizukiAtlas,atlasWidth,atlasHeight} from '../webgl/hizuki.mjs?v=c2field';
 export const W=660,H=420,S=44.2,OX=332,OY=263;
 const C=[31,55,51],atlasW=W,atlasH=H,atlasScale=S,atlasOX=OX,atlasOY=OY;
@@ -11,6 +11,7 @@ const dot=(x,y,z,v)=>x*v[0]+y*v[1]+z*v[2];
 export function project(key,x,y,z){return projectAt(key,x,y,z,S,OX,OY);}
 function projectAt(key,x,y,z,S,OX,OY){
  const c=cameras[key];
+ if(c.origin){x-=c.origin[0];y-=c.origin[1];z-=c.origin[2];}
  const [dx,dy]=c.offset??[0,0];
  const px=OX+dx+dot(x,y,z,c.right)*S,py=OY+dy-dot(x,y,z,c.up)*S,d=dot(x,y,z,c.depth);
  if(!c.lens)return [px,py,d];
@@ -23,7 +24,7 @@ export function unprojectSample(camera,x,y,q,s,ox,oy){
  const k=magnification(camera,q);
  const r=(x-ox)/(s*k),u=camera.lens?(oy-camera.lens.centerY-(y-camera.lens.centerY)/k)/s:(oy-y)/s;
  const d=camera.lens?q/(1+q/camera.lens.distance):q;
- return camera.right.map((a,i)=>r*a+u*camera.up[i]+d*camera.depth[i]);
+ return camera.right.map((a,i)=>r*a+u*camera.up[i]+d*camera.depth[i]+(camera.origin?.[i]??0));
 }
 function bounds(key,p){
  const [x,y,d]=project(key,p.x,p.foot+.012,p.z);
@@ -73,6 +74,9 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
  function drawMesh(verts,key,casters,base,depth,faces=null,marks=null,classes=null){
   for(let i=0;i<verts.length;i+=18){
    const a=project(key,verts[i],verts[i+1],verts[i+2]),b=project(key,verts[i+6],verts[i+7],verts[i+8]),c=project(key,verts[i+12],verts[i+13],verts[i+14]);
+   // In the horizon study, reject the near-camera strip behind the viewport
+   // before the projection can fold triangles back over the scene.
+   if(cameras[key].origin&&Math.max(a[2],b[2],c[2])>9.5)continue;
    if(region&&(Math.max(a[0],b[0],c[0])<0||Math.min(a[0],b[0],c[0])>=W||Math.max(a[1],b[1],c[1])<0||Math.min(a[1],b[1],c[1])>=H))continue;
    const denominator=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
    if(Math.abs(denominator)<.00001)continue;
@@ -112,7 +116,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   if(classes)for(const [from,to,kind] of verts.outlineRanges)classes.fill(kind,from/18,to/18);
   drawMesh(verts,key,(lamps||customGrade)?[]:casters,base,depth,(lamps||customGrade)?incidence:null,tags,classes);
   if(customGrade){
-   const c=cameras[key],lens=c.lens?{...c.lens,centerY:c.lens.centerY*scale}:null;
+   const c=cameras[key],lens=c.lens?{...c.lens,centerY:c.lens.centerY*scale-top}:null;
    scenic=customGrade(base,depth,W,H,{...c,lens,s:S,ox:OX+(c.offset?.[0]??0)*scale-left,oy:OY+(c.offset?.[1]??0)*scale-top,region,fullW,fullH},incidence,sharedSun??sunMap(verts),tags);
   }else if(lamps){
    hillside??=hillsideGeometry();
@@ -170,7 +174,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   return ix>=0&&ix<W&&iy>=0&&iy<H&&d>=depth[ix+iy*W]-tolerance;
  }
  function paintActor(g,p,face,left,top,outputScale=1){
-  const strict=cam==='worldAtlas', c=cameras[cam], lift=strict?.003:.012;
+  const strict=cam==='worldAtlas'||cam==='islandHorizon', c=cameras[cam], lift=strict?.003:.012;
   const [x,y,d]=project(cam,p.x,p.foot+lift,p.z);
   const art=p.pose,w0=art?.w??cell.w,h0=art?.h??cell.h;
   const pix=S*PIXEL*(p.actorScale??c.actorScale??1)*magnification(c,d)*(art?.relative??cell.scale);
@@ -179,7 +183,8 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
   const w=Math.ceil((Math.max(x0+pix*w0,x+S*.079)-left)*outputScale)-xx+1;
   const h=Math.ceil((Math.max(y0+pix*h0,y+S*.038)-top)*outputScale)-yy+1;
   const patch=g.createImageData(w,h),f=art?null:poseFor(face,p.moving,p.dist),pixels=art?.pixels??sheet;
-  const rise=c.lens?0:c.depth[1]/(S*c.up[1]);
+  const upper=c.origin?project(cam,p.x,p.foot+lift+.12,p.z):null;
+  const rise=upper?(upper[2]-d)/(y-upper[1]):c.lens?0:c.depth[1]/(S*c.up[1]);
   const source=(u,v)=>{
    u=Math.floor(u);v=Math.floor(v);
    return u>=0&&u<w0&&v>=0&&v<h0?pixels[((art.y+v)*art.width+art.x+u)*4+3]:0;
@@ -203,7 +208,7 @@ export function makeSoftware(ctx,sheet,scale=1,interpolateColors=false,extraWidt
    if(strict&&shade){
     // Projected shadows belong on the surface under the sprite's feet,
     // never on the roof or cliff that obscures those feet.
-    const [wx,wy,wz]=unprojectSample(c,ax+.5-(c.offset?.[0]??0)*scale,ay+.5-(c.offset?.[1]??0)*scale,depth[a],S,OX,OY);
+    const [wx,wy,wz]=unprojectSample({...c,lens:c.lens?{...c.lens,centerY:c.lens.centerY*scale-top}:null},ax+.5,ay+.5,depth[a],S,OX+(c.offset?.[0]??0)*scale-left,OY+(c.offset?.[1]??0)*scale-top);
     shade=Math.abs(wy-p.foot)<.028&&Math.hypot(wx-p.x,wz-p.z)<.085;
    }
    if(!sprite&&!shade&&!line)continue;

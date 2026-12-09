@@ -18,7 +18,7 @@ import {scarAt,clawWalls,EAST_EDGE,cuts} from './claw.mjs?v=canon1';
 import {compounds,buildingBlocks,drawHouse} from './settlements.mjs?v=scale3';
 import {marks,landmarks,quays} from './world-data.mjs?v=fieldparity1';
 import {X,Z,SEA,clamp,mix,sm,wave,coast,terrain,waters,pathInfo,bridges,support,fromWorld,walkable,bridgeZone,canTraverse} from './model.mjs?v=island-study1';
-import {unprojectSample} from '../corner/render.mjs?v=pathguard1';
+import {unprojectSample} from '../corner/render.mjs?v=island-sky1';
 const STUDY=islandStudyOn();
 const mint=[38,142,137], blue=[12,67,111], gold=[233,204,139], sand=[217,164,91];
 const mc=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
@@ -164,7 +164,7 @@ function material(x,z,h,c=coast(x,z)){
  }else if(w.river<.013)col=w.part==='moss'?mc([41,103,106],[101,165,144],.56+n*.48):mc([46,132,168],[119,194,198],.58+n*.45);
  return col;
 }
-export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false,passTrial=false,surfaceTrial=false){
+export function build(withBiota=true,battleBuildings=null,diorama=false,outline=false,passTrial=false,surfaceTrial=false,horizonTrial=false){
  const g=[],outlineRanges=outline?[]:null;let seed=5227;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  if(battleBuildings)battleBuildings.trees=[];
@@ -790,18 +790,69 @@ export function build(withBiota=true,battleBuildings=null,diorama=false,outline=
    markInk(from,3);
   }
  }
+ if(horizonTrial){
+  // Only this island and its water belong to the study. Keep the surrounding
+  // trial continents out of the camera atlas, without changing world data.
+  const part=[],ranges=[];let r=0;
+  for(let i=0;i<g.length;i+=18){
+   const [x,z]=fromWorld((g[i]+g[i+6]+g[i+12])/3,(g[i+2]+g[i+8]+g[i+14])/3);
+   if(x<96||x>116||z<39||z>55)continue;
+   if(Math.max(g[i+1],g[i+7],g[i+13])>SEA+.014&&islandCoast(x,z)<-.17)continue;
+   while(outlineRanges&&r<outlineRanges.length&&outlineRanges[r][1]<=i)r++;
+   const tag=outlineRanges?.[r],prior=ranges.at(-1);
+   if(tag&&tag[0]<=i){
+    if(prior?.[1]===part.length&&prior[2]===tag[2])prior[1]+=18;
+    else ranges.push([part.length,part.length+18,tag[2]]);
+   }
+   for(let j=0;j<18;j++)part.push(g[i+j]);
+  }
+  // Two quiet land silhouettes sit across open water. No labels or paths
+  // imply that these distant, non-playable places are destinations.
+  const c=Math.cos(32*Math.PI/180),s=Math.sin(32*Math.PI/180);
+  for(const [x,z,w,h] of [[-3.4,-18,4.6,1.19],[3.6,-23,6.1,1.50]]){
+   const ridges=[0,.30,.40,.61,.55,.64,.78,.71,1,.91,.86,.57,.42,.39,.23,.13,0];
+   const pts=(u,y)=>[X(106.18)+c*u-s*z,y,Z(47.48)+s*u+c*z];
+   for(let j=0;j<ridges.length-1;j++){
+    const a=x-w/2+w*j/(ridges.length-1),b=a+w/(ridges.length-1);
+    const dry=[125+j%3*5,154+j%3*4,153+j%3*4];
+    const verts=[pts(a,SEA),pts(b,SEA),pts(b,SEA+h*ridges[j+1]),pts(a,SEA+h*ridges[j])];
+    for(const k of [0,1,2,0,2,3])part.push(...verts[k],...dry);
+   }
+  }
+  const mesh=new Float32Array(part);if(outlineRanges)mesh.outlineRanges=ranges;
+  return mesh;
+ }
  const mesh=new Float32Array(g);
  if(outlineRanges)mesh.outlineRanges=outlineRanges;
  return mesh;
+}
+// Baked into the depth-graded atlas: the sky is behind the scene, never
+// layered over rocks, trees or actors. The horizon is the sea plane's vanishing line.
+const horizonClouds=[[257,7,31,3],[313,11,30,5],[388,5,49,4],[450,11,32,4],[357,15,24,4]];
+function openSky(x,y){
+ const t=sm(-y/25),a=.92+.08*Math.sin(x*.009-.7);
+ if(y>=0){
+  const swell=.5+.5*Math.sin(y*.86+x*.017+Math.sin(x*.035)*.6);
+  return mc([155,195,198],[25,93,135],sm(y/42)).map((v,g)=>v+swell*sm(y/21)*[2,3,3][g]);
+ }
+ let cloud=0;
+ for(const [cx,h,rx,ry] of horizonClouds){
+  const u=(x-cx)/rx,v=(-y-h+Math.sin(x*.064)*1.4)/ry;
+  const f=Math.max(0,1-u*u-v*v*(v>0?1.3:2.6));
+  cloud=Math.max(cloud,sm((f-.13)*1.87)*(.37+.32*sm((v+.32)*2)));
+ }
+ return mc(mc([212,223,213],[106,168,196],t*a),[251,245,226],cloud);
 }
 export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,routeTags=null,passTags=null,surfaceTags=null,vista=false){
  const landRead=surfaceTags?createLandRead(terrain,pathInfo,(x,z)=>decorationBlocks(x,z)||buildingBlocks(x,z),RIDGE_TRIAL?ridgeExtent:null):null;
  const stops=passTags?passToeStops(canTraverse):null;
  const bridge=diorama?bridgeSection(bridges[1][0],bridges[1][1],bridges[1][2]*.90,terrain):null;
  const output=new Uint8Array(src.length),{s,ox,oy}=camera,neighbours=[-2,2,-2*w,2*w,-w-1,w+1];
+ const horizon=camera.origin?camera.lens.centerY-s*camera.lens.distance*camera.lens.zoom*Math.tan(camera.pitch*Math.PI/180):null;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const k=j*w+i,p=k*4,t=k*3;
-  if(!Number.isFinite(depth[k])){output.set([17,66,101,255],p);continue;}
+  const skyY=horizon===null?0:(j+.5-horizon)/(s/44.2);
+  if(!Number.isFinite(depth[k])){output.set(horizon===null?[17,66,101,255]:[...openSky((i+(camera.region?.left??0))/(s/44.2),skyY),255],p);continue;}
   const [x,y,z]=unprojectSample(camera,i+.50,j+.50,depth[k],s,ox,oy);
   const [wx,wz]=fromWorld(x,z),face=faces[t];
   const study=STUDY&&wx>99.3&&wx<113.4&&wz>43&&wz<52.25;
@@ -855,6 +906,10 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
   const land=landRead&&!surfaceTags[k]&&!water?landRead(wx,wz):null;
   const chisel=vista&&land?.rock>.035?ridgeChisel(wx,y,wz):null;
   const haze=vista?valleyVeil(wx,wz,y):0;
+  const remoteness=horizon===null?0:Math.max(0,camera.origin[2]-z);
+  const open=water&&!stream&&horizon!==null?sm((-islandCoast(wx,wz)-.72)/1.13):0;
+  const air=horizon===null?0:water?open:sm((remoteness-2.35)/12);
+  const distant=air?water?openSky((i+(camera.region?.left??0))/(s/44.2),Math.max(0,skyY)):[151,190,195]:null;
   const inkedPass=passTags??surfaceTags;
   const tread=inkedPass&&!inkedPass[k]&&inPassTread(wx,wz)?passTread(wx,wz,pathInfo(wx,wz).d,walkable(wx,wz)):0;
   const toe=stops&&!passTags[k]?passToe(wx,wz,stops):0;
@@ -906,6 +961,7 @@ export function grade(src,depth,w,h,camera,faces,sun,diorama=false,celTags=null,
     const lace=(studyD<.03&&studyD>-.22?sm(1-Math.abs(studyD+.073)/.17):stream?.38:0);
     color+=sm((ripple-.68)/.26)*lace*[29,38,39][g];
    }
+   if(air)color=mix(color,distant[g],air*(water?1:.81));
    if(haze)color=mix(color,[183,204,200][g],haze);
    if(toe)color=mix(color,[124,122,111][g]+(tex%9),toe*.72);
    output[p+g]=clamp(color*(1-shade*[1,.82,.66][g])+(raw*[.17,.05,-.20][g]+[4,2,-1][g])*bank,0,255);

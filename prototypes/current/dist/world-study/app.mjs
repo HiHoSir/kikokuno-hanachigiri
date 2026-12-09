@@ -10,10 +10,10 @@ import {threshold} from './threshold.mjs?v=gate1';
 import {inIsland,targets as originalTargets,cellAt,islandTrip} from './hanamusubi.mjs?v=canon1';
 import {CAM,X,Z,SEA,player,avatar,moveInput,followWaypoints,WALK_RATE,point,support,landRoutes,ferryRoutes,trip,nearby,docks,lineWalk,coast,walkable,pathInfo,groundDistance,clamp,mix} from './model.mjs?v=island-study1';
 import {marks as baseMarks,quays,EAST_EDGE} from './world-data.mjs?v=fieldparity1';
-import {build,grade} from './art.mjs?v=island-study1';
+import {build,grade} from './art.mjs?v=island-sky1';
 import {actorGround} from './landform.mjs?v=island-study1';
 import {W,H} from '../corner/render.mjs?v=pathguard1';
-import {follow,focusBoat,lookoutFocus,inView,createAtlasRenderer} from './camera.mjs?v=island-study1';
+import {follow,focusBoat,lookoutFocus,inView,horizonInput,createAtlasRenderer} from './camera.mjs?v=island-sky1';
 import {discoveries,discoverAt,paintJourney,basinEffects} from './journey.mjs?v=fieldparity1';
 import {createCloudLayer} from '../field-study/clouds.mjs?v=cloud2';
 import {createPartyTrail} from './party-trail.mjs?v=island-study1';
@@ -28,6 +28,8 @@ let trailAnchor=null,stalled=0,hiddenBody=false;
 let fight, pending=null, cooldown=null, combat=false,lastFightUI=0;
 const stage=$('scene').closest('.stage'),battle=$('battle-walk');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),random=params.get('encounter')==='random';
+const lowCamera=studyIsland&&params.get('view')==='horizon',fieldCamera=lowCamera?'islandHorizon':CAM;
+if(lowCamera){cloudOn=false;$('clouds').hidden=true;}
 const partyMode=params.get('party')==='three',party=partyMode?createPartyTrail():null;
 let members=[];
 const seedParty=()=>{if(party)members=party.reset(p);};
@@ -92,7 +94,7 @@ recover.onclick=()=>{
  if(!trailAnchor||recover.hidden||boat||tunnel||leg)return;
  inputClear();
  Object.assign(p,trailAnchor,{moving:false});seedParty();stalled=0;hiddenBody=false;
- camera=follow(null,avatar(p),0,true);place=nearby(p)||'';
+ camera=follow(null,avatar(p),0,true,1,fieldCamera);place=nearby(p)||'';
  if(combat)fightUI();
  status(place?marks[place][2]+'の道に戻りました':'通ってきた道に戻りました');
  dirty=true;fxAt=-Infinity;updatePorts();recoveryPrompt();
@@ -167,7 +169,7 @@ function reset(where='home',spawn=null){
  if(pending)endFight();cooldown=null;encounterClock.reset();testRun=false;deferrals=0;
  if(random)testMessage.textContent='ランダム接敵の試験中。村・港・橋の上では戦闘を始めません。';
  inputClear();boat=null;tunnel=0;$('tunnelCurtain').classList.remove('show');leg=null;plan=[];dest='';way=0;
- p=player(where);if(spawn){[p.x,p.z]=spawn;}seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,avatar(p),0,true);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
+ p=player(where);if(spawn){[p.x,p.z]=spawn;}seedParty();trailAnchor=null;stalled=0;hiddenBody=false;noteTrail();recoveryPrompt();camera=follow(null,avatar(p),0,true,1,fieldCamera);place=where;status(marks[where][2]);dirty=true;fxAt=-Infinity;updatePorts();
 }
 function begin(legs,target){
  if(boat||tunnel)return;
@@ -223,16 +225,16 @@ function surf(time){
  g.clearRect(0,0,W,H);
  for(const w of waves){
   const f=.5+.5*Math.sin(w.j*24+time*(.9+w.tone)), x=w.x+Math.sin(time*.76+w.j*48)*.11;
-  if(!renderer.visible(CAM,X(x),SEA+.008,Z(w.z),.013))continue;
+  if(!renderer.visible(fieldCamera,X(x),SEA+.008,Z(w.z),.013))continue;
   const [a,b]=at(x,w.z);
   g.fillStyle='rgba(165,228,226,'+(.042+.22*f*f*f)+')';
   g.fillRect(a,b,1.8+w.tone*4.1,f*.54+.40);
  }
  g.lineWidth=1;g.strokeStyle='rgba(254,239,193,.51)';g.setLineDash([2.6,3.8]);
- for(const {points} of ferryRoutes){g.beginPath();for(const [i,p] of points.entries()){const [x,y]=at(...p);i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}
+ if(!lowCamera)for(const {points} of ferryRoutes){g.beginPath();for(const [i,p] of points.entries()){const [x,y]=at(...p);i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}
  g.setLineDash([]);
  paintJourney(g,at,boat?{x:boat[0],z:boat[1],ship:true}:p,time,reduce.matches);
- basinEffects(g,at,p,reduce.matches?0:time,(x,z,y)=>renderer.visible(CAM,X(x),y,Z(z)));
+ if(!lowCamera)basinEffects(g,at,p,reduce.matches?0:time,(x,z,y)=>renderer.visible(fieldCamera,X(x),y,Z(z)));
  if(!boat)return;
  const [x,y]=at(...boat),to=at(...leg.points[way]??boat),d=to[0]<x?-1:1;
  g.save();g.translate(x,y);g.scale(d*1.75,1.75);
@@ -252,7 +254,7 @@ function tick(t){
   if(tunnel){
    tunnel=Math.max(0,tunnel-dt);
    if(!tunnel){
-    p=player(leg.to);seedParty();camera=follow(null,avatar(p),0,true);$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
+    p=player(leg.to);seedParty();camera=follow(null,avatar(p),0,true,1,fieldCamera);$('tunnelCurtain').classList.remove('show');$('tour').disabled=false;
     getLeg();dirty=true;fxAt=-Infinity;
    }
   }else if(boat&&leg){
@@ -277,7 +279,8 @@ function tick(t){
    }
   }else if(pad.some(Boolean)||keys.size){
    let x=0,y=0;for(const k of keys){x+=dirs[k][0];y+=dirs[k][1];}
-   const [a,b]=screenMove(CAM,...(pad.some(Boolean)?pad:[x,y]));
+   const input=pad.some(Boolean)?pad:[x,y];
+   const [a,b]=lowCamera?horizonInput(avatar(p),...input):screenMove(CAM,...input);
    manual=moved=moveInput(p,a,b,dt);if(moved)record?.(p);
   }
   p.moving=moved;
@@ -301,7 +304,7 @@ function tick(t){
   const overlook=!boat&&Math.hypot(p.x-marks.skylook[0],p.z-marks.skylook[1])<.44;
   const vista=vistaTrial&&!boat?ridgeVistaAt(p.x,p.z,marks.pass):undefined;
   const focus=boat?focusBoat(boat):overlook?lookoutFocus(model):vista?{...model,screenAnchor:vista}:model;
-  const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
+  const next=follow(camera.xy,focus,dt,reduce.matches,camera.viewScale,fieldCamera), shifted=camera.left!==next.left||camera.top!==next.top||camera.viewScale!==next.viewScale;
   camera=next;
   if(qa)$('scene').dataset.viewScale=camera.viewScale.toFixed(2);
   if(dirty||shifted||moved||was!==moved||followersWereMoving||members.some(m=>m.moving)){
@@ -352,7 +355,7 @@ try{
  combat=!studyIsland&&!partyMode&&params.get('encounter')!=='off';
  if(partyMode||studyIsland){battle.hidden=true;$('encounter-links').hidden=true;}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel);
+ renderer=await createAtlasRenderer($('scene'),(f,b)=>build(f,b,diorama,ink,passTrial,surfaceTrial,lowCamera),(src,depth,w,h,camera,faces,sun,tags)=>grade(src,depth,w,h,camera,faces,sun,diorama,cel?tags:null,readable?tags:null,passTrial?tags:null,surfaceTrial?tags:null,vistaTrial),combat,partyMode,diorama,ink,cel,fieldCamera);
  release=bindPad($('pad'),(x,y)=>{if(pending)return;if(x||y)cancelWalk();pad=[x,y];});
  dockMapPad($('pad'),$('scene').closest('.stage'),release);
  $('pad').setAttribute('aria-disabled','false');$('target').disabled=false;$('reset').disabled=false;$('tour').disabled=false;
