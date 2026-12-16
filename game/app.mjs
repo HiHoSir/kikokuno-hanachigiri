@@ -1,3 +1,4 @@
+import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {loadSuspend,writeSuspend} from './suspend.mjs?v=valley35';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
@@ -25,7 +26,7 @@ import {loadMaterials} from './materials.mjs?v=terrace3';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {ambience} from './ambience.mjs?v=valley31';
+import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=valley23';
 import {celSprite} from './character-cel.mjs?v=valley16';
@@ -122,13 +123,13 @@ function updateConnection(now,dt){
  }
  if(t>=duration){connection=null;routeFade.style.opacity='0';clear();}
 }
-let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0;
+let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
 const suspendButton=$('suspend'),resumeButton=$('opening-resume');
 const browserStorage=()=>{try{return window.localStorage;}catch{return null;}};
 const canSuspend=()=>game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection;
 function refreshResume(){
  const slot=loadSuspend(browserStorage());
- resumeButton.hidden=!slot;
+ resumeButton.disabled=!slot;
  return slot;
 }
 function applyCheckpoint(slot){
@@ -151,7 +152,7 @@ suspendButton.onclick=()=>{
   suspendButton.notice=setTimeout(()=>{status.hidden=true;},4500);return;
  }
  clearTimeout(suspendButton.notice);$('status').hidden=true;
- applyCheckpoint(null);cinemaClock=cinemaDistance=0;
+ applyCheckpoint(null);cinemaClock=cinemaDistance=titleClock=0;titleFrame=-Infinity;
  cinema='waiting';game.dataset.cinema='waiting';opening.dataset.state='waiting';
  opening.hidden=false;refreshResume();resumeButton.focus({preventScroll:true});
 };
@@ -161,21 +162,38 @@ resumeButton.onclick=()=>{
  applyCheckpoint(slot);endOpening();
 };
 window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
-function startOpening(quiet=false){
+function startOpening(){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
  cinema='playing';cinemaClock=0;cinemaDistance=0;game.dataset.cinema='playing';
- opening.dataset.state='playing';clear();$('opening-skip').focus({preventScroll:true});
- if(!quiet&&$('sound').getAttribute('aria-pressed')!=='true')void $('sound').onclick();
+ opening.dataset.state='playing';loadRegion();clear();$('opening-skip').focus({preventScroll:true});
 }
 function endOpening(){
  cinema='off';game.dataset.cinema='done';opening.hidden=true;game.focus({preventScroll:true});
  clear();first=true;shadow.visible=true;actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;transfer?.update(0,0,reduce);
 }
-$('opening-start').onclick=()=>startOpening(false);
-$('opening-silent').onclick=()=>startOpening(true);
+$('opening-start').onclick=startOpening;
 $('opening-skip').onclick=endOpening;
 if(openingPick){game.dataset.cinema='waiting';opening.hidden=false;opening.dataset.state='waiting';refreshResume();}
 
+function renderTitle(now,dt){
+ if(document.hidden)return;
+ titleClock+=dt;
+ if(now-titleFrame<(reduce?110:1000/24))return;
+ titleFrame=now;
+ const shot=sampleTitleDemo(titleClock,cam.aspect,reduce);
+ const demo=sceneFor(shot.zone,variant);
+ actor.visible=shadow.visible=false;if(hero3d)hero3d.root.visible=false;
+ for(const flag of [flags,fieldFlags,lakeFlags,ridgeFlag,worldFlags])flag.root.visible=false;
+ transfer?.update(0,0,reduce);
+ if(cam.fov!==shot.fov){cam.fov=shot.fov;cam.updateProjectionMatrix();}
+ cam.position.fromArray(shot.eye);cam.lookAt(...shot.focus);
+ const t=reduce?0:titleClock;
+ demo.stage.update(t,false,cam,shot.listen,'unmet',t);
+ $('opening-fade').style.opacity=shot.fade.toFixed(3);
+ sound.update(shot.listen,shot.yaw,false,titleClock,shot.zone,.55);
+ if(frameProbe)game.dataset.titleShot=shot.id;
+ if(inkPass)inkPass(demo.scene,cam);else renderer.render(demo.scene,cam);
+}
 const playLens=()=>cam.aspect<1?Math.min(66,53+(1-cam.aspect)*17):52;
 function resize(){const w=Math.max(1,game.clientWidth),h=Math.max(1,game.clientHeight);cam.aspect=w/h;cam.fov=playLens();cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(game);resize();
@@ -189,7 +207,18 @@ pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
 function untouch(){pid=null;touch=[0,0];knob.style.transform='';}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
 function clear(){inputs.clear();untouch();}window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 const move=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift']);
-$('sound').onclick=async()=>{const yes=await sound.toggle();$('sound').setAttribute('aria-pressed',String(yes));$('sound').textContent=yes?'環境音 入':'環境音 切';};
+let soundChanging=false;
+async function toggleSound(){
+ if(soundChanging)return;
+ soundChanging=true;
+ try{
+  const on=await sound.toggle();
+  for(const [button,label] of [[$('sound'),'環境音'],[$('title-sound'),'自然音']]){
+   button.setAttribute('aria-pressed',String(on));button.textContent=label+(on?' 入':' 切');
+  }
+ }finally{soundChanging=false;}
+}
+$('sound').onclick=$('title-sound').onclick=toggleSound;
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(cinema!=='off'){if(k==='escape'&&cinema==='playing')endOpening();return;}
@@ -312,6 +341,7 @@ screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
+ if(cinema==='waiting'){renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
  routeLabel.hidden=now>=zoneCaptionUntil;
  suspendButton.disabled=!canSuspend();
@@ -379,10 +409,10 @@ function frame(now){
    listen=reduce?hero:{x:pose.eye[0],z:pose.eye[2]};
    shadow.visible=shot.showHero;
    actor.visible=!use3D&&shot.showHero;if(hero3d)hero3d.root.visible=use3D&&shot.showHero;
-   transfer.update(cinemaClock,cinema==='waiting'?0:shot.portal,reduce);
-   $('opening-fade').style.opacity=cinema==='waiting'?.32:(reduce?0:shot.fade);
-   $('opening-line').textContent=cinema==='waiting'?'':shot.line;
-   $('opening-title').hidden=cinema==='waiting'||!shot.title;
+   transfer.update(cinemaClock,shot.portal,reduce);
+   $('opening-fade').style.opacity=reduce?0:shot.fade;
+   $('opening-line').textContent=shot.line;
+   $('opening-title').hidden=!shot.title;
    if(frameProbe){game.dataset.shot=shot.id;game.dataset.transfer=shot.portal.toFixed(2);game.dataset.reveal=(shot.arrival?.reveal??0).toFixed(2);}
   }
  }

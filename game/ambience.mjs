@@ -74,16 +74,16 @@ export function ambience(withInsects=true){
   }catch{enabled=false;}
   return enabled;
  }
- function update(p,yaw,opened,t,zone){
+ function update(p,yaw,opened,t,zone,volume=1){
   if(!enabled||!ctx||document.hidden)return;
   const shore=clamp(1-Math.abs(fieldShore(p.x)-p.z)/14,0,1);
   const water=zone==='lake'?clamp(1-Math.min(Math.abs(lakeEdge(p.x,p.z)),Math.abs(lakeStream(p.x)-p.z))/10,0,1):zone==='world'?clamp(1-Math.min(Math.abs(coastEdge(p.x,p.z)),Math.abs(deepLake(p.x,p.z)))/11,0,1):null;
   const mix=water!==null?{water:.008+water**2*.078,insects:.026,cut:680+620*water,waterPan:.12,forestPan:-.15}:zone==='field'?{water:.008+shore*shore*.058,insects:.026,cut:610+450*shore,waterPan:.24,forestPan:-.14}:acousticMix(p,yaw),now=ctx.currentTime;
-  flow.gain.setTargetAtTime(mix.water*(1+.08*Math.sin(t*.9)),now,.19);
+  flow.gain.setTargetAtTime(mix.water*volume*(1+.08*Math.sin(t*.9)),now,.19);
   low.frequency.setTargetAtTime(mix.cut+(opened?100:0),now,.32);
   side?.pan.setTargetAtTime(mix.waterPan,now,.23);
   for(const [i,node] of chorus.entries()){
-   node.gain.gain.setTargetAtTime((i?.56:.92)*mix.insects*(.91+.09*Math.cos(t*.4+i)),now,.23);
+   node.gain.gain.setTargetAtTime((i?.56:.92)*mix.insects*volume*(.91+.09*Math.cos(t*.4+i)),now,.23);
    node.pan?.pan.setTargetAtTime(clamp(mix.forestPan+(i?.17:-.19),-1,1),now,.23);
   }
  }
