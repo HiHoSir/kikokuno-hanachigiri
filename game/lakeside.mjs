@@ -2,7 +2,8 @@
 export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];
 export const SIDE=[[-8,-3,3.4],[-12,-4.8,3.04],[-14,-8,2.65],[-14,-13,2.25],[-13,-17.5,2.0],[-9,-21,1.77],[-5,-21,1.68]];
 export const LANDING={x:-16,z:7.9},RIDGE={x:-11.4,z:2.6},HAMLET={x:-.9,z:-31.5,r:1.35},STONE={x:-12.55,z:-7.2,r:.9},OBSERVE={x:-3.38,z:-18.1,r:1.18};
-export const VILLAGER={x:-1.91,z:-31.84,r:1.25};
+// Lane shoulder before the house eaves; leave the center of the lane clear.
+export const VILLAGER={x:-1.94,z:-29,r:1.25};
 export const lakeReturn={x:-17.22,z:9.22},enterLake={x:18.70,z:-9.91},returnFromLake={x:17.64,z:-8.37};
 export const WATER=.29,bounds={w:-24,e:17,n:-39,s:12};
 export const grid=soft=>soft?.65:.49;

@@ -3,7 +3,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER} from './lakeside.mjs?v=valley26';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER} from './lakeside.mjs?v=valley34';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -173,11 +173,14 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const hat=new T.Mesh(new T.CylinderGeometry(.075,.305,.14,12),wood(0xb3965c));hat.position.set(0,mat.boundingBox.max.y-.035,.026);turn.add(hat);
   npc.root.position.set(VILLAGER.x,h(VILLAGER.x,VILLAGER.z),VILLAGER.z);npc.root.rotation.y=.51;scene.add(npc.root);
   bodies.push({x:VILLAGER.x,z:VILLAGER.z,rx:.27,rz:.24});
-  cube(built,-2.23,h(-2.23,-31.82),-31.82,.047,1.20,.047,0x74563a);
+  const hoeX=VILLAGER.x-.32,hoeZ=VILLAGER.z+.02;
+  cube(built,hoeX,h(hoeX,hoeZ),hoeZ,.047,1.20,.047,0x74563a);
  }
  const clear=(x,z,r)=>houses.every(p=>!near(x,z,p[0],p[1],r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){
-  const x=-32+rnd(i,12)*64,z=-56+rnd(i,8)*71,g=terrain(x,z);
+  // Keep the tall maple out of the entrance-to-villager sightline.
+  const [x,z]=i===237?[-6.72,-23.55]:[-32+rnd(i,12)*64,-56+rnd(i,8)*71];
+  const g=terrain(x,z);
   if(Math.min(g.road,g.detour)<1.85||g.edge<1.36||g.stream<g.width+.77||!clear(x,z,1.1))continue;
   if(x>-13&&x<10&&z>-23&&z<5&&rnd(i,9)<.67)continue;
   if(x>-7&&x<8&&z<-24&&z>-39&&rnd(i,3)<.91)continue;
@@ -224,7 +227,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const verts=glint.geometry.getAttribute('position');verts.setUsage(T.DynamicDrawUsage);glint.frustumCulled=false;scene.add(glint);
  let last=-1;
  function update(t,_opened,cam,actor){
-  if(npc&&actor&&near(actor.x,actor.z,HAMLET.x,HAMLET.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
+  if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
   if(last>=0&&Math.abs(t-last)<.055)return;
   last=t;wheel.rotation.z=-t*.52;
   for(let i=0;i<20;i++){
