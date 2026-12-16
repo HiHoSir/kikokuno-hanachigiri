@@ -1,7 +1,8 @@
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
+import {lakesidePose} from './lakeside-view.mjs?v=valley33';
 import {buildLakeside} from './lakeside-scene.mjs?v=valley26';
-import {RIDGE,HAMLET,STONE,OBSERVE,enterLake,lakeAction,stepLake} from './lakeside.mjs?v=valley26';
+import {HAMLET,STONE,OBSERVE,enterLake,lakeAction,stepLake} from './lakeside.mjs?v=valley26';
 import {buildOverland} from './overland-scene.mjs?v=valley28';
 import {OVERLAND_YAW,OVERLAND_START,PASS_GATE,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=valley26';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=valley28';
@@ -326,13 +327,7 @@ function frame(now){
   pose={eye:[x,y,z],focus:[x+fx*9,y-1.44,z+fz*9]};
  }
  if(zone==='world')pose=lookOverland(hero,ground,cam.aspect);
- if(zone==='lake'){
-  const panorama=Math.max(0,1-Math.hypot(hero.x-RIDGE.x,hero.z-RIDGE.z)/6.3);
-  const d=(cam.aspect<.75?5.24:4.62)+panorama*.94, fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
-  const x=hero.x-fx*d+.95,z=hero.z-fz*d+.31;
-  const y=Math.max(ground+2.60+panorama*.54,stage.height(x,z)+.92);
-  pose={eye:[x,y,z],focus:[x+fx*9.5,y-1.58-panorama*.13,z+fz*9.5]};
- }
+ if(zone==='lake')pose=lakesidePose(hero,stage.height,cam.aspect,playLens());
  if(lookMill&&!reduce)pose={eye:[-4.18,3.24,-13.0],focus:[.14,1.47,-16.26]};
  if(cinema!=='off'){
   if(cinema==='playing'&&!document.hidden)cinemaClock+=Math.min(.3,elapsed/1000);
@@ -357,7 +352,7 @@ function frame(now){
  }
  stage.showHanagasumino?.(showIsland);
  if(showIsland!==islandShot){hardLook=true;islandShot=showIsland;}
- const lens=showIsland?pose.fov:playLens(),range=showIsland?pose.far:160;
+ const lens=pose.fov??playLens(),range=showIsland?pose.far:160;
  if(cam.fov!==lens||cam.far!==range){cam.fov=lens;cam.far=range;cam.updateProjectionMatrix();}
  if(frameProbe)game.dataset.vista=showIsland?'hanagasumino':'off';
  if(teaPose!==null&&!reduce){
