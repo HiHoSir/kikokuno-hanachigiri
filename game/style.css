@@ -59,3 +59,5 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 
 #suspend:disabled{opacity:.5;cursor:default}
 #opening[data-state=waiting] :is(#opening-title,#opening-line){display:none}
+
+.ink #pad[data-run=true]{border-color:#e7ca82}.ink #pad[data-run=true] span{background:#ecd6a8d1}

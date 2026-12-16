@@ -1,3 +1,4 @@
+import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {loadSuspend,writeSuspend} from './suspend.mjs?v=valley35';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
@@ -79,7 +80,7 @@ scene.add(flags.root,fieldFlags.root,lakeFlags.root,ridgeFlag.root,worldFlags.ro
 const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x263420,transparent:true,opacity:.28,depthWrite:false}));
 shadow.rotation.x=-Math.PI/2;shadow.scale.set(.31,.195,1);scene.add(shadow);
 const sound=ambience(atmosphere);
-const inputs=new Set();let touch=[0,0],pid=null,phase=0,face=[Math.sin(initialYaw),-Math.cos(initialYaw)],dash=false,opened=false,talk=null,prev=performance.now(),start=prev,first=true,arrived=false;
+const inputs=new Set();let touch=NEUTRAL_STICK,pid=null,phase=0,face=[Math.sin(initialYaw),-Math.cos(initialYaw)],opened=false,talk=null,prev=performance.now(),start=prev,first=true,arrived=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
@@ -200,11 +201,12 @@ new ResizeObserver(resize).observe(game);resize();
 const pad=$('pad'), knob=pad.querySelector('span');
 function joystick(e){
  const b=pad.getBoundingClientRect(), x=e.clientX-b.x-b.width*.5,z=e.clientY-b.y-b.height*.5;
- const s=b.width*.32, k=Math.max(s,Math.hypot(x,z)); touch=[x/k,z/k];knob.style.transform=`translate(${touch[0]*s}px,${touch[1]*s}px)`;
+ const reach=b.width*.32;touch=readStick(x,z,reach,touch.fast);
+ knob.style.transform=`translate(${touch.x*reach}px,${touch.z*reach}px)`;pad.dataset.run=String(touch.fast);
 }
 pad.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
 pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
-function untouch(){pid=null;touch=[0,0];knob.style.transform='';}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
+function untouch(){pid=null;touch=NEUTRAL_STICK;knob.style.transform='';delete pad.dataset.run;}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
 function clear(){inputs.clear();untouch();}window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 const move=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift']);
 let soundChanging=false;
@@ -227,7 +229,6 @@ window.addEventListener('keydown',e=>{
  if(k==='escape'&&talk)closeDialog();
 });
 window.addEventListener('keyup',e=>inputs.delete(e.key.toLowerCase()));
-$('dash').onclick=()=>{dash=!dash;$('dash').setAttribute('aria-pressed',String(dash));$('dash').textContent=dash?'歩く':'走る';};
 $('next').onclick=action;$('action').onclick=action;
 function dialogue(pages){clear();talk={pages,i:0};$('story').hidden=false;show();}
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
@@ -355,12 +356,10 @@ function frame(now){
   }
  }
 
- let x=touch[0]+(inputs.has('d')||inputs.has('arrowright')?1:0)-(inputs.has('a')||inputs.has('arrowleft')?1:0);
- let z=touch[1]+(inputs.has('s')||inputs.has('arrowdown')?1:0)-(inputs.has('w')||inputs.has('arrowup')?1:0);
- const d=Math.hypot(x,z), fast=dash||inputs.has('shift');let speed=0;
- if(d>.13&&!talk&&!teaAction&&!connection&&cinema==='off'){
-   const [wx,wz]=relativeMotion(x/d,z/d,zone==='world'?OVERLAND_YAW:initialYaw);
-   const length=dt*(fast?2.8:1.15)*Math.min(1,d);
+ const intent=movementIntent(touch,inputs),fast=intent?.fast??false;let speed=0;
+ if(intent&&!talk&&!teaAction&&!connection&&cinema==='off'){
+   const [wx,wz]=relativeMotion(intent.x,intent.z,zone==='world'?OVERLAND_YAW:initialYaw);
+   const length=dt*intent.speed;
    speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
    if(openingStory&&speed>0){
     const travel=travelAt(zone,hero,true);
