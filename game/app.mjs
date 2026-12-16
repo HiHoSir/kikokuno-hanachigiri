@@ -1,5 +1,11 @@
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=valley24';
-import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,SHORE_LEVEL,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=valley24';
+import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
+import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
+import {buildLakeside} from './lakeside-scene.mjs?v=valley26';
+import {RIDGE,HAMLET,STONE,OBSERVE,enterLake,lakeAction,stepLake} from './lakeside.mjs?v=valley26';
+import {buildOverland} from './overland-scene.mjs?v=valley28';
+import {OVERLAND_YAW,OVERLAND_START,PASS_GATE,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=valley26';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=valley28';
+import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=valley24';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
@@ -9,7 +15,7 @@ import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=valley20';
 import * as T from './assets/three.mjs';
 import {build} from './scene.mjs?v=valley21';
-import {makePaint3D} from './paint3d.mjs?v=valley23';
+import {makePaint3D} from './paint3d.mjs?v=valley28';
 import {relativeMotion,compassDir} from './view.mjs';
 import {makeInkPass} from './ink-pass.mjs?v=valley14';
 import {fixedPose,compass as initialYaw} from './fixed-view.mjs';
@@ -17,7 +23,7 @@ import {loadMaterials} from './materials.mjs?v=terrace3';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {ambience} from './ambience.mjs?v=valley24';
+import {ambience} from './ambience.mjs?v=valley31';
 import {spawn,step} from './world.mjs?v=valley20';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=valley23';
 import {celSprite} from './character-cel.mjs?v=valley16';
@@ -43,7 +49,7 @@ function sceneFor(area,style){
  const key=area+':'+style;
  if(!scenes.has(key)){
   const world=new T.Scene(),soft=renderer.isSoftware,ink=style==='ink';
-  const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
+  const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   scenes.set(key,{scene:world,stage:region});
  }
  return scenes.get(key);
@@ -57,7 +63,16 @@ const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
  ['return',FIELD_RETURN.x,0+.78,FIELD_RETURN.z,'return-valley'],
  ['coast',FIELD_OVERLOOK.x,0+.65,FIELD_OVERLOOK.z,'overlook'],
  ]);
-scene.add(flags.root,fieldFlags.root);
+const lakeFlags=interactionFlags(cellSize,[
+ ['pass',LOCAL_GATE.x,0,LOCAL_GATE.z,'village-exit'],
+ ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
+ ]);
+const ridgeFlag=interactionFlags(cellSize,[['ridge',enterLake.x,0,enterLake.z,'ridge-enter']]);
+const worldFlags=interactionFlags(cellSize,[
+ ['field-pass',PASS_GATE.x,0,PASS_GATE.z,'overland-return'],
+ ['field-village',VILLAGE_GATE.x,0,VILLAGE_GATE.z,'village-enter'],
+]);
+scene.add(flags.root,fieldFlags.root,lakeFlags.root,ridgeFlag.root,worldFlags.root);
 const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x263420,transparent:true,opacity:.28,depthWrite:false}));
 shadow.rotation.x=-Math.PI/2;shadow.scale.set(.31,.195,1);scene.add(shadow);
 const sound=ambience(atmosphere);
@@ -65,29 +80,34 @@ const inputs=new Set();let touch=[0,0],pid=null,phase=0,face=[Math.sin(initialYa
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
-let teaAction=null,lookCoast=false,connection=null,zoneCaptionUntil=0;
+let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
-const actionTarget=()=>zone==='field'?fieldInteraction(hero):resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState});
+const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
+const actionTarget=()=>travelAt(zone,hero)??(zone==='lake'?lakeAction(hero):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
+ resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState}));
+const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
 function loadRegion(){
  ({scene,stage}=sceneFor(zone,variant));
- scene.add(actor,shadow,flags.root,fieldFlags.root);
+ scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,ridgeFlag.root,worldFlags.root);
  if(transfer&&zone==='valley')scene.add(transfer.group);
  if(hero3d)scene.add(hero3d.root);
- flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';
+ flags.root.visible=zone==='valley';fieldFlags.root.visible=ridgeFlag.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';
  if(zone==='field'){
   const [a,b]=fieldFlags.root.children;
   a.position.y=stage.height(FIELD_RETURN.x,FIELD_RETURN.z)+.78;
   b.position.y=stage.height(FIELD_OVERLOOK.x,FIELD_OVERLOOK.z)+.65;
+  ridgeFlag.root.children[0].position.y=stage.height(enterLake.x,enterLake.z)+.74;
  }
- const region=zone==='field'?'北東の大陸':'鏡の祠';
+ if(zone==='lake'||zone==='world')for(const s of (zone==='lake'?lakeFlags:worldFlags).root.children)s.position.y=stage.height(s.position.x,s.position.z)+(zone==='world'?1.36:.68);
+ const region=zone==='world'?'北東の大陸・フィールド':zone==='lake'?'湖畔の村':zone==='field'?'北東の大陸・山裾':'鏡の祠';
  $('region-name').firstChild.nodeValue=region+' ';
  screen.setAttribute('aria-label',region+'の3Dマップ');
  first=true;game.dataset.zone=zone;
 }
-function travelOldRoad(){
+function travelOldRoad(route=mapConnection(zone)){
  if(connection||cinema!=='off'||talk||teaAction)return;
- connection={route:mapConnection(zone),elapsed:0,crossed:false};
+ connection={route,elapsed:0,crossed:false};
  clear();
 }
 function updateConnection(now,dt){
@@ -96,7 +116,7 @@ function updateConnection(now,dt){
  routeFade.style.opacity=String(Math.max(0,1-Math.abs(t-half)/half));
  if(!c.crossed&&t>=half){
   c.crossed=true;zone=c.route.map;Object.assign(hero,c.route.position);face=[...c.route.forward];
-  loadRegion();routeLabel.textContent=zone==='field'?'北東の大陸　山裾':'鏡の祠の谷';zoneCaptionUntil=now+2350;
+  loadRegion();routeLabel.textContent=c.route.caption??areaNames[zone];zoneCaptionUntil=now+2350;
  }
  if(t>=duration){connection=null;routeFade.style.opacity='0';clear();}
 }
@@ -115,7 +135,8 @@ $('opening-silent').onclick=()=>startOpening(true);
 $('opening-skip').onclick=endOpening;
 if(openingPick){game.dataset.cinema='waiting';opening.hidden=false;opening.dataset.state='waiting';}
 
-function resize(){const w=Math.max(1,game.clientWidth),h=Math.max(1,game.clientHeight);cam.aspect=w/h;cam.fov=cam.aspect<1?Math.min(66,53+(1-cam.aspect)*17):52;cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
+const playLens=()=>cam.aspect<1?Math.min(66,53+(1-cam.aspect)*17):52;
+function resize(){const w=Math.max(1,game.clientWidth),h=Math.max(1,game.clientHeight);cam.aspect=w/h;cam.fov=playLens();cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(game);resize();
 const pad=$('pad'), knob=pad.querySelector('span');
 function joystick(e){
@@ -140,7 +161,7 @@ $('dash').onclick=()=>{dash=!dash;$('dash').setAttribute('aria-pressed',String(d
 $('next').onclick=action;$('action').onclick=action;
 function dialogue(pages){clear();talk={pages,i:0};$('story').hidden=false;show();}
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
-function closeDialog(){lookCoast=false;talk=null;$('story').hidden=true;clear();}
+function closeDialog(){lookMill=false;talk=null;$('story').hidden=true;clear();}
 function show(){
  const [who,line]=talk.pages[talk.i];$('speaker').textContent=who;$('line').textContent=line;$('next').textContent=talk.i===talk.pages.length-1?'閉じる':'次へ';
 }
@@ -194,8 +215,18 @@ function action(){
   }else dialog('緋月',['板が上がった。下の田へ水が流れていく。']);
   return;
  }
+ if(s?.map){travelOldRoad(s);return;}
+ if(s?.id==='wind-stone'||s?.id==='overlook'){dialogue(hanagasuminoShot(zone));return;}
+ if(s?.id==='petal-stone'){stoneSeen=true;game.dataset.petal='found';dialog('緋月',(teaState==='examined'?['花びらが二枚……谷で見た印と同じだ。','小さな方だけ、先が欠けてる。偶然じゃなさそう。']:['花びらが二枚……自然についた傷には見えない。','小さな方だけ、先が欠けてる。覚えておこう。']));return;}
+ if(s?.id==='hamlet'){
+  dialog('湖畔の里人',[
+   '沢の向こうの家から来たんか。昔も二人連れがあの谷から来てな。人と鬼がひとりずつ。よく覚えとるよ。',
+   '橋を直し終えた二人は、沢沿いの古い道を通った。道端の石に、小さな花を刻んでいったそうだ。',
+   stoneSeen?'……もう見つけたんかい。あの印は二枚でひとつだ、とよく笑っとったよ。':'それより水車が変でな。壊れたんじゃない。葉っぱだけ、あそこを通ると流れに逆らうんだ。'
+  ]);return;
+ }
+ if(s?.id==='upstream'){lookMill=true;dialog('緋月',['橋の方では下っていた葉が、水車の前だけ沢をのぼっていく。','……流れが途切れてるんじゃない。ここだけ逆なんだ。']);return;}
  if(s?.id==='valley-exit'||s?.id==='return-valley'){travelOldRoad();return;}
- if(s?.id==='overlook'){lookCoast=true;face=[-.657,.754];dialog('緋月',['南西の海に島影が見える。花霞野は、あっちだ……。']);return;}
  if(s?.id==='water'){dialog('緋月',['沢の水が、下の田へ流れていく。']);return;}
  if(s?.id==='mirror')dialog('緋月',openingPick?['さっきの光は、もう消えてる。','……沢の方から水の音がする。']:['……ここは、どこ？','水の音がする。']);
  else if(s?.id==='host')dialog('おばあさん',opened?['水が通ったね。手伝ってくれたんかい。','ちょうどお茶を淹れたところだよ。そこの縁側にお掛け。'] : ['おや、見ない顔だね。沢の方にうちの人がいるはずだけど、会わなかったかい？']);
@@ -256,10 +287,14 @@ function frame(now){
  let z=touch[1]+(inputs.has('s')||inputs.has('arrowdown')?1:0)-(inputs.has('w')||inputs.has('arrowup')?1:0);
  const d=Math.hypot(x,z), fast=dash||inputs.has('shift');let speed=0;
  if(d>.13&&!talk&&!teaAction&&!connection&&cinema==='off'){
-   const [wx,wz]=relativeMotion(x/d,z/d,initialYaw);
+   const [wx,wz]=relativeMotion(x/d,z/d,zone==='world'?OVERLAND_YAW:initialYaw);
    const length=dt*(fast?2.8:1.15)*Math.min(1,d);
-   speed=zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
-   if(openingStory&&speed>0&&trailCrossing(zone,hero))travelOldRoad();
+   speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
+   if(openingStory&&speed>0){
+    const travel=travelAt(zone,hero,true);
+    if(travel)travelOldRoad(travel);
+    else if((zone==='valley'||zone==='field')&&trailCrossing(zone,hero))travelOldRoad();
+   }
  }
  let teaPose=null,heldTea=null;
  if(teaAction?.ready){
@@ -282,7 +317,7 @@ function frame(now){
    finishTea(shot.beat);
   }
  }
- const ground=zone==='field'?stage.height(hero.x,hero.z):surfaceHeight(hero.x,hero.z,cellSize);
+ const ground=zone!=='valley'?stage.height(hero.x,hero.z):surfaceHeight(hero.x,hero.z,cellSize);
  let pose=fixedPose(hero,cam.aspect),hardLook=false,listen=hero,shot=null;
  if(zone==='field'){
   const dist=cam.aspect<.75?5.38:4.68,fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
@@ -290,6 +325,15 @@ function frame(now){
   const y=Math.max(ground+2.47,stage.height(x,z)+.92);
   pose={eye:[x,y,z],focus:[x+fx*9,y-1.44,z+fz*9]};
  }
+ if(zone==='world')pose=lookOverland(hero,ground,cam.aspect);
+ if(zone==='lake'){
+  const panorama=Math.max(0,1-Math.hypot(hero.x-RIDGE.x,hero.z-RIDGE.z)/6.3);
+  const d=(cam.aspect<.75?5.24:4.62)+panorama*.94, fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
+  const x=hero.x-fx*d+.95,z=hero.z-fz*d+.31;
+  const y=Math.max(ground+2.60+panorama*.54,stage.height(x,z)+.92);
+  pose={eye:[x,y,z],focus:[x+fx*9.5,y-1.58-panorama*.13,z+fz*9.5]};
+ }
+ if(lookMill&&!reduce)pose={eye:[-4.18,3.24,-13.0],focus:[.14,1.47,-16.26]};
  if(cinema!=='off'){
   if(cinema==='playing'&&!document.hidden)cinemaClock+=Math.min(.3,elapsed/1000);
   shot=sampleOpening(cinemaClock,cam.aspect);
@@ -306,9 +350,16 @@ function frame(now){
    if(frameProbe){game.dataset.shot=shot.id;game.dataset.transfer=shot.portal.toFixed(2);game.dataset.reveal=(shot.arrival?.reveal??0).toFixed(2);}
   }
  }
- if(lookCoast&&!reduce){
-  pose={eye:[hero.x+3.1,ground+2.75,hero.z-2.8],focus:[hero.x-8,SHORE_LEVEL+2.15,hero.z+9.4]};
+ const showIsland=hanagasuminoView(zone,talk);
+ if(showIsland){
+  pose=hanagasuminoPose(zone,hero,ground,cam.aspect);
+  if(!islandShot)face=pose.face;
  }
+ stage.showHanagasumino?.(showIsland);
+ if(showIsland!==islandShot){hardLook=true;islandShot=showIsland;}
+ const lens=showIsland?pose.fov:playLens(),range=showIsland?pose.far:160;
+ if(cam.fov!==lens||cam.far!==range){cam.fov=lens;cam.far=range;cam.updateProjectionMatrix();}
+ if(frameProbe)game.dataset.vista=showIsland?'hanagasumino':'off';
  if(teaPose!==null&&!reduce){
   const y=foundations.house.porch;
   pose={eye:[TEA_SEAT.x+1.82,y+1.52,TEA_SEAT.z+2.6],focus:[TEA_SEAT.x+.17,y+.53,TEA_SEAT.z]};
@@ -324,7 +375,7 @@ function frame(now){
  const travel=transit?Math.max(0,transit.d-cinemaDistance):speed;
  if(transit)cinemaDistance=transit.d;
  const mode=selectMotion(transit?transit.walking:travel>.0001,fast&&!transit);
- const cell=sampleMotion(mode,compassDir(...(transit?[Math.sin(bearing),Math.cos(bearing)]:face),initialYaw),phase,travel);phase=cell.phase;
+ const cell=sampleMotion(mode,compassDir(...(transit?[Math.sin(bearing),Math.cos(bearing)]:face),zone==='world'?OVERLAND_YAW:initialYaw),phase,travel);phase=cell.phase;
  const tag=[mode,cell.row,cell.frame].join(':');
  if(!use3D&&data&&tag!==last){brush.clearRect(0,0,96,144);brush.drawImage(data[mode],cell.frame*96,cell.row*144,96,144,0,0,96,144);atlas.needsUpdate=true;last=tag;}
  game.dataset.motion=mode;game.dataset.motionFrame=String(cell.frame);
@@ -359,6 +410,9 @@ function frame(now){
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
+ ridgeFlag.update(zone==='field'&&visible&&nearby(enterLake,2.6)?['ridge']:[],s?.id);
+ lakeFlags.update(zone==='lake'&&visible?[[LOCAL_GATE,'pass'],[OBSERVE,'flow']].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
+ worldFlags.update(zone==='world'&&visible?[[PASS_GATE,'field-pass'],[VILLAGE_GATE,'field-village']].filter(([p])=>nearby(p,7.8)).map(([,id])=>id):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
  const action=$('action');
@@ -367,7 +421,7 @@ function frame(now){
  action.disabled=!talk&&!s;
  if(frameProbe)game.dataset.footY=ground.toFixed(3);
  if(s?.id==='host')arrived=true;
- game.dataset.yaw=initialYaw.toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
+ game.dataset.yaw=(zone==='world'?OVERLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

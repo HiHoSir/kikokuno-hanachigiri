@@ -1,0 +1,249 @@
+import * as T from './assets/three.mjs';
+import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
+import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
+import {celMaterial} from './toon.mjs';
+import {buildObstacleIndex} from './walk-obstacles.mjs';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER} from './lakeside.mjs?v=valley26';
+import {placeValleyElder} from './valley-cast.mjs?v=valley14';
+const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
+const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
+const quad=(m,a,b,c,d,t)=>{face(m,a,b,c,t);face(m,a,c,d,t);};
+const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+const cel=celMaterial({vertexColors:true,side:T.DoubleSide});
+const mesh=(g,m=cel)=>new T.Mesh(geometryFor(g),m);
+const near=(x,z,a,b,r)=>Math.hypot(x-a,z-b)<r;
+function cube(g,x,y,z,w,h,d,color){
+ const l=x-w/2,r=x+w/2,a=z-d/2,b=z+d/2,Q=(X,Y,Z)=>[X,Y,Z],H=y+h;
+ for(const [v,t] of [
+  [[Q(l,H,a),Q(l,H,b),Q(r,H,b),Q(r,H,a)],1.07],
+  [[Q(l,y,b),Q(r,y,b),Q(r,H,b),Q(l,H,b)],1],
+  [[Q(l,y,a),Q(l,H,a),Q(r,H,a),Q(r,y,a)],.75],
+  [[Q(l,y,a),Q(l,y,b),Q(l,H,b),Q(l,H,a)],.94],
+  [[Q(r,y,a),Q(r,H,a),Q(r,H,b),Q(r,y,b)],.81]])quad(g,...v,col(color).multiplyScalar(t));
+}
+function house(g,x,y,z,w,d,h,i){
+ const e=y+h,r=e+w*.33,L=x-w/2,R=x+w/2,F=z+d/2,B=z-d/2;
+ cube(g,x,y-.60,z,w+.15,.62,d+.14,0x5f6457);
+ cube(g,x,y,z,w,h,d,[0xc0a37a,0xb8a282,0x9a8063][i%3]);
+ for(const u of [L+.06,L+w*.33,L+w*.69,R-.06])cube(g,u,y,F+.06,.13,h+.06,.12,0x594232);
+ for(const a of [.19,h-.12])cube(g,x,y+a,F+.06,w,.12,.12,0x594232);
+ cube(g,L+w*.20,y+.66,F+.072,w*.21,.62,.08,0x433e32);
+ for(let k=0;k<5;k++)cube(g,L+w*(.11+k*.045),y+.69,F+.115,.045,.56,.035,0x947a51);
+ cube(g,L+w*.70,y,F+.075,.82,1.64,.135,0x554334);
+ const tiles=[0x696858,0x78705a,0x80725a,0x6d6957,0x756d58];
+ for(const s of [-1,1]){
+  face(g,[L,e,z+s*d/2],[R,e,z+s*d/2],[x,r,z+s*d/2],col(0x745638));
+  const Q=(t,z0,dy=0)=>[x+s*(w*.5+.38)*t,r-(r-e+.16)*t+.24*t**4+dy,z0];
+  for(let j=0;j<7;j++)for(let k=0;k<8;k++){
+   const a=j/7,b=(j+1)/7,c=B-.46+(d+.92)*k/8,f=B-.46+(d+.92)*(k+1)/8;
+   quad(g,Q(a,c),Q(b,c),Q(b,f),Q(a,f),col(tiles[Math.floor(rnd(j+k*8,i+s)*tiles.length)]).multiplyScalar(s<0?.92:1));
+   if(j>0&&k%2===0)quad(g,Q(a,c,.018),Q(a+.016,c,.021),Q(a+.016,f,.021),Q(a,f,.018),col(0xa3906e));
+  }
+ }
+ cube(g,x,r-.014,z,.15,.10,d+.96,0x554739);
+}
+function horizon(scene){
+ const g=meshData();
+ for(const [x,z,w,d,H,c] of [[-43,-40,23,18,18,0x758878],[-28,-59,26,22,22,0x82958b],[-7,-70,23,24,29,0x829586],[19,-70,27,25,24,0x8b9e8d],[48,-60,29,20,30,0x7e9386],[61,-33,25,24,22,0x8a9a8d]]){
+  const p=(i,j)=>{const a=i/18*6.283,t=j/6,n=(1-t)*(1+.16*Math.cos(a*4+x)+.10*Math.sin(a*6+z));return [x+w*n*Math.cos(a)+w*.13*t,-1+H*t*(.90+.10*Math.cos(a*3+x)),z+d*n*Math.sin(a)-d*.11*t];};
+  for(let j=0;j<6;j++)for(let i=0;i<18;i++)quad(g,p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),col(c).multiplyScalar(.84+.14*rnd(i,x)+.14*j/6));
+ }
+ scene.add(mesh(g,basic));
+}
+export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
+ const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
+ const ground=meshData(),built=meshData(),water=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
+ scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
+ scene.add(new T.HemisphereLight(0xfff5d9,0x596a54,1.29));
+ const sun=new T.DirectionalLight(0xffe5af,1.42);sun.position.set(-22,28,14);scene.add(sun);
+ horizon(scene);
+ const [ox,oz]=origin, W=Math.ceil((40-ox)/cell)+1,D=Math.ceil((22-oz)/cell)+1;
+ const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;return [x,terrain(x,z).y,z];}));
+ for(let j=0;j<D-1;j++)for(let i=0;i<W-1;i++){
+  const a=groundGrid[j][i],b=groundGrid[j][i+1],c=groundGrid[j+1][i+1],d=groundGrid[j+1][i];
+  for(const [A,B,C] of [[a,c,b],[a,d,c]]){
+   const u=(A[0]+B[0]+C[0])/3,v=(A[2]+B[2]+C[2])/3,t=terrain(u,v);
+   const shade=.5+.27*Math.sin(u*.42+v*.32)+.23*Math.cos(v*.43-u*.18);
+   const color=col(0x778850).lerp(col(0xa8a95e),shade);
+   if(t.rise>5)color.lerp(col(0x5b7360),clamp((t.rise-4)/6));
+   if(t.edge<1.25||t.stream<t.width+.5)color.lerp(col(0x91866a),.68);
+   color.lerp(col(0xc4a875),clamp((1.38-t.road)/.76)*.9).lerp(col(0xad9a66),clamp((.92-t.detour)/.6)*.82).multiplyScalar(.94+.118*rnd(i,j));
+   face(ground,A,B,C,color);
+  }
+ }
+ const earth=mesh(ground);earth.userData.surface=true;scene.add(earth);
+ for(let j=0;j<32;j++)for(let i=0;i<36;i++){
+  const x=-4+i*.95,z=-42+j*.98,e=lakeEdge(x+.475,z+.49);
+  if(e>.60)continue;
+  const c=col(0x789c88).lerp(col(0x4e8587),clamp(-e/7)).multiplyScalar(.91+rnd(i,j)*.115);
+  quad(water,[x,WATER,z],[x,WATER,z+.98],[x+.95,WATER,z+.98],[x+.95,WATER,z],c);
+ }
+ for(let i=0;i<141;i++){
+  const x=-33+i*.28,u=x+.28,Q=(q,s)=>[q,streamY(q)+.012,streamZ(q)+s*streamWidth(q)];
+  quad(water,Q(x,-1),Q(x,1),Q(u,1),Q(u,-1),col(0x759c86).lerp(col(0x8bac91),rnd(i,4)*.46));
+ }
+ scene.add(mesh(water,basic));
+ const houses=[[-3.82,-32.2,3.25,2.15,1.94],[-7.8,-28.1,3.8,2.6,1.97],[-4.5,-36.8,2.7,2.25,1.74],[-.65,-18.85,3.55,2.65,1.75]];
+ houses.forEach(([x,z,w,d,t],i)=>{
+  const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
+  const base=Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
+  cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
+  house(built,x,base,z,w,d,t,i);
+  // A low laid-stone facing under the threshold; fill is behind it at every corner.
+  const front=z+d*.5+.079;
+  for(let row=0;row<3;row++)for(let k=0;k<Math.floor(w/.38);k++){
+   const u=x-w*.5+.19+k*.39+(row%2)*.08,y=base-.53+row*.16;
+   if(y<h(u,front)-.04)continue;
+   cube(built,u,y,front,.34,.13,.112,[0x706d58,0x78745d,0x817b63][(k+row)%3]);
+  }
+  const entry=x+w*.20;
+  for(let k=0;k<3;k++){
+   const z0=front+.14+k*.16,ground=h(entry,z0),stepY=base-.05-.15*k;
+   if(stepY>ground+.02)cube(built,entry,ground-.025,z0,.80,stepY-ground+.025,.18,0x79715c);
+  }
+  bodies.push({x,z,rx:w*.64,rz:d*.68});
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const px=x+sx*w*.39,pz=z+sz*d*.36,y0=terrain(px,pz).y,bot=Math.min(base-.59,y0-.1);
+   cube(built,px,bot,pz,.38,base+.01-bot,.35,0x605c50);
+  }
+ });
+ for(const b of BRIDGES){
+  for(let j=0;j<14;j++){
+   const u=b.z+(j-7)*b.length/14,v=u+b.length/14+.008,l=b.x-b.width/2,r=b.x+b.width/2;
+   const a=deckHeight(b,u),c=deckHeight(b,v),t=col(j%3===0?0x82674b:0x9b8058);
+   quad(built,[l,a,u],[l,c,v],[r,c,v],[r,a,u],t);
+   quad(built,[l,a,u],[r,a,u],[r,a-.10,u],[l,a-.10,u],col(0x62513b));
+  }
+  for(const s of [-1,1]){
+   const x=b.x+s*(b.width*.5-.064);
+   for(let j=0;j<7;j++){
+    const u=b.z+(j-3)*.60;
+    cube(built,x,deckHeight(b,u)+.53,u,.086,.098,.607,0x694d35);
+   }
+   for(const z of [b.z-1.92,b.z,b.z+1.92]){
+    const y=Math.min(h(x+s*.085,z)-.12,b.h-.35);
+    cube(built,x,y,z,.094,deckHeight(b,z)+.67-y,.113,0x77583d);
+   }
+  }
+ }
+ for(const [x,z,w] of [[-4.6,-30.63,2.1],[-7.7,-26.53,1.82],[-2.7,-36,1.9]])for(let i=0;i<=Math.floor(w/.39);i++){
+  const u=x+i*.39,y=h(u,z);
+  cube(built,u,y-.06,z,.091,.73+.07*rnd(i,6),.1,0x87704e);
+  if(i<Math.floor(w/.39))cube(built,u+.19,y+.37,z,.4,.091,.075,0x68583d);
+ }
+ const spindle={x:.26,z:streamZ(.26)+.15,y:streamY(.26)+1.11};
+ const wheel=new T.Group();wheel.name='mill-wheel';wheel.position.set(spindle.x,spindle.y,spindle.z);
+ const wood=c=>new T.MeshStandardMaterial({color:c,roughness:1});
+ const ringMat=wood(0x684c35),paddleMat=wood(0x92714b);
+ for(const z of [-.28,.28]){
+  const m=new T.Mesh(new T.TorusGeometry(1.04,.071,5,20),ringMat);m.position.z=z;wheel.add(m);
+ }
+ for(let i=0;i<10;i++){
+  const a=i/10*Math.PI*2,m=new T.Mesh(new T.BoxGeometry(1.03,.075,.081),ringMat);
+  m.position.set(.53*Math.cos(a),.53*Math.sin(a),-.275);m.rotation.z=a;wheel.add(m);
+  const v=new T.Mesh(new T.BoxGeometry(.18,.15,.64),paddleMat);v.position.set(.99*Math.cos(a),.99*Math.sin(a),0);v.rotation.z=a;wheel.add(v);
+ }
+ cube(built,spindle.x,spindle.y-.052,spindle.z-.93,.14,.12,2.02,0x574632);
+ scene.add(wheel);
+ const markX=STONE.x-.43,markZ=STONE.z-.41,y=h(markX,markZ);
+ cube(built,markX,y-.05,markZ,.59,.49,.34,0x757866);
+ // The village approach has a short unroofed wooden threshold, not a miniature map model.
+ const entrance=[-1.13,-24.65], gateY=h(...entrance);
+ for(const k of [-1,1]){
+  const x=entrance[0]+k*1.25,z=entrance[1];
+  cube(built,x,h(x,z)-.20,z,.20,gateY+2.48-h(x,z)+.20,.23,0x695238);
+ }
+ cube(built,entrance[0],gateY+2.31,entrance[1],2.69,.13,.17,0x8c7554);
+ // Two carved petals repeat the valley motif with no UI mark.
+ for(const [cx,tint] of [[markX-.081,0x4e5447],[markX+.086,0x8c907a]]){
+  const Q=(x,y)=>[cx+x,y,markZ+.178],k=y+.24,c=col(tint);
+  quad(built,Q(-.06,k),Q(.038,k-.075),Q(.069,k+.04),Q(-.04,k+.10),c);
+ }
+ bodies.push({x:markX,z:markZ,rx:.32,rz:.24});
+ const npc=elder?.farmer?placeValleyElder(elder.farmer,3,soft):null;
+ if(npc){
+  // Temporary cast stand-in for the roadside villager, with distinct cloth and a hoe.
+  const turn=npc.root.children[0],surface=turn.children[0],mat=surface.geometry.clone(),p=mat.attributes.position,c=mat.attributes.color;
+  const v=new T.Uint8BufferAttribute(new Uint8Array(c.array),3,true);
+  for(let i=0;i<p.count;i++)if(p.getY(i)>.36&&p.getY(i)<1.13&&v.getZ(i)>v.getX(i)*1.13){
+   const r=v.getX(i),g=v.getY(i),b=v.getZ(i);v.setXYZ(i,Math.min(1,b*.94),g*.80,r*.67);
+  }
+  mat.setAttribute('color',v);surface.geometry=mat;
+  mat.computeBoundingBox();
+  const hat=new T.Mesh(new T.CylinderGeometry(.075,.305,.14,12),wood(0xb3965c));hat.position.set(0,mat.boundingBox.max.y-.035,.026);turn.add(hat);
+  npc.root.position.set(VILLAGER.x,h(VILLAGER.x,VILLAGER.z),VILLAGER.z);npc.root.rotation.y=.51;scene.add(npc.root);
+  bodies.push({x:VILLAGER.x,z:VILLAGER.z,rx:.27,rz:.24});
+  cube(built,-2.23,h(-2.23,-31.82),-31.82,.047,1.20,.047,0x74563a);
+ }
+ const clear=(x,z,r)=>houses.every(p=>!near(x,z,p[0],p[1],r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
+ for(let i=0;i<(soft?235:327);i++){
+  const x=-32+rnd(i,12)*64,z=-56+rnd(i,8)*71,g=terrain(x,z);
+  if(Math.min(g.road,g.detour)<1.85||g.edge<1.36||g.stream<g.width+.77||!clear(x,z,1.1))continue;
+  if(x>-13&&x<10&&z>-23&&z<5&&rnd(i,9)<.67)continue;
+  if(x>-7&&x<8&&z<-24&&z>-39&&rnd(i,3)<.91)continue;
+  const far=x<-22||x>21||z<-40, height=(far?3.6:2.65)+rnd(i,3)*4;
+  if(trees.some(t=>near(x,z,t.x,t.z,1.67)))continue;
+  const kind=['cedar','cedar-lean','pine','maple','cedar','amber'][i%6];
+  trees.push({kind:far?(kind==='cedar-lean'?'cedar':kind)+'-far':kind,x,z,y:h(x,z)-.07,angle:rnd(i,6)*6.28,sx:height*(.85+.22*rnd(i,7)),sy:height,sz:height,tone:.88+.22*rnd(i,5)});
+  if(!far)bodies.push({x,z,rx:height*.073,rz:height*.074});
+ }
+ for(let i=0;i<114;i++){
+  const x=-24+rnd(i,21)*44,z=-42+rnd(i,22)*52,g=terrain(x,z);
+  if(g.edge<.12||g.stream<g.width*.74||Math.min(g.road,g.detour)<1.19||!clear(x,z,0))continue;
+  const s=.23+rnd(i,26)**2*.82;
+  stones.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.057,sx:s,sy:s*(.56+rnd(i,21)),sz:s*.72,angle:rnd(i,22)*6.28,tone:.87+.27*rnd(i,23)});
+  if(s>.42)bodies.push({x,z,rx:s*.73,rz:s*.59});
+ }
+ for(let i=0;i<(soft?860:1430);i++){
+  const x=-27+rnd(i,31)*53,z=-45+rnd(i,32)*59,g=terrain(x,z);
+  if(g.edge<.18||g.stream<g.width+.14||g.road<.99||g.detour<.58||!clear(x,z,-.9))continue;
+  const shore=g.edge<1.7||g.stream<g.width+.53,Y=h(x,z),l=(shore?.19:.07)+rnd(i,33)*(shore?.29:.22);
+  for(let j=0;j<3;j++){
+   const a=j*2.09+rnd(i,j)*1.7,t=col([0x677d44,0x8e9a53,0x9ba85d][(i+j)%3]);
+   face(grass,[x-.018,Y-.025,z],[x+.02,Y-.025,z+.023],[x+Math.sin(a)*l*.48,Y+l,z+Math.cos(a)*l*.57],t);
+  }
+  if(shore&&i%3===0)face(grass,[x-.026,Y+l,z],[x+.028,Y+l,z],[x,Y+l+.10,z],col(0xc2a87a));
+ }
+ const structures=mesh(built);structures.name='lakeside-structures';scene.add(structures,placeLibrary(inkTreeLibrary(soft),trees,soft,'lakeside-grove'),placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
+ const strips=meshData(),strokes=[];
+ function streak(x,z,s,k,n,stream,gold,anchor=false){
+  strokes.push({x,z,s,k,n,stream,gold,anchor});
+  face(strips,[0,0,0],[0,0,0],[0,0,0],col(gold?0xe5c659:0xd8e8c9).multiplyScalar(.83+.17*rnd(x,z)));
+ }
+ for(let i=0;i<(atmosphere?195:120);i++){
+  const stream=i<95,x=stream?-28+rnd(i,5)*34:-4+rnd(i,5)*32,z=stream?0:-39+rnd(i,6)*23;
+  if(!stream&&lakeEdge(x,z)>-.5)continue;
+  streak(x,z,(stream?.113:.19)+rnd(i,7)**1.9*(stream?.62:1.62),rnd(i,9),rnd(i,3),stream,stream&&i%13===0);
+ }
+ for(let i=0;i<12;i++)streak(-1.06+i*.21,0,.15+i%4*.027,i/12,(i%4+.5)/4,true,true,true);
+ const glint=mesh(strips,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,transparent:true,opacity:.74}));
+ const sprayFacets=meshData();
+ for(let i=0;i<20;i++)face(sprayFacets,[0,0,0],[0,0,0],[0,0,0],col(i%3?0xd7e6d3:0xaecfc4));
+ const splash=mesh(sprayFacets,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.72,depthWrite:false}));
+ splash.frustumCulled=false;const drops=splash.geometry.getAttribute('position');drops.setUsage(T.DynamicDrawUsage);scene.add(splash);
+ const verts=glint.geometry.getAttribute('position');verts.setUsage(T.DynamicDrawUsage);glint.frustumCulled=false;scene.add(glint);
+ let last=-1;
+ function update(t,_opened,cam,actor){
+  if(npc&&actor&&near(actor.x,actor.z,HAMLET.x,HAMLET.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
+  if(last>=0&&Math.abs(t-last)<.055)return;
+  last=t;wheel.rotation.z=-t*.52;
+  for(let i=0;i<20;i++){
+   const k=((t*(.79+.31*rnd(i,1))+rnd(i,12))%1),x=spindle.x+(rnd(i,17)-.53)*.73-k*.67;
+   const z=spindle.z+(rnd(i,4)-.43)*.52-k*rnd(i,11)*.46,y=streamY(x)+.028+Math.sin(k*Math.PI)*(.08+.37*rnd(i,11));
+   const size=(.019+.028*rnd(i,4))*(1-k*.72);
+   drops.setXYZ(i*3,x,y,z);drops.setXYZ(i*3+1,x+size,y+size*.55,z);drops.setXYZ(i*3+2,x,y+size*.30,z+size);
+  }
+  drops.needsUpdate=true;
+  strokes.forEach(({stream,x,z,s,k,n,gold,anchor},i)=>{
+   const period=anchor?2.04:1.6,l=((t*(anchor?.48:.40)+k*period)%period)/period;
+   const d=stream?(l-.5)*period*flow(x):.47*Math.sin(t*.31+k*6.28),u=x+d,fade=Math.sin(Math.PI*l);
+   const a=stream?streamZ(u)+(n-.5)*streamWidth(u)*1.7:z+.19*Math.sin(t*.49+k*7);
+   const y=stream?streamY(u)+.037:WATER+.018,len=s*(gold?.78:.5+.5*fade);
+   verts.setXYZ(i*3,u,y,a);verts.setXYZ(i*3+1,u+len,y,a-(stream?len*.38:.027));
+   verts.setXYZ(i*3+2,u+len*.48,y+.002,a+(gold?.067:.045)*fade);
+  });
+  verts.needsUpdate=true;
+ }
+ update(0);
+ return {castPositions:[],obstacles:buildObstacleIndex(bodies),height:h,update};
+}

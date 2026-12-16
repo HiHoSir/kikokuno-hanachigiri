@@ -80,7 +80,7 @@ export function makePaint3D(canvas){
     hx=dx*f+sun.x;hy=dy*f+sun.y;hz=dz*f+sun.z;
     const scale=1/Math.hypot(hx,hy,hz);hx*=scale;hy*=scale;hz*=scale;
    }
-   const fade=clamp((az+bz+cz-72)/239,0,.68);
+   const fade=clamp((az+bz+cz-72)/239,0,material.distanceFog??.68);
    const fogR=ink?222:175,fogG=ink?221:202,fogB=ink?202:207;
    const uu=a*au,vv=a*av,ud=d*bu,vd=d*bv,ue=e*cu,ve=e*cv;
    for(let y=loY;y<=hiY;y++){
@@ -159,7 +159,7 @@ export function makePaint3D(canvas){
   const eyeTex=m.userData.eyeMap?sampleImage(m.userData.eyeMap.image,imgCache,0):null;
   if(mat.map&&!im)return;
   const wet=!!m.userData.water,k=info?.scale??1,transparent=(!mat.map&&mat.transparent)||wet;
-  const mInfo={tex:im,pattern:info?.key,color:null,strength:info?.key==='grassmat'?.40:info?.key==='pathmat'?.39:.48,opacity:mat.opacity??1,reveal:m.userData.reveal??1,wet,reflect:!!mat.uniforms?.reflection?.value,brook:m.userData.brook,ink:!!mat.alphaTest,form:m.userData.inkForm??0,writes:!transparent||wet};
+  const mInfo={tex:im,pattern:info?.key,color:null,strength:info?.key==='grassmat'?.40:info?.key==='pathmat'?.39:.48,opacity:mat.opacity??1,reveal:m.userData.reveal??1,wet,reflect:!!mat.uniforms?.reflection?.value,brook:m.userData.brook,ink:!!mat.alphaTest,form:m.userData.inkForm??0,distanceFog:m.userData.distanceFog,writes:!transparent||wet};
   temp.multiplyMatrices(view,m.matrixWorld);const M=temp.elements,{p,uv,eye,tris,projected}=cacheShape(m,geoCache);
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=i*3;projected[q]=M[0]*x+M[4]*y+M[8]*z+M[12];projected[q+1]=M[1]*x+M[5]*y+M[9]*z+M[13];projected[q+2]=-(M[2]*x+M[6]*y+M[10]*z+M[14]);}
   const figure=m.userData.characterCel, wm=m.matrixWorld.elements;

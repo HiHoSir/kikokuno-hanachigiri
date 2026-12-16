@@ -1,0 +1,80 @@
+// Meters; X east, Z south. The creek detour rejoins the hamlet road.
+export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];
+export const SIDE=[[-8,-3,3.4],[-12,-4.8,3.04],[-14,-8,2.65],[-14,-13,2.25],[-13,-17.5,2.0],[-9,-21,1.77],[-5,-21,1.68]];
+export const LANDING={x:-16,z:7.9},RIDGE={x:-11.4,z:2.6},HAMLET={x:-.9,z:-31.5,r:1.35},STONE={x:-12.55,z:-7.2,r:.9},OBSERVE={x:-3.38,z:-18.1,r:1.18};
+export const VILLAGER={x:-1.91,z:-31.84,r:1.25};
+export const lakeReturn={x:-17.22,z:9.22},enterLake={x:18.70,z:-9.91},returnFromLake={x:17.64,z:-8.37};
+export const WATER=.29,bounds={w:-24,e:17,n:-39,s:12};
+export const grid=soft=>soft?.65:.49;
+export const origin=[-35,-61];
+const clip=x=>Math.max(0,Math.min(1,x)),ease=(lo,hi,t)=>{const k=clip((t-lo)/(hi-lo));return k*k*(3-2*k);};
+const bell=(x,z,a,b,w,d)=>Math.exp(-((x-a)**2/w**2+(z-b)**2/d**2));
+function nearest(x,z,line){
+ let d=Infinity,y=0;
+ for(let i=1;i<line.length;i++){
+  const [a,b,c]=line[i-1],[u,v,w]=line[i],p=u-a,q=v-b,f=clip(((x-a)*p+(z-b)*q)/(p*p+q*q));
+  const k=Math.hypot(x-a-p*f,z-b-q*f);
+  if(k<d){d=k;y=c+(w-c)*f;}
+ }
+ return {d,y};
+}
+export const streamZ=x=>-13.3-.43*(x+6)+.65*Math.sin((x+6)*.245);
+export const streamY=x=>WATER+.060*Math.max(0,7-x);
+export const streamWidth=x=>.79+.18*(.5+.5*Math.sin(.55*x));
+export const flow=x=>x>-2.2&&x<2.3?-.72:1;
+export function lakeEdge(x,z){
+ const u=(x-13)/13.8,v=(z+27)/13,a=Math.atan2(v,u);
+ return (Math.hypot(u,v)-(1+.077*Math.sin(3*a+.7)+.051*Math.cos(5*a)))*13;
+}
+export const BRIDGES=[{x:-6,h:2.29,width:1.88,slope:.014},{x:-14,h:2.454,width:1.57,slope:.085}].map(p=>({...p,z:streamZ(p.x),length:4.38}));
+export const deckAt=(x,z,r=0)=>BRIDGES.find(b=>Math.abs(x-b.x)<b.width/2-r&&Math.abs(z-b.z)<b.length/2+.003-r);
+export function terrain(x,z){
+ const a=nearest(x,z,ROAD),b=nearest(x,z,SIDE),road=a.d<b.d?a:b;
+ const edge=lakeEdge(x,z),stream=x<6.8?Math.abs(z-streamZ(x)):100,width=streamWidth(x);
+ const rise=4.3*bell(x,z,-14,4,12,14)+5.4*bell(x,z,-30,-12,9,15)+9.4*bell(x,z,-26,-40,12,16)+7.8*bell(x,z,17,-53,26,12)+9.5*bell(x,z,34,-22,11,19)+2*bell(x,z,7,5,13,6);
+ const wild=.91+rise+.20*Math.sin(x*.39+z*.21)+.16*Math.cos(z*.56-x*.24)+.12*Math.cos(x*.24+z*.77),t=ease(.8,5.5,road.d);
+ let y=road.y*(1-t)+wild*t;
+ const lake=clip((edge+.62)/2.05);
+ y=y*lake+(WATER+.31*edge-.14)*(1-lake);
+ if(stream<width+1.18){const k=ease(width*.70,width+1.18,stream);y=y*k+(streamY(x)-.48+.16*stream)*(1-k);}
+ return {y,edge,stream,width,road:a.d,detour:b.d,rise};
+}
+export const deckHeight=(b,z)=>b.h+(z-b.z)*b.slope;
+export function floorAt(x,z,cell){
+ const d=deckAt(x,z);if(d)return deckHeight(d,z);
+ const [ox,oz]=origin,a=ox+Math.floor((x-ox)/cell)*cell,b=oz+Math.floor((z-oz)/cell)*cell;
+ const u=(x-a)/cell,v=(z-b)/cell,A=terrain(a,b).y,C=terrain(a+cell,b+cell).y;
+ return u>=v?A*(1-u)+terrain(a+cell,b).y*(u-v)+C*v:A*(1-v)+terrain(a,b+cell).y*(v-u)+C*u;
+}
+export function walkable(x,z,r=.16){
+ if(x<bounds.w+r||x>bounds.e-r||z<bounds.n+r||z>bounds.s-r)return false;
+ if(deckAt(x,z,r))return true;
+ for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
+  const p=terrain(x+a,z+b);
+  if(p.edge<.28||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour)>2.7)return false;
+ }
+ return true;
+}
+export function stepLake(p,dx,dz,len,obstacles){
+ const n=Math.max(1,Math.ceil(len/.05)),u=dx*len/n,v=dz*len/n,valid=(x,z)=>walkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z);
+ let actual=0;
+ for(let i=0;i<n;i++){
+  let x=p.x+u,z=p.z+v;
+  if(!valid(x,z)){
+   if(Math.abs(u)>.00001&&valid(x,p.z))z=p.z;
+   else if(Math.abs(v)>.00001&&valid(p.x,z))x=p.x;
+   else break;
+  }
+  actual+=Math.hypot(x-p.x,z-p.z);p.x=x;p.z=z;
+ }
+ return actual;
+}
+export function lakeCrossing(zone,p){
+ return zone==='field'?Math.hypot(p.x-enterLake.x,p.z-enterLake.z)<.50:zone==='lake'&&Math.hypot(p.x-lakeReturn.x,p.z-lakeReturn.z)<.51;
+}
+const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
+export function lakeAction(p){
+ if(at(p,VILLAGER))return {id:'hamlet',label:'話す'};
+ if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
+ if(at(p,STONE))return {id:'petal-stone',label:'石を調べる'};
+}

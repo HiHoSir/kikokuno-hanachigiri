@@ -1,3 +1,4 @@
+import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
@@ -33,9 +34,6 @@ function horizon(scene,ink){
   }
  }
  peaks.forEach((p,i)=>ridge(...p,[0x84978a,0x859586,0x7e9489,0x879b8c,0x8e9e91,0x829285,0x8f9e8d][i],i+4));
- // The island is a separate landmass out across the southwestern channel.
- ridge(-35,50,9.6,6.4,5.9,ink?0x829789:0x7b9594,17);
- ridge(-28.6,51.8,6.4,4.1,3.4,ink?0x8b9e8e:0x859f9b,21);
  scene.add(mesh(bands,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
 }
 export function buildNorthEastField(scene,soft,ink,atmosphere=true){
@@ -66,7 +64,8 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   const color=C(ink?0x708f81:0x69958e).lerp(C(ink?0x739d97:0x6ca3a4),coast).multiplyScalar(.96+.08*wave(x,z));
   quad(water,q(x,z),q(x,z+dx),q(x+dx,z+dx),q(x+dx,z),color);
  }
- scene.add(mesh(water,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
+ const localSea=mesh(water,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));localSea.name='walking-sea';scene.add(localSea);
+ const showHanagasumino=addHanagasumino(scene,'field',SHORE_LEVEL,ink,localSea);
  const gleam=points(), crests=[];
  for(let i=0;i<(atmosphere?120:54);i++){
   const x=-43+hash(i,9)*73,z=fieldShore(x)+.45+hash(i,10)*18;
@@ -132,7 +131,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  scene.add(mesh(sprigs,celMaterial({vertexColors:true,side:T.DoubleSide})));
  let last=-1;
- return {castPositions:[],obstacles:buildObstacleIndex(solids),height:yAt,update(t){
+ return {showHanagasumino,castPositions:[],obstacles:buildObstacleIndex(solids),height:yAt,update(t){
   if(last>=0&&Math.abs(t-last)<.055)return;
   last=t;
   for(let i=0;i<crests.length;i++){

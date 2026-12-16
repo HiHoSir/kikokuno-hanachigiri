@@ -1,3 +1,5 @@
+import {streamZ as lakeStream,lakeEdge} from './lakeside.mjs?v=valley26';
+import {deepLake,shore as coastEdge} from './overland.mjs?v=valley26';
 import {fieldShore} from './northeast-field.mjs?v=valley24';
 import {streamX} from './world.mjs';
 
@@ -75,7 +77,8 @@ export function ambience(withInsects=true){
  function update(p,yaw,opened,t,zone){
   if(!enabled||!ctx||document.hidden)return;
   const shore=clamp(1-Math.abs(fieldShore(p.x)-p.z)/14,0,1);
-  const mix=zone==='field'?{water:.008+shore*shore*.058,insects:.026,cut:610+450*shore,waterPan:.24,forestPan:-.14}:acousticMix(p,yaw),now=ctx.currentTime;
+  const water=zone==='lake'?clamp(1-Math.min(Math.abs(lakeEdge(p.x,p.z)),Math.abs(lakeStream(p.x)-p.z))/10,0,1):zone==='world'?clamp(1-Math.min(Math.abs(coastEdge(p.x,p.z)),Math.abs(deepLake(p.x,p.z)))/11,0,1):null;
+  const mix=water!==null?{water:.008+water**2*.078,insects:.026,cut:680+620*water,waterPan:.12,forestPan:-.15}:zone==='field'?{water:.008+shore*shore*.058,insects:.026,cut:610+450*shore,waterPan:.24,forestPan:-.14}:acousticMix(p,yaw),now=ctx.currentTime;
   flow.gain.setTargetAtTime(mix.water*(1+.08*Math.sin(t*.9)),now,.19);
   low.frequency.setTargetAtTime(mix.cut+(opened?100:0),now,.32);
   side?.pan.setTargetAtTime(mix.waterPan,now,.23);
