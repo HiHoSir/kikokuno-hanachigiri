@@ -1,3 +1,4 @@
+import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
 import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley21';
@@ -41,6 +42,8 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
  })]);
  const g=decodeElder(files[0]),points=g.attributes.position;
  const motion=decodeC2Motion(files[1],points.count);
+ const waist=prepareHakamaFit(g);
+ waist.applyFrames(motion.frames,motion.width,motion.scale);
  points.setUsage(T.DynamicDrawUsage);
  // The shoulder cam is near the actor, so margin is better than recomputing bounds each frame.
  g.boundingSphere.radius+=.48;
@@ -61,7 +64,11 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
  function prepareTea(){
   return teaPromise??=fetch(hizukiFieldAsset('tea'))
    .then(r=>{if(!r.ok)throw Error('No veranda animation');return r.arrayBuffer();})
-   .then(buffer=>teaMotion=decodeTeaMotion(buffer,points.count))
+   .then(buffer=>{
+    teaMotion=decodeTeaMotion(buffer,points.count);
+    waist.applyFrames(teaMotion.frames,teaMotion.width,teaMotion.scale);
+    return teaMotion;
+   })
    .catch(e=>{teaPromise=null;throw e;});
  }
  return {root,prepareTea,tea(t,angle,now){

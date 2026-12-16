@@ -29,7 +29,7 @@ import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=c2field20261217';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=c2hakama1';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 let renderer;
