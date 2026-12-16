@@ -1,0 +1,132 @@
+{
+  "schema": "C2B1",
+  "vertexCount": 12454,
+  "clips": {
+    "katana": {
+      "firstFrame": 0,
+      "count": 61,
+      "seconds": 1.54,
+      "weapon": "katana",
+      "loop": false,
+      "poseBank": "katana-combat.bin",
+      "track": "katana-track.json"
+    },
+    "wakizashi": {
+      "firstFrame": 0,
+      "count": 31,
+      "seconds": 0.83,
+      "weapon": "wakizashi",
+      "loop": false,
+      "poseBank": "wakizashi-combat.bin",
+      "track": "wakizashi-track.json"
+    },
+    "sheathe": {
+      "firstFrame": 0,
+      "count": 73,
+      "seconds": 2.1,
+      "weapon": "katana",
+      "loop": false,
+      "poseBank": "sheathe-combat.bin",
+      "track": "sheathe-track.json"
+    },
+    "draw": {
+      "firstFrame": 0,
+      "count": 64,
+      "seconds": 1.48,
+      "weapon": "katana",
+      "loop": false,
+      "poseBank": "draw-combat.bin",
+      "track": "draw-track.json"
+    },
+    "ready": {
+      "firstFrame": 0,
+      "count": 55,
+      "seconds": 1.8,
+      "hitAt": 0,
+      "weapon": "katana",
+      "loop": true,
+      "poseBank": "ready-combat.bin",
+      "track": "ready-track.json"
+    },
+    "cast": {
+      "firstFrame": 0,
+      "count": 51,
+      "seconds": 1.65,
+      "hitAt": 1.08,
+      "weapon": null,
+      "loop": false,
+      "poseBank": "cast-combat.bin",
+      "track": "cast-track.json"
+    },
+    "guard": {
+      "firstFrame": 0,
+      "count": 29,
+      "seconds": 0.92,
+      "hitAt": 0.51,
+      "weapon": "katana",
+      "loop": false,
+      "poseBank": "guard-combat.bin",
+      "track": "guard-track.json"
+    },
+    "dodge": {
+      "firstFrame": 0,
+      "count": 29,
+      "seconds": 0.92,
+      "hitAt": 0.32,
+      "weapon": null,
+      "loop": false,
+      "poseBank": "dodge-combat.bin",
+      "track": "dodge-track.json"
+    },
+    "hit": {
+      "firstFrame": 0,
+      "count": 21,
+      "seconds": 0.68,
+      "hitAt": 0.09,
+      "weapon": null,
+      "loop": false,
+      "poseBank": "hit-combat.bin",
+      "track": "hit-track.json"
+    },
+    "fall": {
+      "firstFrame": 0,
+      "count": 47,
+      "seconds": 1.55,
+      "hitAt": 0.82,
+      "weapon": null,
+      "loop": false,
+      "poseBank": "fall-combat.bin",
+      "track": "fall-track.json"
+    },
+    "victory": {
+      "firstFrame": 0,
+      "count": 52,
+      "seconds": 1.69,
+      "hitAt": 0.65,
+      "weapon": null,
+      "loop": false,
+      "poseBank": "victory-combat.bin",
+      "track": "victory-track.json"
+    },
+    "dash": {
+      "firstFrame": 0,
+      "count": 24,
+      "seconds": 0.78,
+      "hitAt": 0.56,
+      "weapon": null,
+      "loop": false,
+      "poseBank": "dash-combat.bin",
+      "track": "dash-track.json"
+    },
+    "rankUp": {
+      "firstFrame": 0,
+      "count": 47,
+      "seconds": 1.54,
+      "hitAt": 0.96,
+      "weapon": null,
+      "loop": false,
+      "poseBank": "rankUp-combat.bin",
+      "track": "rankUp-track.json"
+    }
+  }
+}

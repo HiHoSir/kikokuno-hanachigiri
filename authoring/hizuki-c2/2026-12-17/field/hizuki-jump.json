@@ -1,0 +1,13 @@
+{
+  "title": "跳躍",
+  "format": "HJP1",
+  "count": 37,
+  "rate": 30,
+  "takeoffSeconds": 0.2,
+  "landSeconds": 0.87,
+  "seconds": 1.2,
+  "travelMetres": 0.99,
+  "hasRootMotion": true,
+  "scale": 8192,
+  "meshVertices": 12454
+}
