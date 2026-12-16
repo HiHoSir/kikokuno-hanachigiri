@@ -1,3 +1,4 @@
+import {hizukiFieldAsset} from './hizuki-field-release.mjs';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
 import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley21';
 // Keep one color mesh in scene space and interpolate the original C2 poses.
@@ -33,8 +34,8 @@ export function interpolatePose(motion,mode,phase,destination,previous=null,weig
 }
 
 export async function loadHizuki3D(software,keepLegacyEyes=false){
- const [eyeMap,...files]=await Promise.all([keepLegacyEyes?null:loadEyePaint().catch(()=>null),...['mesh','motion'].map(async part=>{
-  const r=await fetch(new URL('./assets/hizuki-c2-'+part+'.bin?v=c2valley9',import.meta.url));
+ const [eyeMap,...files]=await Promise.all([keepLegacyEyes?null:loadEyePaint(hizukiFieldAsset('eyes')).catch(()=>null),...['mesh','motion'].map(async part=>{
+  const r=await fetch(hizukiFieldAsset(part));
   if(!r.ok)throw new Error('Missing Hizuki '+part);
   return r.arrayBuffer();
  })]);
@@ -58,7 +59,7 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
   }
  };
  function prepareTea(){
-  return teaPromise??=fetch(new URL('./assets/hizuki-c2-tea.bin?v=valley21',import.meta.url))
+  return teaPromise??=fetch(hizukiFieldAsset('tea'))
    .then(r=>{if(!r.ok)throw Error('No veranda animation');return r.arrayBuffer();})
    .then(buffer=>teaMotion=decodeTeaMotion(buffer,points.count))
    .catch(e=>{teaPromise=null;throw e;});

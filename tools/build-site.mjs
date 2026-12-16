@@ -1,3 +1,4 @@
+import {HIZUKI_FIELD_DIR,HIZUKI_FIELD_FILES} from '../game/hizuki-field-release.mjs';
 // Publish only the current runtime. Archive/skills/tests never enter Pages.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,3 +19,9 @@ for (const prototype of ['current','combat-lab','legacy/terrace-village','legacy
   const rel = path.join('prototypes',prototype,'dist');
   fs.cpSync(path.join(root,rel),path.join(out,rel),{recursive:true});
 }
+
+// Publish only the approved main-story field model and matching field clips.
+const fieldDir=path.join(out,HIZUKI_FIELD_DIR);
+fs.mkdirSync(fieldDir,{recursive:true});
+for(const name of Object.values(HIZUKI_FIELD_FILES))
+ fs.copyFileSync(path.join(root,HIZUKI_FIELD_DIR,name),path.join(fieldDir,name));

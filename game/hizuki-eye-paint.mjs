@@ -19,8 +19,8 @@ export function applyEyeProjection(geometry){
  }
  geometry.setAttribute('eyeProjection',new T.BufferAttribute(values,3));
 }
-export async function loadEyePaint(){
- const tex=await new T.TextureLoader().loadAsync(new URL('./assets/hizuki-eye-paint.png?v=valley23',import.meta.url).href);
+export async function loadEyePaint(source=new URL('./assets/hizuki-eye-paint.png?v=valley23',import.meta.url)){
+ const tex=await new T.TextureLoader().loadAsync(source.href);
  tex.colorSpace=T.SRGBColorSpace;
  return tex;
 }
