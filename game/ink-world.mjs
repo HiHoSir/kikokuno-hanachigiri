@@ -1,0 +1,167 @@
+import * as T from './assets/three.mjs';
+import {seatedTerrain} from './foundation.mjs';
+import {fringe} from './fringe.mjs';
+import {placeLibrary,pose} from './ink-props.mjs';
+const C=x=>new T.Color(x);
+const store=()=>({p:[],c:[]});
+function tri(b,a,c,d,col){b.p.push(...a,...c,...d);const co=col.isColor?col:C(col);for(let i=0;i<3;i++)b.c.push(co.r,co.g,co.b);}
+function quad(b,a,c,d,e,col){tri(b,a,c,d,col);tri(b,a,d,e,col);}
+const bark=[0x3e3930,0x5a4a39,0x776046,0x84694d,0x6a5641,0x4c4036];
+const shape=(n,k)=>{const a=Math.sin(n*19.43+k*43.219)*36894.883;return a-Math.floor(a);};
+const styles={
+ cedar:{rise:.166,spread:.180,lobes:5,pal:[0x29473f,0x3e6550,0x57815e,0x729067,0x93a776]},
+ pine:{rise:.080,spread:.249,lobes:7,pal:[0x30483d,0x496844,0x62804b,0x829855,0x9ca865]},
+ maple:{rise:.115,spread:.222,lobes:9,pal:[0x3f5436,0x567943,0x77944f,0x9ba764,0xbaba76]},
+ amber:{rise:.113,spread:.211,lobes:9,pal:[0x594739,0x856846,0xa5824f,0xc49b5d,0xd9b775]}
+};
+export const treeStyle=name=>styles[name];
+function branch(b,points,sides=7){
+ const origin=points.map(([x,y,z])=>new T.Vector3(x,y,z));
+ const frame=origin.map((p,j)=>{
+  const axis=origin[Math.min(origin.length-1,j+1)].clone().sub(origin[Math.max(0,j-1)]).normalize();
+  const reference=Math.abs(axis.y)>.86?new T.Vector3(1,0,0):new T.Vector3(0,1,0);
+  const normal=reference.cross(axis).normalize(), binormal=axis.clone().cross(normal);
+  return [p,normal,binormal];
+ });
+ const ring=(j,i)=>{const a=i/sides*Math.PI*2,r=points[j][3], [p,u,v]=frame[j];return p.clone().addScaledVector(u,Math.cos(a)*r).addScaledVector(v,Math.sin(a)*r*.83).toArray();};
+ for(let j=1;j<points.length;j++)for(let i=0;i<sides;i++){
+  const tint=bark[(i+3)%bark.length];
+  quad(b,ring(j-1,i),ring(j-1,i+1),ring(j,i+1),ring(j,i),tint);
+ }
+}
+function crown(b,x,y,z,rx,ry,rz,v,style,soft){
+ const n=soft?style.lobes+3:style.lobes+6;
+ const bands=[[-.65,.50],[-.22,.97],[.26,1],[.68,.68],[1,.19]];
+ const ySkew=shape(v,1.18)*.8-.4;
+ const tilt=(shape(v,2)-.5)*2;
+ function p(j,i){
+  const a=i%n/n*Math.PI*2,l=shape(i%n+v,19),m=shape(i%n+v,j+7);
+  const scallop=.79+.21*Math.sin(a*(style.lobes<6?3:4)+v)+.25*l+.11*m;
+  const r=bands[j][1]*scallop, u=r*Math.cos(a),w=r*Math.sin(a);
+  return [x+rx*(u*Math.cos(tilt)-w*Math.sin(tilt))+ry*bands[j][0]*ySkew,y+ry*(bands[j][0]+.21*Math.sin(a*3+v)+.22*(l-.5)),z+rz*(u*Math.sin(tilt)+w*Math.cos(tilt))];
+ }
+ for(let j=0;j<bands.length-1;j++)for(let i=0;i<n;i++){
+  const col=style.pal[Math.min(4,j+(shape(i+v,j+v)>.72?1:0))];
+  quad(b,p(j,i+1),p(j,i),p(j+1,i),p(j+1,i+1),col);
+ }
+ for(let i=0;i<n;i++){
+  tri(b,p(4,i+1),p(4,i),[x+ry*ySkew,y+ry*1.035,z],style.pal[4]);
+  tri(b,p(0,i),p(0,i+1),[x,y-ry*.77,z],style.pal[0]);
+ }
+}
+const treeCatalog=[
+ ['cedar','cedar',5],['cedar-lean','cedar',17],['pine','pine',2],['pine-low','pine',19],
+ ['maple','maple',7],['amber','amber',6]
+];
+function treeModel(type,i,soft,far){
+ const timber=store(),leaves=store(),x=0,y=0,z=0,h=1,
+  dec=type==='maple'||type==='amber', S=treeStyle(type);
+ const lean=(shape(i,13)-.5)*h*(type==='pine'?.49:.27), cross=(shape(i,92)-.5)*h*.23;
+  const thick=h*(dec?.040:type==='pine'?.044:.027);
+  const trunk=u=>[x+lean*u*u+Math.sin(u*5)*lean*.24,y+h*u,z+cross*u*u];
+  branch(timber,[[x,y-.048,z,thick*1.70],...[[.08,.98],[.30,.77],[.54,.62],[.76,.39],[1,.052]].map(([u,r])=>[...trunk(u),thick*r])],far?5:8);
+  if(!far){
+   for(let j=0;j<4;j++){
+    const a=i*.84+j*1.73, r=thick*(1.9+shape(i,j)*2.7), xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
+    branch(timber,[[x,y+thick*.73,z,thick*.57],[x+Math.cos(a)*r*.61,y+.006,z+Math.sin(a)*r*.61,thick*.28],[xx,-.045,zz,.004]],5);
+   }
+  }
+  const n=far?(type==='cedar'?4:3):dec?6:type==='pine'?5:7;
+  if(type==='cedar'){
+   const [xx,yy,zz]=trunk(.76);
+   crown(leaves,xx,yy,zz,h*.147,h*.29,h*.13,i*2.91,S,true);
+  }
+  for(let j=0;j<n;j++){
+   const a=i*.72+j*2.399, frac=j/(n-1),u=(type==='cedar'?.38:.49)+frac*(type==='cedar'?.58:.44);
+   const p=trunk(u), reach=h*S.spread*(.93-.59*frac)*(.70+.46*shape(i,j+1)), c=Math.cos(a),s=Math.sin(a);
+   const end=[p[0]+c*reach,p[1]+h*(dec?.103:.075),p[2]+s*reach],
+    k=[p[0]+c*reach*.55,p[1]+h*(type==='pine'?-.012:.034),p[2]+s*reach*.55];
+   if(!far)branch(timber,[[...trunk(u-.077),thick*(.45-.18*frac)],[...k,thick*(.27-.12*frac)],[...end,.002]],5);
+   const rx=h*S.spread*(1-.61*frac)*(.60+.34*shape(i,j+4)), ry=h*S.rise*(1-.41*frac)*(.71+.26*shape(j,i+6));
+   crown(leaves,end[0],end[1],end[2],rx,ry*(type==='cedar'?.78:1),rx*(type==='cedar'?.82:.67),i*1.99+j,S,soft||far);
+   if(!far&&type!=='cedar'&&j<n-1){
+    const side=j%2===0?1:-1, xx=end[0]+c*rx*.44-side*s*rx*.58, zz=end[2]+s*rx*.44+side*c*rx*.58;
+    const yy=end[1]+h*(.019+shape(i,j)*.039);
+    branch(timber,[[...k,thick*.20],[xx,yy-ry*.39,zz,.002]],5);
+    crown(leaves,xx,yy,zz,rx*.48,ry*.63,rx*.48,i*3.19+j*2.31,S,soft);
+   }
+  }
+ return {parts:{trunk:timber,leaves}};
+}
+const trees=new Map();
+export function inkTreeLibrary(soft){
+ if(!trees.has(soft)){
+  const library={};
+  for(const [name,type,seed] of treeCatalog)library[name]=treeModel(type,seed,soft,false);
+  for(const [name,type,seed] of treeCatalog.filter(([name])=>!name.includes('-')))library[name+'-far']=treeModel(type,seed,true,true);
+  trees.set(soft,library);
+ }
+ return trees.get(soft);
+}
+// The once-intersecting maple was rooted at [4.15,-10.65], inside the west eave.
+export const woodlandNearHouse=Object.freeze([1.05,-11.6,4.5,true]);
+const corners=new WeakMap();
+export function treeInkBounds(p,soft){
+ const tree=inkTreeLibrary(soft)[p.kind],matrix=pose(p),out=new T.Box3(),v=new T.Vector3();
+ for(const part of Object.values(tree.parts)){
+  if(!corners.has(part)){
+   const b=new T.Box3();
+   for(let i=0;i<part.p.length;i+=3)b.expandByPoint(v.fromArray(part.p,i));
+   corners.set(part,b);
+  }
+  out.union(corners.get(part).clone().applyMatrix4(matrix));
+ }
+ return out;
+}
+export function inkWoodlandPlacements(spec,soft,clearance=[]){
+ const placements=spec.map(([x,z,h,dec,far],i)=>{
+  const p=shape(i,19), q=shape(i,81), lean=shape(i,47);
+  let kind=dec?(i===1||i===6?'amber':'maple'):i%3===2?'pine':'cedar';
+  if(far)kind+='-far';
+  else if(kind==='cedar'&&p>.55)kind='cedar-lean';
+  else if(kind==='pine'&&p>.52)kind='pine-low';
+  return {kind,x,z,y:(far?fringe(x,z):seatedTerrain(x,z).y)-.044,angle:(q-.5)*2.35,sx:h*(.90+.22*p),sy:h*(kind==='pine-low'?.87:1),sz:h*(.87+.29*lean),tone:.86+.19*q};
+ });
+ return placements.filter(p=>{
+  const nearby=clearance.filter(b=>p.x>b.min.x-6&&p.x<b.max.x+6&&p.z>b.min.z-6&&p.z<b.max.z+6);
+  if(!nearby.length)return true;
+  const bounds=treeInkBounds(p,soft);
+  return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
+ });
+}
+export function buildInkWoodland(spec,soft,clearance=[]){
+ const placements=inkWoodlandPlacements(spec,soft,clearance);
+ const result=placeLibrary(inkTreeLibrary(soft),placements,soft,'ink-woodland');
+ result.userData.trunks=placements.filter(p=>!p.kind.endsWith('-far')).map(p=>({
+  x:p.x,z:p.z,rx:p.sx*.047,rz:p.sz*.043,angle:p.angle,
+ }));
+ return result;
+}
+export function inkArchitecture(g){
+ g.traverse(m=>{
+  if(!m.isMesh)return;
+  const pos=m.geometry.attributes.position,col=m.geometry.attributes.color,n=m.name;
+  m.userData.inkForm=1;
+  const count=pos.count;let center=0;
+  for(let i=0;i<count;i++)center+=pos.getX(i);
+  center/=count;
+  for(let i=0;i<count;i++){
+   const R=col.getX(i),G=col.getY(i),B=col.getZ(i),x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   if(n.includes('thatch')){
+     const curve=.10*Math.min(1,Math.abs(x-center)/3.77)**2;
+     pos.setY(i,y+curve+.013*Math.sin(z*9.1+x*4.9));
+     col.setXYZ(i,R*1.01,G*.91,B*.72);
+   }else if(n.includes('shrine-roof')){
+     pos.setY(i,y+.08*Math.min(1,Math.abs(x-center)/1.26)**2);
+     col.setXYZ(i,R*.74,G*.81,B*.78);
+   }else if(n.includes('carpentry')&&R>.095){
+     col.setXYZ(i,Math.min(1,R*1.45),G*.69,B*.67);
+   }else{
+     const grey=R*.4+G*.4+B*.2;
+     col.setXYZ(i,R*.92+grey*.07,G*.96,B*.92+grey*.06);
+   }
+  }
+  pos.needsUpdate=true;col.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingSphere();
+ });
+ return g;
+}

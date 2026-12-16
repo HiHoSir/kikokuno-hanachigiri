@@ -1,0 +1,373 @@
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=valley24';
+import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,SHORE_LEVEL,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=valley24';
+import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
+import {sampleOpening} from './opening.mjs?v=valley16';
+import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
+import {sluiceBeat,SLUICE} from './sluice.mjs?v=valley17';
+import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-interaction.mjs?v=valley24';
+import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
+import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=valley20';
+import * as T from './assets/three.mjs';
+import {build} from './scene.mjs?v=valley21';
+import {makePaint3D} from './paint3d.mjs?v=valley23';
+import {relativeMotion,compassDir} from './view.mjs';
+import {makeInkPass} from './ink-pass.mjs?v=valley14';
+import {fixedPose,compass as initialYaw} from './fixed-view.mjs';
+import {loadMaterials} from './materials.mjs?v=terrace3';
+import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
+import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
+import {loadValleyCast} from './valley-cast.mjs?v=valley14';
+import {ambience} from './ambience.mjs?v=valley24';
+import {spawn,step} from './world.mjs?v=valley20';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=valley23';
+import {celSprite} from './character-cel.mjs?v=valley16';
+const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
+let renderer;
+try{const context=screen.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(context)renderer=new T.WebGLRenderer({canvas:screen,context});}catch{}
+if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftware?'cpu3d':'webgl2';
+if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
+renderer.setPixelRatio(Math.min(devicePixelRatio??1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
+const openingPick=true,openingStory=true;
+game.dataset.storyControls='field';
+const atmosphere=true,elderVersion='astra';
+const frameProbe=new URLSearchParams(location.search).get('qa')==='1'?[]:null;
+const heroDefault='3d',keepLegacyEyes=false;
+let initial3d=heroDefault==='3d'?loadHizuki3D(renderer.isSoftware,keepLegacyEyes).catch(()=>null):null;
+const [elderGeometry]=await Promise.all([loadValleyCast(elderVersion),loadMaterials()]).catch(e=>{
+ $('status').textContent='ゲームデータを読み込めませんでした。再読み込みしてください。';throw e;
+});
+const cellSize=terrainGrid(renderer.isSoftware);
+const variant='ink';let zone='valley',scene,stage;
+const cam=new T.PerspectiveCamera(44,1,.09,160),scenes=new Map();
+function sceneFor(area,style){
+ const key=area+':'+style;
+ if(!scenes.has(key)){
+  const world=new T.Scene(),soft=renderer.isSoftware,ink=style==='ink';
+  const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
+  scenes.set(key,{scene:world,stage:region});
+ }
+ return scenes.get(key);
+}
+({scene,stage}=sceneFor(zone,variant));
+const hero={...spawn},eye=new T.Vector3(),look=new T.Vector3(), targetEye=new T.Vector3(), targetLook=new T.Vector3();
+const spriteCanvas=document.createElement('canvas');spriteCanvas.width=96;spriteCanvas.height=144;
+const brush=spriteCanvas.getContext('2d'), atlas=new T.CanvasTexture(spriteCanvas);atlas.colorSpace=T.SRGBColorSpace;
+const actor=new T.Sprite(celSprite(atlas));actor.userData.inkForm=2;actor.center.set(.5,12/144);actor.scale.set(1.28,1.92,1);scene.add(actor);
+const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
+ ['return',FIELD_RETURN.x,0+.78,FIELD_RETURN.z,'return-valley'],
+ ['coast',FIELD_OVERLOOK.x,0+.65,FIELD_OVERLOOK.z,'overlook'],
+ ]);
+scene.add(flags.root,fieldFlags.root);
+const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x263420,transparent:true,opacity:.28,depthWrite:false}));
+shadow.rotation.x=-Math.PI/2;shadow.scale.set(.31,.195,1);scene.add(shadow);
+const sound=ambience(atmosphere);
+const inputs=new Set();let touch=[0,0],pid=null,phase=0,face=[Math.sin(initialYaw),-Math.cos(initialYaw)],dash=false,opened=false,talk=null,prev=performance.now(),start=prev,first=true,arrived=false;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
+if(transfer)scene.add(transfer.group);
+let teaAction=null,lookCoast=false,connection=null,zoneCaptionUntil=0;
+let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
+const actionTarget=()=>zone==='field'?fieldInteraction(hero):resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState});
+const routeFade=$('route-fade'),routeLabel=$('route-label');
+function loadRegion(){
+ ({scene,stage}=sceneFor(zone,variant));
+ scene.add(actor,shadow,flags.root,fieldFlags.root);
+ if(transfer&&zone==='valley')scene.add(transfer.group);
+ if(hero3d)scene.add(hero3d.root);
+ flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';
+ if(zone==='field'){
+  const [a,b]=fieldFlags.root.children;
+  a.position.y=stage.height(FIELD_RETURN.x,FIELD_RETURN.z)+.78;
+  b.position.y=stage.height(FIELD_OVERLOOK.x,FIELD_OVERLOOK.z)+.65;
+ }
+ const region=zone==='field'?'北東の大陸':'鏡の祠';
+ $('region-name').firstChild.nodeValue=region+' ';
+ screen.setAttribute('aria-label',region+'の3Dマップ');
+ first=true;game.dataset.zone=zone;
+}
+function travelOldRoad(){
+ if(connection||cinema!=='off'||talk||teaAction)return;
+ connection={route:mapConnection(zone),elapsed:0,crossed:false};
+ clear();
+}
+function updateConnection(now,dt){
+ if(!connection)return;
+ const c=connection,t=c.elapsed+=dt,duration=reduce?.25:.62,half=duration*.5;
+ routeFade.style.opacity=String(Math.max(0,1-Math.abs(t-half)/half));
+ if(!c.crossed&&t>=half){
+  c.crossed=true;zone=c.route.map;Object.assign(hero,c.route.position);face=[...c.route.forward];
+  loadRegion();routeLabel.textContent=zone==='field'?'北東の大陸　山裾':'鏡の祠の谷';zoneCaptionUntil=now+2350;
+ }
+ if(t>=duration){connection=null;routeFade.style.opacity='0';clear();}
+}
+let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0;
+function startOpening(quiet=false){
+ cinema='playing';cinemaClock=0;cinemaDistance=0;game.dataset.cinema='playing';
+ opening.dataset.state='playing';clear();$('opening-skip').focus({preventScroll:true});
+ if(!quiet)sound.toggle().then(on=>{if(on){$('sound').setAttribute('aria-pressed','true');$('sound').textContent='環境音 入';}});
+}
+function endOpening(){
+ cinema='off';game.dataset.cinema='done';opening.hidden=true;game.focus({preventScroll:true});
+ clear();first=true;shadow.visible=true;actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;transfer?.update(0,0,reduce);
+}
+$('opening-start').onclick=()=>startOpening(false);
+$('opening-silent').onclick=()=>startOpening(true);
+$('opening-skip').onclick=endOpening;
+if(openingPick){game.dataset.cinema='waiting';opening.hidden=false;opening.dataset.state='waiting';}
+
+function resize(){const w=Math.max(1,game.clientWidth),h=Math.max(1,game.clientHeight);cam.aspect=w/h;cam.fov=cam.aspect<1?Math.min(66,53+(1-cam.aspect)*17):52;cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
+new ResizeObserver(resize).observe(game);resize();
+const pad=$('pad'), knob=pad.querySelector('span');
+function joystick(e){
+ const b=pad.getBoundingClientRect(), x=e.clientX-b.x-b.width*.5,z=e.clientY-b.y-b.height*.5;
+ const s=b.width*.32, k=Math.max(s,Math.hypot(x,z)); touch=[x/k,z/k];knob.style.transform=`translate(${touch[0]*s}px,${touch[1]*s}px)`;
+}
+pad.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
+pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
+function untouch(){pid=null;touch=[0,0];knob.style.transform='';}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
+function clear(){inputs.clear();untouch();}window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+const move=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift']);
+$('sound').onclick=async()=>{const yes=await sound.toggle();$('sound').setAttribute('aria-pressed',String(yes));$('sound').textContent=yes?'環境音 入':'環境音 切';};
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(cinema!=='off'){if(k==='escape')endOpening();return;}
+ if(move.has(k)){e.preventDefault();inputs.add(k);}
+ if((k==='e'||k==='enter'||k===' ')&&!e.repeat&&(k==='e'||talk||!e.target.closest('button'))){e.preventDefault();action();}
+ if(k==='escape'&&talk)closeDialog();
+});
+window.addEventListener('keyup',e=>inputs.delete(e.key.toLowerCase()));
+$('dash').onclick=()=>{dash=!dash;$('dash').setAttribute('aria-pressed',String(dash));$('dash').textContent=dash?'歩く':'走る';};
+$('next').onclick=action;$('action').onclick=action;
+function dialogue(pages){clear();talk={pages,i:0};$('story').hidden=false;show();}
+function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
+function closeDialog(){lookCoast=false;talk=null;$('story').hidden=true;clear();}
+function show(){
+ const [who,line]=talk.pages[talk.i];$('speaker').textContent=who;$('line').textContent=line;$('next').textContent=talk.i===talk.pages.length-1?'閉じる':'次へ';
+}
+async function startTea(beat){
+ const shot={from:{...hero},t:0,ready:false,beat,was3D:use3D};teaAction=shot;
+ clear();
+ game.dataset.teaMotion='loading';modeButton.disabled=true;
+ try{
+  if(!use3D)await useDisplay(true);
+  if(!use3D)throw Error('No 3D character');
+  modeButton.disabled=true;
+  await hero3d.prepareTea();
+  shot.ready=true;
+ }catch{
+  teaAction=null;modeButton.disabled=false;game.dataset.teaMotion='unavailable';
+  if(!shot.was3D&&use3D)void useDisplay(false);
+  finishTea(beat);
+ }
+}
+function finishTea(beat){teaState=beat.next;game.dataset.teaStory=teaState;dialogue(beat.dialogue);}
+function action(){
+ if(teaAction||connection)return;
+ if(talk){if(++talk.i<talk.pages.length)show();else closeDialog();return;}
+ const s=actionTarget();
+ if(cinema!=='off')return;
+ const tea=openingStory&&gateStory==='helped'&&teaBeat(s?.id,teaState);
+ if(tea){
+  if(s.id==='tea'){void startTea(tea);return;}
+  teaState=tea.next;game.dataset.teaStory=teaState;
+  const prop=s.id==='tea'?TEA:s.id==='trail-stone'?TRAIL_STONE:null;
+  if(prop){const d=Math.hypot(prop.x-hero.x,prop.z-hero.z)||1;face=[(prop.x-hero.x)/d,(prop.z-hero.z)/d];}
+  dialogue(tea.dialogue);return;
+ }
+ if(s?.id==='farmer'){
+  if(!openingStory){dialog('おじいさん',[opened?'水が通ったな。ありがとよ。':'沢の水を下の田にも回しとるんだ。']);return;}
+  if(gateStory==='helped'){
+   if(!thanked){thanked=true;const beat=sluiceBeat('asked');dialog(beat.who,beat.lines);}
+   else dialog('おじいさん',['そこの縁側で休んでいくといい。']);
+   return;
+  }
+  if(gateStory==='asked'){dialog('おじいさん',['板はそっちだ。持ち上げてくれるかい。']);return;}
+  const beat=sluiceBeat('unmet');gateStory=beat.next;game.dataset.gateStory=gateStory;
+  dialog(beat.who,beat.lines);return;
+ }
+ if(s?.id==='help-gate'){
+  const dx=SLUICE.x+.55-hero.x,dz=SLUICE.z-hero.z,dist=Math.hypot(dx,dz)||1;face=[dx/dist,dz/dist];
+  opened=true;gateStory='helped';game.dataset.gateStory=gateStory;game.dataset.sluice='open';
+  if(openingStory&&dist<2.15)gateCutUntil=performance.now()+2100;
+  if(openingStory&&nearestTalk(hero,stage.castPositions)?.id==='farmer'){
+   thanked=true;const beat=sluiceBeat('asked');dialog(beat.who,beat.lines);
+  }else dialog('緋月',['板が上がった。下の田へ水が流れていく。']);
+  return;
+ }
+ if(s?.id==='valley-exit'||s?.id==='return-valley'){travelOldRoad();return;}
+ if(s?.id==='overlook'){lookCoast=true;face=[-.657,.754];dialog('緋月',['南西の海に島影が見える。花霞野は、あっちだ……。']);return;}
+ if(s?.id==='water'){dialog('緋月',['沢の水が、下の田へ流れていく。']);return;}
+ if(s?.id==='mirror')dialog('緋月',openingPick?['さっきの光は、もう消えてる。','……沢の方から水の音がする。']:['……ここは、どこ？','水の音がする。']);
+ else if(s?.id==='host')dialog('おばあさん',opened?['水が通ったね。手伝ってくれたんかい。','ちょうどお茶を淹れたところだよ。そこの縁側にお掛け。'] : ['おや、見ない顔だね。沢の方にうちの人がいるはずだけど、会わなかったかい？']);
+}
+let last='',hero3d=null,use3D=false,data=null,loading=false;
+const modeButton=$('hero-display');
+const loadSprites=async()=>Object.fromEntries(await Promise.all(Object.entries(C2_FILES).map(async ([k,file])=>{
+ const im=new Image();im.src=`./assets/${file}`;await im.decode();
+ if(im.naturalHeight!==1152||im.naturalWidth!==(k==='stand'?96:768))throw Error('C2 atlas dimensions');return [k,im];
+})));
+async function useDisplay(want3d){
+ if(loading)return;
+ loading=true;modeButton.disabled=true;
+ try{
+  if(want3d&&!hero3d){
+   const promise=initial3d??loadHizuki3D(renderer.isSoftware,keepLegacyEyes);
+   initial3d=null;hero3d=await promise;
+   if(!hero3d)throw Error('No C2 field mesh');
+   hero3d.root.rotation.y=Math.atan2(...face);
+   scene.add(hero3d.root);
+  }
+  if(!want3d&&!data)data=await loadSprites();
+  use3D=want3d;
+ } catch(error){
+  if(!data)data=await loadSprites();
+  use3D=false;
+  modeButton.title='緋月の3Dを読み込めなかったため、画像に戻しました';
+ }finally{
+  loading=false;modeButton.disabled=false;
+ }
+ actor.visible=!use3D;
+ if(hero3d)hero3d.root.visible=use3D;
+ modeButton.textContent=use3D?'緋月 3D':'緋月 2D';
+ modeButton.setAttribute('aria-pressed',String(use3D));
+ modeButton.setAttribute('aria-label',use3D?'緋月を画像表示に切り替え':'緋月を3D表示に切り替え');
+ game.dataset.hero=use3D?'3d':'2d';
+ if(frameProbe)game.dataset.eyePaint=use3D&&hero3d.root.userData.eyePaint?'source':'baked';
+ if(frameProbe){frameProbe.length=0;delete game.dataset.medianFrame;delete game.dataset.p90Frame;}
+}
+await useDisplay(heroDefault==='3d').catch(e=>{$('status').textContent='緋月の素材を読み込めませんでした。再読み込みしてください。';throw e;});
+screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
+$('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
+function frame(now){
+ const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
+ updateConnection(now,dt);
+ routeLabel.hidden=now>=zoneCaptionUntil;
+ if(frameProbe){
+  frameProbe.push(elapsed);
+  if(frameProbe.length>=48){
+   const sorted=frameProbe.slice(4).sort((a,b)=>a-b);
+   game.dataset.medianFrame=sorted[Math.floor(sorted.length/2)].toFixed(1);
+   game.dataset.p90Frame=sorted[Math.floor(sorted.length*.90)].toFixed(1);
+   frameProbe.length=0;
+  }
+ }
+
+ let x=touch[0]+(inputs.has('d')||inputs.has('arrowright')?1:0)-(inputs.has('a')||inputs.has('arrowleft')?1:0);
+ let z=touch[1]+(inputs.has('s')||inputs.has('arrowdown')?1:0)-(inputs.has('w')||inputs.has('arrowup')?1:0);
+ const d=Math.hypot(x,z), fast=dash||inputs.has('shift');let speed=0;
+ if(d>.13&&!talk&&!teaAction&&!connection&&cinema==='off'){
+   const [wx,wz]=relativeMotion(x/d,z/d,initialYaw);
+   const length=dt*(fast?2.8:1.15)*Math.min(1,d);
+   speed=zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
+   if(openingStory&&speed>0&&trailCrossing(zone,hero))travelOldRoad();
+ }
+ let teaPose=null,heldTea=null;
+ if(teaAction?.ready){
+  const shot=teaAction;
+  shot.t+=document.hidden?0:dt;
+  const approach=TEA_TIMING.approach;
+  if(shot.t<approach){
+   const u=shot.t/approach,a=u*u*(3-2*u);
+   const x=shot.from.x+(TEA_SEAT.x-shot.from.x)*a,z=shot.from.z+(TEA_SEAT.z-shot.from.z)*a;
+   const dx=x-hero.x,dz=z-hero.z;speed=Math.hypot(dx,dz);
+   if(speed>.002){step(hero,dx/speed,dz/speed,speed,variant,stage.obstacles,stage.castPositions);face=[dx/speed,dz/speed];}
+  }else if(shot.t<approach+TEA_TIMING.duration){
+   // The interaction is reachable from the open stair side; keep the narrow
+   // planks and the tray out of the approach path.
+   if(Math.hypot(hero.x-TEA_SEAT.x,hero.z-TEA_SEAT.z)<.29){hero.x=TEA_SEAT.x;hero.z=TEA_SEAT.z;}
+   teaPose=shot.t-approach;face=[0,1];game.dataset.teaMotion=teaPose.toFixed(2);
+  }else{
+   teaAction=null;game.dataset.teaMotion='done';modeButton.disabled=false;
+   if(!shot.was3D)void useDisplay(false);
+   finishTea(shot.beat);
+  }
+ }
+ const ground=zone==='field'?stage.height(hero.x,hero.z):surfaceHeight(hero.x,hero.z,cellSize);
+ let pose=fixedPose(hero,cam.aspect),hardLook=false,listen=hero,shot=null;
+ if(zone==='field'){
+  const dist=cam.aspect<.75?5.38:4.68,fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
+  const x=hero.x-fx*dist+1.13,z=hero.z-fz*dist+.39;
+  const y=Math.max(ground+2.47,stage.height(x,z)+.92);
+  pose={eye:[x,y,z],focus:[x+fx*9,y-1.44,z+fz*9]};
+ }
+ if(cinema!=='off'){
+  if(cinema==='playing'&&!document.hidden)cinemaClock+=Math.min(.3,elapsed/1000);
+  shot=sampleOpening(cinemaClock,cam.aspect);
+  if(shot.finished){endOpening();shot=null;}
+  else{
+   pose=shot;hardLook=true;
+   listen=reduce?hero:{x:pose.eye[0],z:pose.eye[2]};
+   shadow.visible=shot.showHero;
+   actor.visible=!use3D&&shot.showHero;if(hero3d)hero3d.root.visible=use3D&&shot.showHero;
+   transfer.update(cinemaClock,cinema==='waiting'?0:shot.portal,reduce);
+   $('opening-fade').style.opacity=cinema==='waiting'?.32:(reduce?0:shot.fade);
+   $('opening-line').textContent=cinema==='waiting'?'':shot.line;
+   $('opening-title').hidden=cinema==='waiting'||!shot.title;
+   if(frameProbe){game.dataset.shot=shot.id;game.dataset.transfer=shot.portal.toFixed(2);game.dataset.reveal=(shot.arrival?.reveal??0).toFixed(2);}
+  }
+ }
+ if(lookCoast&&!reduce){
+  pose={eye:[hero.x+3.1,ground+2.75,hero.z-2.8],focus:[hero.x-8,SHORE_LEVEL+2.15,hero.z+9.4]};
+ }
+ if(teaPose!==null&&!reduce){
+  const y=foundations.house.porch;
+  pose={eye:[TEA_SEAT.x+1.82,y+1.52,TEA_SEAT.z+2.6],focus:[TEA_SEAT.x+.17,y+.53,TEA_SEAT.z]};
+ }
+ if(zone==='valley'&&!reduce&&cinema==='off'&&now<gateCutUntil&&talk){
+  const bank=surfaceHeight(9.57,-3.06,cellSize);
+  pose={eye:[7.21,bank+1.95,-.82+(cam.aspect<.85?.70:0)],focus:[9.91,bank+.69,-3.35]};
+ }
+ const transit=shot?.arrival,display=transit??hero;
+ const floor=transit?surfaceHeight(display.x,display.z,cellSize):ground;
+ const reveal=transit?.reveal??1;
+ const bearing=transit?.bearing??Math.atan2(...face);
+ const travel=transit?Math.max(0,transit.d-cinemaDistance):speed;
+ if(transit)cinemaDistance=transit.d;
+ const mode=selectMotion(transit?transit.walking:travel>.0001,fast&&!transit);
+ const cell=sampleMotion(mode,compassDir(...(transit?[Math.sin(bearing),Math.cos(bearing)]:face),initialYaw),phase,travel);phase=cell.phase;
+ const tag=[mode,cell.row,cell.frame].join(':');
+ if(!use3D&&data&&tag!==last){brush.clearRect(0,0,96,144);brush.drawImage(data[mode],cell.frame*96,cell.row*144,96,144,0,0,96,144);atlas.needsUpdate=true;last=tag;}
+ game.dataset.motion=mode;game.dataset.motionFrame=String(cell.frame);
+ actor.position.set(display.x,floor+.045,display.z);
+ actor.userData.reveal=reveal;actor.material.userData.revealUniform.value=reveal;
+ shadow.position.set(display.x,floor+.05,display.z);shadow.material.opacity=.28*reveal;
+ if(use3D){
+  hero3d.root.children[0].userData.reveal=reveal;
+  hero3d.root.position.set(display.x,floor+.026,display.z);
+  const standPhase=reduce?0:(now-start)/4100;
+  if(teaPose!==null){
+   hero3d.root.position.y=foundations.house.porch+.003;
+   const c=hero3d.tea(teaPose,TEA_SEAT.angle,now);
+   heldTea=[display.x+c[0],hero3d.root.position.y+c[1],display.z+c[2],c[3],c[4]];
+  }else hero3d.update(mode,mode==='stand'?standPhase:phase,bearing,dt,now);
+ }
+ if(frameProbe){
+  game.dataset.visualX=display.x.toFixed(2);game.dataset.visualZ=display.z.toFixed(2);
+ }
+ targetEye.fromArray(pose.eye);targetLook.fromArray(pose.focus);
+ const ease=first||hardLook?1:1-Math.pow(.0005,dt);eye.lerp(targetEye,ease);look.lerp(targetLook,ease);cam.position.copy(eye);cam.lookAt(look);first=false;
+ const sceneClock=(now-start)/1000;
+ stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea);
+ sound.update(listen,initialYaw,opened,sceneClock,zone);
+ const s=teaAction||connection?null:actionTarget();
+ const visible=cinema==='off'&&!talk&&!teaAction&&!connection;
+ const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];
+ flags.update(flagIds,s?.id);
+ const fieldIds=[];
+ if(zone==='field'&&visible){
+  if(Math.hypot(hero.x-FIELD_RETURN.x,hero.z-FIELD_RETURN.z)<2.5)fieldIds.push('return');
+  if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
+ }
+ fieldFlags.update(fieldIds,s?.id);
+ if(frameProbe)game.dataset.markers=flagIds.join(',');
+ $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
+ const action=$('action');
+ const label=openingStory&&talk?(talk.i===talk.pages.length-1?'閉じる':'次へ'):(s?.label??'調べる');
+ if(action.textContent!==label)action.textContent=label;
+ action.disabled=!talk&&!s;
+ if(frameProbe)game.dataset.footY=ground.toFixed(3);
+ if(s?.id==='host')arrived=true;
+ game.dataset.yaw=initialYaw.toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
+ if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
