@@ -1,3 +1,4 @@
+import {loadSuspend,writeSuspend} from './suspend.mjs?v=valley35';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=valley33';
@@ -122,10 +123,49 @@ function updateConnection(now,dt){
  if(t>=duration){connection=null;routeFade.style.opacity='0';clear();}
 }
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0;
+const suspendButton=$('suspend'),resumeButton=$('opening-resume');
+const browserStorage=()=>{try{return window.localStorage;}catch{return null;}};
+const canSuspend=()=>game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection;
+function refreshResume(){
+ const slot=loadSuspend(browserStorage());
+ resumeButton.hidden=!slot;
+ return slot;
+}
+function applyCheckpoint(slot){
+ zone=slot?.zone??'valley';
+ hero.x=slot?.x??spawn.x;hero.z=slot?.z??spawn.z;
+ face=slot?.face??[Math.sin(initialYaw),-Math.cos(initialYaw)];
+ gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
+ teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;
+ game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
+ game.dataset.sluice=opened?'open':'closed';game.dataset.petal=stoneSeen?'found':'';
+ phase=0;arrived=false;gateCutUntil=zoneCaptionUntil=0;routeLabel.hidden=true;
+ routeFade.style.opacity='0';clear();
+ loadRegion();
+}
+suspendButton.onclick=()=>{
+ if(!canSuspend())return;
+ if(!writeSuspend(browserStorage(),{zone,...hero,face,gateStory,thanked,teaState,stoneSeen})){
+  const status=$('status');status.textContent='中断データを保存できませんでした。このまま遊べます。';
+  status.hidden=false;clearTimeout(suspendButton.notice);
+  suspendButton.notice=setTimeout(()=>{status.hidden=true;},4500);return;
+ }
+ clearTimeout(suspendButton.notice);$('status').hidden=true;
+ applyCheckpoint(null);cinemaClock=cinemaDistance=0;
+ cinema='waiting';game.dataset.cinema='waiting';opening.dataset.state='waiting';
+ opening.hidden=false;refreshResume();resumeButton.focus({preventScroll:true});
+};
+resumeButton.onclick=()=>{
+ if(cinema!=='waiting'||game.dataset.ready!=='true')return;
+ const slot=refreshResume();if(!slot)return;
+ applyCheckpoint(slot);endOpening();
+};
+window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
 function startOpening(quiet=false){
+ if(cinema!=='waiting'||game.dataset.ready!=='true')return;
  cinema='playing';cinemaClock=0;cinemaDistance=0;game.dataset.cinema='playing';
  opening.dataset.state='playing';clear();$('opening-skip').focus({preventScroll:true});
- if(!quiet)sound.toggle().then(on=>{if(on){$('sound').setAttribute('aria-pressed','true');$('sound').textContent='環境音 入';}});
+ if(!quiet&&$('sound').getAttribute('aria-pressed')!=='true')void $('sound').onclick();
 }
 function endOpening(){
  cinema='off';game.dataset.cinema='done';opening.hidden=true;game.focus({preventScroll:true});
@@ -134,7 +174,7 @@ function endOpening(){
 $('opening-start').onclick=()=>startOpening(false);
 $('opening-silent').onclick=()=>startOpening(true);
 $('opening-skip').onclick=endOpening;
-if(openingPick){game.dataset.cinema='waiting';opening.hidden=false;opening.dataset.state='waiting';}
+if(openingPick){game.dataset.cinema='waiting';opening.hidden=false;opening.dataset.state='waiting';refreshResume();}
 
 const playLens=()=>cam.aspect<1?Math.min(66,53+(1-cam.aspect)*17):52;
 function resize(){const w=Math.max(1,game.clientWidth),h=Math.max(1,game.clientHeight);cam.aspect=w/h;cam.fov=playLens();cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
@@ -152,7 +192,7 @@ const move=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','
 $('sound').onclick=async()=>{const yes=await sound.toggle();$('sound').setAttribute('aria-pressed',String(yes));$('sound').textContent=yes?'環境音 入':'環境音 切';};
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
- if(cinema!=='off'){if(k==='escape')endOpening();return;}
+ if(cinema!=='off'){if(k==='escape'&&cinema==='playing')endOpening();return;}
  if(move.has(k)){e.preventDefault();inputs.add(k);}
  if((k==='e'||k==='enter'||k===' ')&&!e.repeat&&(k==='e'||talk||!e.target.closest('button'))){e.preventDefault();action();}
  if(k==='escape'&&talk)closeDialog();
@@ -274,6 +314,7 @@ function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
  updateConnection(now,dt);
  routeLabel.hidden=now>=zoneCaptionUntil;
+ suspendButton.disabled=!canSuspend();
  if(frameProbe){
   frameProbe.push(elapsed);
   if(frameProbe.length>=48){

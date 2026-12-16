@@ -43,3 +43,6 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 
 #game[data-cinema=waiting] #opening-skip{display:none}
 @media(pointer:coarse){footer{display:none}}
+
+#suspend:disabled{opacity:.5;cursor:default}
+.opening-choice #opening-resume:not([hidden]){display:block;margin:.25rem auto .6rem}
