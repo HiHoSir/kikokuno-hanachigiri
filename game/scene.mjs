@@ -419,7 +419,8 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance);scene.add(forest);solid.push(...forest.userData.trunks);}
  // Screen the cut end of the playable valley with a turn between two groves.
- const exitGrove=[[-8.6,20.6,4.3,false],[-7.2,22.2,5.1,false],[-5.65,20.94,4.6,true],[-5.1,23.1,5.8,false],[-3.55,23.81,5.2,true],[-1.65,24.49,6.1,false],[-.28,24.65,4.4,false],[-2.24,19.82,4.5,false],[-.51,20.31,5.2,true],[1.15,21.36,4.3,false],[2.62,22.36,5.7,false],[2.35,24.23,4.8,true]];
+ // Keep the first cedar's whole crown behind the mirror-to-play camera rail.
+ const exitGrove=[[-10.66,23.24,4.3,false],[-7.2,22.2,5.1,false],[-5.65,20.94,4.6,true],[-5.1,23.1,5.8,false],[-3.55,23.81,5.2,true],[-1.65,24.49,6.1,false],[-.28,24.65,4.4,false],[-2.24,19.82,4.5,false],[-.51,20.31,5.2,true],[1.15,21.36,4.3,false],[2.62,22.36,5.7,false],[2.35,24.23,4.8,true]];
  if(ink)scene.add(buildInkWoodland(exitGrove,soft,clearance));
  else for(const [x,z,h,m] of exitGrove)canopy.push(billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,h*(m?1.15:.70),h));
  const priorSeed=seed;

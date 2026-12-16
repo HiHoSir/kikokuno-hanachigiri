@@ -14,7 +14,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=valley20';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=valley21';
+import {build} from './scene.mjs?v=valley32';
 import {makePaint3D} from './paint3d.mjs?v=valley28';
 import {relativeMotion,compassDir} from './view.mjs';
 import {makeInkPass} from './ink-pass.mjs?v=valley14';
