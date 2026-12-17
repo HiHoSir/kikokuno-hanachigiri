@@ -3,7 +3,7 @@
 import * as T from './assets/three.mjs';
 import {SUN} from './valley-life.mjs?v=valley12';
 import {eyePatchWeight} from './hizuki-eye-paint.mjs?v=valley23';
-import {celTone} from './character-cel.mjs?v=12';
+import {celTone,heroBattleFill} from './character-cel.mjs?v=griplight1';
 import {shadeBand,outlineOpacity} from './toon.mjs';
 import {maps} from './materials.mjs?v=terrace3';
 import {clipNear,sampleCoord,depthOver} from './raster-math.mjs';
@@ -162,7 +162,7 @@ export function makePaint3D(canvas){
   const mInfo={tex:im,pattern:info?.key,color:null,strength:info?.key==='grassmat'?.40:info?.key==='pathmat'?.39:.48,opacity:mat.opacity??1,reveal:m.userData.reveal??1,wet,reflect:!!mat.uniforms?.reflection?.value,brook:m.userData.brook,ink:!!mat.alphaTest,form:m.userData.inkForm??0,distanceFog:m.userData.distanceFog,writes:!transparent||wet};
   temp.multiplyMatrices(view,m.matrixWorld);const M=temp.elements,{p,uv,eye,tris,projected}=cacheShape(m,geoCache);
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=i*3;projected[q]=M[0]*x+M[4]*y+M[8]*z+M[12];projected[q+1]=M[1]*x+M[5]*y+M[9]*z+M[13];projected[q+2]=-(M[2]*x+M[6]*y+M[10]*z+M[14]);}
-  const figure=m.userData.characterCel, wm=m.matrixWorld.elements;
+  const figure=m.userData.characterCel, wm=m.matrixWorld.elements, battleFill=heroBattleFill(m.userData.heroInBattle);
   const sx=sun.x*wm[0]+sun.y*wm[1]+sun.z*wm[2],sy=sun.x*wm[4]+sun.y*wm[5]+sun.z*wm[6],sz=sun.x*wm[8]+sun.y*wm[9]+sun.z*wm[10];
   function pt(n){const i=n*3;if(mInfo.eyePaint)return [projected[i],projected[i+1],projected[i+2],eye.getX(n),eye.getY(n),eye.getZ(n)];return [projected[i],projected[i+1],projected[i+2],info||wet?p.getX(n)*k:(uv?.getX(n)??0),info||wet?(p.getZ(n)+(info?p.getY(n)*.82:0))*k:(uv?.getY(n)??0)];}
   const end=m.userData.transient?Math.min(tris.length,m.geometry.drawRange.count/3):tris.length;
@@ -176,7 +176,11 @@ export function makePaint3D(canvas){
     if((Math.max(fx0,fx1,fx2)<-Lx)||(Math.min(fx0,fx1,fx2)>Lx)||(Math.max(fy0,fy1,fy2)<-Ly)||(Math.min(fy0,fy1,fy2)>Ly))continue;
    }
    mInfo.eyePaint=!!(nearEye&&eyeTex);mInfo.tex=mInfo.eyePaint?eyeTex:im;
-   if(figure){const band=celTone(sx*nx+sy*ny+sz*nz);mInfo.color=rgb(rr*band,gg*band,bb*band);
+   if(figure){
+    const light=celTone(sx*nx+sy*ny+sz*nz);
+    const fill=battleFill*Math.max(0,Math.min(1,(M[2]*nx+M[6]*ny+M[10]*nz+.12)/.9));
+    const band=lerp(light,Math.max(light,.91),fill);
+    mInfo.color=rgb(rr*band*(1+.033*fill),gg*band,bb*band*(1-.036*fill));
      if(mInfo.eyePaint)mInfo.eyeLight=band**.41666667;
    }
    else mInfo.color=color;

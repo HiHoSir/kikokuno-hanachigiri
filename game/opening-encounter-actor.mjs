@@ -4,9 +4,9 @@ import * as T from './assets/three.mjs';
 import {celSprite} from './character-cel.mjs';
 
 const specs=Object.freeze({
- frog:{file:'mischief-frog-cel.webp',height:.58,anchor:[.5,.968],shadow:[.31,.22]},
- crab:{file:'river-stone-crab-cel.webp',height:.57,anchor:[.5,.968],shadow:[.35,.21]},
- mouse:{file:'sasa-mouse-cel.webp',height:.59,anchor:[.5,.968],shadow:[.25,.16]},
+ frog:{file:'mischief-frog-cel.webp',height:.62,anchor:[.5,.968],shadow:[.33,.23]},
+ crab:{file:'river-stone-crab-cel.webp',height:.69,anchor:[.5,.968],shadow:[.42,.24]},
+ mouse:{file:'sasa-mouse-cel.webp',height:.46,anchor:[.5,.968],shadow:[.20,.13]},
 });
 export const enemySpriteSpec=id=>specs[id];
 const assets=new Map();

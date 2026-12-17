@@ -117,7 +117,7 @@ export function dispatch(s,event,now){
  if(!Object.hasOwn(durations,s.mode)||elapsed<timeFor(s))return s;
  if(s.mode==='approach')return {...s,position:8,mode:'enter',phaseAt:now,log:'何かが道をふさいだ。'};
  if(s.mode==='enter')return nextInput(s,now,s.setup?.enemy.approach??'石鈴の番人が現れた。');
- if(s.mode==='leave')return {...start(s.originBiome),rankTrial:s.rankTrial,position:8,returnLog:s.returnLog,...(s.setup?{fieldResult:{outcome:s.exitResult,hp:s.hizuki,mp:s.mp}}:{})};
+ if(s.mode==='leave')return {...start(s.originBiome),rankTrial:s.rankTrial,position:8,returnLog:s.returnLog,...(s.setup?{fieldResult:{outcome:s.exitResult,hp:s.hizuki,mp:s.mp,...(Object.hasOwn(s.setup.vitals,'items')?{items:s.items}:{})}}:{})};
  if(strike||s.mode==='prepareGuard'||s.mode==='useItem')return s.enemy<=0?won(s,now):nextAlly(s,s.queueIndex+1,now);
  return endEnemy(s,now);
 }

@@ -1,6 +1,6 @@
 import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
-import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=guardstep1';
+import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=attackbeat1';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
 import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley21';
 // Keep one color mesh in scene space and interpolate the original C2 poses.
@@ -8,7 +8,7 @@ import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley2
 import * as T from './assets/three.mjs';
 import {decodeElder} from './valley-cast.mjs?v=valley12';
 
-import {celActor} from './character-cel.mjs?v=valley23';
+import {celActor} from './character-cel.mjs?v=griplight1';
 
 export function decodeC2Motion(buffer,expected){
  const data=new DataView(buffer);

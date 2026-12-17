@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BROOK_FORD,fieldBrook,fieldWalkable} from '../../game/northeast-field.mjs';
 import {ENCOUNTERS,findEncounter} from '../../game/opening-encounters.mjs';
-import {archiveTiming,meleeApproach,heroMeleeAdvance,battleStepKind} from '../../game/field-combat-plan.mjs';
+import {archiveTiming,heroMeleeAdvance,battleStepKind} from '../../game/field-combat-plan.mjs';
 
 test('three ordinary battles can begin at the wider 3.5 metre mark, but not from the wrong direction or mid-brook',()=>{
  for(const e of ENCOUNTERS){
@@ -27,6 +27,6 @@ test('the expanded opening distance stays open until a real movement phase and r
  assert.equal(battleStepKind('attack',a.pre+a.clip+10),'retreat');
  assert.equal(battleStepKind('guard',300),'');
  assert.equal(heroMeleeAdvance('attack',a.impact,gap,.52),.52);
- const remaining=gap-meleeApproach('attack',a.impact,gap)-heroMeleeAdvance('attack',a.impact,gap);
- assert.ok(remaining>=1.36&&remaining<1.65,remaining);
+ const remaining=gap-heroMeleeAdvance('attack',a.impact,gap);
+ assert.ok(remaining>=1.30&&remaining<1.55,remaining);
 });

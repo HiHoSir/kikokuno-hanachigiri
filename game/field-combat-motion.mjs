@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {celActor} from './character-cel.mjs';
-import {archiveBase,archiveTiming,fieldBattleClips,decodeCombatClip,sampleCombatClip,motionForBattle,composeGuardedStep} from './field-combat-plan.mjs?v=guardstep1';
+import {archiveBase,archiveTiming,fieldBattleClips,decodeCombatClip,sampleCombatClip,motionForBattle,composeGuardedStep,battleGripAnchor,battleGripLift,displaceBattleGrip,expressiveAttackTime,windupDrop} from './field-combat-plan.mjs?v=attackbeat1';
 
 const fetchAsset=async name=>{
  const r=await fetch(new URL(archiveBase+'combat/'+name,import.meta.url));
@@ -41,7 +41,7 @@ export function mountFieldCombat(root,positions,refresh,software,data){
  const sword=visual(data.weapons.Katana_V35_HandAttachment,software),saya=visual([data.scabbard],software);
  const v=new T.Vector3(),q=new T.Quaternion();
  const from=new Float32Array(positions.length),to=new Float32Array(positions.length);
- const ready=data.clips.ready,attack=data.clips.katana;
+ const attack=data.clips.katana, grip=data.clips[battleGripAnchor.clip];
  let propFrom,propTo,last='',transitionAt=0,lastAbsolute=-Infinity;
  root.add(sword,saya);
  function endpoint(source,t,dst){
@@ -62,7 +62,7 @@ export function mountFieldCombat(root,positions,refresh,software,data){
     propTo=endpoint(attack,0,to);
    }else{
     propFrom=endpoint(attack,attack.clip.seconds,from);
-    propTo=endpoint(ready,0,to);
+    propTo=endpoint(grip,battleGripAnchor.seconds,to);
    }
    last=kind;
   }else if(now-lastAbsolute<(software?40:26))return kind;
@@ -76,9 +76,10 @@ export function mountFieldCombat(root,positions,refresh,software,data){
   refresh();
   return kind;
  },sample(mode,elapsed,acted,now,reduced){
- const current=motionForBattle(mode,acted),dataSet=data.clips[current];
+ const current=motionForBattle(mode,acted),isGrip=current==='ready'||current==='guard';
+ const dataSet=isGrip?grip:data.clips[current];
   if(!dataSet){sword.visible=saya.visible=false;last='';return null;}
-  const change=current!==last,stable=current==='ready'||current==='victory'||current==='fall';
+  const change=current!==last,stable=current==='victory'||current==='fall';
   if(change){
    from.set(positions);transitionAt=now;last=current;
   }
@@ -87,7 +88,8 @@ export function mountFieldCombat(root,positions,refresh,software,data){
   const startAt=current==='hit'?archiveTiming.enemy.impact:0;
   const t=reduced&&current==='ready'?0:Math.max(0,elapsed-startAt)/1000;
   const {clip,bank,track}=dataSet;
-  const f=sampleCombatClip(bank,clip,t,positions);
+  const actionTime=current==='katana'&&!reduced?expressiveAttackTime(t,clip.seconds):t;
+  const f=sampleCombatClip(bank,clip,isGrip?battleGripAnchor.seconds:actionTime,positions);
   if(stable&&now-transitionAt<90){
    const k=Math.min(1,(now-transitionAt)/90);
    for(let i=0;i<positions.length;i++)positions[i]=from[i]+(positions[i]-from[i])*k;
@@ -95,6 +97,8 @@ export function mountFieldCombat(root,positions,refresh,software,data){
   const a=track[f.previous],b=track[f.next];
   prop(sword,a,b,f.blend,'pos','rot');
   prop(saya,a,b,f.blend,'scabbardPos','scabbardRot');
+  const lift=isGrip?battleGripLift(current,t,reduced):current==='katana'&&!reduced?windupDrop(t):0;
+  if(lift){displaceBattleGrip(positions,lift);sword.position.y+=lift;}
   refresh();
   return current;
  },hide(){sword.visible=saya.visible=false;last='';}};

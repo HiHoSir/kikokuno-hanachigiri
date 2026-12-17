@@ -1,3 +1,4 @@
+import {OPENING_ITEMS} from './field-commands.mjs';
 import {OPENING_HERO,ENCOUNTERS} from './opening-encounters.mjs?v=ford1';
 import {canWalk} from './world.mjs?v=valley20';
 import {fieldWalkable} from './northeast-field.mjs?v=ford1';
@@ -28,6 +29,7 @@ function validate(record,restore=false){
  if(typeof thanked!=='boolean'||typeof stoneSeen!=='boolean')return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>OPENING_HERO.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>OPENING_HERO.mp))return null;
+ if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!ENCOUNTERS.some(e=>e.id===id))||new Set(handled).size!==handled.length))return null;
  return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }

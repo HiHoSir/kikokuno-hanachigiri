@@ -4,6 +4,7 @@ import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
 import {slashHitAt,slashLength} from '../../prototypes/combat-lab/dist/slash-timing.mjs';
 import {castAt,length} from '../../prototypes/combat-lab/dist/new-motions.mjs';
 import {OPENING_HERO,ENEMIES} from '../../game/opening-encounters.mjs';
+import {archiveTiming} from "../../game/field-combat-plan.mjs";
 const tick=(s,t)=>dispatch(s,{type:'tick'},t);
 const cmd=(s,value,t)=>dispatch(s,{type:'action',value},t);
 const begin=(id,hp=42,mp=15)=>dispatch(start(),{type:'encounter',atPosition:true,
@@ -35,4 +36,23 @@ test('original boss encounter defaults are unchanged',()=>{
  const s=dispatch(start(),{type:'encounter',bossIntroDone:true,atPosition:true},0);
  assert.equal(s.boss,true);assert.equal(s.hizuki,100);assert.equal(s.white,100);assert.equal(s.enemy,100);
  assert.equal(cmd(s,'attack',1).picker,'white');
+});
+
+test('spell and item menus route to the original reducer and the dumpling count survives battle exit',async()=>{
+ const {commandChoice,openingVitals}=await import('../../game/field-commands.mjs');
+ let s=dispatch(start(),{type:'encounter',setup:{hero:OPENING_HERO,enemy:ENEMIES.frog,vitals:{...openingVitals(OPENING_HERO),hp:13},timing:archiveTiming}},0);
+ s=dispatch(s,{type:'tick'},1480);
+ assert.deepEqual(commandChoice('root','items',s),{menu:'items'});
+ assert.equal(commandChoice('root','dumpling',s),null);
+ assert.deepEqual(commandChoice('items','back',s),{menu:'root'});
+ s=dispatch(s,commandChoice('items','dumpling',s).event,1500);
+ assert.equal(s.mode,'useItem');
+ assert.equal(dispatch(s,{type:'tick'},1904).items,2);
+ s=dispatch(s,{type:'tick'},1905);
+ assert.equal(s.items,1);assert.equal(s.hizuki,38);
+ s=dispatch(s,{type:'tick'},2260);
+ s=dispatch(s,{type:'tick'},3460);
+ s=dispatch(s,commandChoice('root','flee',s).event,3470);
+ s=dispatch(s,{type:'tick'},3470+archiveTiming.leave.length);
+ assert.equal(s.fieldResult.items,1);
 });

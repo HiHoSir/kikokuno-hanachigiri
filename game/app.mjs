@@ -1,12 +1,13 @@
-import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=field3d';
-import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=field3d';
-import {archiveTiming,fieldCombatShot,fieldEnemyReveal,commandLensWeight,fieldFoeOpacity,meleeApproach,heroMeleeAdvance,battleStepKind} from './field-combat-plan.mjs?v=openingbattle1';
+import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=griplight1';
+import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
+import {openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
+import {archiveTiming,fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,heroMeleeAdvance,battleStepKind} from './field-combat-plan.mjs?v=attackbeat1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=wide1';
-import {createEncounterActor,prepareEncounterActor} from './opening-encounter-actor.mjs?v=openingbattle1';
+import {createEncounterActor,prepareEncounterActor} from './opening-encounter-actor.mjs?v=griplight1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
-import {loadSuspend,writeSuspend} from './suspend.mjs?v=ford1';
+import {loadSuspend,writeSuspend} from './suspend.mjs?v=griplight1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=valley33';
@@ -24,8 +25,8 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=openingbattle1';
-import {makePaint3D} from './paint3d.mjs?v=valley28';
+import {build} from './scene.mjs?v=griplight1';
+import {makePaint3D} from './paint3d.mjs?v=griplight1';
 import {relativeMotion,compassDir} from './view.mjs';
 import {makeInkPass} from './ink-pass.mjs?v=valley14';
 import {fixedPose,compass as initialYaw} from './fixed-view.mjs';
@@ -35,7 +36,7 @@ import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=openingbattle1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=attackbeat1';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 let renderer;
@@ -93,19 +94,23 @@ const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
 let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
-let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals={hp:OPENING_HERO.hp,mp:OPENING_HERO.mp},handled=[],encounterDelay=0;
+let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
  const {event,state}=skirmish;
- $('skirmish-name').textContent=ENEMIES[event.enemy].name;
- $('skirmish-line').textContent=state.log||state.returnLog;
- $('skirmish-vitals').textContent='体 '+state.hizuki+'/'+OPENING_HERO.hp+'　技 '+state.mp+'/'+OPENING_HERO.mp;
  const ready=state.mode==='ready',result=state.mode==='win'||state.mode==='lose';
+ const menu=skirmish.menu;
+ $('skirmish-name').textContent=ready?'緋月':ENEMIES[event.enemy].name;
+ $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':state.log||state.returnLog;
+ $('skirmish-vitals').textContent='体 '+state.hizuki+'/'+OPENING_HERO.hp+'　技 '+state.mp+'/'+OPENING_HERO.mp;
  for(const e of commands.querySelectorAll('button')){
-  const move=e.dataset.move;
-  e.hidden=move==='close'?!result:!ready;
-  e.disabled=move==='heal'&&(state.mp<5||state.hizuki===OPENING_HERO.hp);
+  const move=e.dataset.move,group=commandGroup[move];
+  e.hidden=move==='close'?!result:!ready||!(group===menu||group==='child'&&menu!=='root');
+  e.disabled=move==='close'?false:!commandEnabled(state,move);
+  if(move==='heal')e.textContent=SPELL_NAME+'　技5';
+  if(move==='dumpling')e.textContent=ITEM_NAME+' ×'+state.items;
  }
+ commands.dataset.menu=menu;
  game.dataset.encounter=event.id;game.dataset.encounterState=state.mode;
 }
 function warmBattle(){
@@ -136,27 +141,34 @@ function beginLoadedCombat(event,sprite){
  const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:OPENING_HERO,enemy,vitals:combatVitals,timing:archiveTiming}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
- for(let n=0;n<33;n++){
+ for(let n=0;n<46;n++){
   const p={x:hero.x+face[0]*clearAdvance,z:hero.z+face[1]*clearAdvance},expected={x:p.x+face[0]*.05,z:p.z+face[1]*.05};
   if(zone==='field')stepField(p,...face,.05,stage.obstacles);
   else step(p,...face,.05,variant,stage.obstacles,stage.castPositions);
   if(Math.hypot(p.x-expected.x,p.z-expected.z)>.002)break;
   clearAdvance+=.05;
  }
- skirmish={event,state,clock,t:0,commandZoom:0,foeY:y,fx,fz,gap,beforeFace,clearAdvance};
+ let clearRecoil=0;
+ for(let n=1;n<=15;n++){
+  const dist=n*.04,x=fx+face[0]*dist,z=fz+face[1]*dist;
+  const floor=zone==='field'?stage.height(x,z):surfaceHeight(x,z,cellSize);
+  if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
+  clearRecoil=dist;
+ }
+ skirmish={event,state,clock,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
- combatVitals={hp:result.hp,mp:result.mp};
+ combatVitals={hp:result.hp,mp:result.mp,items:result.items??combatVitals.items};
  if(result.outcome==='win')handled=[...new Set([...handled,skirmish.event.id])];
  if(result.outcome==='lose'){
-  combatVitals={hp:OPENING_HERO.hp,mp:OPENING_HERO.mp};
+  combatVitals={...openingVitals(OPENING_HERO),items:combatVitals.items};
   const safe=zone==='field'?FIELD_SPAWN:spawn;hero.x=safe.x;hero.z=safe.z;first=true;
  }
  encounterDelay=now+5200;
  scene.remove(foe.root);foe.dispose();hero3d.endBattle();face=skirmish.beforeFace;foe=null;skirmish=null;combatPanel.hidden=true;
  actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;shadow.visible=true;
- delete game.dataset.encounter;delete game.dataset.encounterState;delete game.dataset.battleMotion;delete game.dataset.battleClip;clear();
+ delete game.dataset.encounter;delete game.dataset.encounterState;delete game.dataset.battleMotion;delete game.dataset.battleClip;delete game.dataset.battleShot;clear();
 }
 function advanceCombat(event,now){
  if(!skirmish)return;
@@ -164,14 +176,23 @@ function advanceCombat(event,now){
  skirmish.t=clock(now,document.hidden?'cinematicPause':state.mode);
  const next=dispatchLab(state,event,skirmish.t);
  if(next.fieldResult){resolveCombat(next.fieldResult,now);return;}
- if(next!==state){skirmish.state=next;showCombat();}
+ if(next!==state){
+  if(next.mode!=='ready')skirmish.menu='root';
+  skirmish.state=next;showCombat();
+ }
 }
 commands.addEventListener('click',e=>{
  const move=e.target.closest('button')?.dataset.move;
- if(!skirmish||!move||(move==='close'&&skirmish.t-skirmish.state.phaseAt<(skirmish.state.mode==='win'?1690:1550)))return;
- const event=move==='close'?{type:'leave'}:move==='flee'?{type:'flee'}:{type:'action',value:move==='heal'?'heroCast':move};
- advanceCombat(event,performance.now());
+ if(!skirmish||!move)return;
+ if(move==='close'){
+  if(skirmish.t-skirmish.state.phaseAt>=(skirmish.state.mode==='win'?1690:1550))advanceCombat({type:'leave'},performance.now());
+  return;
+ }
+ const choice=commandChoice(skirmish.menu,move,skirmish.state);
+ if(choice?.menu){skirmish.menu=choice.menu;showCombat();}
+ if(choice?.event)advanceCombat(choice.event,performance.now());
 });
+
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
 const actionTarget=()=>travelAt(zone,hero)??(zone==='lake'?lakeAction(hero):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
  resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState}));
@@ -224,7 +245,7 @@ function applyCheckpoint(slot){
  hero.x=slot?.x??spawn.x;hero.z=slot?.z??spawn.z;
  face=slot?.face??[Math.sin(initialYaw),-Math.cos(initialYaw)];
  gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
- combatVitals=slot?.combatVitals??{hp:OPENING_HERO.hp,mp:OPENING_HERO.mp};handled=slot?.handled??[];encounterDelay=0;
+ combatVitals={...openingVitals(OPENING_HERO),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
  teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;
  game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
  game.dataset.sluice=opened?'open':'closed';game.dataset.petal=stoneSeen?'found':'';
@@ -499,12 +520,20 @@ function frame(now){
   const state=skirmish.state,p=phaseLab(state,skirmish.t),m=state.mode;
   const {fx,fz,foeY}=skirmish;
   const height=(x,z)=>zone==='field'?stage.height(x,z):surfaceHeight(x,z,cellSize);
-  skirmish.commandZoom=commandLensWeight(m,skirmish.commandZoom,dt,reduce);
   const blocked=(x,z)=>stage.obstacles.blocks(x,z,x,z,.06)||stage.architectureBounds?.some(b=>
    x>=b.min.x-.12&&x<=b.max.x+.12&&z>=b.min.z-.12&&z<=b.max.z+.12);
   pose=fieldCombatShot({base:{...pose,fov:pose.fov??playLens()},hero:{...hero,y:ground},foe:{x:fx,y:foeY,z:fz},
-   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,command:skirmish.commandZoom});
+   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce});
   const elapsed=skirmish.t-state.phaseAt,attackCue=archiveTiming.attack.impact;
+  const cut=m==='ready'||m==='heroCast'||m==='useItem'||m==='win'?'hero':'wide';
+  if(cut==='hero'){
+   pose=fieldCommandShot({hero:{...hero,y:ground},foe:{x:fx,z:fz},wide:pose,aspect:cam.aspect,height,blocked,progress:elapsed/850,reduced:reduce});
+  }else if(!reduce&&m==='attack'){
+   const beat=Math.max(0,1-Math.abs(elapsed-attackCue)/290);
+   pose={...pose,fov:pose.fov-(cam.aspect<.8?2.0:3.4)*beat*beat};
+  }
+  if(cut!==skirmish.cut){hardLook=true;skirmish.cut=cut;}
+  game.dataset.battleShot=cut==='hero'?(m==='ready'?'command':m==='win'?'victory':'technique'):'wide';
   const strike=(m==='enemy'||m==='guard')&&!reduce?Math.sin(Math.PI*p)**5:0;
   const actorAdvance=heroMeleeAdvance(m,elapsed,skirmish.gap,skirmish.clearAdvance);
   const stepKind=battleStepKind(m,elapsed);
@@ -520,13 +549,18 @@ function frame(now){
   const impact=m==='attack'&&state.acted?Math.max(0,1-(elapsed-attackCue)/235):0;
   const retreat=m==='win'?Math.min(1,elapsed/540):0;
   const emerge=fieldEnemyReveal(m,elapsed,reduce);
-  const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+impact*.035+Math.sin(Math.PI*retreat)*.10:0;
-  const react=m==='attack'&&!reduce?meleeApproach(m,elapsed,skirmish.gap):0;
-  const recoil=impact*.20*(m==='attack'?Math.min(1,Math.max(0,elapsed-attackCue)/100):1);
-  const advance=-strike*.96-react+recoil+retreat*.46,x=fx+face[0]*advance,z=fz+face[1]*advance;
+  const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+impact*.14+Math.sin(Math.PI*retreat)*.10:0;
+  const reaction=fieldEnemyReaction({mode:m,elapsed,acted:state.acted,hero,foe:{x:fx,z:fz},clearance:skirmish.clearRecoil,reduced:reduce});
+  const x=reaction.x-strike*.96*face[0],z=reaction.z-strike*.96*face[1];
   foe.root.position.set(x,height(x,z),z);
+  if(frameProbe){
+   game.dataset.foeSetback=reaction.offset.toFixed(3);
+   game.dataset.foeGap=Math.hypot(x-hero.x,z-hero.z).toFixed(3);
+   game.dataset.attackElapsed=Math.round(elapsed).toString();
+  }
   const opacity=fieldFoeOpacity(state,p,elapsed,reduce);
   foe.update({reveal:opacity,lift:hop,squash:!reduce?(m==='ready'?Math.sin(skirmish.t/360)*.019:impact*.10):0,flash:impact});
+  if(cut==='hero')foe.root.visible=false;
   actor.visible=false;hero3d.root.visible=true;
   const close=commands.querySelector('[data-move=close]');
   close.disabled=m==='win'?skirmish.t-state.phaseAt<1690:m==='lose'?skirmish.t-state.phaseAt<1550:false;
@@ -582,6 +616,7 @@ function frame(now){
  shadow.position.set(display.x,floor+.05,display.z);shadow.material.opacity=.28*reveal;
  if(use3D||skirmish){
   hero3d.root.children[0].userData.reveal=reveal;
+  hero3d.root.children[0].userData.heroInBattle=!!skirmish;
   hero3d.root.position.set(display.x,floor+.026,display.z);
   const standPhase=reduce?0:(now-start)/4100;
   const stepClip=combatStep&&hero3d.battleStep(combatStep.kind,combatStep.progress,combatStep.phase,bearing,now);

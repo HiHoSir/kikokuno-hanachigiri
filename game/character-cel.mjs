@@ -7,6 +7,7 @@ export function celTone(n){
 // Opaque color is unchanged. The alpha channel of the offscreen ink pass
 // tags the occupied pixels so depth transitions do not draw lines on actors.
 export const ACTOR_ALPHA=.32;
+export const heroBattleFill=active=>active?.72:0;
 // A screen-door dissolve keeps only frontmost lit geometry. Alpha blending every
 // polygon would expose the model's inside and break the ink pass's actor mask.
 const revealCode=`
@@ -27,7 +28,7 @@ function paintMaterial(eyeMap){
     }`:'';
 
  return new T.ShaderMaterial({
-  vertexColors:true,side:T.DoubleSide,uniforms:{worldSun:{value:SUN},actorReveal:{value:1},...(eyeMap?{eyeMap:{value:eyeMap}}:{})},
+  vertexColors:true,side:T.DoubleSide,uniforms:{worldSun:{value:SUN},actorReveal:{value:1},battleFill:{value:0},...(eyeMap?{eyeMap:{value:eyeMap}}:{})},
   vertexShader:`
     varying vec3 normalToCamera,colorBase;
     ${eyeVertex}
@@ -39,7 +40,7 @@ function paintMaterial(eyeMap){
     }
   `,
   fragmentShader:`
-   uniform vec3 worldSun; uniform float actorReveal; varying vec3 normalToCamera,colorBase;
+   uniform vec3 worldSun; uniform float actorReveal; uniform float battleFill; varying vec3 normalToCamera,colorBase;
    ${eyeFragment}
    void main(){
     ${revealCode}
@@ -49,6 +50,12 @@ function paintMaterial(eyeMap){
     vec3 bias=mix(vec3(.96,.965,1.03),vec3(1.035,1.013,.97),smoothstep(.68,1.04,l));
     vec3 baseTone=colorBase;
     ${eyePaint}
+    float faceLight=smoothstep(-.12,.78,n.z);
+    float isSkin=smoothstep(.08,.25,baseTone.r-baseTone.b)*smoothstep(.42,.65,baseTone.g);
+    float fill=battleFill*faceLight;
+    l=mix(l,max(l,.91),fill);
+    bias=mix(bias,vec3(1.022,.995,.97),fill);
+    baseTone=mix(baseTone,baseTone*vec3(1.06,.988,.952),fill*isSkin);
     gl_FragColor=vec4(baseTone*l*bias,${ACTOR_ALPHA});
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -62,7 +69,10 @@ export function celActor(geometry,formId,soft=false,eyeMap=null){
  const surface=new T.Mesh(geometry,soft?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):eyeMap?paintMaterial(eyeMap):(paint??=paintMaterial()));
  if(eyeMap)surface.userData.eyeMap=eyeMap;
  surface.userData.inkForm=formId;surface.userData.characterCel=true;
- if(!soft)surface.onBeforeRender=()=>{surface.material.uniforms.actorReveal.value=surface.userData.reveal??1;};
+ if(!soft)surface.onBeforeRender=()=>{
+  surface.material.uniforms.actorReveal.value=surface.userData.reveal??1;
+  surface.material.uniforms.battleFill.value=heroBattleFill(surface.userData.heroInBattle);
+ };
  group.add(surface);
  return group;
 }

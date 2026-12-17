@@ -30,7 +30,7 @@ export function sampleCombatClip(bank, clip, elapsed, dst) {
 }
 
 export const archiveBase='../authoring/hizuki-c2/2026-12-17/';
-export const fieldBattleClips=['draw','ready','katana','cast','guard','hit','fall','victory'];
+export const fieldBattleClips=['draw','katana','cast','hit','fall','victory'];
 // Field presentation opts into the timings of the archived 3D motion banks.
 // Standalone combat-lab keeps its own original timing and presentation.
 export const archiveTiming=Object.freeze({
@@ -39,7 +39,7 @@ export const archiveTiming=Object.freeze({
 });
 export const motionForBattle=(mode,acted)=>({
  enter:'draw',ready:'ready',attack:'katana',heroCast:'cast',prepareGuard:'ready',
- guard:'guard',enemy:acted?'hit':'ready',win:'victory',lose:'fall'
+ guard:'guard',useItem:'ready',enemy:acted?'hit':'ready',win:'victory',lose:'fall'
 })[mode];
 const unit=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const q=unit(x);return q*q*(3-2*q);};
@@ -98,15 +98,43 @@ export function battleStepKind(mode,ms){
  const a=archiveTiming.attack;
  return ms<a.pre?'advance':ms>=a.pre+a.clip?'retreat':'';
 }
-export function meleeApproach(mode,ms,gap){
- if(mode!=='attack')return 0;
- const cue=archiveTiming.attack.impact;
- return Math.min(.67,Math.max(0,gap-1.46)*.28)*smooth((ms-(cue-360))/360)*(1-smooth((ms-cue)/330));
+// Offsets are positive only when the foe moves away from the fixed encounter origin.
+export function fieldEnemyReaction({mode,elapsed,acted,hero,foe,clearance=Infinity,reduced=false}){
+ const hitAge=elapsed-archiveTiming.attack.impact;
+ const kick=mode==='attack'&&acted&&!reduced&&hitAge>0
+  ?Math.min(.59,clearance)*(1-(1-unit(hitAge/185))**3)*(1-smooth((hitAge-280)/610)):0;
+ const fade=mode==='win'&&!reduced?Math.min(.30,clearance)*smooth(elapsed/540):0;
+ const offset=kick+fade;
+ const dx=foe.x-hero.x,dz=foe.z-hero.z,gap=Math.hypot(dx,dz)||1;
+ return {x:foe.x+dx/gap*offset,z:foe.z+dz/gap*offset,offset};
+}
+export function expressiveAttackTime(elapsed,duration){
+ const t=Math.max(0,Math.min(duration,elapsed));
+ const cue=(archiveTiming.attack.impact-archiveTiming.attack.pre)/1000;
+ if(t<=cue)return cue*(t/cue)**1.65;
+ const tail=duration-cue,n=(t-cue)/tail;
+ return cue+tail*(1-(1-n)**1.7);
+}
+export function windupDrop(elapsed){
+ const cue=(archiveTiming.attack.impact-archiveTiming.attack.pre)/1000;
+ return -.081*smooth(elapsed/.37)*(1-smooth((elapsed-.50)/(cue-.50)));
 }
 export function heroMeleeAdvance(mode,ms,gap,clearance=Infinity){
  if(mode!=='attack')return 0;
  const a=archiveTiming.attack;
- return Math.min(clearance,1.65,Math.max(0,gap-1.46)*.72)*smooth(ms/a.pre)*(1-smooth((ms-a.pre-a.clip)/a.back));
+ return Math.min(clearance,2.30,Math.max(0,gap-1.22)*.93)*smooth(ms/a.pre)*(1-smooth((ms-a.pre-a.clip)/a.back));
+}
+
+// The original ready and guard banks predate the accepted two-hand motion.
+export const battleGripAnchor=Object.freeze({clip:'katana',seconds:0});
+export function battleGripLift(clip,t,reduced=false){
+ if(reduced)return 0;
+ if(clip==='guard')return -.058*Math.sin(Math.PI*unit(t/.92))**2;
+ return clip==='ready'?.010*Math.sin(2*Math.PI*t/1.8):0;
+}
+export function displaceBattleGrip(positions,lift){
+ if(!lift)return;
+ for(let i=1;i<positions.length;i+=3)positions[i]+=lift*smooth((positions[i]-.12)/.45);
 }
 
 // The locomotion clip only contributes motion below the hips. The composed
@@ -121,4 +149,26 @@ export function composeGuardedStep(out,from,to,walk,mean,pose,stride){
  }
  const correction=Math.max(0,-floor-.003);
  if(stride&&correction)for(let i=1;i<out.length;i+=3)out[i]+=correction*(1-smooth(out[i]/.32));
+}
+
+// The original trial cut to a front-quarter close-up only for command selection.
+// Use the live actor and terrain, not the old pre-rendered portrait.
+export function fieldCommandShot({hero,foe,wide,aspect,height,blocked=()=>false,progress=0,reduced=false}){
+ const dx=foe.x-hero.x,dz=foe.z-hero.z,d=Math.hypot(dx,dz)||1,u=dx/d,v=dz/d;
+ const portrait=aspect<.8;
+ const distance=(portrait?2.58:2.89)-(reduced?0:.14*smooth(progress));
+ const sideX=-v,sideZ=u,prefer=(wide.eye[0]-hero.x)*sideX+(wide.eye[2]-hero.z)*sideZ>=0?1:-1;
+ const camera=side=>[hero.x+u*distance+sideX*1.40*side,hero.z+v*distance+sideZ*1.40*side];
+ const obstruction=([x,z])=>{
+  let cost=Number(blocked(x,z))*20;
+  for(let i=1;i<10;i++)cost+=Number(blocked(mix(x,hero.x,i/10),mix(z,hero.z,i/10)));
+  return cost;
+ };
+ const a=camera(prefer),b=camera(-prefer);
+ const scoreA=obstruction(a),scoreB=obstruction(b);
+ const [x,z]=scoreB<scoreA?b:a, best=Math.min(scoreA,scoreB);
+ const y=Math.max(hero.y+1.41,height(x,z)+(best>=20?2.30:.90));
+ const rx=(hero.z-z)/Math.hypot(x-hero.x,z-hero.z),rz=(x-hero.x)/Math.hypot(x-hero.x,z-hero.z);
+ const offset=portrait?0:.39;
+ return {eye:[x,y,z],focus:[hero.x-rx*offset,hero.y+(portrait?.99:1.02),hero.z-rz*offset],fov:portrait?39:35};
 }

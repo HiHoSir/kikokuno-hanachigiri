@@ -48,3 +48,12 @@ test('a legacy suspend on land that became the brook still resumes on a nearby b
  assert.ok(Math.hypot(slot.x-x,slot.z-z)<2);
  assert.equal(slot.teaState,'examined');
 });
+
+test('the starting dumplings preserve the consumed count and older slots still load',()=>{
+ const disk=store(),old={...make('field',FIELD_SPAWN),combatVitals:{hp:21,mp:5}};
+ assert.ok(writeSuspend(disk,old));
+ assert.deepEqual(loadSuspend(disk),old);
+ assert.ok(writeSuspend(disk,{...old,combatVitals:{...old.combatVitals,items:0}}));
+ assert.equal(loadSuspend(disk).combatVitals.items,0);
+ assert.equal(writeSuspend(disk,{...old,combatVitals:{...old.combatVitals,items:-1}}),false);
+});

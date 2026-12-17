@@ -50,3 +50,14 @@ test('guarded travel keeps the upper silhouette intact and reaches the exact aut
  sample(0,1);assert.deepEqual(out.slice(3),start.slice(3));assert.ok(out[2]>.2);
  sample(1,0);assert.deepEqual(out,end);
 });
+
+test('the command shot sees Hizuki from the front quarter, not the encounter shoulder',async()=>{
+ const {fieldCommandShot}=await import('../../game/field-combat-plan.mjs');
+ assert.equal(typeof fieldCommandShot,'function');
+ const hero={x:0,z:0,y:0},foe={x:3.7,z:0,y:0},wide={eye:[-3,1.8,2],focus:[1.7,.6,0],fov:48};
+ for(const aspect of [.46,1.9]){
+  const shot=fieldCommandShot({hero,foe,wide,aspect,height:()=>0,blocked:(_,z)=>z>1});
+  assert.ok(shot.eye[0]>0&&shot.eye[2]<0);
+  assert.ok(shot.focus[1]>.86);
+ }
+});
