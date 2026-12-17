@@ -1,0 +1,18 @@
+import {OPENING_HERO} from './opening-encounters.mjs?v=growthtrial2';
+const MAX_LEVEL=99;
+const rewards=Object.freeze({frog:8,mouse:6,crab:8});
+const increments={hp:6,mp:2,atk:2,def:1.5,speed:1.5,spellPower:2};
+export const heartToAdvance=level=>level*level+9*level+16;
+const thresholds=[0];
+for(let n=1;n<MAX_LEVEL;n++)thresholds.push(thresholds.at(-1)+heartToAdvance(n));
+export const MAX_HEART=thresholds.at(-1);
+export function heroGrowth(heart=0){
+ const i=thresholds.findLastIndex(n=>n<=heart),level=i+1;
+ return {level,next:level===MAX_LEVEL?null:thresholds[i+1]-heart,
+  ...Object.fromEntries(Object.entries(OPENING_HERO).map(([stat,value])=>[stat,Math.round(value+i*increments[stat])]))};
+}
+export function battleReward(heart,enemy,outcome){
+ const total=Math.min(MAX_HEART,heart+(outcome==='win'&&Object.hasOwn(rewards,enemy)?rewards[enemy]:0));
+ const before=heroGrowth(heart).level,after=heroGrowth(total).level;
+ return {gain:total-heart,total,promotedTo:after>before?after:null};
+}

@@ -1,3 +1,4 @@
+import {heroGrowth,battleReward} from './hero-growth.mjs?v=growthtrial2';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
@@ -5,13 +6,13 @@ import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=spellpower1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=growthtrial2';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=random1';
 import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=griplight1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend} from './suspend.mjs?v=random1';
+import {loadSuspend,writeSuspend} from './suspend.mjs?v=growthtrial2';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=valley33';
@@ -101,15 +102,17 @@ if(transfer)scene.add(transfer.group);
 let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace();
-let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],encounterDelay=0;
+let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
  const {event,state}=skirmish;
  const ready=state.mode==='ready',result=state.mode==='win'||state.mode==='lose';
  const menu=skirmish.menu;
  $('skirmish-name').textContent=ready?'緋月':ENEMIES[event.enemy].name;
- $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':state.log||state.returnLog;
- $('skirmish-vitals').textContent='体 '+state.hizuki+'/'+OPENING_HERO.hp+'　技 '+state.mp+'/'+OPENING_HERO.mp;
+ const reward=state.mode==='win'?battleReward(heart,event.enemy,'win'):null;
+ const heartLine=reward?.gain?'　心 '+reward.gain+' を得た。'+(reward.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。':''):'';
+ $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(state.log||state.returnLog)+heartLine;
+ $('skirmish-vitals').textContent=state.setup.hero.level+'段　体 '+state.hizuki+'/'+state.setup.hero.hp+'　技 '+state.mp+'/'+state.setup.hero.mp;
  for(const e of commands.querySelectorAll('button')){
   const move=e.dataset.move,group=commandGroup[move];
   e.hidden=move==='close'?!result:!ready||!(group===menu||group==='child'&&menu!=='root');
@@ -145,7 +148,7 @@ function beginLoadedCombat(event,sprite){
  scene.add(foe.root);
  const beforeFace=face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1);clock(performance.now(),'field');
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:OPENING_HERO,enemy,vitals:combatVitals,timing:jumpBattleTiming}},0);
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:heroGrowth(heart),enemy,vitals:combatVitals,timing:jumpBattleTiming}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
  for(let n=0;n<46;n++){
@@ -166,10 +169,11 @@ function beginLoadedCombat(event,sprite){
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
+ heart=battleReward(heart,skirmish.event.enemy,result.outcome).total;
  combatVitals={hp:result.hp,mp:result.mp,items:result.items??combatVitals.items};
  if(result.outcome==='win'&&!skirmish.event.repeatable)handled=[...new Set([...handled,skirmish.event.id])];
  if(result.outcome==='lose'){
-  combatVitals={...openingVitals(OPENING_HERO),items:combatVitals.items};
+  combatVitals={...openingVitals(heroGrowth(heart)),items:combatVitals.items};
   const safe=zone==='field'?FIELD_SPAWN:spawn;hero.x=safe.x;hero.z=safe.z;first=true;
  }
  encounterDelay=now+5200;
@@ -248,7 +252,8 @@ const canSuspend=()=>canInspect()&&!statusPanel.open;
 statusButton.onclick=()=>{
  if(!canInspect()||statusPanel.open)return;
  clear();
- const values=statusValues(OPENING_HERO,combatVitals);
+ const grown=heroGrowth(heart);
+ const values={...statusValues(grown,combatVitals),level:grown.level+' 段',next:grown.next===null?'上限':String(grown.next)};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
  statusPanel.showModal();
 };
@@ -263,7 +268,8 @@ function applyCheckpoint(slot){
  hero.x=slot?.x??spawn.x;hero.z=slot?.z??spawn.z;
  face=slot?.face??[Math.sin(initialYaw),-Math.cos(initialYaw)];
  gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
- combatVitals={...openingVitals(OPENING_HERO),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
+ heart=slot?.heart??0;
+ combatVitals={...openingVitals(heroGrowth(heart)),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
  teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;
  game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
  game.dataset.sluice=opened?'open':'closed';game.dataset.petal=stoneSeen?'found':'';
@@ -273,7 +279,7 @@ function applyCheckpoint(slot){
 }
 suspendButton.onclick=()=>{
  if(!canSuspend())return;
- if(!writeSuspend(browserStorage(),{zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled})){
+ if(!writeSuspend(browserStorage(),{zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart})){
   const status=$('status');status.textContent='中断データを保存できませんでした。このまま遊べます。';
   status.hidden=false;clearTimeout(suspendButton.notice);
   suspendButton.notice=setTimeout(()=>{status.hidden=true;},4500);return;

@@ -26,7 +26,7 @@ test('the opener uses the existing reducer and authored slash hit event, with on
 test('Ts​​umugi heals only on its original cast cue and keeps MP through retreat',()=>{
  let s=tick(begin('crab',28,15),720);
  s=cmd(s,'heroCast',900);assert.equal(s.hizuki,28);
- s=tick(s,900+castAt+280);assert.equal(s.hizuki,41);assert.equal(s.mp,10);assert.equal(s.enemy,14);
+ s=tick(s,900+castAt+280);assert.equal(s.hizuki,41);assert.equal(s.mp,10);assert.equal(s.enemy,ENEMIES.crab.hp);
  s=tick(s,900+length);assert.equal(s.mode,'enemy');
  s=tick(s,s.phaseAt+740);assert.equal(s.hizuki,41);
  s=dispatch(s,{type:'flee'},4000);s=tick(s,4620);
