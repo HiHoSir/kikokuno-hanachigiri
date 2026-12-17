@@ -1,23 +1,38 @@
+import {OPENING_HERO,ENCOUNTERS} from './opening-encounters.mjs?v=ford1';
 import {canWalk} from './world.mjs?v=valley20';
-import {fieldWalkable} from './northeast-field.mjs?v=valley24';
+import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';
 import {walkable as lakesideWalkable} from './lakeside.mjs?v=valley34';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable]]);
-function validate(record){
+function validate(record,restore=false){
  if(!record||record.version!==1)return null;
- const {zone,x,z,face,gateStory,thanked,teaState,stoneSeen}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled}=record;
+ let {x,z}=record;
  const walkable=checks.get(zone);
- if(!walkable||!Number.isFinite(x)||!Number.isFinite(z)||!walkable(x,z))return null;
+ if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
+ if(!walkable(x,z)){
+  if(!restore||zone!=='field'||combatVitals!==undefined||!fieldWalkable(x,z,.16,false))return null;
+  const oldX=x,oldZ=z;
+  for(let d=.10;d<=2.5&&!walkable(x,z);d+=.10){
+   for(let i=0;i<16;i++){
+    const angle=i*Math.PI/8,xx=oldX+d*Math.cos(angle),zz=oldZ+d*Math.sin(angle);
+    if(walkable(xx,zz)){x=xx;z=zz;break;}
+   }
+  }
+  if(!walkable(x,z))return null;
+ }
  if(!Array.isArray(face)||face.length!==2||!face.every(Number.isFinite)||Math.abs(Math.hypot(...face)-1)>.01)return null;
  if(!['unmet','asked','helped'].includes(gateStory)||!['ready','invited','heard','examined'].includes(teaState))return null;
  if(typeof thanked!=='boolean'||typeof stoneSeen!=='boolean')return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen};
+ if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>OPENING_HERO.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>OPENING_HERO.mp))return null;
+ if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!ENCOUNTERS.some(e=>e.id===id))||new Set(handled).size!==handled.length))return null;
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 export function loadSuspend(storage){
- try{return validate(JSON.parse(storage.getItem(SUSPEND_KEY)));}catch{return null;}
+ try{return validate(JSON.parse(storage.getItem(SUSPEND_KEY)),true);}catch{return null;}
 }
 export function writeSuspend(storage,state){
  try{

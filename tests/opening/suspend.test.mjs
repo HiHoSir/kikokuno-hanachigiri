@@ -36,3 +36,15 @@ test('a failed suspend does not overwrite the previous checkpoint; denied storag
  assert.equal(loadSuspend(denied),null);
  assert.equal(writeSuspend(denied,original),false);
 });
+
+test('a legacy suspend on land that became the brook still resumes on a nearby bank',async()=>{
+ const {fieldBrook,fieldWalkable}=await import('../../game/northeast-field.mjs');
+ const z=5,x=fieldBrook(0,z).center,disk=store();
+ assert.equal(fieldWalkable(x,z),false);
+ disk.setItem(SUSPEND_KEY,JSON.stringify({...make('field',{x,z}),version:1}));
+ const slot=loadSuspend(disk);
+ assert.ok(slot,'old save must survive the ford update');
+ assert.ok(fieldWalkable(slot.x,slot.z));
+ assert.ok(Math.hypot(slot.x-x,slot.z-z)<2);
+ assert.equal(slot.teaState,'examined');
+});

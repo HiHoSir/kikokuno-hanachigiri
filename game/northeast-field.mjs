@@ -11,6 +11,16 @@ const fade=(a,b,v)=>{const t=unit((v-a)/(b-a));return t*t*(3-2*t);};
 const gauss=(x,z,u,v,a,b)=>Math.exp(-(((x-u)/a)**2+((z-v)/b)**2));
 export const SHORE_LEVEL=-1.22;
 export const fieldShore=x=>13.1+1.28*Math.sin(x*.16)+.50*Math.sin(x*.41);
+const brookCenter=z=>-8.6+1.10*Math.sin(z*.31)+.23*Math.sin(z*.73);
+export const BROOK_FORD=Object.freeze({x:brookCenter(1.58),z:1.58});
+export function fieldBrook(x,z){
+ const center=brookCenter(z),distance=Math.abs(x-center);
+ const width=.68+.16*(.5+.5*Math.sin(z*.81))+.15*fade(7.5,12.5,z);
+ const y=Math.max(SHORE_LEVEL+.009,1.04-.18*z);
+ const active=z>=-14.5&&z<=fieldShore(center)+.4;
+ const ford=1-fade(.78,1.86,Math.abs(z-BROOK_FORD.z));
+ return {active,center,distance,width,y,wet:active&&distance<width,shallow:active&&distance<width&&ford>.53,ford};
+}
 function distanceTo(x,z,points){
  let nearest=Infinity;
  for(let i=1;i<points.length;i++){
@@ -28,9 +38,16 @@ export function fieldTerrain(x,z){
  const ripples=.29*Math.sin(x*.36+z*.28)+.22*Math.cos(z*.49-x*.28)+.13*Math.sin(z*.83+x*.57);
  const plateau=.68+(.034*(x+12))+hill*(.42+.58*fade(.8,6.5,lane))+ripples*(.36+.64*fade(.9,2.8,lane));
  const shelf=fade(-1.1,3.35,shore), underwater=SHORE_LEVEL+.48*shore;
- const y=underwater*(1-shelf)+plateau*shelf;
+ let y=underwater*(1-shelf)+plateau*shelf;
+ const brook=fieldBrook(x,z);
+ if(brook.active&&shore>-.15){
+  const bank=1-fade(brook.width*.65,brook.width+1.13,brook.distance);
+  const section=fade(brook.width*.52,brook.width+.52,brook.distance);
+  const bed=brook.y-(.52-.38*brook.ford)+section*(.72-.38*brook.ford);
+  y=y+(bed-y)*bank;
+ }
  const type=shore<-.1?'sea':shore<1.9?'shore':(hill>3.15&&lane>2.48)?'slope':road<1.23||lookout<.76?'path':'grass';
- return {y,type,hill,road,lookout,shore};
+ return {y,type,hill,road,lookout,shore,brook};
 }
 export function fieldGround(x,z,cell=.58){
  const xx=-34+Math.floor((x+34)/cell)*cell,zz=-28+Math.floor((z+28)/cell)*cell;
@@ -38,11 +55,12 @@ export function fieldGround(x,z,cell=.58){
  const a=fieldTerrain(xx,zz).y,c=fieldTerrain(xx+cell,zz+cell).y;
  return u>=v?a*(1-u)+fieldTerrain(xx+cell,zz).y*(u-v)+c*v:a*(1-v)+fieldTerrain(xx,zz+cell).y*(v-u)+c*u;
 }
-export function fieldWalkable(x,z,r=.16){
+export function fieldWalkable(x,z,r=.16,withBrook=true){
  const b=FIELD_BOUNDS;
  if(x<b.w+r||x>b.e-r||z<b.n+r||z>b.s-r)return false;
  for(const [a,k] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
-  const type=fieldTerrain(x+a,z+k).type;if(type==='sea'||type==='shore'||type==='slope')return false;
+  const {type,brook}=fieldTerrain(x+a,z+k);if(withBrook&&brook.wet&&!brook.shallow)return false;
+  if(type==='sea'||type==='shore'||type==='slope')return false;
  }
  return true;
 }

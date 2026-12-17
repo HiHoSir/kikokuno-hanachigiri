@@ -1,10 +1,11 @@
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=ford1';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {fieldTerrain,fieldGround,fieldGrid,fieldShore,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=valley24';
+import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=ford1';
 
 const C=n=>new T.Color(n), points=()=>({p:[],c:[]});
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -54,6 +55,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
    const t=(1-clamp((g.road-.81)/.58))*.93,l=(1-clamp((g.lookout-.46)/.42))*.91;
    const color=C(solidColor(ink,g.type==='path'?'grass':g.type))
     .lerp(C(solidColor(ink,'path')),Math.max(t,l)).multiplyScalar(.93+.12*wave(qx,qz)+.11*(hash(i+j*.31,j)-.45));
+   if(g.brook.active&&g.brook.distance<g.brook.width+1.13)color.lerp(C(0x817c61),.71*clamp((g.brook.width+1.03-g.brook.distance)/.91));
    face(ground,u,v,w,color);
   }
  }
@@ -65,6 +67,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   quad(water,q(x,z),q(x,z+dx),q(x+dx,z+dx),q(x+dx,z),color);
  }
  const localSea=mesh(water,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));localSea.name='walking-sea';scene.add(localSea);
+ const stream=addFieldBrook(scene,ink,soft,atmosphere);
  const showHanagasumino=addHanagasumino(scene,'field',SHORE_LEVEL,ink,localSea);
  const gleam=points(), crests=[];
  for(let i=0;i<(atmosphere?120:54);i++){
@@ -94,7 +97,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  for(const [x,z,h,k] of [[-15.3,1.25,4.8,'cedar'],[-16.45,6.45,5.6,'pine'],[-12.2,6.8,4.65,'maple'],[-9.9,-.9,5.8,'cedar'],[-6.3,-1.8,5.15,'cedar-lean'],[-3.2,-2.2,4.4,'amber'],[6.4,7.8,4.6,'pine'],[14.2,3.25,6.35,'cedar'],[16.2,-9.4,5.8,'maple'],[21.0,-5.6,5.18,'cedar']])tree(x,z,h,k);
  for(let i=0;i<(soft?74:105);i++){
   const x=-32+hash(i,3)*64,z=-26+hash(i,7)*39,g=fieldTerrain(x,z);
-  if(g.shore<2.80||g.road<2.04||g.lookout<1.77||Math.hypot(x-1.15,z-8.65)<3.4)continue;
+  if(g.brook.wet||g.shore<2.80||g.road<2.04||g.lookout<1.77||Math.hypot(x-1.15,z-8.65)<3.4)continue;
   const far=x<-18||x>24||z<-13;
   const h=(far?3.4:2.8)+hash(i,2)*3.75;
   const kind=['cedar','pine','cedar','maple','cedar','amber'][i%6];
@@ -110,14 +113,14 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  for(const p of [[-16.0,1.7,1.2,2.05,1.0,'moss'],[-16.0,6.02,1.20,1.63,.84,'bank'],[-16.85,1.03,2.1,3.16,1.55,'bank'],[-16.93,6.85,2.0,2.68,1.63,'moss'],[1.63,9.59,.64,.75,.61,'moss'],[2.31,9.82,.93,.42,.64,'bank'],[11.85,-2.22,.83,1.1,.74,'moss'],[18.97,-11.27,1.44,1.1,1.12,'bank']])rock(...p);
  for(let i=0;i<62;i++){
   const x=-23+hash(i,14)*47,z=-16+hash(i,20)*28,g=fieldTerrain(x,z);
-  if(g.road<1.55||g.lookout<1.11||g.shore<.02)continue;
+  if(g.brook.wet||g.road<1.55||g.lookout<1.11||g.shore<.02)continue;
   const s=.15+hash(i,17)**1.55*.77;
   rock(x,z,s,s*(.5+hash(i,21)),s*.8,i%4===0?'moss':'bank');
  }
  scene.add(placeLibrary(inkRockLibrary(),rocks,soft,'mainland-rock'));
  for(let i=0;i<(soft?450:730);i++){
   const x=-23+hash(i,24)*46,z=-17+hash(i,25)*30,g=fieldTerrain(x,z);
-  if(g.road<1.26||g.lookout<.8||g.shore<1.25||hash(i,26)>.37+.62*wave(x,z))continue;
+  if(g.brook.wet||g.road<1.26||g.lookout<.8||g.shore<1.25||hash(i,26)>.37+.62*wave(x,z))continue;
   const y=yAt(x,z)+.01,scale=.08+.25*hash(i,44);
   for(let k=0;k<3;k++){
    const a=k*2.094+hash(i,k)*2.4,r=scale*(.2+.44*hash(k,i)),c=C([0x637c4a,0x7a8f50,0x9aab61][(i+k)%3]);
@@ -131,7 +134,8 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  scene.add(mesh(sprigs,celMaterial({vertexColors:true,side:T.DoubleSide})));
  let last=-1;
- return {showHanagasumino,castPositions:[],obstacles:buildObstacleIndex(solids),height:yAt,update(t){
+ return {showHanagasumino,castPositions:[],obstacles:buildObstacleIndex(solids),height:yAt,update(t,_opened,_camera,player){
+  stream.update(t,player);
   if(last>=0&&Math.abs(t-last)<.055)return;
   last=t;
   for(let i=0;i<crests.length;i++){

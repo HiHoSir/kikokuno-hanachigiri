@@ -61,3 +61,19 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 #opening[data-state=waiting] :is(#opening-title,#opening-line){display:none}
 
 .ink #pad[data-run=true]{border-color:#e7ca82}.ink #pad[data-run=true] span{background:#ecd6a8d1}
+
+#dusk-skirmish[hidden]{display:none}
+#dusk-skirmish{position:absolute;z-index:12;bottom:max(12px,env(safe-area-inset-bottom));left:50%;width:min(calc(100% - 28px),32rem);transform:translateX(-50%);display:grid;gap:.55rem;padding:.8rem 1rem;border:1px solid #cabc87;border-radius:.7rem;background:#15251dea;color:#f6f1dd;box-shadow:0 .28rem 1.2rem #17241c77}
+#dusk-skirmish header{position:static;display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;background:none;padding:0}
+#dusk-skirmish header strong{font-size:1.12rem}
+#dusk-skirmish p{margin:0;min-height:2.8em;line-height:1.4}
+#skirmish-commands{display:flex;flex-wrap:wrap;gap:.45rem}
+#skirmish-commands button{min-height:44px;flex:1 1 min(38%,6rem);padding:.3rem .48rem}
+#game[data-encounter] :is(#pad,#buttons,#nearby-call){visibility:hidden}
+/* On a phone held sideways, keep commands off the center of the fight. */
+@media (orientation:landscape) and (min-width:600px){
+ #dusk-skirmish{left:auto;right:max(14px,env(safe-area-inset-right));transform:none;width:min(36%,20rem);gap:.35rem;padding:.65rem .75rem}
+ #dusk-skirmish header{flex-wrap:wrap;column-gap:.4rem;row-gap:.15rem}
+ #dusk-skirmish p{min-height:2.45em}
+ #skirmish-commands button{flex:1 1 38%}
+}

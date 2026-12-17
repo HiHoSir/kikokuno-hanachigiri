@@ -25,3 +25,16 @@ const fieldDir=path.join(out,HIZUKI_FIELD_DIR);
 fs.mkdirSync(fieldDir,{recursive:true});
 for(const name of Object.values(HIZUKI_FIELD_FILES))
  fs.copyFileSync(path.join(root,HIZUKI_FIELD_DIR,name),path.join(fieldDir,name));
+
+// The story encounter uses only this curated set of matching C2 combat clips.
+const {archiveBase,fieldBattleClips}=await import('../game/field-combat-plan.mjs');
+const combatDir=path.join(archiveBase.replace(/^\.\.\//,''),'combat');
+const clipManifest=JSON.parse(fs.readFileSync(path.join(root,combatDir,'clips.json'),'utf8'));
+fs.mkdirSync(path.join(out,combatDir),{recursive:true});
+for(const name of ['weapons.json','katana-scabbard.json',...fieldBattleClips.flatMap(key=>{
+ const clip=clipManifest.clips[key];
+ return [clip.poseBank,clip.track];
+})])fs.copyFileSync(path.join(root,combatDir,name),path.join(out,combatDir,name));
+fs.writeFileSync(path.join(out,combatDir,'clips.json'),JSON.stringify({...clipManifest,
+ clips:Object.fromEntries(fieldBattleClips.map(key=>[key,clipManifest.clips[key]]))
+}));

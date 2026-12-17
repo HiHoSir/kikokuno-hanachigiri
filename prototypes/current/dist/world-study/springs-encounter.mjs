@@ -8,6 +8,9 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n);};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
+export const bambooCameraPull=(ms,leaving=false)=>leaving?1-ease(ms/670):ease(ms/790);
+export const bambooEnemyReveal=ms=>ease((ms-320)/450);
+const defaultShoulder={back:.172,side:-.225,eyeY:.266,aim:.48,aimSide:-.105,aimY:.174,focal:204};
 export function bambooBattle(start){
  let hit=null,exit=null;
  return {
@@ -15,23 +18,23 @@ export function bambooBattle(start){
   leave(t){if(exit!==null||t<start+900)return false;exit=t;return true;},
   frame(t,reduced=false){
    const s=t-start,h=hit===null?-1:t-hit,r=exit===null?-1:t-exit;
-   const reveal=ease((s-320)/450),fade=h<0?1:1-ease((h-240)/450),out=r<0?1:1-ease(r/670);
-   return {zoom:(reduced?1:ease(s/790))*(reduced&&r>=0?0:out),
+   const reveal=bambooEnemyReveal(s),fade=h<0?1:1-ease((h-240)/450),out=r<0?1:bambooCameraPull(r,true);
+   return {zoom:(reduced?1:bambooCameraPull(s))*(reduced&&r>=0?0:out),
     foe:reveal*fade*(reduced&&r>=0?0:out),done:r>=670||reduced&&r>=0,
     flash:reduced||h<90||h>380?0:1-ease((h-90)/290),
     phase:r>=0?'return':s<900?'reveal':h>=690?'win':h>=0?'strike':'ready'};
   },
  };
 }
-export function bambooView(follow,hero,foe,t){
+export function bambooView(follow,hero,foe,t,profile=defaultShoulder){
  if(t<=0)return follow;
  const [x,,z]=unit([foe.x-hero.x,0,foe.z-hero.z]);
  const d=[x,0,z],side=[-z,0,x];
- const shoulder=[hero.x-x*.172-side[0]*.225,hero.foot+.266,hero.z-z*.172-side[2]*.225];
- const focus=[hero.x+d[0]*.48+-side[0]*.105,hero.foot+.174,hero.z+d[2]*.48+-side[2]*.105];
+ const shoulder=[hero.x-d[0]*profile.back+side[0]*profile.side,hero.foot+profile.eyeY,hero.z-d[2]*profile.back+side[2]*profile.side];
+ const focus=[hero.x+d[0]*profile.aim+side[0]*profile.aimSide,hero.foot+profile.aimY,hero.z+d[2]*profile.aim+side[2]*profile.aimSide];
  const eye=follow.eye.map((v,i)=>mix(v,shoulder[i],t)),target=follow.target.map((v,i)=>mix(v,focus[i],t));
  const depth=unit(eye.map((v,i)=>v-target[i])),right=unit([depth[2],0,-depth[0]]);
- return {...follow,eye,target,right,up:cross(depth,right),depth,focal:mix(follow.focal,204,t),curveAmount:1-t,scenic:t};
+ return {...follow,eye,target,right,up:cross(depth,right),depth,focal:mix(follow.focal,profile.focal,t),curveAmount:1-t,scenic:t};
 }
 
 export async function loadSusuki(){

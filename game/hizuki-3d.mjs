@@ -1,5 +1,6 @@
 import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
+import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=guardstep1';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
 import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley21';
 // Keep one color mesh in scene space and interpolate the original C2 poses.
@@ -52,7 +53,7 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
  root.userData.eyePaint=!!eyeMap;
  const from=new Float32Array(points.array.length);
  let lastMode='',blend=1,lastAt=-Infinity,pending=0;
- let teaMotion,teaPromise;
+ let teaMotion,teaPromise,combat,walkMean,walkStride;
  const cup=new Float32Array(5);
  const refreshGeometry=()=>{
   points.needsUpdate=true;
@@ -71,7 +72,27 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
    })
    .catch(e=>{teaPromise=null;throw e;});
  }
- return {root,prepareTea,tea(t,angle,now){
+ return {root,prepareTea,prepareCombat(){
+  return loadFieldCombat(waist).then(data=>combat??=mountFieldCombat(root,points.array,refreshGeometry,software,data));
+ },battle(mode,elapsed,acted,angle,now,reduced){
+  const active=combat?.sample(mode,elapsed,acted,now,reduced);
+  if(active){root.rotation.y=angle;lastMode='combat';lastAt=now;}
+  return active;
+ },battleStep(kind,progress,phase,angle,now){
+  if(!combat)return null;
+  if(!walkMean){
+   walkMean=new Float32Array(points.array.length);walkStride=new Float32Array(points.array.length);
+   const {offset,count}=motion.clips.walk;
+   for(let i=0;i<motion.width;i++){
+    let total=0;
+    for(let f=0;f<count;f++)total+=motion.frames[(offset+f)*motion.width+i];
+    walkMean[i]=total*motion.scale/count;
+   }
+  }
+  interpolatePose(motion,'walk',phase,walkStride);
+  root.rotation.y=angle;lastMode='combat';lastAt=now;
+  return combat.step(kind,progress,walkStride,walkMean,now);
+ },endBattle(){combat?.hide();},tea(t,angle,now){
   const entering=lastMode!=='tea';
   lastMode='tea';root.rotation.y=angle;
   if(entering||now-lastAt>=(software?38:25)){

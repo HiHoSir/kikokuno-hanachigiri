@@ -23,7 +23,7 @@ const strikes={
 };
 const durations={approach:900,enter:720,attack:slashLength,spell:2440,heroCast:length,paper:length,prepareGuard:240,
  useItem:760,guard:guardLength,whiteGuard:whiteGuardLength,enemy:740,leave:620};
-const timeFor=s=>whiteIsTarget(s)?whiteEnemyLength:(durations[s.mode]||1);
+const timeFor=s=>s.setup?.timing?.[s.mode]?.length??(whiteIsTarget(s)?whiteEnemyLength:(durations[s.mode]||1));
 
 export const start=(biome='grass')=>({biome,originBiome:biome,position:0,mode:'field',phaseAt:0,
  victoryAt:null,boss:false,items:2,rankTrial:'',rankActor:'',rankUpAt:null,enemy:100,hizuki:100,white:100,turn:0,log:'',returnLog:'',
@@ -40,7 +40,7 @@ function enemyTurn(s,now){
  if(!enemyTarget)return endEnemy(s,now);
  const defend=s.queue[party.indexOf(enemyTarget)];
  const mode=defend==='guard'||defend==='whiteGuard'?defend:'enemy';
- const log=mode==='whiteGuard'?'白妙が紙人形の盾を張る。':mode==='guard'?'緋月が攻撃に備える。':'石鈴の番人は'+names[enemyTarget]+'に狙いを定めた。';
+ const log=mode==='whiteGuard'?'白妙が紙人形の盾を張る。':mode==='guard'?'緋月が攻撃に備える。':(s.setup?.enemy.name??'石鈴の番人')+'は'+names[enemyTarget]+'に狙いを定めた。';
  return {...s,mode,phaseAt:now,enemyTarget,acted:false,log};
 }
 function nextAlly(s,i,now){
@@ -53,7 +53,7 @@ function nextAlly(s,i,now){
 function won(s,now){
  const rankActor=party.includes(s.rankTrial)&&s[s.rankTrial]>0?s.rankTrial:'';
  return {...s,mode:rankActor?'celebrate':'win',rankActor,rankTrial:'',victoryAt:now,phaseAt:now,
-  log:'石鈴の番人は静かに動きを止めた。',picker:'',queue:[null,null],enemyTarget:''};
+  log:s.setup?s.setup.enemy.name+'は逃げていった。':'石鈴の番人は静かに動きを止めた。',picker:'',queue:[null,null],enemyTarget:''};
 }
 
 export function dispatch(s,event,now){
@@ -63,16 +63,21 @@ export function dispatch(s,event,now){
   return s.mode==='field'?{...start(event.value),rankTrial:s.rankTrial}:{...s,biome:event.value};
  }
  if(event.type==='encounter'&&s.mode==='field'){
+  if(event.setup){
+   const {setup}=event,enemy=setup.enemy;
+   return {...start(s.biome),setup,mode:'enter',phaseAt:now,log:enemy.approach,hizuki:setup.vitals.hp,mp:setup.vitals.mp,enemy:enemy.hp,white:0,items:setup.vitals.items??0};
+  }
   if(event.bossIntroDone)return nextInput({...start(s.biome),rankTrial:s.rankTrial,position:s.position,boss:true},now,'石鈴の番人と対峙した。');
   const immediate=event.atPosition||s.position===8;
   return {...start(s.biome),rankTrial:s.rankTrial,mode:immediate?'enter':'approach',position:s.position,phaseAt:now,log:immediate?'何かが道をふさいだ。':'緋月が街道を進む。'};
  }
- if(event.type==='flee'&&s.mode==='ready'&&!s.boss)return {...s,mode:'leave',picker:'',queue:[null,null],phaseAt:now,log:'',returnLog:'戦闘から逃走し、元の場所へ戻った。'};
- if(event.type==='leave'&&['win','lose'].includes(s.mode))return {...s,mode:'leave',picker:'',queue:[null,null],phaseAt:now,log:'',returnLog:s.mode==='win'?'戦闘を終え、元の場所へ戻った。':'元の場所へ戻った。'};
+ if(event.type==='flee'&&s.mode==='ready'&&!s.boss)return {...s,mode:'leave',exitResult:'flee',picker:'',queue:[null,null],phaseAt:now,log:'',returnLog:'戦闘から逃走し、元の場所へ戻った。'};
+ if(event.type==='leave'&&['win','lose'].includes(s.mode))return {...s,mode:'leave',exitResult:s.mode,picker:'',queue:[null,null],phaseAt:now,log:'',returnLog:s.mode==='win'?'戦闘を終え、元の場所へ戻った。':'元の場所へ戻った。'};
  if(event.type==='chooseBack'&&s.mode==='ready'&&s.picker==='white'&&s.hizuki>0&&s.queue[0])
   return {...s,picker:'hizuki',queue:[null,null],log:'緋月のコマンドを選び直す。'};
  if(event.type==='action'&&s.mode==='ready'&&(turnChoices[s.picker]||[]).includes(event.value)&&s[s.picker]>0){
-  if(isItem(event.value)&&(availableItems(s)===0||s[s.picker]>=100))return s;
+  if(isItem(event.value)&&(availableItems(s)===0||s[s.picker]>=(s.setup?.hero.hp??100)))return s;
+  if(s.setup&&event.value==='heroCast'&&(s.mp<5||s.hizuki>=s.setup.hero.hp))return s;
   const i=party.indexOf(s.picker),queue=s.queue.slice();queue[i]=event.value;
   if(i===0&&s.white>0)return {...s,queue,picker:'white',log:'次に白妙のコマンドを選ぶ。'};
   return nextAlly({...s,queue},0,now);
@@ -84,26 +89,35 @@ export function dispatch(s,event,now){
  if(s.mode==='rankUp'&&elapsed>=(s.rankActor==='white'?whiteRankLength:rankUpLength))
   return {...s,mode:'win',phaseAt:now};
  const strike=strikes[s.mode];
- if(strike&&!s.acted&&elapsed>=strike.impact)
-  s={...s,enemy:Math.max(0,s.enemy-strike.damage),acted:true,log:strike.hit};
+ if(strike&&!s.acted&&elapsed>=(s.setup?.timing?.[s.mode]?.impact??strike.impact)){
+  if(s.setup&&s.mode==='heroCast'){
+   const amount=Math.min(13,s.setup.hero.hp-s.hizuki);
+   s={...s,hizuki:s.hizuki+amount,mp:s.mp-5,acted:true,log:'つむぎ。体力が '+amount+' 戻った。'};
+  }else if(s.setup&&s.mode==='attack'){
+   const amount=Math.max(1,Math.floor(s.setup.hero.atk/2-(s.setup.enemy.def+(s.setup.enemy.shell&&s.turn%3===1?4:0))/4));
+   s={...s,enemy:Math.max(0,s.enemy-amount),acted:true,log:strike.hit+' ダメージ '+amount+'。'};
+  }else s={...s,enemy:Math.max(0,s.enemy-strike.damage),acted:true,log:strike.hit};
+ }
  if(s.mode==='useItem'&&!s.acted&&elapsed>=405){
-  const who=party[s.queueIndex],heal=s.items>0?Math.min(itemHeal,100-s[who]):0;
+  const who=party[s.queueIndex],heal=s.items>0?Math.min(itemHeal,(s.setup?.hero.hp??100)-s[who]):0;
   s={...s,acted:true,[who]:s[who]+heal,items:s.items-Number(heal>0),log:heal>0?names[who]+'の体力が '+heal+' 回復。':'回復団子は使わなかった。'};
  }
  if(!s.acted&&['enemy','guard','whiteGuard'].includes(s.mode)){
   const guarded=s.mode!=='enemy';
-  const impact=s.mode==='guard'?guardHitAt:s.mode==='whiteGuard'?whiteGuardHitAt:whiteIsTarget(s)?whiteHitImpact:470;
+  const impact=s.setup?.timing?.[s.mode]?.impact??(s.mode==='guard'?guardHitAt:s.mode==='whiteGuard'?whiteGuardHitAt:whiteIsTarget(s)?whiteHitImpact:470);
   if(elapsed>=impact){
    const target=s.enemyTarget;
-   const damage=Math.min(s[target],s.mode==='guard'?guardDamage:s.mode==='whiteGuard'?whiteGuardDamage:11);
+   const base=s.setup?Math.max(1,Math.floor(s.setup.enemy.atk/2-s.setup.hero.def/4)):11;
+   const shell=s.setup?.enemy.shell&&s.turn%3===0;
+   const damage=Math.min(s[target],shell?0:s.mode==='guard'?(s.setup?Math.ceil(base/2):guardDamage):s.mode==='whiteGuard'?whiteGuardDamage:base);
    const log=(s.mode==='whiteGuard'?'紙人形の盾が攻撃を受け止めた。':guarded?'緋月が攻撃を受け止めた。':names[target]+'が衝撃を受けた。')+'ダメージ '+damage+'。';
-   s={...s,[target]:s[target]-damage,acted:true,log};
+   s={...s,[target]:s[target]-damage,acted:true,log:shell?s.setup.enemy.name+'は甲羅に引っ込んだ。':s.setup&&!guarded?s.setup.enemy.hit+' ダメージ '+damage+'。':log};
   }
  }
  if(!Object.hasOwn(durations,s.mode)||elapsed<timeFor(s))return s;
  if(s.mode==='approach')return {...s,position:8,mode:'enter',phaseAt:now,log:'何かが道をふさいだ。'};
- if(s.mode==='enter')return nextInput(s,now,'石鈴の番人が現れた。');
- if(s.mode==='leave')return {...start(s.originBiome),rankTrial:s.rankTrial,position:8,returnLog:s.returnLog};
+ if(s.mode==='enter')return nextInput(s,now,s.setup?.enemy.approach??'石鈴の番人が現れた。');
+ if(s.mode==='leave')return {...start(s.originBiome),rankTrial:s.rankTrial,position:8,returnLog:s.returnLog,...(s.setup?{fieldResult:{outcome:s.exitResult,hp:s.hizuki,mp:s.mp}}:{})};
  if(strike||s.mode==='prepareGuard'||s.mode==='useItem')return s.enemy<=0?won(s,now):nextAlly(s,s.queueIndex+1,now);
  return endEnemy(s,now);
 }
