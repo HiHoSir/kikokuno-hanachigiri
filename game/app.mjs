@@ -40,14 +40,13 @@ import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
 import {createMusic,sceneMusic} from './bgm.mjs?v=horagai1';
-import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=horagai1';
+import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=rigleap4';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 const encounterIntro=createEncounterIntro(game);
-let encounterFrame=null;
 const leapBrush=createLeapBrush($('leap-brush'));
 const beamTip=new T.Vector3();
 let renderer;
@@ -134,11 +133,11 @@ function warmBattle(){
 }
 function startCombat(event){
  if(skirmish||battleLoading)return;
- clear();encounterFrame=null;battleLoading=true;game.dataset.encounterLoading='true';
+ clear();battleLoading=true;game.dataset.encounterLoading='true';
  Promise.all([warmBattle(),prepareEncounterActor(event.enemy)]).then(([,sprite])=>beginLoadedCombat(event,sprite)).catch(error=>{
   console.warn(error);encounterDelay=performance.now()+3000;
   dialog('緋月',['戦闘データを読み込めなかった。少し離れてから、もう一度近づいてください。']);
- }).finally(()=>{encounterFrame=null;battleLoading=false;delete game.dataset.encounterLoading;});
+ }).finally(()=>{battleLoading=false;delete game.dataset.encounterLoading;});
 }
 function beginLoadedCombat(event,sprite){
  clear();
@@ -170,7 +169,7 @@ function beginLoadedCombat(event,sprite){
   clearRecoil=dist;
  }
  skirmish={event,state,clock,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
- encounterIntro.start(encounterFrame);encounterIntro.update(0,reduce);encounterFrame=null;
+ encounterIntro.start();encounterIntro.update(0,reduce);
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
@@ -725,7 +724,6 @@ function frame(now){
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=(zone==='world'?OVERLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);
- if(battleLoading&&!skirmish&&!encounterFrame)encounterFrame=encounterIntro.capture(screen);
  const fxPainted=leapBrush.paint(brushFrame,cam);
  if(frameProbe){
   game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';

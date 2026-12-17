@@ -7,8 +7,15 @@ import {sceneMusic} from '../../game/bgm.mjs';
 import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
 import {jumpBattleTiming} from '../../game/field-jump-attack.mjs';
 import {ENEMIES,OPENING_HERO} from '../../game/opening-encounters.mjs';
-test('source flash, staggered type and dissolve; reduced motion never flashes or scales',()=>{
- assert.equal(encounterIntroAt(25).flash,.94);
+test('one short flash over live color, followed by the original staggered type',()=>{
+ assert.ok(encounterIntroAt(0).flash>0);
+ assert.equal(encounterIntroAt(140).flash,0);
+ assert.equal(encounterIntroAt(1500).flash,0);
+ assert.equal(encounterIntroAt(25).mono,undefined);
+ assert.equal(encounterIntroAt(25).ink,undefined);
+ const css=readFileSync(new URL('../../game/style.css',import.meta.url),'utf8');
+ const veil=css.match(/\.entry-veil\{([^}]+)\}/)[1];
+ assert.doesNotMatch(veil,/background|backdrop-filter|filter:/);
  assert.equal(encounterIntroAt(400).glyphs[1].opacity,0);
  assert.ok(encounterIntroAt(790).glyphs.every(x=>x.opacity>0));
  assert.ok(encounterIntroAt(2000).cover>0);
