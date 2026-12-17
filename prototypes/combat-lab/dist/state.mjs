@@ -50,10 +50,11 @@ function nextAlly(s,i,now){
  return {...s,mode:strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,
   log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が回復団子を取り出した。':'が防御に構えた。')};
 }
+const victoryLog=s=>(s.setup?.enemy.name??'石鈴の番人')+'は改心した。';
 function won(s,now){
  const rankActor=party.includes(s.rankTrial)&&s[s.rankTrial]>0?s.rankTrial:'';
  return {...s,mode:rankActor?'celebrate':'win',rankActor,rankTrial:'',victoryAt:now,phaseAt:now,
-  log:s.setup?s.setup.enemy.name+'は逃げていった。':'石鈴の番人は静かに動きを止めた。',picker:'',queue:[null,null],enemyTarget:''};
+  log:victoryLog(s),picker:'',queue:[null,null],enemyTarget:''};
 }
 
 export function dispatch(s,event,now){
@@ -87,7 +88,7 @@ export function dispatch(s,event,now){
  if(s.mode==='celebrate'&&elapsed>=rankUpAfter)
   return {...s,mode:'rankUp',phaseAt:now,rankUpAt:now,log:names[s.rankActor]+'が昇段した！'};
  if(s.mode==='rankUp'&&elapsed>=(s.rankActor==='white'?whiteRankLength:rankUpLength))
-  return {...s,mode:'win',phaseAt:now};
+  return {...s,mode:'win',phaseAt:now,log:victoryLog(s)};
  const strike=strikes[s.mode];
  if(strike&&!s.acted&&elapsed>=(s.setup?.timing?.[s.mode]?.impact??strike.impact)){
   if(s.setup&&s.mode==='heroCast'){
