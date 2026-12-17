@@ -5,11 +5,11 @@ import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=foothill2';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=wide1';
 import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=griplight1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
-import {loadSuspend,writeSuspend} from './suspend.mjs?v=foothill2';
+import {loadSuspend,writeSuspend} from './suspend.mjs?v=griplight1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=valley33';
