@@ -28,7 +28,7 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 .title-menu button{color:#fff2cd;letter-spacing:.16em;background:#1a2a21e6;border-color:#e1cd9ea6;font-size:clamp(1rem,3.8vmin,1.18rem);box-shadow:0 3px 14px #05130b8a}
 .title-menu button:not(:disabled):hover{background:#514d32}
 .title-menu button:disabled{background:#1b2824c7;color:#d5d4bab0;border-color:#b3b39770;cursor:default}
-#title-sound{pointer-events:auto;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right));font-size:.78rem;letter-spacing:.09em}
+.title-audio{display:flex;gap:.4rem;pointer-events:auto;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right))}.title-audio button{font-size:.78rem;letter-spacing:.09em}
 #opening[data-state=playing] .opening-choice{display:none}
 @media(orientation:landscape) and (max-height:550px){
  .opening-choice{padding-top:max(3vh,env(safe-area-inset-top));padding-bottom:max(8vh,calc(env(safe-area-inset-bottom) + 12px))}

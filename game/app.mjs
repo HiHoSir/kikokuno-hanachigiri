@@ -39,6 +39,7 @@ import {loadMaterials} from './materials.mjs?v=terrace3';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
+import {createMusic,sceneMusic} from './bgm.mjs';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=rigleap4';
@@ -244,6 +245,7 @@ function updateConnection(now,dt){
  if(t>=duration){connection=null;routeFade.style.opacity='0';clear();}
 }
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
+const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume');
 const browserStorage=()=>{try{return window.localStorage;}catch{return null;}};
 const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
@@ -476,6 +478,7 @@ await useDisplay(heroDefault==='3d').catch(e=>{$('status').textContent='緋月�
 screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
 function frame(now){
+ music.select(sceneMusic(cinema,Boolean(skirmish),zone));
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
  if(cinema==='waiting'){renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
