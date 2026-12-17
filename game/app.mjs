@@ -10,6 +10,7 @@ import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=
 import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=griplight1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
+import {statusValues} from './status-panel.mjs?v=statuspanel1';
 import {loadSuspend,writeSuspend} from './suspend.mjs?v=random1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
@@ -107,7 +108,7 @@ function showCombat(){
  const ready=state.mode==='ready',result=state.mode==='win'||state.mode==='lose';
  const menu=skirmish.menu;
  $('skirmish-name').textContent=ready?'緋月':ENEMIES[event.enemy].name;
- $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ　術力 '+state.setup.hero.spellPower:menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':state.log||state.returnLog;
+ $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':state.log||state.returnLog;
  $('skirmish-vitals').textContent='体 '+state.hizuki+'/'+OPENING_HERO.hp+'　技 '+state.mp+'/'+OPENING_HERO.mp;
  for(const e of commands.querySelectorAll('button')){
   const move=e.dataset.move,group=commandGroup[move];
@@ -241,7 +242,17 @@ function updateConnection(now,dt){
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
 const suspendButton=$('suspend'),resumeButton=$('opening-resume');
 const browserStorage=()=>{try{return window.localStorage;}catch{return null;}};
-const canSuspend=()=>game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
+const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
+const canInspect=()=>game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
+const canSuspend=()=>canInspect()&&!statusPanel.open;
+statusButton.onclick=()=>{
+ if(!canInspect()||statusPanel.open)return;
+ clear();
+ const values=statusValues(OPENING_HERO,combatVitals);
+ for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
+ statusPanel.showModal();
+};
+statusPanel.addEventListener('close',()=>{clear();statusButton.focus({preventScroll:true});});
 function refreshResume(){
  const slot=loadSuspend(browserStorage());
  resumeButton.disabled=!slot;
@@ -319,7 +330,7 @@ function joystick(e){
  const reach=b.width*.32;touch=readStick(x,z,reach,touch.fast);
  knob.style.transform=`translate(${touch.x*reach}px,${touch.z*reach}px)`;pad.dataset.run=String(touch.fast);
 }
-pad.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
+pad.addEventListener('pointerdown',e=>{if(pid!==null||statusPanel.open)return;pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
 pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
 function untouch(){pid=null;touch=NEUTRAL_STICK;knob.style.transform='';delete pad.dataset.run;}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
 function clear(){inputs.clear();untouch();}window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
@@ -338,6 +349,7 @@ async function toggleSound(){
 $('sound').onclick=$('title-sound').onclick=toggleSound;
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
+ if(statusPanel.open)return;
  if(cinema!=='off'){if(k==='escape'&&cinema==='playing')endOpening();return;}
  if(move.has(k)){e.preventDefault();inputs.add(k);}
  if((k==='e'||k==='enter'||k===' ')&&!e.repeat&&(k==='e'||talk||!e.target.closest('button'))){e.preventDefault();action();}
@@ -369,7 +381,7 @@ async function startTea(beat){
 }
 function finishTea(beat){teaState=beat.next;game.dataset.teaStory=teaState;dialogue(beat.dialogue);}
 function action(){
- if(battleLoading)return;
+ if(battleLoading||statusPanel.open)return;
  if(teaAction||connection||skirmish)return;
  if(talk){if(++talk.i<talk.pages.length)show();else closeDialog();return;}
  const s=actionTarget();
@@ -466,7 +478,7 @@ function frame(now){
  }
  if(skirmish)advanceCombat({type:'tick'},now);
  routeLabel.hidden=now>=zoneCaptionUntil;
- suspendButton.disabled=!canSuspend();
+ suspendButton.disabled=!canSuspend();statusButton.disabled=!canInspect();
  if(frameProbe){
   frameProbe.push(elapsed);
   if(frameProbe.length>=48){
@@ -478,7 +490,7 @@ function frame(now){
  }
 
  const intent=movementIntent(touch,inputs),fast=intent?.fast??false;let speed=0;
- if(intent&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&cinema==='off'){
+ if(intent&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&cinema==='off'){
    const [wx,wz]=relativeMotion(intent.x,intent.z,zone==='world'?OVERLAND_YAW:initialYaw);
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
    speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
