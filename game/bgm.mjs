@@ -1,10 +1,11 @@
-// Each MP3 covers one complete musical cycle, except the 22-second opening cue.
-const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60};
+// Each MP3 covers one complete musical cycle, except the opening and the short encounter horn.
+const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, encounter: .74};
 const preference = 'hanachigiri-bgm-enabled';
 
 export function sceneMusic(cinema, battling, zone) {
   if (cinema === 'waiting') return 'menu';
   if (cinema === 'playing') return 'opening';
+  if (battling === 'enter') return 'encounter';
   if (battling) return 'battle';
   if (zone === 'lake') return 'lake';
   return zone === 'valley' ? 'home' : 'field';
@@ -17,6 +18,17 @@ export function createMusic(buttons, openingSeconds) {
   let selected = 'menu';
   // Keep the last region available when returning from a short battle.
   const buffers = new Map();
+  const horn = new URL('./assets/se/horagai-encounter.mp3?v=horagai1', import.meta.url);
+  let hornBuffer, hornLoad;
+  function loadHorn() {
+    if (hornBuffer) return Promise.resolve(hornBuffer);
+    hornLoad ??= fetch(horn).then(response => {
+      if (!response.ok) throw new Error('SE HTTP ' + response.status);
+      return response.arrayBuffer();
+    }).then(data => context.decodeAudioData(data)).then(data => hornBuffer = data)
+      .catch(error => { hornLoad = null; throw error; });
+    return hornLoad;
+  }
 
   function updateButtons() {
     const playing = Boolean(enabled && context?.state === 'running' && !failed);
@@ -52,7 +64,7 @@ export function createMusic(buttons, openingSeconds) {
     const track = selected, request = new AbortController();
     pending = request;
     try {
-      let buffer = buffers.get(track);
+      let buffer = track === 'encounter' ? await loadHorn() : buffers.get(track);
       if (!buffer) {
         const url = new URL('./assets/bgm/' + track + '.mp3?v=orchbgm1', import.meta.url);
         const response = await fetch(url, {signal: request.signal});
@@ -60,19 +72,21 @@ export function createMusic(buttons, openingSeconds) {
         buffer = await context.decodeAudioData(await response.arrayBuffer());
       }
       if (request.signal.aborted || !enabled || document.hidden || context.state !== 'running') return;
-      buffers.delete(track);
-      buffers.set(track, buffer);
-      if (buffers.size > 2) buffers.delete(buffers.keys().next().value);
+      if (track !== 'encounter') {
+        buffers.delete(track);
+        buffers.set(track, buffer);
+        if (buffers.size > 2) buffers.delete(buffers.keys().next().value);
+      }
       current = track;
       const offset = track === 'opening' ? openingSeconds() : 0;
       if (offset >= buffer.duration) return;
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer;
-      source.loop = track !== 'opening';
+      source.loop = track !== 'opening' && track !== 'encounter';
       source.connect(gain).connect(context.destination);
       const now = context.currentTime;
       gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(levels[track], now + .12);
+      gain.gain.linearRampToValueAtTime(levels[track], now + (track === 'encounter' ? .008 : .12));
       source.onended = () => {
         source.disconnect();
         gain.disconnect();
@@ -102,6 +116,7 @@ export function createMusic(buttons, openingSeconds) {
         context = new Audio();
         context.onstatechange = () => { updateButtons(); void play(); };
       }
+      void loadHorn().catch(() => {});
       if (context.state === 'running') { void play(); return; }
       void context.resume().then(play).catch(updateButtons);
     } catch { updateButtons(); }

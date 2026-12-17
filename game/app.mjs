@@ -39,12 +39,15 @@ import {loadMaterials} from './materials.mjs?v=terrace3';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {createMusic,sceneMusic} from './bgm.mjs?v=orchbgm1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=horagai1';
+import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=horagai1';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=rigleap4';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
+const encounterIntro=createEncounterIntro(game);
+let encounterFrame=null;
 const leapBrush=createLeapBrush($('leap-brush'));
 const beamTip=new T.Vector3();
 let renderer;
@@ -131,11 +134,11 @@ function warmBattle(){
 }
 function startCombat(event){
  if(skirmish||battleLoading)return;
- clear();battleLoading=true;game.dataset.encounterLoading='true';
+ clear();encounterFrame=null;battleLoading=true;game.dataset.encounterLoading='true';
  Promise.all([warmBattle(),prepareEncounterActor(event.enemy)]).then(([,sprite])=>beginLoadedCombat(event,sprite)).catch(error=>{
   console.warn(error);encounterDelay=performance.now()+3000;
   dialog('緋月',['戦闘データを読み込めなかった。少し離れてから、もう一度近づいてください。']);
- }).finally(()=>{battleLoading=false;delete game.dataset.encounterLoading;});
+ }).finally(()=>{encounterFrame=null;battleLoading=false;delete game.dataset.encounterLoading;});
 }
 function beginLoadedCombat(event,sprite){
  clear();
@@ -149,7 +152,7 @@ function beginLoadedCombat(event,sprite){
  scene.add(foe.root);
  const beforeFace=face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1);clock(performance.now(),'field');
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:heroGrowth(heart),enemy,vitals:combatVitals,timing:jumpBattleTiming}},0);
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:heroGrowth(heart),enemy,vitals:combatVitals,timing:encounterTiming(jumpBattleTiming)}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
  for(let n=0;n<46;n++){
@@ -167,6 +170,7 @@ function beginLoadedCombat(event,sprite){
   clearRecoil=dist;
  }
  skirmish={event,state,clock,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
+ encounterIntro.start(encounterFrame);encounterIntro.update(0,reduce);encounterFrame=null;
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
@@ -177,6 +181,7 @@ function resolveCombat(result,now){
   combatVitals={...openingVitals(heroGrowth(heart)),items:combatVitals.items};
   const safe=zone==='field'?FIELD_SPAWN:spawn;hero.x=safe.x;hero.z=safe.z;first=true;
  }
+ encounterIntro.stop();
  encounterDelay=now+5200;
  scene.remove(foe.root);foe.dispose();hero3d.endBattle();face=skirmish.beforeFace;foe=null;skirmish=null;combatPanel.hidden=true;
  actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;shadow.visible=true;
@@ -187,6 +192,10 @@ function advanceCombat(event,now){
  const {clock,state}=skirmish;
  skirmish.t=clock(now,document.hidden?'cinematicPause':state.mode);
  const next=dispatchLab(state,event,skirmish.t);
+ if(state.mode==='enter'){
+  if(next.mode==='enter')encounterIntro.update(skirmish.t-state.phaseAt,reduce);
+  else encounterIntro.stop();
+ }
  if(next.fieldResult){resolveCombat(next.fieldResult,now);return;}
  if(next!==state){
   if(next.mode!=='ready')skirmish.menu='root';
@@ -478,14 +487,14 @@ await useDisplay(heroDefault==='3d').catch(e=>{$('status').textContent='緋月�
 screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
 function frame(now){
- music.select(sceneMusic(cinema,Boolean(skirmish),zone));
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
- if(cinema==='waiting'){renderTitle(now,dt);requestAnimationFrame(frame);return;}
+ if(cinema==='waiting'){music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
  if(!battleWarm&&hero3d&&cinema==='off'&&(zone==='field'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
   void warmBattle().catch(()=>{encounterDelay=performance.now()+3000;});
  }
  if(skirmish)advanceCombat({type:'tick'},now);
+ music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone));
  routeLabel.hidden=now>=zoneCaptionUntil;
  suspendButton.disabled=!canSuspend();statusButton.disabled=!canInspect();
  if(frameProbe){
@@ -716,6 +725,7 @@ function frame(now){
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=(zone==='world'?OVERLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);
+ if(battleLoading&&!skirmish&&!encounterFrame)encounterFrame=encounterIntro.capture(screen);
  const fxPainted=leapBrush.paint(brushFrame,cam);
  if(frameProbe){
   game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';

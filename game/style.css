@@ -99,3 +99,11 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 #hero-status-panel dl div{display:flex;align-items:baseline;justify-content:space-between;gap:.35rem;padding:.6rem .55rem;background:#15251d;border-radius:5px}
 #hero-status-panel dt{color:#e6d2a1;font-size:.91rem}
 #hero-status-panel dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Flower Binding's freeze, ink vignette and two-character encounter stamp. */
+.entry-veil{position:absolute;inset:0;z-index:16;pointer-events:none;background:rgba(8,8,12,.88);isolation:isolate}
+.entry-veil .entry-still,.entry-ink,.entry-flash,.entry-words{position:absolute;inset:0;pointer-events:none}
+.entry-veil .entry-still{width:100%;height:100%;object-fit:contain}
+.entry-ink{background:radial-gradient(ellipse at center,transparent 28%,rgba(10,9,16,.33) 67%,rgba(5,4,9,.92) 100%)}
+.entry-flash{z-index:1;background:#fffaf1}
+.entry-words{z-index:2;display:flex;align-items:center;justify-content:center;gap:min(4vw,24px);font:900 clamp(64px,18vmin,175px)/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#f7eee0;-webkit-text-stroke:1px #221b1c;text-shadow:3px 5px 1px #150b12,0 0 16px rgba(206,49,51,.45)}

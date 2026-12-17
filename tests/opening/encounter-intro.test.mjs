@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {encounterIntroAt,encounterTiming} from '../../game/encounter-intro.mjs';
+import {sceneMusic} from '../../game/bgm.mjs';
+import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
+import {jumpBattleTiming} from '../../game/field-jump-attack.mjs';
+import {ENEMIES,OPENING_HERO} from '../../game/opening-encounters.mjs';
+test('source flash, staggered type and dissolve; reduced motion never flashes or scales',()=>{
+ assert.equal(encounterIntroAt(25).flash,.94);
+ assert.equal(encounterIntroAt(400).glyphs[1].opacity,0);
+ assert.ok(encounterIntroAt(790).glyphs.every(x=>x.opacity>0));
+ assert.ok(encounterIntroAt(2000).cover>0);
+ assert.equal(encounterIntroAt(2390).cover,0);
+ assert.equal(encounterIntroAt(25,true).flash,0);
+ assert.ok(encounterIntroAt(380,true).glyphs.every(x=>x.scale===1&&x.offset===0));
+});
+test('original horn is byte-identical and battle commands/music hand off after the same intro',()=>{
+ const horn=readFileSync(new URL('../../game/assets/se/horagai-encounter.mp3',import.meta.url));
+ assert.equal(createHash('sha1').update('blob '+horn.length+'\0').update(horn).digest('hex'),'47f616bc893c65edc0a00a647b41c0288b71e01e');
+ let state=dispatch(start(),{type:'encounter',atPosition:true,setup:{hero:OPENING_HERO,enemy:Object.values(ENEMIES)[0],vitals:{hp:42,mp:15,items:2},timing:encounterTiming(jumpBattleTiming)}},0);
+ assert.equal(sceneMusic('off',state.mode,'field'),'encounter');
+ state=dispatch(state,{type:'tick'},2389);
+ assert.equal(state.mode,'enter');
+ state=dispatch(state,{type:'tick'},2390);
+ assert.equal(state.mode,'ready');
+ assert.equal(sceneMusic('off',state.mode,'field'),'battle');
+ assert.equal(sceneMusic('off',false,'field'),'field');
+ assert.equal(sceneMusic('waiting',false,'field'),'menu');
+ assert.equal(sceneMusic('playing',false,'field'),'opening');
+});
