@@ -1,5 +1,5 @@
 import {OPENING_ITEMS} from './field-commands.mjs';
-import {OPENING_HERO,ENCOUNTERS} from './opening-encounters.mjs?v=ford1';
+import {OPENING_HERO,ENCOUNTERS} from './opening-encounters.mjs?v=foothill2';
 import {canWalk} from './world.mjs?v=valley20';
 import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';

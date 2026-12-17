@@ -9,7 +9,8 @@ export const ENEMIES=Object.freeze({
 export const ENCOUNTERS=Object.freeze([
  {id:'old-road-frog',zone:'valley',enemy:'frog',x:-4.08,z:17.14,r:3.78},
  {id:'foothill-crab',zone:'field',enemy:'crab',x:-3.20,z:1.72,r:3.75},
- {id:'foothill-mouse',zone:'field',enemy:'mouse',x:7.2,z:-.8,r:3.78}
+ {id:'foothill-mouse',zone:'field',enemy:'mouse',x:7.2,z:-.8,r:3.78},
+ {id:'foothill-pass-mouse',zone:'field',enemy:'mouse',x:15.9,z:-5.8,r:3.75}
 ]);
 export function findEncounter(zone,pos,travel,dx,dz,handled){
  if(travel<=.001)return null;
