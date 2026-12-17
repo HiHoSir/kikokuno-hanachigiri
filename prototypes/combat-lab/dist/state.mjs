@@ -48,7 +48,7 @@ function nextAlly(s,i,now){
  if(i>=party.length)return enemyTurn(s,now);
  const command=s.queue[i],strike=strikes[command],item=isItem(command);
  return {...s,mode:strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,
-  log:strike?strike.start:names[party[i]]+(item?'が回復団子を取り出した。':'が防御に構えた。')};
+  log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が回復団子を取り出した。':'が防御に構えた。')};
 }
 function won(s,now){
  const rankActor=party.includes(s.rankTrial)&&s[s.rankTrial]>0?s.rankTrial:'';

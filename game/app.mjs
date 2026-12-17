@@ -1,10 +1,12 @@
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=griplight1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
-import {archiveTiming,fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,heroMeleeAdvance,battleStepKind} from './field-combat-plan.mjs?v=attackbeat1';
+import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?v=rigleap4';
+import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
+import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=wide1';
-import {createEncounterActor,prepareEncounterActor} from './opening-encounter-actor.mjs?v=griplight1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=griplight1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {loadSuspend,writeSuspend} from './suspend.mjs?v=griplight1';
@@ -36,9 +38,11 @@ import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=attackbeat1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=rigleap4';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
+const leapBrush=createLeapBrush($('leap-brush'));
+const beamTip=new T.Vector3();
 let renderer;
 try{const context=screen.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(context)renderer=new T.WebGLRenderer({canvas:screen,context});}catch{}
 if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftware?'cpu3d':'webgl2';
@@ -138,7 +142,7 @@ function beginLoadedCombat(event,sprite){
  scene.add(foe.root);
  const beforeFace=face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1);clock(performance.now(),'field');
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:OPENING_HERO,enemy,vitals:combatVitals,timing:archiveTiming}},0);
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:OPENING_HERO,enemy,vitals:combatVitals,timing:jumpBattleTiming}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
  for(let n=0;n<46;n++){
@@ -507,7 +511,7 @@ function frame(now){
   }
  }
  const ground=zone!=='valley'?stage.height(hero.x,hero.z):surfaceHeight(hero.x,hero.z,cellSize);
- let pose=fixedPose(hero,cam.aspect),hardLook=false,listen=hero,shot=null,combatDisplay=null,combatStep=null;
+ let pose=fixedPose(hero,cam.aspect),hardLook=false,listen=hero,shot=null,combatDisplay=null,combatJump=null,brushFrame=null;
  if(zone==='field'){
   const dist=cam.aspect<.75?5.38:4.68,fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
   const x=hero.x-fx*dist+1.13,z=hero.z-fz*dist+.39;
@@ -523,38 +527,54 @@ function frame(now){
   const blocked=(x,z)=>stage.obstacles.blocks(x,z,x,z,.06)||stage.architectureBounds?.some(b=>
    x>=b.min.x-.12&&x<=b.max.x+.12&&z>=b.min.z-.12&&z<=b.max.z+.12);
   pose=fieldCombatShot({base:{...pose,fov:pose.fov??playLens()},hero:{...hero,y:ground},foe:{x:fx,y:foeY,z:fz},
-   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce});
-  const elapsed=skirmish.t-state.phaseAt,attackCue=archiveTiming.attack.impact;
+   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,leap:m==='attack'});
+  const elapsed=skirmish.t-state.phaseAt,attackCue=jumpBattleTiming.attack.impact;
   const cut=m==='ready'||m==='heroCast'||m==='useItem'||m==='win'?'hero':'wide';
   if(cut==='hero'){
    pose=fieldCommandShot({hero:{...hero,y:ground},foe:{x:fx,z:fz},wide:pose,aspect:cam.aspect,height,blocked,progress:elapsed/850,reduced:reduce});
   }else if(!reduce&&m==='attack'){
    const beat=Math.max(0,1-Math.abs(elapsed-attackCue)/290);
-   pose={...pose,fov:pose.fov-(cam.aspect<.8?2.0:3.4)*beat*beat};
+   pose={...pose,fov:pose.fov-(cam.aspect<.8?0:2.3)*beat*beat};
   }
   if(cut!==skirmish.cut){hardLook=true;skirmish.cut=cut;}
   game.dataset.battleShot=cut==='hero'?(m==='ready'?'command':m==='win'?'victory':'technique'):'wide';
   const strike=(m==='enemy'||m==='guard')&&!reduce?Math.sin(Math.PI*p)**5:0;
-  const actorAdvance=heroMeleeAdvance(m,elapsed,skirmish.gap,skirmish.clearAdvance);
-  const stepKind=battleStepKind(m,elapsed);
-  if(stepKind){
-   const a=archiveTiming.attack,back=stepKind==='retreat';
-   combatStep={kind:stepKind,progress:back?(elapsed-a.pre-a.clip)/a.back:elapsed/a.pre,
-    phase:(actorAdvance-(back?heroMeleeAdvance(m,attackCue,skirmish.gap,skirmish.clearAdvance):0))/1.21};
-  }
-  if(actorAdvance>.0001){
-   const ax=hero.x+face[0]*actorAdvance,az=hero.z+face[1]*actorAdvance;
-   combatDisplay={x:ax,z:az,y:height(ax,az)};
+  if(m==='attack'){
+   combatJump=jumpAttackPose(elapsed,skirmish.gap,skirmish.clearAdvance,reduce);
+   const d=combatJump.distance,ax=hero.x+face[0]*d,az=hero.z+face[1]*d;
+   combatDisplay={x:ax,z:az,y:height(ax,az),lift:combatJump.lift};
+   if(elapsed>=attackCue-94&&elapsed<attackCue+132){
+    const hit=state.acted;
+    const tipAt=ms=>{
+     if(!hero3d.leapBladeAt(ms/1000,beamTip))return null;
+     const sample=jumpAttackPose(ms,skirmish.gap,skirmish.clearAdvance,reduce);
+     const [dx,dz]=face,wx=hero.x+dx*sample.distance,wz=hero.z+dz*sample.distance;
+     return {x:wx+beamTip.x*dz+beamTip.z*dx,z:wz-beamTip.x*dx+beamTip.z*dz,y:height(wx,wz)+.026+sample.lift+beamTip.y};
+    };
+    const contact=hit?brushContact(tipAt(attackCue),{x:fx,y:foeY,z:fz,height:enemySpriteSpec(skirmish.event.enemy).height},face):null;
+    const cue=leapBrushCue({elapsed,impact:attackCue,hit,close:!!contact,reduced:reduce});
+    const tipTime=Math.min(elapsed,attackCue+9);
+    const tips=cue.slash>0?Array.from({length:7},(_,i)=>tipAt(tipTime-(6-i)*11)).filter(Boolean):[];
+    brushFrame={cue,contact,tips,reduced:reduce};
+   }
+   if(frameProbe){
+    game.dataset.leapStage=combatJump.stage;
+    game.dataset.leapHeight=combatJump.lift.toFixed(3);
+    game.dataset.leapTravel=d.toFixed(3);
+   }
   }
   const impact=m==='attack'&&state.acted?Math.max(0,1-(elapsed-attackCue)/235):0;
   const retreat=m==='win'?Math.min(1,elapsed/540):0;
   const emerge=fieldEnemyReveal(m,elapsed,reduce);
-  const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+impact*.14+Math.sin(Math.PI*retreat)*.10:0;
-  const reaction=fieldEnemyReaction({mode:m,elapsed,acted:state.acted,hero,foe:{x:fx,z:fz},clearance:skirmish.clearRecoil,reduced:reduce});
+  const recoilHop=fieldEnemyHitHop({mode:m,elapsed,acted:state.acted,reduced:reduce,timing:jumpBattleTiming});
+  const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+recoilHop+Math.sin(Math.PI*retreat)*.10:0;
+  const reaction=fieldEnemyReaction({mode:m,elapsed,acted:state.acted,hero,foe:{x:fx,z:fz},clearance:skirmish.clearRecoil,reduced:reduce,timing:jumpBattleTiming});
   const x=reaction.x-strike*.96*face[0],z=reaction.z-strike*.96*face[1];
   foe.root.position.set(x,height(x,z),z);
   if(frameProbe){
    game.dataset.foeSetback=reaction.offset.toFixed(3);
+   game.dataset.foeLift=hop.toFixed(3);
+   game.dataset.foeFlash=impact.toFixed(3);
    game.dataset.foeGap=Math.hypot(x-hero.x,z-hero.z).toFixed(3);
    game.dataset.attackElapsed=Math.round(elapsed).toString();
   }
@@ -613,17 +633,17 @@ function frame(now){
  game.dataset.motion=mode;game.dataset.motionFrame=String(cell.frame);
  actor.position.set(display.x,floor+.045,display.z);
  actor.userData.reveal=reveal;actor.material.userData.revealUniform.value=reveal;
- shadow.position.set(display.x,floor+.05,display.z);shadow.material.opacity=.28*reveal;
+ shadow.position.set(display.x,floor+.05,display.z);shadow.material.opacity=.28*reveal/(1+(combatDisplay?.lift??0)*1.5);
  if(use3D||skirmish){
   hero3d.root.children[0].userData.reveal=reveal;
   hero3d.root.children[0].userData.heroInBattle=!!skirmish;
-  hero3d.root.position.set(display.x,floor+.026,display.z);
+  hero3d.root.position.set(display.x,floor+.026+(combatDisplay?.lift??0),display.z);
   const standPhase=reduce?0:(now-start)/4100;
-  const stepClip=combatStep&&hero3d.battleStep(combatStep.kind,combatStep.progress,combatStep.phase,bearing,now);
-  const battleClip=stepClip||(skirmish&&hero3d.battle(skirmish.state.mode,skirmish.t-skirmish.state.phaseAt-(skirmish.state.mode==='attack'?archiveTiming.attack.pre:0),skirmish.state.acted,bearing,now,reduce));
+  const jumpClip=combatJump&&hero3d.battleJump(combatJump,bearing,now);
+  const battleClip=jumpClip||(skirmish&&hero3d.battle(skirmish.state.mode,skirmish.t-skirmish.state.phaseAt,skirmish.state.acted,bearing,now,reduce));
   if(skirmish)game.dataset.battleMotion=battleClip?skirmish.state.mode:'world';
   if(battleClip){
-   game.dataset.battleClip=stepClip==='advance'?'approach':stepClip==='retreat'?'retreat':battleClip;
+   game.dataset.battleClip=jumpClip?'leap-'+combatJump.stage:battleClip;
   }else if(teaPose!==null){
    hero3d.root.position.y=foundations.house.porch+.003;
    const c=hero3d.tea(teaPose,TEA_SEAT.angle,now);
@@ -661,6 +681,12 @@ function frame(now){
  if(frameProbe){game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=(zone==='world'?OVERLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
- if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);requestAnimationFrame(frame);
+ if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);
+ const fxPainted=leapBrush.paint(brushFrame,cam);
+ if(frameProbe){
+  game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';
+  game.dataset.leapHitFx=fxPainted?brushFrame.cue.hit.toFixed(3):'0';
+ }
+ requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

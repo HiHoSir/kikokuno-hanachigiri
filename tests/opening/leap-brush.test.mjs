@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {leapBrushCue,brushContact,readLeapTip} from '../../game/field-leap-brush.mjs';
+const impact=755;
+const cue=(t,more={})=>leapBrushCue({elapsed:t,impact,hit:true,...more});
+test('slash is short, hit burst has no anticipatory flash or false hit',()=>{
+ assert.equal(cue(620).slash,0);assert.ok(cue(743).slash>.65);
+ assert.equal(cue(754).hit,0);assert.ok(cue(780).hit>.65);
+ assert.equal(cue(780,{hit:false}).hit,0);
+ assert.equal(cue(780,{close:false}).hit,0);
+ assert.equal(cue(780,{reduced:true}).slash,0);
+ assert.ok(cue(780,{reduced:true}).hit>0 && cue(780,{reduced:true}).hit<.44);
+ assert.deepEqual(cue(1000),{slash:0,hit:0,age:245});
+});
+test('contact is held on the near side of a reachable foe, not created for a gap',()=>{
+ const foe={x:4,y:0,z:1,height:.69}, face=[1,0];
+ const hit=brushContact({x:3.75,y:.43,z:.95},foe,face);
+ assert.ok(hit.x>=3.65&&hit.x<4&&hit.y>.3&&hit.y<.6);
+ assert.equal(brushContact({x:2,y:.43,z:.95},foe,face),null);
+});
+test('timed tip interpolates positions registered to the approved blade',()=>{
+ const track=[{pos:[0,0,0],rot:[0,0,0,1]},{pos:[1,1,0],rot:[0,0,0,1]}];
+ const x=readLeapTip(track,{count:2,firstFrame:0,seconds:1},.5);
+ assert.ok(Math.abs(x.x-.547)<.0001 && x.y===.5 && x.z===.82);
+});

@@ -30,7 +30,7 @@ export function sampleCombatClip(bank, clip, elapsed, dst) {
 }
 
 export const archiveBase='../authoring/hizuki-c2/2026-12-17/';
-export const fieldBattleClips=['draw','katana','cast','hit','fall','victory'];
+export const fieldBattleClips=['draw','katana','leap','cast','hit','fall','victory'];
 // Field presentation opts into the timings of the archived 3D motion banks.
 // Standalone combat-lab keeps its own original timing and presentation.
 export const archiveTiming=Object.freeze({
@@ -58,13 +58,13 @@ export const commandLensWeight=(mode,previous,dt,reduced=false)=>{
  return previous+Math.max(-dt/duration,Math.min(dt/duration,target-previous));
 };
 
-export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduced=false,command=0,blocked=()=>false}){
+export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduced=false,command=0,leap=false,blocked=()=>false}){
  const share=fieldCombatWeight(mode,progress,reduced);
  if(share===0)return base;
  const portrait=aspect<.8,dx=foe.x-hero.x,dz=foe.z-hero.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
  const sideX=-uz,sideZ=ux;
  const stableSide=((base.eye[0]-hero.x)*sideX+(base.eye[2]-hero.z)*sideZ)>=0?1:-1;
- const back=portrait?3.22:2.77,bias=portrait?1.93:1.49;
+ const back=leap?(portrait?3.36:-d*.49):portrait?3.22:2.77,bias=leap?(portrait?3.65:4.03):portrait?1.93:1.49;
  const lineCost=(x,z)=>{
   let n=0;
   for(const point of [hero,foe]){
@@ -78,10 +78,10 @@ export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduc
  const at=side=>[hero.x-ux*back+sideX*bias*side,hero.z-uz*back+sideZ*bias*side];
  const sides=[stableSide,-stableSide];
  const side=lineCost(...at(sides[1]))<lineCost(...at(sides[0]))?sides[1]:sides[0];
- const [ex,ez]=at(side),fov=portrait?54:43;
+ const [ex,ez]=at(side),fov=leap&&portrait?61:portrait?54:43;
  const frame=bambooView({eye:base.eye,target:base.focus,focal:base.fov},{...hero,foot:hero.y},foe,share,{
   back,side:bias*side,eyeY:Math.max(portrait?1.86:1.70,height(ex,ez)-hero.y+1.20),
-  aim:Math.max(.44,Math.min(d*.61,1.68)),aimSide:(portrait?-.22:-.075)*side,aimY:portrait?.49:.83,focal:fov
+  aim:leap?d*(portrait?.425:.52):Math.max(.44,Math.min(d*.61,1.68)),aimSide:leap?0:(portrait?-.22:-.075)*side,aimY:leap?(portrait?.83:1.01):portrait?.49:.83,focal:fov
  });
  const push=(portrait?3.2:5)*smooth(command);
  return {eye:frame.eye,focus:frame.target,fov:frame.focal-push};
@@ -98,11 +98,19 @@ export function battleStepKind(mode,ms){
  const a=archiveTiming.attack;
  return ms<a.pre?'advance':ms>=a.pre+a.clip?'retreat':'';
 }
+// The hit hue and damage and the victim's displacement are deliberately separate cues.
+const recoilAge=(elapsed,timing)=>elapsed-timing.attack.impact-(timing.attack.recoilDelay??0);
+export function fieldEnemyHitHop({mode,elapsed,acted,reduced=false,timing=archiveTiming}){
+ if(mode!=='attack'||!acted||reduced)return 0;
+ if(!timing.attack.recoilDelay)return .14*(1-unit((elapsed-timing.attack.impact)/235));
+ return .14*Math.sin(Math.PI*unit(recoilAge(elapsed,timing)/235));
+}
 // Offsets are positive only when the foe moves away from the fixed encounter origin.
-export function fieldEnemyReaction({mode,elapsed,acted,hero,foe,clearance=Infinity,reduced=false}){
- const hitAge=elapsed-archiveTiming.attack.impact;
- const kick=mode==='attack'&&acted&&!reduced&&hitAge>0
-  ?Math.min(.59,clearance)*(1-(1-unit(hitAge/185))**3)*(1-smooth((hitAge-280)/610)):0;
+export function fieldEnemyReaction({mode,elapsed,acted,hero,foe,clearance=Infinity,reduced=false,timing=archiveTiming}){
+ const delay=timing.attack.recoilDelay??0,age=recoilAge(elapsed,timing);
+ // Keep peak amplitude and direction but finish the residual easing on the original battle beat.
+ const kick=mode==='attack'&&acted&&!reduced&&age>0
+  ?Math.min(.59,clearance)*(1-(1-unit(age/185))**3)*(1-smooth((age-280)/(610-delay))):0;
  const fade=mode==='win'&&!reduced?Math.min(.30,clearance)*smooth(elapsed/540):0;
  const offset=kick+fade;
  const dx=foe.x-hero.x,dz=foe.z-hero.z,gap=Math.hypot(dx,dz)||1;

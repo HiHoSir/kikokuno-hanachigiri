@@ -1,6 +1,7 @@
 import * as T from './assets/three.mjs';
+import {readLeapTip} from './field-leap-brush.mjs?v=rigleap4';
 import {celActor} from './character-cel.mjs';
-import {archiveBase,archiveTiming,fieldBattleClips,decodeCombatClip,sampleCombatClip,motionForBattle,composeGuardedStep,battleGripAnchor,battleGripLift,displaceBattleGrip,expressiveAttackTime,windupDrop} from './field-combat-plan.mjs?v=attackbeat1';
+import {archiveBase,archiveTiming,fieldBattleClips,decodeCombatClip,sampleCombatClip,motionForBattle,composeGuardedStep,battleGripAnchor,battleGripLift,displaceBattleGrip,expressiveAttackTime,windupDrop} from './field-combat-plan.mjs?v=rigleap3';
 
 const fetchAsset=async name=>{
  const r=await fetch(new URL(archiveBase+'combat/'+name,import.meta.url));
@@ -75,6 +76,15 @@ export function mountFieldCombat(root,positions,refresh,software,data){
   saya.visible=false;
   refresh();
   return kind;
+ },bladeAt(seconds,out){
+  const {track,clip}=data.clips.leap;return readLeapTip(track,clip,seconds,out);
+ },jump(pose,now){
+  last='leap';lastAbsolute=now;
+  const {clip,bank,track}=data.clips.leap;
+  const frame=sampleCombatClip(bank,clip,pose.poseSeconds,positions);
+  prop(sword,track[frame.previous],track[frame.next],frame.blend,'pos','rot');
+  saya.visible=false;
+  refresh();return 'leap';
  },sample(mode,elapsed,acted,now,reduced){
  const current=motionForBattle(mode,acted),isGrip=current==='ready'||current==='guard';
  const dataSet=isGrip?grip:data.clips[current];
