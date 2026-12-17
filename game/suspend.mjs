@@ -1,5 +1,5 @@
 import {OPENING_ITEMS} from './field-commands.mjs';
-import {OPENING_HERO,ENCOUNTERS} from './opening-encounters.mjs?v=ford1';
+import {OPENING_HERO,SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=random1';
 import {canWalk} from './world.mjs?v=valley20';
 import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';
@@ -30,7 +30,7 @@ function validate(record,restore=false){
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>OPENING_HERO.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>OPENING_HERO.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
- if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!ENCOUNTERS.some(e=>e.id===id))||new Set(handled).size!==handled.length))return null;
+ if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
  return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 export function loadSuspend(storage){

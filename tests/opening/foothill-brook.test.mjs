@@ -14,13 +14,13 @@ test('the foothill road crosses open water at foot depth; deeper bends remain bl
  const deep=fieldBrook(0,z+3);
  assert.equal(fieldWalkable(deep.center,z+3),false);
 });
-test('the first opponent is solitary; foothill encounters require approach and do not respawn immediately',()=>{
+test('the solitary introductory frog requires approach and does not return after defeat',()=>{
  const frog=ENCOUNTERS.find(e=>e.zone==='valley');
- const mountain=ENCOUNTERS.filter(e=>e.zone==='field');
+
  assert.equal(frog.enemy,'frog');
  assert.equal(OPENING_HERO.hp,42);
- assert.ok(mountain.length>=2);
- for(const e of [frog,...mountain]){
+ assert.equal(ENCOUNTERS.length,1);
+ for(const e of [frog]){
   const p={x:e.x-.25,z:e.z};
   assert.equal(findEncounter(e.zone,p,0,1,0,[]),null);
   assert.equal(findEncounter(e.zone,p,.1,-1,0,[]),null);

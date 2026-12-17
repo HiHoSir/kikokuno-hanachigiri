@@ -1,0 +1,56 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../../game/assets/three.mjs';
+import {buildNorthEastField} from '../../game/northeast-field-scene.mjs';
+import {BROOK_FORD,fieldBrook,fieldWalkable,stepField} from '../../game/northeast-field.mjs';
+import {createFoothillPace,foothillEncounterSite,foothillHabitat} from '../../game/random-foothill.mjs';
+import {findEncounter} from '../../game/opening-encounters.mjs';
+import {SUSPEND_KEY,writeSuspend,loadSuspend} from '../../game/suspend.mjs';
+
+test('walked metres, not frames or elapsed time, control recurrent encounters',()=>{
+ for(const stride of [.30,.05]){
+  const rolls=[0,.99],pace=createFoothillPace(()=>rolls.shift(),7,13);
+  let triggers=[];
+  for(let i=0;i<50;i++)assert.equal(pace.step(0),false);
+  for(let d=stride;d<=21+stride/2;d+=stride)if(pace.step(stride)){triggers.push(d);pace.reset();}
+  assert.equal(triggers.length,2);
+  assert.ok(Math.abs(triggers[0]-7)<=stride);
+  assert.ok(Math.abs((triggers[1]-triggers[0])-13)<=stride+.1);
+ }
+ const pace=createFoothillPace(()=>0);
+ assert.equal(pace.step(3),false);
+ assert.equal(pace.step(5),true);
+ pace.defer();assert.equal(pace.step(.5),false);assert.equal(pace.step(1.1),true);
+});
+
+test('dry travel and opposite directions select habitat from candidate, not from the hero’s feet',()=>{
+ const water={x:BROOK_FORD.x+2.02,z:3.3},dry={x:0.4,z:3.3};
+ assert.equal(foothillHabitat(water),'water-edge');
+ assert.equal(foothillHabitat(dry),'dry');
+ for(const ink of [true,false]){
+  const s=buildNorthEastField(new T.Scene(),false,ink,true),o={obstacles:s.obstacles,height:s.height,safe:()=>false};
+  const hero={x:-2.05,z:3.3};
+  const a=foothillEncounterSite(hero,[-1,0],o),b=foothillEncounterSite(hero,[1,0],o);
+  assert.equal(a?.enemy,'crab');
+  assert.equal(b?.enemy,'mouse');
+  for(const e of [a,b]){
+   assert.ok(e.repeatable&&fieldWalkable(e.x,e.z)&&!fieldBrook(e.x,e.z).wet);
+   const dist=Math.hypot(e.x-hero.x,e.z-hero.z);
+   assert.ok(dist>=3.2&&dist<=3.7);
+   assert.ok(stepField({...hero},(e.x-hero.x)/dist,(e.z-hero.z)/dist,2.3,s.obstacles)>2.28);
+  }
+  assert.equal(foothillEncounterSite(BROOK_FORD,[1,0],o),null);
+  assert.equal(foothillEncounterSite(hero,[1,0],{...o,safe:()=>true}),null);
+  assert.equal(foothillEncounterSite(hero,[0,0],o),null);
+  assert.equal(foothillEncounterSite(hero,[1,0],{...o,obstacles:{blocks:()=>true}}),null);
+ }
+});
+
+test('only the valley tutorial is fixed and all older save records remain usable',()=>{
+ assert.equal(findEncounter('valley',{x:-7.6,z:17.14},.1,1,0,[])?.id,'old-road-frog');
+ assert.equal(findEncounter('field',{x:-6.3,z:1.72},.1,1,0,[]),null);
+ const slot={zone:'field',x:1,z:2,face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,handled:['old-road-frog','foothill-crab','foothill-mouse','foothill-pass-mouse'],combatVitals:{hp:32,mp:10,items:1}};
+ const storage={getItem:k=>k===SUSPEND_KEY?JSON.stringify({...slot,version:1}):null,setItem:()=>{}};
+ assert.deepEqual(loadSuspend(storage),slot);
+ assert.equal(writeSuspend(storage,slot),true);
+});

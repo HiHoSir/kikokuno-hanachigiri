@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {BROOK_FORD,fieldBrook,fieldWalkable} from '../../game/northeast-field.mjs';
+import {BROOK_FORD,fieldBrook} from '../../game/northeast-field.mjs';
 import {ENCOUNTERS,findEncounter} from '../../game/opening-encounters.mjs';
 import {archiveTiming,heroMeleeAdvance,battleStepKind} from '../../game/field-combat-plan.mjs';
 
-test('three ordinary battles can begin at the wider 3.5 metre mark, but not from the wrong direction or mid-brook',()=>{
+test('the tutorial keeps its wider 3.5 metre approach and never triggers from the wrong direction',()=>{
  for(const e of ENCOUNTERS){
   const p={x:e.x-3.5,z:e.z};
   assert.equal(findEncounter(e.zone,p,.05,1,0,[])?.id,e.id);
@@ -14,8 +14,7 @@ test('three ordinary battles can begin at the wider 3.5 metre mark, but not from
  const p={x:BROOK_FORD.x,z:BROOK_FORD.z};
  assert.ok(fieldBrook(p.x,p.z).shallow);
  assert.equal(findEncounter('field',p,.1,1,0,[]),null);
- const c=ENCOUNTERS.find(e=>e.enemy==='crab');
- assert.ok(fieldWalkable(c.x,c.z)&&!fieldBrook(c.x,c.z).wet);
+ assert.equal(ENCOUNTERS.length,1);
 });
 test('the expanded opening distance stays open until a real movement phase and returns to zero afterwards',()=>{
  const a=archiveTiming.attack,gap=3.65;

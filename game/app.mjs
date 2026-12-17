@@ -5,11 +5,12 @@ import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=wide1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=random1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=random1';
 import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=griplight1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
-import {loadSuspend,writeSuspend} from './suspend.mjs?v=griplight1';
+import {loadSuspend,writeSuspend} from './suspend.mjs?v=random1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=valley33';
@@ -98,6 +99,7 @@ const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
 let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
+const foothillPace=createFoothillPace();
 let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
@@ -164,7 +166,7 @@ function beginLoadedCombat(event,sprite){
 }
 function resolveCombat(result,now){
  combatVitals={hp:result.hp,mp:result.mp,items:result.items??combatVitals.items};
- if(result.outcome==='win')handled=[...new Set([...handled,skirmish.event.id])];
+ if(result.outcome==='win'&&!skirmish.event.repeatable)handled=[...new Set([...handled,skirmish.event.id])];
  if(result.outcome==='lose'){
   combatVitals={...openingVitals(OPENING_HERO),items:combatVitals.items};
   const safe=zone==='field'?FIELD_SPAWN:spawn;hero.x=safe.x;hero.z=safe.z;first=true;
@@ -203,6 +205,7 @@ const actionTarget=()=>travelAt(zone,hero)??(zone==='lake'?lakeAction(hero):zone
 const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
 function loadRegion(){
+ if(zone==='field')foothillPace.reset();
  ({scene,stage}=sceneFor(zone,variant));
  scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,ridgeFlag.root,worldFlags.root);
  if(transfer&&zone==='valley')scene.add(transfer.group);
@@ -477,15 +480,25 @@ function frame(now){
  const intent=movementIntent(touch,inputs),fast=intent?.fast??false;let speed=0;
  if(intent&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&cinema==='off'){
    const [wx,wz]=relativeMotion(intent.x,intent.z,zone==='world'?OVERLAND_YAW:initialYaw);
-   const length=dt*intent.speed;
+   const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
    speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
    if(openingStory&&speed>0){
     const travel=travelAt(zone,hero,true);
     if(travel)travelOldRoad(travel);
     else if((zone==='valley'||zone==='field')&&trailCrossing(zone,hero))travelOldRoad();
     else if(now>=encounterDelay&&(zone!=='valley'||teaState==='heard'||teaState==='examined')){
-     const event=findEncounter(zone,hero,speed,wx,wz,handled);
-     if(event)startCombat(event);
+     const mx=hero.x-prevX,mz=hero.z-prevZ,moved=Math.hypot(mx,mz);
+     if(zone==='field'){
+      const safe=p=>!!travelAt('field',p)||!!fieldInteraction(p);
+      if(!safe(hero)&&foothillPace.step(moved)){
+       const event=foothillEncounterSite(hero,[mx,mz],{height:stage.height,obstacles:stage.obstacles,safe});
+       if(event){foothillPace.reset();startCombat(event);}
+       else foothillPace.defer();
+      }
+     }else{
+      const event=findEncounter(zone,hero,moved,mx/(moved||1),mz/(moved||1),handled);
+      if(event)startCombat(event);
+     }
     }
    }
  }
