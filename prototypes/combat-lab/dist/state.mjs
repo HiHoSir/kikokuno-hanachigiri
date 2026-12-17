@@ -92,7 +92,8 @@ export function dispatch(s,event,now){
  const strike=strikes[s.mode];
  if(strike&&!s.acted&&elapsed>=(s.setup?.timing?.[s.mode]?.impact??strike.impact)){
   if(s.setup&&s.mode==='heroCast'){
-   const amount=Math.min(13,s.setup.hero.hp-s.hizuki);
+   const power=s.setup.hero.spellPower??10;
+   const amount=Math.min(8+Math.floor(Math.max(0,power)/2),s.setup.hero.hp-s.hizuki);
    s={...s,hizuki:s.hizuki+amount,mp:s.mp-5,acted:true,log:'つむぎ。体力が '+amount+' 戻った。'};
   }else if(s.setup&&s.mode==='attack'){
    const amount=Math.max(1,Math.floor(s.setup.hero.atk/2-(s.setup.enemy.def+(s.setup.enemy.shell&&s.turn%3===1?4:0))/4));

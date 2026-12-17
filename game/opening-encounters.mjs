@@ -1,4 +1,4 @@
-export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13});
+export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
  frog:{name:'いたずら蛙',hp:10,atk:11,def:2,speed:10,approach:'水たまりから、いたずら蛙が跳ね出した。',hit:'蛙が水をはねかけた。'},
  mouse:{name:'笹ねずみ',hp:10,atk:12,def:2,speed:15,approach:'笹が揺れ、笹ねずみが飛び出した。',hit:'笹ねずみが足元に飛びかかった。'},

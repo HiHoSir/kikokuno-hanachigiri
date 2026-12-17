@@ -1,11 +1,11 @@
-import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=repent1';
+import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
 import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?v=rigleap4';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=random1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=spellpower1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=random1';
 import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=griplight1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
@@ -107,7 +107,7 @@ function showCombat(){
  const ready=state.mode==='ready',result=state.mode==='win'||state.mode==='lose';
  const menu=skirmish.menu;
  $('skirmish-name').textContent=ready?'緋月':ENEMIES[event.enemy].name;
- $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':state.log||state.returnLog;
+ $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ　術力 '+state.setup.hero.spellPower:menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':state.log||state.returnLog;
  $('skirmish-vitals').textContent='体 '+state.hizuki+'/'+OPENING_HERO.hp+'　技 '+state.mp+'/'+OPENING_HERO.mp;
  for(const e of commands.querySelectorAll('button')){
   const move=e.dataset.move,group=commandGroup[move];
