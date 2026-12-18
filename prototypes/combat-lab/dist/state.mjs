@@ -48,6 +48,7 @@ function nextAlly(s,i,now){
  if(i>=party.length)return enemyTurn(s,now);
  const command=s.queue[i],strike=strikes[command],item=isItem(command);
  return {...s,mode:strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,
+  critical:command==='attack'&&s.setup?.rollCritical?.()===true,
   log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が回復団子を取り出した。':'が防御に構えた。')};
 }
 const victoryLog=s=>(s.setup?.enemy.name??'石鈴の番人')+'は改心した。';
@@ -97,7 +98,8 @@ export function dispatch(s,event,now){
    s={...s,hizuki:s.hizuki+amount,mp:s.mp-5,acted:true,log:'つむぎ。体力が '+amount+' 戻った。'};
   }else if(s.setup&&s.mode==='attack'){
    const amount=Math.max(1,Math.floor(s.setup.hero.atk/2-(s.setup.enemy.def+(s.setup.enemy.shell&&s.turn%3===1?4:0))/4));
-   s={...s,enemy:Math.max(0,s.enemy-amount),acted:true,log:strike.hit+' ダメージ '+amount+'。'};
+   const dealt=s.critical?amount*2:amount;
+   s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:s.critical?'会心の一撃！ ダメージ '+dealt+'。':strike.hit+' ダメージ '+dealt+'。'};
   }else s={...s,enemy:Math.max(0,s.enemy-strike.damage),acted:true,log:strike.hit};
  }
  if(s.mode==='useItem'&&!s.acted&&elapsed>=405){

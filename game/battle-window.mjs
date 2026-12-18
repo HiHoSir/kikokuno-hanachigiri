@@ -1,0 +1,29 @@
+// Short action calls are presented before contact. Result text takes over at impact.
+export function battleCall(state,elapsed=Infinity){
+ if(state.acted)return null;
+ const {mode,setup}=state;
+ if(mode==='attack')return {side:'ally',text:'緋月の攻撃！'};
+ if(mode==='heroCast')return {side:'ally',text:'緋月の術「つむぎ」！'};
+ if(mode==='enemy'||mode==='guard'||mode==='whiteGuard'){
+  const enemy=setup?.enemy;
+  if(!enemy)return null;
+  if(enemy.shell&&state.turn%3===0)return {side:'foe',text:enemy.name+'は身を守った！'};
+  if(mode==='enemy'&&elapsed<ENEMY_ANTICIPATION)return {side:'wait',text:enemy.name+'が身構えた……'};
+  return {side:'foe',text:enemy.name+'の攻撃！'};
+ }
+ return null;
+}
+
+export const ENEMY_ANTICIPATION=240;
+export const CRITICAL_CHANCE=.025;
+export const rollBattleCritical=(random=Math.random)=>random()<CRITICAL_CHANCE;
+
+// Let the result settle before handing the turn over, without moving the impact.
+export function addBattleBreathingRoom(timing){
+ const out={...timing};
+ for(const [mode,ms] of [['attack',300],['enemy',320],['guard',320]]){
+  out[mode]={...timing[mode],length:timing[mode].length+ms};
+ }
+ out.enemy={...out.enemy,impact:timing.enemy.impact+ENEMY_ANTICIPATION,length:out.enemy.length+ENEMY_ANTICIPATION};
+ return out;
+}

@@ -105,3 +105,40 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 .entry-flash,.entry-words{position:absolute;inset:0;pointer-events:none}
 .entry-flash{z-index:1;background:#fffaf1}
 .entry-words{z-index:2;display:flex;align-items:center;justify-content:center;gap:min(4vw,24px);font:900 clamp(64px,18vmin,175px)/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#f7eee0;-webkit-text-stroke:1px #221b1c;text-shadow:3px 5px 1px #150b12,0 0 16px rgba(206,49,51,.45)}
+
+/* Battle window: dark lacquer, warm metal inlay, and vermilion command tabs. */
+#dusk-skirmish{
+ position:absolute;border:1px solid #ad8650;border-radius:4px;color:#fff2d3;
+ background:repeating-linear-gradient(0deg,#f7d09906 0 1px,transparent 1px 4px),linear-gradient(155deg,#38231ceF,#201719fa 55%,#261a17fa);
+ box-shadow:inset 0 0 0 3px #1d1514,inset 0 0 0 4px #a175487a,0 5px 22px #140d0bc0;
+}
+#dusk-skirmish::before,#dusk-skirmish::after{
+ content:"";position:absolute;width:17px;height:13px;pointer-events:none;
+ background:linear-gradient(135deg,#f8dfa7,#a27137);border:1px solid #e8c279;
+ clip-path:polygon(0 0,100% 0,100% 17%,22% 17%,22% 100%,0 100%);
+}
+#dusk-skirmish::before{inset:4px auto auto 4px}
+#dusk-skirmish::after{inset:auto 4px 4px auto;transform:rotate(180deg)}
+#dusk-skirmish header{padding-bottom:.36rem;border-bottom:1px solid #c3995e73;color:#f3d89f}
+#dusk-skirmish header strong{border-left:3px solid #bb5743;padding-left:.48rem;line-height:1.22;letter-spacing:.06em}
+#skirmish-vitals{color:#efdbb5;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#skirmish-line{overflow-wrap:anywhere}
+#dusk-skirmish[data-call] #skirmish-line{font-weight:700;letter-spacing:.055em;color:#ffe0a0}
+#dusk-skirmish[data-call=foe] #skirmish-line{color:#ffd0b5}
+#skirmish-commands button{
+ color:#fff0cf;border:1px solid #946c44;border-radius:3px;
+ background:linear-gradient(170deg,#54382a,#32201e);
+ box-shadow:inset 0 0 0 2px #2117179c;letter-spacing:.10em;min-height:44px;
+}
+#skirmish-commands :is(button[data-move=flee],button[data-move=back]){background:#302421}
+#skirmish-commands button[data-move=close]{background:linear-gradient(170deg,#713e2c,#482324)}
+@media(hover:hover){#skirmish-commands button:not(:disabled):hover{border-color:#eed097;background:#653d2b}}
+#skirmish-commands button:not(:disabled):active{background:#78452e}
+@media(forced-colors:active){
+ #dusk-skirmish{background:Canvas;color:CanvasText;border:2px solid CanvasText}
+ #dusk-skirmish :is(header,strong,#skirmish-line,#skirmish-vitals){color:CanvasText}
+ #skirmish-commands button{color:ButtonText;background:ButtonFace;border:1px solid ButtonText}
+}
+#dusk-skirmish[data-call=wait] #skirmish-line{color:#e4cea9;font-weight:500;letter-spacing:.11em}
+#dusk-skirmish[data-critical]{border-color:#ffe1a1}
+#dusk-skirmish[data-critical] #skirmish-line{font-weight:700;color:#ffdfa0}
