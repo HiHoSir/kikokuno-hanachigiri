@@ -1,11 +1,11 @@
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
-import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeservices1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeservices1';
+import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeFade1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeFade1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d2';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeLive3d1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeFade1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -26,7 +26,7 @@ async function boot(){
  const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
  let current='outside',wide=false,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
- let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='';
+ let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false;
  const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
@@ -141,7 +141,9 @@ async function boot(){
    staffPose=staff.update(p,now/1000,dt,atService(t));
   }else stage.update(now/1000,false,cam,p);
   if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose)});
-  r.render(state,cam);requestAnimationFrame(tick);
+  r.render(state,cam);
+  if(!presented){presented=true;live?.bridge.presented?.();}
+  requestAnimationFrame(tick);
  }
  await Promise.all((live?[plans[live.room]]:Object.values(plans)).map(async plan=>{
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
@@ -155,4 +157,4 @@ async function boot(){
  }
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }
-boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;caption.dataset.error='true';view.dataset.error=e.message;});
+boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;caption.dataset.error='true';view.dataset.error=e.message;live?.bridge.presented?.();});

@@ -3,7 +3,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=lakeservices1';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=lakeFade1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -132,7 +132,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    }
   }
  }
- for(const [x,z,w] of [[-4.6,-30.63,2.1],[-7.7,-26.53,1.82],[-2.7,-36,1.9]])for(let i=0;i<=Math.floor(w/.39);i++){
+ for(const [x,z,w] of [[-4.6,-30.63,2.1],[-7.7,-26.53,1.82]])for(let i=0;i<=Math.floor(w/.39);i++){
   const u=x+i*.39,y=h(u,z);
   cube(built,u,y-.06,z,.091,.73+.07*rnd(i,6),.1,0x87704e);
   if(i<Math.floor(w/.39))cube(built,u+.19,y+.37,z,.4,.091,.075,0x68583d);

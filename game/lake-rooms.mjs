@@ -1,18 +1,40 @@
 const ROOMS=Object.freeze({home:'漁師の家',tea:'湖畔の茶店',inn:'湖畔の宿'});
-const styles='.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#202d28;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room::backdrop{background:#202d28}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#26362eed}.lake-room__bar button{min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#202d28}';
+const styles='.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#080b09;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room::backdrop{background:#080b09}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#111713}.lake-room__bar button{min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#080b09;visibility:hidden;opacity:0;transition:opacity 170ms ease-out}.lake-room[data-transition=ready] .lake-room__frame{visibility:visible;opacity:1}.lake-room[data-transition=leaving] .lake-room__frame{visibility:visible;opacity:0}.lake-room__veil{position:fixed;inset:0;background:#080b09;z-index:59;pointer-events:none}.lake-room__veil[data-fade]{animation:lake-uncover 170ms ease-out both}@keyframes lake-uncover{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.lake-room__frame{transition:none}.lake-room__veil[data-fade]{animation:none}}';
 export function createLakeRooms(host,{readShop,buyDumpling,innPrice,rest,onClose}){
  const doc=host.ownerDocument,dlg=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('b'),exit=doc.createElement('button'),style=doc.createElement('style');
  style.textContent=styles;dlg.className='lake-room';dlg.setAttribute('aria-label','湖畔の村の建物');bar.className='lake-room__bar';exit.type='button';exit.textContent='村へ戻る';bar.append(title,exit);dlg.append(bar);host.append(style,dlg);
- let id=null,frame=null,prior=null;
- const close=()=>{if(!id)return;const left=id;id=null;frame?.remove();frame=null;if(dlg.open)dlg.close();onClose?.(left);if(prior?.isConnected)prior.focus({preventScroll:true});prior=null;};
- exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();close();});dlg.addEventListener('close',close);
+ let id=null,frame=null,prior=null,veil=null;
+ const duration=()=>doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches?0:170;
+ const finish=()=>{
+  if(!id)return;
+  const left=id,previous=prior,ms=duration();id=null;prior=null;
+  frame?.remove();frame=null;
+  veil?.remove();
+  const cover=doc.createElement('div');cover.className='lake-room__veil';cover.setAttribute('aria-hidden','true');
+  host.append(cover);veil=cover;
+  if(dlg.open)dlg.close();
+  onClose?.(left);
+  if(previous?.isConnected)previous.focus({preventScroll:true});
+  if(ms)cover.dataset.fade='';
+  setTimeout(()=>{cover.remove();if(veil===cover)veil=null;},ms);
+ };
+ const close=()=>{
+  if(!id||dlg.dataset.transition==='leaving')return;
+  if(dlg.dataset.transition!=='ready'||!duration()){finish();return;}
+  dlg.dataset.transition='leaving';
+  setTimeout(finish,duration());
+ };
+ exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();close();});dlg.addEventListener('close',()=>{if(!dlg.open)finish();});
  function open(room,{rescueLoss=null}={}){
   if(id||!Object.hasOwn(ROOMS,room))return false;
-  prior=doc.activeElement;id=room;
+  veil?.remove();veil=null;
+  prior=doc.activeElement;id=room;dlg.dataset.transition='loading';
   const label=ROOMS[room];title.textContent=label;
   const f=doc.createElement('iframe');frame=f;f.className='lake-room__frame';f.title=label;
   const stillOpen=()=>frame===f&&id===room;
-  const bridge={room};
+  const bridge={room,presented:()=>{
+   if(stillOpen()&&dlg.dataset.transition==='loading')dlg.dataset.transition='ready';
+  }};
   if(room==='tea'||room==='inn')bridge.readShop=()=>stillOpen()?readShop():null;
   if(room==='tea')bridge.buyDumpling=()=>stillOpen()?buyDumpling():'店は閉まっています。';
   if(room==='inn')Object.assign(bridge,{price:innPrice,rescueLoss,rest:()=>stillOpen()?rest():'宿は閉まっています。'});
@@ -22,7 +44,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,innPrice,rest,onClose
    inner.title=label;
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','lakeLive3d1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','lakeFade1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,get active(){return id;}};

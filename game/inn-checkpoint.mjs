@@ -1,4 +1,4 @@
-import {LAKE_PLOTS} from './lakeside.mjs?v=lakeservices1';
+import {LAKE_PLOTS} from './lakeside.mjs?v=lakeFade1';
 
 export const LAKE_INN='lakeside';
 const door=LAKE_PLOTS.find(plot=>plot.id==='inn').door;

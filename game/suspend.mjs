@@ -5,18 +5,23 @@ import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=growthtrial2';
 import {canWalk} from './world.mjs?v=valley20';
 import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';
-import {walkable as lakesideWalkable} from './lakeside.mjs?v=lakeservices1';
+import {LAKE_PLOTS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeFade1';
 
-import {innCheckpoint} from './inn-checkpoint.mjs?v=inncheck1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeFade1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable]]);
+const fisherHouse=LAKE_PLOTS.find(p=>p.id==='home');
 function validate(record,restore=false){
  if(!record||record.version!==1)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,rescueLoss}=record;
  let {x,z}=record;
  const walkable=checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
+ // Older saves can occupy ground that now belongs to the moved house.
+ if(restore&&zone==='lake'&&Math.abs(x-fisherHouse.x)<fisherHouse.w/2+.12&&Math.abs(z-fisherHouse.z)<fisherHouse.d/2+.12){
+  x=fisherHouse.door.x;z=fisherHouse.door.z+.075;
+ }
  if(!walkable(x,z)){
   if(!restore||zone!=='field'||combatVitals!==undefined||!fieldWalkable(x,z,.16,false))return null;
   const oldX=x,oldZ=z;
