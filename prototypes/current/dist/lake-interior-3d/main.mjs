@@ -4,7 +4,7 @@ import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=la
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeservices1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d2';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interior3d2';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorStaff1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const seed=new URL('../home-study/plans.json',import.meta.url);
 async function boot(){
@@ -18,7 +18,7 @@ async function boot(){
  const player=await loadHizuki3D(false,false),shadow=contactShadow();shadow.scale.set(.86,.65,1);
  const cam=new T.OrthographicCamera(-1,1,1,-1,.05,85),ray=new T.Raycaster();
  const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
- const yaw=.245,sin=Math.sin(yaw),cos=Math.cos(yaw);
+ const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
  let current='outside',wide=false,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='';
@@ -102,7 +102,7 @@ async function boot(){
   const look=wide?[cx,.32,cz]:[X,Y+.42,Z-.4];
   if(snap)focus.set(...look);else focus.lerp(new T.Vector3(...look),1-Math.exp(-dt*8));snap=false;
   cam.left=-size*ar;cam.right=size*ar;cam.top=size;cam.bottom=-size;cam.updateProjectionMatrix();
-  cam.position.set(focus.x+sin*18,focus.y+16,focus.z+cos*18);cam.lookAt(focus);
+  cam.position.set(focus.x+sin*horizon,focus.y+rise,focus.z+cos*horizon);cam.lookAt(focus);
  }
  function tick(now){
   const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;
@@ -131,7 +131,7 @@ async function boot(){
  await Promise.all(Object.values(plans).map(async plan=>{
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const room=buildInterior(scene,plan);rooms.set(plan.id,{scene,room});
-  await addStaff(scene,plan);
+  await addStaff(scene,plan,yaw,elevation);
  }));
  go('outside');ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }

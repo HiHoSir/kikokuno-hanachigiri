@@ -25,3 +25,22 @@ test('the guest room, tea platform and house step have real elevation',()=>{
  assert.ok(plans.tea.level(305,150)>plans.tea.level(...plans.tea.spawn));
  assert.ok(plans.home.level(245,110)>plans.home.level(...plans.home.spawn));
 });
+
+test('staff image stands upright at its original foot anchor without disabling world depth', async()=>{
+ const T=await import('../../game/assets/three.mjs');
+ const {staffBillboard}=await import('../../prototypes/current/dist/lake-interior-3d/scene.mjs');
+ const yaw=.245, elevation=Math.atan2(16,18), offset=.083;
+ const map=new T.Texture(), mesh=staffBillboard(map,yaw,elevation);
+ const plane=mesh.geometry.attributes.position;
+ assert.equal(mesh.material.map,map);
+ assert.equal(mesh.material.depthTest,true);
+ assert.equal(mesh.material.depthWrite,true);
+ assert.ok(mesh.material.alphaTest>0);
+ mesh.updateMatrixWorld();
+ const ul=new T.Vector3().fromBufferAttribute(plane,0).applyMatrix4(mesh.matrixWorld);
+ const ll=new T.Vector3().fromBufferAttribute(plane,2).applyMatrix4(mesh.matrixWorld);
+ const height=ul.y-ll.y;
+ assert.ok(Math.abs(ul.z-ll.z)<1e-6&&Math.abs(ul.x-ll.x)<1e-6,'head must not lean into the back wall');
+ assert.ok(Math.abs(ll.y+height*offset)<1e-6,'foot anchor must remain on the floor');
+ assert.ok(Math.abs(height*Math.cos(elevation)-2.07)<1e-6,'keep original apparent sprite height');
+});

@@ -210,10 +210,19 @@ async function spriteTexture(ref){
  } else tex=new T.Texture(image);
  tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;return tex;
 }
-export async function addStaff(scene,plan){
+// The camera pitches down but staff stand vertically. A fully camera-facing sprite
+// leans into furniture behind it, letting the depth buffer cut through the hair.
+const staffPlane=new T.PlaneGeometry(1,1).translate(0,.5-.083,0);
+export function staffBillboard(map,yaw,elevation){
+ const staff=new T.Mesh(staffPlane,new T.MeshBasicMaterial({map,alphaTest:.28,depthWrite:true}));
+ staff.rotation.y=yaw;
+ staff.scale.set(1.38,2.07/Math.cos(elevation),1);
+ return staff;
+}
+export async function addStaff(scene,plan,yaw,elevation){
  await Promise.all(plan.staff.map(async ref=>{
   const map=await spriteTexture(ref);
-  const m=new T.Sprite(new T.SpriteMaterial({map,alphaTest:.28,depthWrite:true,transparent:false}));
-  const [x,z]=toWorld(plan,ref.x,ref.z);m.position.set(x,plan.level(ref.x,ref.z)*plan.scale,z);m.center.set(.5,.083);m.scale.set(1.38,2.07,1);scene.add(m);
+  const m=staffBillboard(map,yaw,elevation);
+  const [x,z]=toWorld(plan,ref.x,ref.z);m.position.set(x,plan.level(ref.x,ref.z)*plan.scale,z);scene.add(m);
  }));
 }
