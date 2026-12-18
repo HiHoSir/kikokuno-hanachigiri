@@ -1,4 +1,4 @@
-import {addTrailSign} from './trail-sign.mjs?v=trailreturn1';
+import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=ford1';
 import * as T from './assets/three.mjs';
@@ -6,7 +6,7 @@ import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=ford1';
+import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=rockpass1';
 
 const C=n=>new T.Color(n), points=()=>({p:[],c:[]});
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -53,10 +53,11 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   for(const [u,v,w] of [[a,c,b],[a,d,c]]){
    const qx=(u[0]+v[0]+w[0])/3,qz=(u[2]+v[2]+w[2])/3,g=fieldTerrain(qx,qz);
    if(g.y<SHORE_LEVEL-.65)continue;
-   const t=(1-clamp((g.road-.81)/.58))*.93,l=(1-clamp((g.lookout-.46)/.42))*.91;
+   const t=(1-g.pass.taper)*(1-clamp((g.road-.81)/.58))*.93+g.pass.dust*.91,l=(1-clamp((g.lookout-.46)/.42))*.91;
    const color=C(solidColor(ink,g.type==='path'?'grass':g.type))
     .lerp(C(solidColor(ink,'path')),Math.max(t,l)).multiplyScalar(.93+.12*wave(qx,qz)+.11*(hash(i+j*.31,j)-.45));
    if(g.brook.active&&g.brook.distance<g.brook.width+1.13)color.lerp(C(0x817c61),.71*clamp((g.brook.width+1.03-g.brook.distance)/.91));
+   color.lerp(C(0x727b68),clamp(g.pass.lift*.32));
    face(ground,u,v,w,color);
   }
  }
@@ -91,7 +92,6 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  const surface=mesh(gleam,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.51,depthWrite:false}));
  const floats=surface.geometry.getAttribute('position');floats.setUsage(T.DynamicDrawUsage);surface.frustumCulled=false;scene.add(surface);
  const yAt=(x,z)=>fieldGround(x,z,step);
- solids.push(addTrailSign(scene,{id:'mirror-valley-return-sign',x:-12.72,z:1.9,yaw:-.17,scale:.76,tilt:.05,title:'鏡の祠',detail:'谷の一軒家'},yAt));
  function tree(x,z,h,kind,far=false){
   nature.push({kind:kind+(far?'-far':''),x,z,y:yAt(x,z)-.035,angle:hash(x,z)*6.29,sx:h*(.90+.15*hash(z,x)),sy:h,sz:h*.91,tone:.89+.15*hash(x,z+1)});
   if(!far)solids.push({x,z,rx:h*.045,rz:h*.043});
@@ -112,7 +112,11 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   if(sx>.37)solids.push({x,z,rx:sx*.68,rz:sz*.68});
  }
  // Exposed rock shoulders make the arrival cut read as the other end of a pass.
- for(const p of [[-16.0,1.7,1.2,2.05,1.0,'moss'],[-16.0,6.02,1.20,1.63,.84,'bank'],[-16.85,1.03,2.1,3.16,1.55,'bank'],[-16.93,6.85,2.0,2.68,1.63,'moss'],[1.63,9.59,.64,.75,.61,'moss'],[2.31,9.82,.93,.42,.64,'bank'],[11.85,-2.22,.83,1.1,.74,'moss'],[18.97,-11.27,1.44,1.1,1.12,'bank']])rock(...p);
+ for(const p of [[-16.0,1.7,1.2,2.05,1.0,'moss'],[-16.0,6.02,1.20,1.63,.84,'bank'],[-16.85,1.03,2.1,3.16,1.55,'bank'],[-16.93,6.85,2.0,2.68,1.63,'moss'],[1.63,9.59,.64,.75,.61,'moss'],[2.31,9.82,.93,.42,.64,'bank'],[11.85,-2.22,.83,1.1,.74,'moss']])rock(...p);
+ for(const [along,across,sx,sy,sz,kind] of PASS_OUTCROPS){
+  const {x,z}=FOOTHILL_PASS.at(along,across);
+  rock(x,z,sx,sy*.88,sz,kind);
+ }
  for(let i=0;i<62;i++){
   const x=-23+hash(i,14)*47,z=-16+hash(i,20)*28,g=fieldTerrain(x,z);
   if(g.brook.wet||g.road<1.55||g.lookout<1.11||g.shore<.02)continue;

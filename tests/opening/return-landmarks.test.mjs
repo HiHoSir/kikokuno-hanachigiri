@@ -4,20 +4,22 @@ import * as T from '../../game/assets/three.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
 import {buildNorthEastField} from '../../game/northeast-field-scene.mjs';
 import {geography,overlandFloor,RETURN_FARM,lookOverland,OVERLAND_START,PASS_GATE,travelAt,walkOverland} from '../../game/overland.mjs';
-import {FIELD_RETURN,FIELD_SPAWN,fieldInteraction,stepField} from '../../game/northeast-field.mjs';
+import {FIELD_RETURN,FIELD_SPAWN,fieldTerrain,fieldInteraction,stepField} from '../../game/northeast-field.mjs';
 
-test('the return to the foothills has a farmhouse landmark and sign in the phone frame',()=>{
+test('the return to the foothills has a smaller farmhouse but no sign in the phone frame',()=>{
  for(const soft of [true,false]){
   const scene=new T.Scene(),stage=buildOverland(scene,soft,true);
+  assert.equal(scene.getObjectByName('foothill-return-sign'),undefined);
+  assert.ok(RETURN_FARM.house.w<=1.40);
   const approach={x:7,z:12.7};
   for(const hero of [OVERLAND_START,approach])for(const aspect of [390/844,844/390]){
    const camera=new T.PerspectiveCamera(aspect<1?62:52,aspect,.09,160);
    const {eye,focus}=lookOverland(hero,stage.height(hero.x,hero.z),aspect);
    camera.position.set(...eye);camera.lookAt(...focus);camera.updateMatrixWorld();
-   for(const name of ['mirror-valley-farmhouse','foothill-return-sign']){
+   for(const name of ['mirror-valley-farmhouse']){
     const object=scene.getObjectByName(name);
     assert.ok(object,`${name} is missing`);
-    const p=object.position.clone();p.y+=name.endsWith('sign')?1.4:1.15;
+    const p=object.position.clone();p.y+=.61;
     const {x,y,z}=p.project(camera);
     assert.ok(Math.abs(x)<.92&&Math.abs(y)<.88&&z<1,`${name} is out of frame at ${aspect}: ${x}, ${y}`);
    }
@@ -27,10 +29,10 @@ test('the return to the foothills has a farmhouse landmark and sign in the phone
   assert.equal(travelAt('world',p,true)?.map,'field');
  }
 });
-test('the foothill valley trail is marked without obstructing entry to the valley',()=>{
+test('the foothill valley trail has no sign and still reaches the valley',()=>{
  for(const soft of [true,false]){
   const scene=new T.Scene(),stage=buildNorthEastField(scene,soft,true);
-  assert.ok(scene.getObjectByName('mirror-valley-return-sign'),'missing valley trail sign');
+  assert.equal(scene.getObjectByName('mirror-valley-return-sign'),undefined);
   assert.match(fieldInteraction(FIELD_RETURN).label,/鏡の祠/);
   const p={...FIELD_SPAWN},dx=FIELD_RETURN.x-p.x,dz=FIELD_RETURN.z-p.z,d=Math.hypot(dx,dz);
   assert.ok(stepField(p,dx/d,dz/d,d,stage.obstacles)>d-.015);
@@ -56,4 +58,25 @@ test('the house and terraced rice beds sit on real, ascending terrain benches',(
  }
  for(let i=1;i<RETURN_FARM.paddies.length;i++)
   assert.ok(RETURN_FARM.paddies[i].y-RETURN_FARM.paddies[i-1].y>=.40);
+});
+
+test('both sides of the crossing visibly rise into a narrow rock cut at the true transition',()=>{
+ const cases=[
+  ['world',PASS_GATE,OVERLAND_START,geography,buildOverland,walkOverland,'field'],
+  ['field',{x:18.7,z:-9.91},{x:17.64,z:-8.37},fieldTerrain,buildNorthEastField,stepField,'world'],
+ ];
+ for(const [zone,gate,start,terrain,build,walk,dest] of cases){
+  const d=Math.hypot(gate.x-start.x,gate.z-start.z),dx=(gate.x-start.x)/d,dz=(gate.z-start.z)/d;
+  const floor=terrain(gate.x,gate.z).y;
+  for(const side of [-1,1]){
+   const x=gate.x+dz*side*1.95,z=gate.z-dx*side*1.95;
+   assert.ok(terrain(x,z).y>=floor+1.0,`${zone} shoulder ${side} rises next to the crossing`);
+   assert.equal(travelAt(zone,{x,z},true),undefined,'cannot transfer on a rock shoulder');
+  }
+  for(const soft of [true,false]){
+   const scene=new T.Scene(),stage=build(scene,soft,true),p={...start};
+   assert.ok(walk(p,dx,dz,d,stage.obstacles)>d-.015,`${zone} lane is unobstructed`);
+   assert.equal(travelAt(zone,p,true)?.map,dest);
+  }
+ }
 });

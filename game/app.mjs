@@ -17,11 +17,11 @@ import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=valley33';
 import {buildLakeside} from './lakeside-scene.mjs?v=valley34';
-import {HAMLET,STONE,OBSERVE,enterLake,lakeAction,stepLake} from './lakeside.mjs?v=valley34';
-import {buildOverland} from './overland-scene.mjs?v=trailreturn1';
-import {OVERLAND_YAW,OVERLAND_START,PASS_GATE,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=trailreturn1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=trailreturn1';
-import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=trailreturn1';
+import {HAMLET,STONE,OBSERVE,lakeAction,stepLake} from './lakeside.mjs?v=valley34';
+import {buildOverland} from './overland-scene.mjs?v=rockpass1';
+import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=rockpass1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=rockpass1';
+import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
@@ -89,12 +89,10 @@ const lakeFlags=interactionFlags(cellSize,[
  ['pass',LOCAL_GATE.x,0,LOCAL_GATE.z,'village-exit'],
  ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
  ]);
-const ridgeFlag=interactionFlags(cellSize,[['ridge',enterLake.x,0,enterLake.z,'ridge-enter']]);
 const worldFlags=interactionFlags(cellSize,[
- ['field-pass',PASS_GATE.x,0,PASS_GATE.z,'overland-return'],
  ['field-village',VILLAGE_GATE.x,0,VILLAGE_GATE.z,'village-enter'],
 ]);
-scene.add(flags.root,fieldFlags.root,lakeFlags.root,ridgeFlag.root,worldFlags.root);
+scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root);
 const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x263420,transparent:true,opacity:.28,depthWrite:false}));
 shadow.rotation.x=-Math.PI/2;shadow.scale.set(.31,.195,1);scene.add(shadow);
 const sound=ambience(atmosphere);
@@ -221,15 +219,14 @@ const routeFade=$('route-fade'),routeLabel=$('route-label');
 function loadRegion(){
  if(zone==='field')foothillPace.reset();
  ({scene,stage}=sceneFor(zone,variant));
- scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,ridgeFlag.root,worldFlags.root);
+ scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root);
  if(transfer&&zone==='valley')scene.add(transfer.group);
  if(hero3d)scene.add(hero3d.root);
- flags.root.visible=zone==='valley';fieldFlags.root.visible=ridgeFlag.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';
+ flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';
  if(zone==='field'){
   const [a,b]=fieldFlags.root.children;
   a.position.y=stage.height(FIELD_RETURN.x,FIELD_RETURN.z)+.78;
   b.position.y=stage.height(FIELD_OVERLOOK.x,FIELD_OVERLOOK.z)+.65;
-  ridgeFlag.root.children[0].position.y=stage.height(enterLake.x,enterLake.z)+.74;
  }
  if(zone==='lake'||zone==='world')for(const s of (zone==='lake'?lakeFlags:worldFlags).root.children)s.position.y=stage.height(s.position.x,s.position.z)+(zone==='world'?1.36:.68);
  const region=zone==='world'?'北東の大陸・フィールド':zone==='lake'?'湖畔の村':zone==='field'?'北東の大陸・山裾':'鏡の祠';
@@ -326,7 +323,7 @@ function renderTitle(now,dt){
  const shot=sampleTitleDemo(titleClock,cam.aspect,reduce);
  const demo=sceneFor(shot.zone,variant);
  actor.visible=shadow.visible=false;if(hero3d)hero3d.root.visible=false;
- for(const flag of [flags,fieldFlags,lakeFlags,ridgeFlag,worldFlags])flag.root.visible=false;
+ for(const flag of [flags,fieldFlags,lakeFlags,worldFlags])flag.root.visible=false;
  transfer?.update(0,0,reduce);
  if(cam.fov!==shot.fov){cam.fov=shot.fov;cam.updateProjectionMatrix();}
  cam.position.fromArray(shot.eye);cam.lookAt(...shot.focus);
@@ -711,9 +708,8 @@ function frame(now){
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
- ridgeFlag.update(zone==='field'&&visible&&nearby(enterLake,2.6)?['ridge']:[],s?.id);
  lakeFlags.update(zone==='lake'&&visible?[[LOCAL_GATE,'pass'],[OBSERVE,'flow']].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
- worldFlags.update(zone==='world'&&visible?[[PASS_GATE,'field-pass'],[VILLAGE_GATE,'field-village']].filter(([p])=>nearby(p,7.8)).map(([,id])=>id):[],s?.id);
+ worldFlags.update(zone==='world'&&visible?(nearby(VILLAGE_GATE,7.8)?['field-village']:[]):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
  const action=$('action');

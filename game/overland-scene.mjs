@@ -1,4 +1,4 @@
-import {addTrailSign} from './trail-sign.mjs?v=trailreturn1';
+import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {buildOverlandNature} from './overland-nature.mjs?v=valley27';
 import * as T from './assets/three.mjs';
@@ -6,7 +6,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,PASS_GATE,OVERLAND_START,RETURN_FARM} from './overland.mjs?v=trailreturn1';
+import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM} from './overland.mjs?v=rockpass1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const hash=(i,j)=>{const f=Math.sin(71.169*i+37.411*j)*43758.545;return f-Math.floor(f);};
 const Q=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
@@ -53,8 +53,9 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
    g.lerp(col(0x5d7555),C(t.foothill/3.6)*.77);
    if(t.hills>3.8)g.lerp(col(0x5b7769),C((t.hills-3.5)/6.8));
    if(Math.min(t.s,t.l)<2)g.lerp(col(0xb6a985),C(.3+(2-Math.min(t.s,t.l))*.23));
-   g.lerp(col(0xcaad79),C((1.98-t.road)/1.13)*.94);
+   g.lerp(col(0xcaad79),(1-t.pass.taper)*C((1.98-t.road)/1.13)*.94+t.pass.dust*.91);
    g.lerp(col(0xbea375),C((1.43-t.east)/.91)*.70).lerp(col(0xc1a677),C((1.08-t.side)/.7)*.77);
+   g.lerp(col(0x777864),C(t.pass.lift*.35));
    face(terrain,u,v,w,g.multiplyScalar(.95+hash(i,j)*.095));
   }
  }
@@ -94,7 +95,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  const footing=homeY-Math.min(...houseGround)+.20;
  const farmhouse=meshData();
  box(farmhouse,0,-footing,0,W+.16,footing+.015,D+.16,0x887b60);
- hamletHouse(farmhouse,0,0,0,W,D,.90,0xb89260,0x624b3b);
+ hamletHouse(farmhouse,0,0,0,W,D,.56,0xb89260,0x624b3b);
  const house=mesh(farmhouse);
  house.name='mirror-valley-farmhouse';house.position.set(homeX,homeY,homeZ);scene.add(house);
  solids.push({x:homeX,z:homeZ,rx:1.36,rz:.98});
@@ -114,15 +115,14 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   solids.push({x,z,rx:w*.49,rz:d*.48});
  }
  const fields=mesh(paddy,flat);fields.name='mirror-valley-terraced-paddies';scene.add(fields);
- solids.push(addTrailSign(scene,{id:'foothill-return-sign',x:7.05,z:17.11,yaw:.35,tilt:.45,title:'山裾',detail:'鏡の祠・一軒家'},h));
  for(const [x,z,size,kind] of [[4.2,17.9,2.0,'cedar'],[5.2,15.95,1.9,'pine'],[14.4,15.0,2.35,'cedar'],[15.7,17.6,2.65,'pine'],[14.25,18.35,1.85,'cedar']]){
   trees.push({kind,x,z,y:h(x,z)-.065,sx:size*.86,sy:size,sz:size*.92,angle:hash(x,z)*6.28,tone:.86});
   solids.push({x,z,rx:size*.095,rz:size*.095});
  }
- // Low entrance cairns frame the route back to the mountain foothill.
- for(const s of [-1,1])for(let j=0;j<3;j++){
-  const x=PASS_GATE.x+s*(1.44+j*.06),z=PASS_GATE.z-.10,H=h(x,z)+j*.22,w=.88-.18*j;
-  box(objects,x,H-.14,z,w,.25,w*.8,j===2?0x9a9b78:0x777e69);
+ for(const [along,across,sx,sy,sz,kind] of PASS_OUTCROPS){
+  const {x,z}=OVERLAND_PASS.at(along,across);
+  rocks.push({kind,x,z,y:h(x,z)-.32,angle:hash(x,z)*6.28,sx,sy,sz,tone:.90});
+  solids.push({x,z,rx:sx*.64,rz:sz*.61});
  }
  for(let i=0;i<(soft?288:448);i++){
   const x=-48+hash(i,1)*109,z=-55+hash(i,3)*77,t=geography(x,z);

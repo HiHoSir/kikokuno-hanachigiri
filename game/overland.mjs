@@ -1,7 +1,9 @@
+import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
 import {enterLake,returnFromLake} from './lakeside.mjs?v=valley26';
 // Regional excerpt of world-study: (95.45,18.05) is 海風の高台,
 // (93.6,11.62) is the forest lake. Approximately five game meters per study unit.
 export const OVERLAND_START={x:7.25,z:15.25},PASS_GATE={x:8.46,z:17.15};
+export const OVERLAND_PASS=mountainPass(PASS_GATE,OVERLAND_START);
 export const VILLAGE_GATE={x:-2.2,z:-16.15},VILLAGE_RETURN={x:-1.25,z:-13.95};
 export const LOCAL_START={x:-1.01,z:-27.30},LOCAL_GATE={x:-1.13,z:-24.65};
 export const OVERLAND_YAW=-.39,SEA=-.3,LAKE=.82;
@@ -9,7 +11,7 @@ export const OVERLAND_ROAD=[[8.93,18.14],[7.25,15.25],[6.5,5.5],[3.25,.11],[2.4,
 export const PROMONTORY=[[4.9,2.75],[-2.18,2.6],[-7.9,4.15],[-12.4,3.08]];
 export const EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8.06]];
 export const RETURN_FARM={
- house:{x:10.72,z:18.05,w:2.20,d:1.55,y:2.58},
+ house:{x:11.04,z:18.18,w:1.32,d:.99,y:2.61},
  paddies:[
   {x:10.98,z:15.29,w:1.63,d:.77,y:2.75},
   {x:12.05,z:16.43,w:1.54,d:.77,y:3.19},
@@ -50,7 +52,8 @@ export function geography(x,z){
   +1.45*bell(x,z,16.1,19.2,3.20,2.55))*ease(1.0,3.45,road);
  const y0=low+foothill+hills*(.16+.84*ease(.8,6,Math.min(road,side,east))),coastBlend=ease(-1.25,4.5,s),lakeBlend=ease(-.85,2.6,l);
  const y1=y0*lakeBlend+(LAKE-.25+.16*l)*(1-lakeBlend);
- let y=y1*coastBlend+(SEA-.22+.11*s)*(1-coastBlend);
+ const pass=OVERLAND_PASS.sample(x,z);
+ let y=y1*coastBlend+(SEA-.22+.11*s)*(1-coastBlend)+pass.lift*ease(.1,2.15,s);
  // Local, graduated benches are part of the terrain, not floating paddy bins.
  let strongest=0,level=y;
  for(const b of farmBenches){
@@ -60,7 +63,7 @@ export function geography(x,z){
   if(f>strongest){strongest=f;level=b.y;}
  }
  y+=(level-y)*strongest;
- return {s,l,road,side,east,hills,foothill,y};
+ return {s,l,road,side,east,hills,foothill,pass,y};
 }
 export const overlandGrid=soft=>soft?.89:.66, overlandOrigin=[-61,-68];
 export function overlandFloor(x,z,d){

@@ -1,3 +1,6 @@
+import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
+import {enterLake,returnFromLake} from './lakeside.mjs?v=valley26';
+export const FOOTHILL_PASS=mountainPass(enterLake,returnFromLake);
 export const FIELD_BOUNDS=Object.freeze({w:-17,e:24,n:-16,s:16});
 export const FIELD_ROAD=Object.freeze([[-17,4],[-14,3.4],[-10,2.0],[-5,.8],[-1,2.1],[4,1.5],[8,-1.6],[13,-4.4],[17,-6.7],[18.8,-10.1]].map(Object.freeze));
 export const LOOKOUT=Object.freeze([[-5,.8],[-4.2,4.3],[-2.4,7.65],[1.5,8.35],[5.2,6.45],[6.2,3.7],[4,1.5]].map(Object.freeze));
@@ -46,8 +49,10 @@ export function fieldTerrain(x,z){
   const bed=brook.y-(.52-.38*brook.ford)+section*(.72-.38*brook.ford);
   y=y+(bed-y)*bank;
  }
+ const pass=FOOTHILL_PASS.sample(x,z);
+ y+=pass.lift;
  const type=shore<-.1?'sea':shore<1.9?'shore':(hill>3.15&&lane>2.48)?'slope':road<1.23||lookout<.76?'path':'grass';
- return {y,type,hill,road,lookout,shore,brook};
+ return {y,type,hill,road,lookout,shore,brook,pass};
 }
 export function fieldGround(x,z,cell=.58){
  const xx=-34+Math.floor((x+34)/cell)*cell,zz=-28+Math.floor((z+28)/cell)*cell;
