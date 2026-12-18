@@ -3,14 +3,15 @@ import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
 import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeservices1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeservices1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interior3d1';
+import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d2';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interior3d2';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const seed=new URL('../home-study/plans.json',import.meta.url);
 async function boot(){
  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
+ r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
  r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.outputColorSpace=T.SRGBColorSpace;
- r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.03;
+ r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.06;
  const data=await fetch(seed).then(r=>{if(!r.ok)throw Error('間取りを読み込めませんでした');return r.json();});
  const plans=makePlans(data.fish),rooms=new Map(),outside=new T.Scene();outside.background=new T.Color(0x55664c);
  const stage=buildLakeside(outside,true,true,true);
@@ -120,7 +121,7 @@ async function boot(){
   r.render(state,cam);requestAnimationFrame(tick);
  }
  await Promise.all(Object.values(plans).map(async plan=>{
-  const scene=new T.Scene();scene.background=new T.Color(0x31362d);lightRoom(scene);
+  const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const room=buildInterior(scene,plan);rooms.set(plan.id,{scene,room});
   await addStaff(scene,plan);
  }));

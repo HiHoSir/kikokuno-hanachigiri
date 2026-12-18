@@ -1,10 +1,10 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>湖畔の村｜室内3D試遊</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>湖畔の村｜室内3D試遊・改訂版</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#252b24;color:#f1e6c9;font:15px system-ui,sans-serif;overscroll-behavior:none}
 main{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);padding-top:env(safe-area-inset-top)}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px;flex-wrap:wrap;background:#242e25;border-bottom:1px solid #8f8466}
-header b{font-size:15px;color:#f1dfb3}nav{display:flex;gap:5px;flex-wrap:wrap}button{background:#3d4839;border:1px solid #96927c;color:inherit;border-radius:7px;padding:6px 10px;min-height:42px;font-size:14px;touch-action:manipulation}
-button[aria-pressed=true]{background:#7b6848;border-color:#ead4a0;color:#fff4d3}button:disabled{opacity:.5}#view{position:relative;min-height:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
+header b{font-size:15px;color:#f1dfb3}nav{display:flex;gap:5px;flex-wrap:wrap}button{background:#3b4840;border:1px solid #96927c;color:inherit;border-radius:7px;padding:6px 10px;min-height:42px;font-size:14px;touch-action:manipulation}
+button[aria-pressed=true]{background:#756652;border-color:#ead4a0;color:#fff4d3}button:disabled{opacity:.5}#view{position:relative;min-height:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
 #caption,#speech{position:absolute;left:14px;top:12px;pointer-events:none;background:#1e2821e8;padding:8px 12px;border:1px solid #9a8a6c;border-radius:8px;line-height:1.55;max-width:calc(100% - 28px)}
 #caption small{display:block;color:#d7c5a2}#speech{top:auto;bottom:max(118px,calc(env(safe-area-inset-bottom) + 96px));max-width:min(520px,calc(100% - 28px))}
 #pad{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:max(13px,env(safe-area-inset-left));width:105px;aspect-ratio:1;border:1px solid #f5e4b077;border-radius:50%;background:#212c24a8;touch-action:none}
@@ -12,6 +12,6 @@ button[aria-pressed=true]{background:#7b6848;border-color:#ead4a0;color:#fff4d3}
 #actions{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right));display:grid;gap:6px}#actions>button{min-height:44px;background:#293b2eed}
 @media(min-width:720px){header{padding-inline:18px}#pad{width:96px}#actions{display:flex}}
 </style>
-<main><header><b>湖畔の村｜室内3D試遊</b><nav aria-label="比較先"><button data-place="outside" aria-pressed="true">屋外</button><button data-place="inn">宿</button><button data-place="tea">茶店</button><button data-place="home">漁師の家</button><button id="wide" aria-pressed="true">全景</button></nav></header>
+<main><header><b>湖畔の村｜室内3D試遊・改訂版</b><nav aria-label="比較先"><button data-place="outside" aria-pressed="true">屋外</button><button data-place="inn">宿</button><button data-place="tea">茶店</button><button data-place="home">漁師の家</button><button id="wide" aria-pressed="true">全景</button></nav></header>
 <div id="view"><canvas id="screen" aria-label="湖畔の村の3D試遊"></canvas><div id="caption" role="status">読み込み中</div><div id="speech" role="status" hidden></div><div id="pad" role="group" aria-label="移動スティック"><i></i></div><div id="actions"><button id="action" disabled>調べる</button><button id="exit" hidden>戸口へ戻る</button></div></div></main>
-<script type="module" src="./main.mjs?v=interior3d1"></script></html>
+<script type="module" src="./main.mjs?v=interior3d2"></script></html>
