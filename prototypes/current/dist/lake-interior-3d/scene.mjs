@@ -1,5 +1,6 @@
 import * as T from '../../../../game/assets/three.mjs';
 import {toWorld} from './plans.mjs';
+import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
 const colors={base:0x937657,wood:0x746049,rough:0x827059,slats:0x9e8a6e,wharf:0x777b70,earth:0x827762,stone:0x9c9988,garden:0x939588,tatami:0x9ea17a,mat:0xa39d74};
@@ -201,14 +202,24 @@ export function buildInterior(s,plan){
  }
  return {update(t){for(const [m,x,z,i] of ripples){m.position.x=x+.06*Math.sin(t*.9+i);m.position.z=z+.018*Math.cos(t*1.25+i);m.scale.x=.17+.08*Math.sin(t*1.7+i);}}};
 }
-async function spriteTexture(ref){
- const png=ref.single??ref.atlas+'.png',image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(png,import.meta.url).href;});
- let tex;
+async function staffArt(ref,approachBow){
+ const png=ref.single??ref.atlas+'.png';
+ const image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(png,import.meta.url).href;});
+ let map,motion,paint;
  if(ref.atlas){
-  const a=await fetch(new URL(ref.atlas+'.json',import.meta.url)).then(r=>r.json());
-  const c=document.createElement('canvas');c.width=a.size[0];c.height=a.size[1];c.getContext('2d').drawImage(image,(a.frames?.look3??3)*c.width,0,c.width,c.height,0,0,c.width,c.height);tex=new T.CanvasTexture(c);
- } else tex=new T.Texture(image);
- tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;return tex;
+  const a=await fetch(new URL(ref.atlas+'.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('店員のモーションを読み込めませんでした');return r.json();});
+  const c=document.createElement('canvas'),[w,h]=a.size;
+  c.width=w;c.height=h;const g=c.getContext('2d');map=new T.CanvasTexture(c);
+  let col=-1,row=-1;
+  paint=(pose)=>{
+   if(col===pose.col&&row===pose.row)return;
+   ({col,row}=pose);g.clearRect(0,0,w,h);g.drawImage(image,col*w,row*h,w,h,0,0,w,h);map.needsUpdate=true;
+  };
+  motion=staffMotion(a,ref,approachBow);
+  paint(motion.update(ref,0,0,false));
+ }else map=new T.Texture(image);
+ map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;
+ return {map,motion,paint};
 }
 // The camera pitches down but staff stand vertically. A fully camera-facing sprite
 // leans into furniture behind it, letting the depth buffer cut through the hair.
@@ -220,9 +231,20 @@ export function staffBillboard(map,yaw,elevation){
  return staff;
 }
 export async function addStaff(scene,plan,yaw,elevation){
- await Promise.all(plan.staff.map(async ref=>{
-  const map=await spriteTexture(ref);
+ const members=await Promise.all(plan.staff.map(async ref=>{
+  const {map,motion,paint}=await staffArt(ref,plan.id==='tea');
   const m=staffBillboard(map,yaw,elevation);
   const [x,z]=toWorld(plan,ref.x,ref.z);m.position.set(x,plan.level(ref.x,ref.z)*plan.scale,z);scene.add(m);
+  return {motion,paint};
  }));
+ const animated=members.filter(m=>m.motion);
+ return {
+  reset(){for(const {motion} of animated)motion.reset();},
+  greet(guest,now){for(const {motion} of animated)motion.greet(guest,now);},
+  update(guest,now,dt,serviceReady){
+   let state;
+   for(const {motion,paint} of animated){state=motion.update(guest,now,dt,serviceReady);paint(state);}
+   return state??null;
+  },
+ };
 }

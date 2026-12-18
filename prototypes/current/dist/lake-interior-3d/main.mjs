@@ -4,7 +4,7 @@ import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=la
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeservices1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d2';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorStaff1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const seed=new URL('../home-study/plans.json',import.meta.url);
 async function boot(){
@@ -41,7 +41,7 @@ async function boot(){
    returnPos=door&&prevId==='outside'?{...p}:null;
    const [x,z]=plans[id].spawn;p={x,z};state=rooms.get(id).scene;heading=Math.PI;
   }
-  current=id;phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
+  current=id;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
   for(const e of document.querySelectorAll('[data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
   $('#exit').hidden=id==='outside';
@@ -76,7 +76,9 @@ async function boot(){
   const plan=plans[current],nearest=plan.targets.map(t=>({t,d:Math.hypot(t[1]-p.x,t[2]-p.z)*plan.scale})).sort((x,y)=>x.d-y.d)[0];
   return nearest?.d<.86?{title:nearest.t[0],label:current==='home'?'調べる':'話す'}:null;
  }
+ const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
  act.onclick=()=>{const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
+  if(atService(t))rooms.get(current).staff.greet(p,performance.now()/1000);
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
   speech.textContent=notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':'試作の間取りを3Dで再現した一角。'));
   speechUntil=performance.now()+4200;speech.hidden=false;
@@ -124,14 +126,18 @@ async function boot(){
   camera(X,Z,Y,dt);const t=target();act.disabled=!t;act.textContent=t?.label??'調べる';
   if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
   if(now>speechUntil)speech.hidden=true;
-  if(P)rooms.get(current).room.update(now/1000);else stage.update(now/1000,false,cam,p);
-  if(new URLSearchParams(location.search).has('qa'))Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap});
+  let staffPose=null;
+  if(P){
+   const {room,staff}=rooms.get(current);room.update(now/1000);
+   staffPose=staff.update(p,now/1000,dt,atService(t));
+  }else stage.update(now/1000,false,cam,p);
+  if(new URLSearchParams(location.search).has('qa'))Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose)});
   r.render(state,cam);requestAnimationFrame(tick);
  }
  await Promise.all(Object.values(plans).map(async plan=>{
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
-  const room=buildInterior(scene,plan);rooms.set(plan.id,{scene,room});
-  await addStaff(scene,plan,yaw,elevation);
+  const room=buildInterior(scene,plan),staff=await addStaff(scene,plan,yaw,elevation);
+  rooms.set(plan.id,{scene,room,staff});
  }));
  go('outside');ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }
