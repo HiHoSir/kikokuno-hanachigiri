@@ -89,6 +89,6 @@ export function mapConnection(area){
   :{map:'field',position:FIELD_SPAWN,forward:[.945,-.327]};
 }
 export function fieldInteraction(p){
- if(Math.hypot(p.x-FIELD_RETURN.x,p.z-FIELD_RETURN.z)<FIELD_RETURN.r)return {id:'return-valley',label:'谷へ戻る'};
+ if(Math.hypot(p.x-FIELD_RETURN.x,p.z-FIELD_RETURN.z)<FIELD_RETURN.r)return {id:'return-valley',label:'鏡の祠の谷へ戻る'};
  if(Math.hypot(p.x-FIELD_OVERLOOK.x,p.z-FIELD_OVERLOOK.z)<FIELD_OVERLOOK.r)return {id:'overlook',label:'海を見渡す'};
 }

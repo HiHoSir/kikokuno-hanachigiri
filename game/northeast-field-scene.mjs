@@ -1,3 +1,4 @@
+import {addTrailSign} from './trail-sign.mjs?v=trailreturn1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=ford1';
 import * as T from './assets/three.mjs';
@@ -90,6 +91,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  const surface=mesh(gleam,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.51,depthWrite:false}));
  const floats=surface.geometry.getAttribute('position');floats.setUsage(T.DynamicDrawUsage);surface.frustumCulled=false;scene.add(surface);
  const yAt=(x,z)=>fieldGround(x,z,step);
+ solids.push(addTrailSign(scene,{id:'mirror-valley-return-sign',x:-12.72,z:1.9,yaw:-.17,scale:.76,tilt:.05,title:'鏡の祠',detail:'谷の一軒家'},yAt));
  function tree(x,z,h,kind,far=false){
   nature.push({kind:kind+(far?'-far':''),x,z,y:yAt(x,z)-.035,angle:hash(x,z)*6.29,sx:h*(.90+.15*hash(z,x)),sy:h,sz:h*.91,tone:.89+.15*hash(x,z+1)});
   if(!far)solids.push({x,z,rx:h*.045,rz:h*.043});

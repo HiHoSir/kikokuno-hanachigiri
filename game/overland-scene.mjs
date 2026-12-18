@@ -1,3 +1,4 @@
+import {addTrailSign} from './trail-sign.mjs?v=trailreturn1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {buildOverlandNature} from './overland-nature.mjs?v=valley27';
 import * as T from './assets/three.mjs';
@@ -5,7 +6,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,PASS_GATE,OVERLAND_START} from './overland.mjs?v=valley26';
+import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,PASS_GATE,OVERLAND_START,RETURN_FARM} from './overland.mjs?v=trailreturn1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const hash=(i,j)=>{const f=Math.sin(71.169*i+37.411*j)*43758.545;return f-Math.floor(f);};
 const Q=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
@@ -49,6 +50,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
    if(t.s<-2.9)continue;
    const m=.5+.28*Math.sin(x*.24+z*.26)+.22*Math.cos(z*.48-x*.22);
    const g=col(ink?0x728956:0x789259).lerp(col(0xa6a96a),m);
+   g.lerp(col(0x5d7555),C(t.foothill/3.6)*.77);
    if(t.hills>3.8)g.lerp(col(0x5b7769),C((t.hills-3.5)/6.8));
    if(Math.min(t.s,t.l)<2)g.lerp(col(0xb6a985),C(.3+(2-Math.min(t.s,t.l))*.23));
    g.lerp(col(0xcaad79),C((1.98-t.road)/1.13)*.94);
@@ -85,6 +87,38 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   box(objects,x,h(x,z)-.035,z,.105,.58,.105,0x8c7352);
   if(i<7)box(objects,x+s*.14,h(x,z)+.25,z-.07,.33,.058,.09,0x786647);
  }
+ // The compact landmark hints at the valley behind the pass; it is not another entrance.
+ const {x:homeX,z:homeZ,w:W,d:D}=RETURN_FARM.house;
+ const cornerHeights=(x,z,w,d)=>[-1,1].flatMap(a=>[-1,1].map(b=>h(x+a*w*.5,z+b*d*.5)));
+ const houseGround=cornerHeights(homeX,homeZ,W+.16,D+.16),homeY=Math.max(...houseGround);
+ const footing=homeY-Math.min(...houseGround)+.20;
+ const farmhouse=meshData();
+ box(farmhouse,0,-footing,0,W+.16,footing+.015,D+.16,0x887b60);
+ hamletHouse(farmhouse,0,0,0,W,D,.90,0xb89260,0x624b3b);
+ const house=mesh(farmhouse);
+ house.name='mirror-valley-farmhouse';house.position.set(homeX,homeY,homeZ);scene.add(house);
+ solids.push({x:homeX,z:homeZ,rx:1.36,rz:.98});
+ // Water-dark bands with discrete bunds echo the valley's stepped paddies.
+ const paddy=meshData(),paddyGlints=[];
+ for(const {x,z,w,d} of RETURN_FARM.paddies){
+  const a=x-w/2,b=x+w/2,c=z-d/2,e=z+d/2;
+  const ground=cornerHeights(x,z,w,d),y=Math.max(...ground)+.025;
+  const bank=y-Math.min(...ground)+.16;
+  box(objects,x,y-bank,z,w,bank,d,0x827a4f);
+  Q(paddy,[a+.06,y+.016,c+.055],[a+.06,y+.016,e-.055],[b-.06,y+.016,e-.055],[b-.06,y+.016,c+.055],col(0x718d73));
+  for(const side of [-1,1]){box(objects,x,y,z+side*d*.47,w,.072,.07,0xa39a56);box(objects,x+side*w*.48,y,z,.072,.072,d,0xa39a56);}
+  for(let i=0;i<3;i++){
+   box(objects,x+.24*(i-1),y+.021,z,.028,.085,.026,0x627b49);
+   paddyGlints.push({x:x+.26*(i-1)-.10,z:z+(i-1)*.17,y:y+.026,a:x+1.9*i,w:.12+hash(i,x)*.14});
+  }
+  solids.push({x,z,rx:w*.49,rz:d*.48});
+ }
+ const fields=mesh(paddy,flat);fields.name='mirror-valley-terraced-paddies';scene.add(fields);
+ solids.push(addTrailSign(scene,{id:'foothill-return-sign',x:7.05,z:17.11,yaw:.35,tilt:.45,title:'山裾',detail:'鏡の祠・一軒家'},h));
+ for(const [x,z,size,kind] of [[4.2,17.9,2.0,'cedar'],[5.2,15.95,1.9,'pine'],[14.4,15.0,2.35,'cedar'],[15.7,17.6,2.65,'pine'],[14.25,18.35,1.85,'cedar']]){
+  trees.push({kind,x,z,y:h(x,z)-.065,sx:size*.86,sy:size,sz:size*.92,angle:hash(x,z)*6.28,tone:.86});
+  solids.push({x,z,rx:size*.095,rz:size*.095});
+ }
  // Low entrance cairns frame the route back to the mountain foothill.
  for(const s of [-1,1])for(let j=0;j<3;j++){
   const x=PASS_GATE.x+s*(1.44+j*.06),z=PASS_GATE.z-.10,H=h(x,z)+j*.22,w=.88-.18*j;
@@ -92,7 +126,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  }
  for(let i=0;i<(soft?288:448);i++){
   const x=-48+hash(i,1)*109,z=-55+hash(i,3)*77,t=geography(x,z);
-  if(t.s<2.7||t.l<1.38||Math.min(t.road,t.side,t.east)<2.0||Math.hypot(x+3.45,z+18.8)<5.4||Math.hypot(x-7.1,z-15)<4.2)continue;
+  if(t.s<2.7||t.l<1.38||Math.min(t.road,t.side,t.east)<2.0||Math.hypot(x+3.45,z+18.8)<5.4||Math.hypot(x-9.1,z-16.3)<5.4)continue;
   if(x>-6&&x<9&&z<16&&z>-16&&hash(i,8)<.63)continue;
   if(trees.some(p=>Math.hypot(x-p.x,z-p.z)<1.53))continue;
   const distant=x<-25||x>30||z<-28,k=['cedar','pine','cedar','maple','amber'][i%5],size=2.05+hash(i,2)*2.48;
@@ -101,7 +135,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  }
  for(let i=0;i<102;i++){
   const x=-29+hash(i,21)*65,z=-32+hash(i,22)*53,t=geography(x,z);
-  if(t.s<1.74||t.l<.42||Math.min(t.road,t.side,t.east)<1.47||Math.hypot(x+3.45,z+19)<4.7)continue;
+  if(t.s<1.74||t.l<.42||Math.min(t.road,t.side,t.east)<1.47||Math.hypot(x+3.45,z+19)<4.7||Math.hypot(x-11.2,z-16.6)<3.3)continue;
   const size=.32+hash(i,23)**1.75*1.2;
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
   if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
@@ -115,6 +149,10 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   lines.push({x,z,lake,a:hash(i,31)*6.28,w:.15+hash(i,41)**2*.98});
   face(ripples,[0,0,0],[0,0,0],[0,0,0],col(lake?0xcce2c9:0xc0dcd2));
  }
+ for(const ripple of paddyGlints){
+  lines.push(ripple);
+  face(ripples,[0,0,0],[0,0,0],[0,0,0],col(0xc8ddd0));
+ }
  const shimmer=mesh(ripples,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.44}));
  const pos=shimmer.geometry.attributes.position;pos.setUsage(T.DynamicDrawUsage);shimmer.frustumCulled=false;scene.add(shimmer);
  const showHanagasumino=addHanagasumino(scene,'world',SEA,ink,localSea);
@@ -123,8 +161,9 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  function update(t,_opened,_camera,hero){
   nature(t,hero);
   if(last>=0&&Math.abs(t-last)<.075)return;
-  last=t;lines.forEach(({x,z,lake,a,w},i)=>{
-   const q=x+.31*Math.sin(t*.43+a),p=z+.13*Math.sin(t*.49+a),y=(lake?LAKE:SEA)+.018,k=w*(.57+.43*Math.sin(t*.51+a)**2);
+  last=t;lines.forEach(({x,z,y:surfaceY,lake,a,w},i)=>{
+   const shallow=surfaceY!==undefined,q=x+(shallow?.055:.31)*Math.sin(t*.43+a),p=z+(shallow?.036:.13)*Math.sin(t*.49+a);
+   const y=surfaceY??((lake?LAKE:SEA)+.018),k=w*(.57+.43*Math.sin(t*.51+a)**2);
    pos.setXYZ(i*3,q,y,p);pos.setXYZ(i*3+1,q+k,y,p-.04);pos.setXYZ(i*3+2,q+k*.43,y,p+.048);
   });pos.needsUpdate=true;
  }

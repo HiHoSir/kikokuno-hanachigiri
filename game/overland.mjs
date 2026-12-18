@@ -8,6 +8,15 @@ export const OVERLAND_YAW=-.39,SEA=-.3,LAKE=.82;
 export const OVERLAND_ROAD=[[8.93,18.14],[7.25,15.25],[6.5,5.5],[3.25,.11],[2.4,-4.5],[.34,-10.47],[-2.2,-16.15],[-3.5,-19.0]];
 export const PROMONTORY=[[4.9,2.75],[-2.18,2.6],[-7.9,4.15],[-12.4,3.08]];
 export const EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8.06]];
+export const RETURN_FARM={
+ house:{x:10.72,z:18.05,w:2.20,d:1.55,y:2.58},
+ paddies:[
+  {x:10.98,z:15.29,w:1.63,d:.77,y:2.75},
+  {x:12.05,z:16.43,w:1.54,d:.77,y:3.19},
+  {x:13.13,z:17.59,w:1.45,d:.73,y:3.66}
+ ]
+};
+const farmBenches=[RETURN_FARM.house,...RETURN_FARM.paddies];
 const coast=[[-52,-35],[-48,-49],[-36,-57],[-27,-59],[-18,-54],[1,-58],[21,-49],[42,-44],[66,-53],[80,-43],[83,-30],[77,-14],[63,1],[52,16],[40,27],[33,24],[29,31],[18,27],[12.4,25.2],[8.4,21.2],[7.2,20.5],[4.7,20.1],[2.4,18.4],[-1.7,15.4],[-3,13],[-10.9,11.6],[-18,13],[-24,8.8],[-26,4],[-34,0],[-46,-14]];
 const clamp=x=>Math.max(0,Math.min(1,x));
 const bell=(x,z,a,b,w,d)=>Math.exp(-((x-a)**2/w**2+(z-b)**2/d**2));
@@ -35,9 +44,23 @@ export function geography(x,z){
  const hills=8.8*bell(x,z,-15,-31,11,16)+10.4*bell(x,z,25,-29,13,18)+11.5*bell(x,z,44,-44,19,22)+6.6*bell(x,z,-30,-17,14,16)+6.8*bell(x,z,35,13,14,13);
  const knoll=1.86*bell(x,z,6,12,10,8)+1.35*bell(x,z,-9,4,13,9);
  const low=1.21+.15*Math.sin(x*.38+z*.22)+.16*Math.cos(z*.41-x*.23)+knoll;
- const y0=low+hills*(.16+.84*ease(.8,6,Math.min(road,side,east))),coastBlend=ease(-1.25,4.5,s),lakeBlend=ease(-.85,2.6,l);
+ // A local saddle continues the old road into the foothills. Keep the road
+ // profile and the coast, lifting only the shoulders that frame its mouth.
+ const foothill=(4.9*bell(x,z,4.8,17.4,2.25,3.65)+3.85*bell(x,z,14.65,16.4,2.65,4.35)
+  +1.45*bell(x,z,16.1,19.2,3.20,2.55))*ease(1.0,3.45,road);
+ const y0=low+foothill+hills*(.16+.84*ease(.8,6,Math.min(road,side,east))),coastBlend=ease(-1.25,4.5,s),lakeBlend=ease(-.85,2.6,l);
  const y1=y0*lakeBlend+(LAKE-.25+.16*l)*(1-lakeBlend);
- return {s,l,road,side,east,hills,y:y1*coastBlend+(SEA-.22+.11*s)*(1-coastBlend)};
+ let y=y1*coastBlend+(SEA-.22+.11*s)*(1-coastBlend);
+ // Local, graduated benches are part of the terrain, not floating paddy bins.
+ let strongest=0,level=y;
+ for(const b of farmBenches){
+  const gap=Math.max(Math.abs(x-b.x)-b.w/2,Math.abs(z-b.z)-b.d/2);
+  if(gap>.82)continue;
+  const f=1-ease(.20,.82,gap);
+  if(f>strongest){strongest=f;level=b.y;}
+ }
+ y+=(level-y)*strongest;
+ return {s,l,road,side,east,hills,foothill,y};
 }
 export const overlandGrid=soft=>soft?.89:.66, overlandOrigin=[-61,-68];
 export function overlandFloor(x,z,d){
@@ -64,7 +87,7 @@ export function walkOverland(p,dx,dz,len,obstacles){
 }
 const travel={
  field:[{id:'ridge-enter',label:'広域フィールドへ',at:enterLake,trigger:.50,map:'world',position:OVERLAND_START,forward:[-.36,-.933]}],
- world:[{id:'overland-return',label:'山裾へ戻る',at:PASS_GATE,trigger:.63,map:'field',position:returnFromLake,forward:[-.54,.84]},
+ world:[{id:'overland-return',label:'山裾へ戻る',caption:'山裾・鏡の祠への道',at:PASS_GATE,trigger:.63,map:'field',position:returnFromLake,forward:[-.54,.84]},
  {id:'village-enter',label:'湖畔の村に入る',at:VILLAGE_GATE,trigger:.79,map:'lake',position:LOCAL_START,forward:[0,-1]}],
  lake:[{id:'village-exit',label:'フィールドへ戻る',at:LOCAL_GATE,trigger:.65,map:'world',position:VILLAGE_RETURN,forward:[.31,.951]}],
 };
