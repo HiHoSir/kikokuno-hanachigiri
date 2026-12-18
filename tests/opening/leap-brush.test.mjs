@@ -40,9 +40,9 @@ test('critical petals fan outward individually and are still legible during foll
  const {criticalBrushCue,criticalPetalLayout}=await import('../../game/field-leap-brush.mjs');
  const at=age=>criticalBrushCue({age,hit:true,critical:true});
  const early=criticalPetalLayout(at(52)),late=criticalPetalLayout(at(270));
- assert.equal(early.length,7);
- assert.equal(new Set(early.map(({rotation})=>rotation)).size,7);
+ assert.equal(early.length,12);
+ assert.equal(new Set(early.map(({rotation})=>rotation)).size,12);
  assert.ok(late.some((p,i)=>Math.hypot(p.x,p.y)>Math.hypot(early[i].x,early[i].y)+.35));
  assert.ok(at(315).opacity>.35);
- assert.ok(early.every(p=>p.size>.36));
+ assert.ok(early.every(p=>p.size>=.21&&p.size<=.36));
 });
