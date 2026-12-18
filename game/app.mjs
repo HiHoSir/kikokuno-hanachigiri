@@ -1,8 +1,8 @@
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
 import {createLakeRooms} from './lake-rooms.mjs?v=lakeExit1';
-import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=inncheck1';
+import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
-import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=promotionheal1';
+import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
@@ -10,9 +10,10 @@ import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=growthtrial2';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=overlandBattle1';
+import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=overlandBattle1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=random1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=griplight1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=overlandBattle1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
@@ -107,7 +108,8 @@ const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
 let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
-const foothillPace=createFoothillPace();
+const foothillPace=createFoothillPace(),overlandPace=createOverlandPace();
+const battleFloor=(x,z)=>zone==='valley'?surfaceHeight(x,z,cellSize):stage.height(x,z);
 let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,lastInn,encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
@@ -156,7 +158,7 @@ function beginLoadedCombat(event,sprite){
  const enemy=ENEMIES[event.enemy];
  const dx=event.x-hero.x,dz=event.z-hero.z,d=Math.hypot(dx,dz)||1;
  const fx=d>.55?event.x:hero.x+face[0]*.82,fz=d>.55?event.z:hero.z+face[1]*.82;
- const y=zone==='field'?stage.height(fx,fz):surfaceHeight(fx,fz,cellSize),gap=Math.hypot(fx-hero.x,fz-hero.z);
+ const y=battleFloor(fx,fz),gap=Math.hypot(fx-hero.x,fz-hero.z);
  if(frameProbe)game.dataset.encounterGap=gap.toFixed(3);
  foe=createEncounterActor(event.enemy,sprite);
  foe.root.position.set(fx,y,fz);foe.root.visible=false;
@@ -168,7 +170,8 @@ function beginLoadedCombat(event,sprite){
  let clearAdvance=0;
  for(let n=0;n<46;n++){
   const p={x:hero.x+face[0]*clearAdvance,z:hero.z+face[1]*clearAdvance},expected={x:p.x+face[0]*.05,z:p.z+face[1]*.05};
-  if(zone==='field')stepField(p,...face,.05,stage.obstacles);
+  if(zone==='world')walkOverland(p,...face,.05,stage.obstacles);
+  else if(zone==='field')stepField(p,...face,.05,stage.obstacles);
   else step(p,...face,.05,variant,stage.obstacles,stage.castPositions);
   if(Math.hypot(p.x-expected.x,p.z-expected.z)>.002)break;
   clearAdvance+=.05;
@@ -176,7 +179,8 @@ function beginLoadedCombat(event,sprite){
  let clearRecoil=0;
  for(let n=1;n<=15;n++){
   const dist=n*.04,x=fx+face[0]*dist,z=fz+face[1]*dist;
-  const floor=zone==='field'?stage.height(x,z):surfaceHeight(x,z,cellSize);
+  const floor=battleFloor(x,z);
+  if(zone==='world'&&isOverlandEncounterSafe({x,z}))break;
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
   clearRecoil=dist;
  }
@@ -204,7 +208,7 @@ function returnAfterDefeat(){
  const settled=settleDefeat(money,combatVitals,heroGrowth(heart));
  money=settled.money;combatVitals=settled.vitals;
  const inn=innCheckpoint(lastInn);
- const destination=inn??(zone==='field'?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
+ const destination=inn??(zone==='world'?{...OVERLAND_START,zone:'world',face:[-.36,-.933]}:zone==='field'?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
  zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
  loadRegion();
  writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost}:{}));
@@ -248,6 +252,7 @@ const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world
 const routeFade=$('route-fade'),routeLabel=$('route-label');
 function loadRegion(){
  if(zone==='field')foothillPace.reset();
+ if(zone==='world')overlandPace.reset();
  ({scene,stage}=sceneFor(zone,variant));
  scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root);
  if(transfer&&zone==='valley')scene.add(transfer.group);
@@ -547,7 +552,7 @@ function frame(now){
  if(lakeRooms.active){requestAnimationFrame(frame);return;}
  if(cinema==='waiting'){music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
- if(!battleWarm&&hero3d&&cinema==='off'&&(zone==='field'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
+ if(!battleWarm&&hero3d&&cinema==='off'&&(zone==='world'||zone==='field'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
   void warmBattle().catch(()=>{encounterDelay=performance.now()+3000;});
  }
  if(skirmish)advanceCombat({type:'tick'},now);
@@ -582,6 +587,12 @@ function frame(now){
        const event=foothillEncounterSite(hero,[mx,mz],{height:stage.height,obstacles:stage.obstacles,safe});
        if(event){foothillPace.reset();startCombat(event);}
        else foothillPace.defer();
+      }
+     }else if(zone==='world'){
+      if(!isOverlandEncounterSafe(hero)&&overlandPace.step(moved)){
+       const event=overlandEncounterSite(hero,[mx,mz],stage);
+       if(event){overlandPace.reset();startCombat(event);}
+       else overlandPace.defer();
       }
      }else{
       const event=findEncounter(zone,hero,moved,mx/(moved||1),mz/(moved||1),handled);
@@ -624,7 +635,7 @@ function frame(now){
  if(skirmish&&foe){
   const state=skirmish.state,p=phaseLab(state,skirmish.t),m=state.mode;
   const {fx,fz,foeY}=skirmish;
-  const height=(x,z)=>zone==='field'?stage.height(x,z):surfaceHeight(x,z,cellSize);
+  const height=battleFloor;
   const blocked=(x,z)=>stage.obstacles.blocks(x,z,x,z,.06)||stage.architectureBounds?.some(b=>
    x>=b.min.x-.12&&x<=b.max.x+.12&&z>=b.min.z-.12&&z<=b.max.z+.12);
   pose=fieldCombatShot({base:{...pose,fov:pose.fov??playLens()},hero:{...hero,y:ground},foe:{x:fx,y:foeY,z:fz},

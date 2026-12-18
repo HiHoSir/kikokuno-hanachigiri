@@ -6,6 +6,7 @@ import {celSprite} from './character-cel.mjs';
 const specs=Object.freeze({
  frog:{file:'mischief-frog-cel.webp',height:.62,anchor:[.5,.968],shadow:[.33,.23]},
  crab:{file:'river-stone-crab-cel.webp',height:.69,anchor:[.5,.968],shadow:[.42,.24]},
+ susuki:{file:'susuki-kaburi.webp',asset:'../prototypes/combat-lab/dist/review/grassland-enemy/susuki-kaburi.webp',height:.76,anchor:[.5,.981],shadow:[.28,.19]},
  mouse:{file:'sasa-mouse-cel.webp',height:.46,anchor:[.5,.968],shadow:[.20,.13]},
 });
 export const enemySpriteSpec=id=>specs[id];
@@ -13,9 +14,9 @@ const assets=new Map();
 let loader;
 export function prepareEncounterActor(kind){
  if(!assets.has(kind)){
-  const {file}=enemySpriteSpec(kind);
+  const {file,asset}=enemySpriteSpec(kind);
   loader??=new T.TextureLoader();
-  assets.set(kind,loader.loadAsync(new URL('./assets/opponents/'+file,import.meta.url).href)
+  assets.set(kind,loader.loadAsync(new URL(asset??'./assets/opponents/'+file,import.meta.url).href)
    .then(tex=>{tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=1;return tex;}).catch(err=>{assets.delete(kind);throw err;}));
  }
  return assets.get(kind);

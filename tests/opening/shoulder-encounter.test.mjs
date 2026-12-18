@@ -29,7 +29,7 @@ test('every opening ordinary enemy is a distinct front/three-quarter 2D sprite w
   assert.match(spec.file,/\.webp$/);
   assert.ok(spec.height>0&&spec.anchor[1]>.9);
  }
- assert.equal(new Set(Object.keys(ENEMIES).map(id=>enemySpriteSpec(id).file)).size,3);
+ assert.equal(new Set(Object.keys(ENEMIES).map(id=>enemySpriteSpec(id).file)).size,Object.keys(ENEMIES).length);
 });
 test('a defeated foe does not reappear while returning to exploration',()=>{
  assert.equal(fieldFoeOpacity({mode:'leave',exitResult:'win'},0,0),0);

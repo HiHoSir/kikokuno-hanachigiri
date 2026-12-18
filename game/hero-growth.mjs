@@ -1,6 +1,6 @@
 import {OPENING_HERO} from './opening-encounters.mjs?v=growthtrial2';
 const MAX_LEVEL=99;
-const rewards=Object.freeze({frog:8,mouse:6,crab:8});
+const rewards=Object.freeze({frog:8,mouse:6,crab:8,susuki:9});
 const increments={hp:6,mp:2,atk:2,def:1.5,speed:1.5,spellPower:2};
 export const heartToAdvance=level=>level*level+9*level+16;
 const thresholds=[0];
