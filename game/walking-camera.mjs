@@ -1,20 +1,18 @@
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-
-// Preserve the authored eye, yaw, pitch and zoom. Shift only the horizontal
-// framing, so the camera cannot back into a slope when the player turns.
-export function createWalkingCamera(){
- let lead=0;
- return ({aspect,side=0,active,baseX=0,dt})=>{
-  const portrait=1-smooth(.68,.97,aspect);
-  if(!active||portrait===0){lead=0;return 0;}
-  const desired=Math.sign(side)*smooth(.25,.83,Math.abs(side));
-  const timing=desired===0?6.5:11;
-  lead+=(desired-lead)*(-Math.expm1(-timing*clamp(dt,0,.14)));
-  if(Math.abs(lead)<.001){lead=0;return 0;}
-  const target=-Math.sign(lead)*.36; // 68% of the screen ahead at full lead.
-  return clamp(target-baseX,-1.30,1.30)*Math.abs(lead)*portrait;
- };
+// Keep the nominal exploration anchor centered on narrow displays regardless
+// of input, facing, or speed. Use the authored rig rather than the smoothed eye
+// so the existing camera lag is not canceled on every step.
+export function portraitCenterShift(camera,pose,hero,anchorY,active){
+ if(!active||camera.aspect>=.98)return 0;
+ const [ex,ey,ez]=pose.eye,[tx,ty,tz]=pose.focus;
+ const fx=tx-ex,fy=ty-ey,fz=tz-ez;
+ const horizontal=Math.hypot(fx,fz),length=Math.hypot(horizontal,fy);
+ if(horizontal<.01)return 0;
+ const dx=hero.x-ex,dy=anchorY-ey,dz=hero.z-ez;
+ const depth=(dx*fx+dy*fy+dz*fz)/length;
+ if(depth<=.1)return 0;
+ const screenX=(dz*fx-dx*fz)/horizontal/depth*camera.projectionMatrix.elements[0];
+ const t=Math.max(0,Math.min(1,(camera.aspect-.70)/.28));
+ return Math.max(-1.30,Math.min(1.30,-screenX))*(1-t*t*(3-2*t));
 }
 
 // Screen shift is NDC: positive sends the subject to the screen's right.

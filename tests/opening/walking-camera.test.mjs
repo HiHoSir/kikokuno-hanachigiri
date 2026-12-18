@@ -1,34 +1,50 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {PerspectiveCamera,Vector3} from '../../game/assets/three.mjs';
-import {createWalkingCamera,applyWalkingLens} from '../../game/walking-camera.mjs';
+import {portraitCenterShift,applyWalkingLens} from '../../game/walking-camera.mjs';
+import {lakesidePose} from '../../game/lakeside-view.mjs';
+import {lookOverland} from '../../game/overland.mjs';
+import {initialYaw} from '../../game/view.mjs';
 
-const advance=(controller,state,n=30)=>{let shift;for(let i=0;i<n;i++)shift=controller({...state,dt:1/60});return shift;};
-const phone={aspect:390/844,active:true,baseX:-.73};
-
-test('walking left or right gives most of a narrow screen to the path ahead',()=>{
- for(const baseX of [-.73,0,.48])for(const side of [-1,1]){
-  const shift=advance(createWalkingCamera(),{...phone,baseX,side}),heroX=baseX+shift;
-  assert.ok((-side*heroX)>.28 && (-side*heroX)<.48,`${baseX} ${side} gives ${heroX}`);
+const phone=390/844, fov=62;
+const horizontal=(x,y,z)=>({eye:[x+.87,y+2.47,z+5.38],focus:[x+.87,y+1.03,z+5.38-9]});
+function cameraFor(pose,aspect=phone,lens=fov){
+ const camera=new PerspectiveCamera(lens,aspect,.09,160);
+ camera.position.set(...pose.eye);camera.lookAt(...pose.focus);camera.updateMatrixWorld();return camera;
+}
+test('portrait composition is centered and identical when stationary or changing direction',()=>{
+ const hero={x:0,z:0},pose=horizontal(0,0,0);
+ const shifts=[-1,0,1].map(side=>{
+  const cam=cameraFor(pose);
+  const shift=portraitCenterShift(cam,pose,{...hero,side},.7,true);
+  applyWalkingLens(cam,shift);
+  assert.ok(Math.abs(new Vector3(0,.7,0).project(cam).x)<.02);
+  return shift;
+ });
+ assert.equal(shifts[0],shifts[1]);assert.equal(shifts[1],shifts[2]);
+});
+test('the portrait crop centers the authored approach in the valley, lake and overland',()=>{
+ const hero={x:-5.8,z:-29},ground=2;
+ for(const pose of [horizontal(hero.x,ground,hero.z),lakesidePose(hero,()=>ground,phone,fov),lookOverland(hero,ground,phone)]){
+  const cam=cameraFor(pose,phone,pose.fov??fov);
+  applyWalkingLens(cam,portraitCenterShift(cam,pose,hero,ground+.7,true));
+  assert.ok(Math.abs(new Vector3(hero.x,ground+.7,hero.z).project(cam).x)<.02);
  }
 });
-test('framing eases on reversal and settles when movement stops',()=>{
- const frame=createWalkingCamera();
- const left=advance(frame,{...phone,side:-1}),next=advance(frame,{...phone,side:1},1);
- assert.ok(next<left&&next>.34,'one frame should not jump to the opposite side');
- assert.ok(phone.baseX+advance(frame,{...phone,side:1})<-.28);
- assert.equal(advance(frame,{...phone,side:0},140),0);
+test('level walking translates the composition without changing the lens correction',()=>{
+ const samples=[0,.3,-.3,0].map(x=>{
+  const z=x*Math.sin(initialYaw),pose=horizontal(x,1,z);
+  return portraitCenterShift(cameraFor(pose),pose,{x,z},1.7,true);
+ });
+ for(const shift of samples)assert.ok(Math.abs(shift-samples[0])<1e-10);
 });
 test('landscape, battle, cutscenes and other locked shots keep the authored frame',()=>{
- const frame=createWalkingCamera();
- assert.equal(advance(frame,{...phone,aspect:1.5,side:-1}),0);
- advance(frame,{...phone,side:-1});
- assert.equal(advance(frame,{...phone,active:false,side:-1},1),0);
- assert.equal(advance(frame,{...phone,side:0},1),0);
+ const pose=horizontal(0,0,0),hero={x:0,z:0};
+ assert.equal(portraitCenterShift(cameraFor(pose,1.5),pose,hero,.7,true),0);
+ assert.equal(portraitCenterShift(cameraFor(pose),pose,hero,.7,false),0);
 });
 test('lens offset shifts the projected subject without rotating, moving or zooming',()=>{
- const camera=new PerspectiveCamera(62,390/844,.09,160);
- camera.position.set(0,1,4);camera.lookAt(0,1,0);camera.updateMatrixWorld();
+ const pose=horizontal(0,0,0),camera=cameraFor(pose);
  const q=new Vector3(-.4,1.25,0);
  const base=q.clone().project(camera),transform=camera.matrixWorld.toArray(),scale=camera.projectionMatrix.elements[0];
  applyWalkingLens(camera,.62);

@@ -1,4 +1,4 @@
-import {createWalkingCamera,applyWalkingLens} from './walking-camera.mjs?v=walklead1';
+import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,battleReward} from './hero-growth.mjs?v=growthtrial2';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
@@ -50,7 +50,6 @@ const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 const encounterIntro=createEncounterIntro(game);
 const leapBrush=createLeapBrush($('leap-brush'));
 const beamTip=new T.Vector3(),walkAnchor=new T.Vector3();
-const walkFrame=createWalkingCamera();
 let renderer;
 try{const context=screen.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(context)renderer=new T.WebGLRenderer({canvas:screen,context});}catch{}
 if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftware?'cpu3d':'webgl2';
@@ -328,7 +327,7 @@ function renderTitle(now,dt){
  for(const flag of [flags,fieldFlags,lakeFlags,worldFlags])flag.root.visible=false;
  transfer?.update(0,0,reduce);
  if(cam.fov!==shot.fov){cam.fov=shot.fov;cam.updateProjectionMatrix();}
- walkFrame({active:false});applyWalkingLens(cam,0);
+ applyWalkingLens(cam,0);
  cam.position.fromArray(shot.eye);cam.lookAt(...shot.focus);
  const t=reduce?0:titleClock;
  demo.stage.update(t,false,cam,shot.listen,'unmet',t);
@@ -506,18 +505,12 @@ function frame(now){
   }
  }
 
- const intent=movementIntent(touch,inputs),fast=intent?.fast??false;let speed=0,walkingSide=0;
+ const intent=movementIntent(touch,inputs),fast=intent?.fast??false;let speed=0;
  if(intent&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&cinema==='off'){
    const yaw=zone==='world'?OVERLAND_YAW:initialYaw;
    const [wx,wz]=relativeMotion(intent.x,intent.z,yaw);
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
    speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
-   if(speed>.0001){
-    const dx=hero.x-prevX,dz=hero.z-prevZ;
-    const actualSide=(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(.0001,Math.hypot(dx,dz));
-    // Use the direction actually traveled, not a stick held into a wall.
-    if(actualSide*intent.x>0)walkingSide=Math.sign(actualSide)*Math.min(Math.abs(actualSide),Math.abs(intent.x));
-   }
    if(openingStory&&speed>0){
     const travel=travelAt(zone,hero,true);
     if(travel)travelOldRoad(travel);
@@ -634,7 +627,8 @@ function frame(now){
   const close=commands.querySelector('[data-move=close]');
   close.disabled=m==='win'?skirmish.t-state.phaseAt<1690:m==='lose'?skirmish.t-state.phaseAt<1550:false;
  }
- if(lookMill&&!reduce)pose={eye:[-4.18,3.24,-13.0],focus:[.14,1.47,-16.26]};
+ const millShot=lookMill&&!reduce;
+ if(millShot)pose={eye:[-4.18,3.24,-13.0],focus:[.14,1.47,-16.26]};
  if(cinema!=='off'){
   if(cinema==='playing'&&!document.hidden)cinemaClock+=Math.min(.3,elapsed/1000);
   shot=sampleOpening(cinemaClock,cam.aspect);
@@ -665,7 +659,8 @@ function frame(now){
   const y=foundations.house.porch;
   pose={eye:[TEA_SEAT.x+1.82,y+1.52,TEA_SEAT.z+2.6],focus:[TEA_SEAT.x+.17,y+.53,TEA_SEAT.z]};
  }
- if(zone==='valley'&&!reduce&&cinema==='off'&&now<gateCutUntil&&talk){
+ const gateShot=zone==='valley'&&!reduce&&cinema==='off'&&now<gateCutUntil&&talk;
+ if(gateShot){
   const bank=surfaceHeight(9.57,-3.06,cellSize);
   pose={eye:[7.21,bank+1.95,-.82+(cam.aspect<.85?.70:0)],focus:[9.91,bank+.69,-3.35]};
  }
@@ -704,18 +699,13 @@ function frame(now){
  }
  targetEye.fromArray(pose.eye);targetLook.fromArray(pose.focus);
  const ease=first||hardLook?1:1-Math.pow(.0005,dt);eye.lerp(targetEye,ease);look.lerp(targetLook,ease);cam.position.copy(eye);cam.lookAt(look);first=false;
- const walkFrameActive=cinema==='off'&&!skirmish&&!battleLoading&&!connection&&!teaAction&&!talk&&!showIsland&&!statusPanel.open;
- let walkBaseX=0;
- if(walkFrameActive&&cam.aspect<.97){
-  cam.updateMatrixWorld();
-  // Remove the previous lens shift before choosing this frame's composition.
-  walkBaseX=walkAnchor.set(hero.x,ground+.7,hero.z).project(cam).x+cam.projectionMatrix.elements[8];
- }
- const lensShift=walkFrame({active:walkFrameActive,aspect:cam.aspect,side:walkingSide,baseX:walkBaseX,dt});
+ const explorationFrame=cinema==='off'&&!shot&&!skirmish&&!battleLoading&&!showIsland&&!millShot&&!gateShot&&teaPose===null;
+ const lensShift=portraitCenterShift(cam,pose,hero,ground+.7,explorationFrame);
  applyWalkingLens(cam,lensShift);
  if(frameProbe){
-  game.dataset.walkLens=lensShift.toFixed(3);
-  game.dataset.walkHeroNdc=(walkBaseX-cam.projectionMatrix.elements[8]).toFixed(3);
+  cam.updateMatrixWorld();
+  game.dataset.portraitLens=lensShift.toFixed(3);
+  game.dataset.portraitHeroNdc=walkAnchor.set(display.x,floor+.7,display.z).project(cam).x.toFixed(3);
  }
  const sceneClock=(now-start)/1000;
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
