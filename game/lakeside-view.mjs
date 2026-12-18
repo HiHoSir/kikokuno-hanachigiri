@@ -1,5 +1,4 @@
-import {RIDGE} from './lakeside.mjs?v=valley26';
-import {LOCAL_START} from './overland.mjs?v=valley26';
+import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeservices1';
 import {initialYaw} from './view.mjs';
 
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -17,9 +16,9 @@ export function lakesidePose(hero, height, aspect, fov) {
  const d=mix(followDistance,mix(7.7,11.7,narrow),village);
  const shift=mix(-.53,-1.56,narrow);
  const x=hero.x-fx*d+mix(.95,-fz*shift,village),z=hero.z-fz*d+mix(.31,fx*shift,village);
- // Look over the entrance beam until the player has walked clear of it.
+ // Open the arrival shot just enough to read the bridge and the village beyond.
  const entranceLift=2.22*(1-smooth(.9,3.8,Math.hypot(hero.x-LOCAL_START.x,hero.z-LOCAL_START.z)));
  const y=Math.max(ground+mix(2.60+ridge*.54,mix(4.65,7.4,narrow),village)+entranceLift,height(x,z)+.92);
  const reach=mix(9.5,12,village),drop=mix(1.58+ridge*.13,mix(4.35,4.65,narrow),village)+entranceLift*reach/d*.86;
- return {eye:[x,y,z],focus:[x+fx*reach,y-drop,z+fz*reach],fov:mix(fov,mix(52,70,narrow),village)};
+ return {eye:[x,y,z],focus:[x+fx*reach,y-drop,z+fz*reach],fov:mix(fov,mix(52,81,narrow),village)};
 }

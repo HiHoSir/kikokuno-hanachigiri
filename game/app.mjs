@@ -1,8 +1,10 @@
+import {createLakeRooms} from './lake-rooms.mjs?v=lakeservices1';
+import {DUMPLING_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn} from './lake-economy.mjs?v=lakeservices1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=promotionheal1';
-import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
+import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
-import {openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
+import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
 import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?v=rigleap4';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
@@ -13,14 +15,14 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend} from './suspend.mjs?v=growthtrial2';
+import {loadSuspend,writeSuspend} from './suspend.mjs?v=lakeservices1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
-import {lakesidePose} from './lakeside-view.mjs?v=valley33';
-import {buildLakeside} from './lakeside-scene.mjs?v=valley34';
-import {HAMLET,STONE,OBSERVE,lakeAction,stepLake} from './lakeside.mjs?v=valley34';
+import {lakesidePose} from './lakeside-view.mjs?v=lakeservices1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeservices1';
+import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeservices1';
 import {buildOverland} from './overland-scene.mjs?v=rockpass1';
-import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=rockpass1';
+import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=lakeservices1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=rockpass1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
@@ -89,6 +91,7 @@ const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
 const lakeFlags=interactionFlags(cellSize,[
  ['pass',LOCAL_GATE.x,0,LOCAL_GATE.z,'village-exit'],
  ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
+ ...LAKE_PLOTS.map(p=>['room-'+p.id,p.door.x,0,p.door.front,'room-'+p.id]),
  ]);
 const worldFlags=interactionFlags(cellSize,[
  ['field-village',VILLAGE_GATE.x,0,VILLAGE_GATE.z,'village-enter'],
@@ -104,7 +107,7 @@ if(transfer)scene.add(transfer.group);
 let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace();
-let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,encounterDelay=0;
+let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
  const {event,state}=skirmish;
@@ -114,7 +117,9 @@ function showCombat(){
  const spent={hp:state.hizuki,mp:state.mp,items:state.items};
  const preview=state.mode==='win'?settleBattleGrowth(heart,event.enemy,'win',spent):null;
  const reward=preview?.reward;
- const heartLine=reward?.gain?'　心 '+reward.gain+' を得た。'+(reward.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':''):'';
+ const proceeds=preview?travelProceeds(money,event.enemy,'win').gain:0;
+ const loot=[reward?.gain?'心 '+reward.gain:'',proceeds?proceeds+' 両':''].filter(Boolean).join('と');
+ const heartLine=(loot?'　'+loot+'を得た。':'')+(reward?.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':'');
  $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(state.log||state.returnLog)+heartLine;
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
  $('skirmish-vitals').textContent=heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp;
@@ -180,6 +185,7 @@ function resolveCombat(result,now){
  });
  heart=grown.reward.total;
  combatVitals=grown.vitals;
+ money=travelProceeds(money,skirmish.event.enemy,result.outcome).money;
  if(result.outcome==='win'&&!skirmish.event.repeatable)handled=[...new Set([...handled,skirmish.event.id])];
  if(result.outcome==='lose'){
   combatVitals={...openingVitals(heroGrowth(heart)),items:combatVitals.items};
@@ -260,14 +266,31 @@ let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleCloc
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume');
 const browserStorage=()=>{try{return window.localStorage;}catch{return null;}};
+const lakeRooms=createLakeRooms(game,{
+ readShop:()=>{const heroStats=heroGrowth(heart);return {
+  money,hp:combatVitals.hp,maxHp:heroStats.hp,mp:combatVitals.mp,maxMp:heroStats.mp,
+  items:combatVitals.items,itemName:ITEM_NAME,price:DUMPLING_PRICE,itemRecovery:itemHeal,maxItems:OPENING_ITEMS
+ };},
+ buyDumpling:()=>{
+  const bought=buyLakeDumpling(money,combatVitals);money=bought.money;combatVitals=bought.vitals;
+  return bought.notice;
+ },
+ rest:()=>{
+  const max=heroGrowth(heart);
+  if(combatVitals.hp===max.hp&&combatVitals.mp===max.mp)return 'お代はいらないよ。疲れたら、いつでもおいで。';
+  combatVitals=restAtLakeInn(combatVitals,max);
+  return 'ゆっくり休んでおいき。体力と技が全快した。お代はいらないよ。';
+ },
+ onClose:()=>{delete game.dataset.lakeRoom;clear();game.focus({preventScroll:true});}
+});
 const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
-const canInspect=()=>game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
+const canInspect=()=>!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
 const canSuspend=()=>canInspect()&&!statusPanel.open;
 statusButton.onclick=()=>{
  if(!canInspect()||statusPanel.open)return;
  clear();
  const grown=heroGrowth(heart);
- const values={...statusValues(grown,combatVitals),level:grown.level+' 段',next:grown.next===null?'上限':String(grown.next)};
+ const values={...statusValues(grown,combatVitals),level:grown.level+' 段',next:grown.next===null?'上限':String(grown.next),money:money+' 両'};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
  statusPanel.showModal();
 };
@@ -282,7 +305,7 @@ function applyCheckpoint(slot){
  hero.x=slot?.x??spawn.x;hero.z=slot?.z??spawn.z;
  face=slot?.face??[Math.sin(initialYaw),-Math.cos(initialYaw)];
  gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
- heart=slot?.heart??0;
+ heart=slot?.heart??0;money=slot?.money??0;
  combatVitals={...openingVitals(heroGrowth(heart)),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
  teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;
  game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
@@ -293,7 +316,7 @@ function applyCheckpoint(slot){
 }
 suspendButton.onclick=()=>{
  if(!canSuspend())return;
- if(!writeSuspend(browserStorage(),{zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart})){
+ if(!writeSuspend(browserStorage(),{zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money})){
   const status=$('status');status.textContent='中断データを保存できませんでした。このまま遊べます。';
   status.hidden=false;clearTimeout(suspendButton.notice);
   suspendButton.notice=setTimeout(()=>{status.hidden=true;},4500);return;
@@ -370,7 +393,7 @@ async function toggleSound(){
 $('sound').onclick=$('title-sound').onclick=toggleSound;
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
- if(statusPanel.open)return;
+ if(lakeRooms.active||statusPanel.open)return;
  if(cinema!=='off'){if(k==='escape'&&cinema==='playing')endOpening();return;}
  if(move.has(k)){e.preventDefault();inputs.add(k);}
  if((k==='e'||k==='enter'||k===' ')&&!e.repeat&&(k==='e'||talk||!e.target.closest('button'))){e.preventDefault();action();}
@@ -402,7 +425,7 @@ async function startTea(beat){
 }
 function finishTea(beat){teaState=beat.next;game.dataset.teaStory=teaState;dialogue(beat.dialogue);}
 function action(){
- if(battleLoading||statusPanel.open)return;
+ if(lakeRooms.active||battleLoading||statusPanel.open)return;
  if(teaAction||connection||skirmish)return;
  if(talk){if(++talk.i<talk.pages.length)show();else closeDialog();return;}
  const s=actionTarget();
@@ -436,10 +459,12 @@ function action(){
   return;
  }
  if(s?.map){travelOldRoad(s);return;}
+ if(s?.room&&zone==='lake'){clear();if(lakeRooms.open(s.room))game.dataset.lakeRoom=s.room;return;}
  if(s?.id==='wind-stone'||s?.id==='overlook'){dialogue(hanagasuminoShot(zone));return;}
  if(s?.id==='petal-stone'){stoneSeen=true;game.dataset.petal='found';dialog('緋月',(teaState==='examined'?['花びらが二枚……谷で見た印と同じだ。','小さな方だけ、先が欠けてる。偶然じゃなさそう。']:['花びらが二枚……自然についた傷には見えない。','小さな方だけ、先が欠けてる。覚えておこう。']));return;}
  if(s?.id==='hamlet'){
   dialog('湖畔の里人',[
+   '坂を上がる途中に宿がある。旅人は銭がなくても休んでいい決まりだよ。',
    '沢の向こうの家から来たんか。昔も二人連れがあの谷から来てな。人と鬼がひとりずつ。よく覚えとるよ。',
    '橋を直し終えた二人は、沢沿いの古い道を通った。道端の石に、小さな花を刻んでいったそうだ。',
    stoneSeen?'……もう見つけたんかい。あの印は二枚でひとつだ、とよく笑っとったよ。':'それより水車が変でな。壊れたんじゃない。葉っぱだけ、あそこを通ると流れに逆らうんだ。'
@@ -492,6 +517,7 @@ screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
+ if(lakeRooms.active){requestAnimationFrame(frame);return;}
  if(cinema==='waiting'){music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
  if(!battleWarm&&hero3d&&cinema==='off'&&(zone==='field'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
@@ -518,7 +544,7 @@ function frame(now){
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
    speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
    if(openingStory&&speed>0){
-    const travel=travelAt(zone,hero,true);
+    const travel=travelAt(zone,hero,true,[hero.x-prevX,hero.z-prevZ].map(v=>v/(speed||1)));
     if(travel)travelOldRoad(travel);
     else if((zone==='valley'||zone==='field')&&trailCrossing(zone,hero))travelOldRoad();
     else if(now>=encounterDelay&&(zone!=='valley'||teaState==='heard'||teaState==='examined')){
@@ -727,7 +753,7 @@ function frame(now){
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
- lakeFlags.update(zone==='lake'&&visible?[[LOCAL_GATE,'pass'],[OBSERVE,'flow']].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
+ lakeFlags.update(zone==='lake'&&visible?[[LOCAL_GATE,'pass'],[OBSERVE,'flow'],...LAKE_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?(nearby(VILLAGE_GATE,7.8)?['field-village']:[]):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');

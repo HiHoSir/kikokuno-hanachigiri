@@ -85,6 +85,7 @@ new ResizeObserver(resize).observe(can);resize();
 function msg(name,txt,duration=5){$('#who').textContent=name;$('#line').textContent=txt;dialog.hidden=false;messageTo=performance.now()/1000+duration;}
 function closeMsg(){dialog.hidden=true;messageTo=0;}
 const dist=(x,y)=>Math.hypot(p.x-x,p.y-y);
+const lakeBridge=new URLSearchParams(location.search).get('live')==='lake'?window.frameElement?.lakeRoomBridge:null;
 function interact(){
  if(!dialog.hidden){closeMsg();return;}
  const room=rooms.find(r=>p.x>r.x&&p.x<r.x+r.w&&p.y>=r.y&&p.y<r.y+r.h);
@@ -95,10 +96,10 @@ function interact(){
    if(staffWalk<0){staffGreetingAt=last/1000;
     if(reception&&staffNew){bowRow=greetingRow(pilotAtlas,staffPosition,p);direction=turnHeroToward(p,staffPosition);}
    }
-   if(adopted)receivedGuest=true;msg('宿の仲居',spot.text,6);}
+   if(adopted)receivedGuest=true;msg('宿の仲居',lakeBridge?lakeBridge.rest():spot.text,6);}
   else msg(spot.name,spot.text);
  }
- else msg('こもれびの宿','飛び石の先が受付。右手の板廊下から、3つの客間へ。',3.7)
+ else msg(lakeBridge?'湖畔の宿':'こもれびの宿','飛び石の先が受付。右手の板廊下から、3つの客間へ。',3.7)
 }
 action.addEventListener('click',interact);
 $('#zoom').addEventListener('click',()=>{zoom=!zoom;$('#zoom').textContent=zoom?'追従':'全景';});
@@ -183,6 +184,11 @@ function update(dt,ts){
  else if(!r&&courtyard&&oldRoom!=='garden'){oldRoom='garden';msg('室内庭園','飛び石と砂利の庭。小さな池と楓がある。',3);}
  else if(!r&&!courtyard)oldRoom='';
  if(messageTo&&ts>messageTo)closeMsg();
+ if(lakeBridge){
+  const atDesk=!r&&dist(spots[0].x,spots[0].y)<58;
+  const label=!dialog.hidden?'閉じる':atDesk?'休む':'調べる';
+  if(action.textContent!==label)action.textContent=label;
+ }
  const fit=Math.min(sw/spanX,sh/spanY),s=zoom?fit:localHeroHeight(window)/HERO_BODY;
  const halfX=sw/(2*s),halfY=sh/(2*s);
  lift+=(heightAt(p.x,p.y)-lift)*(dt?1-Math.exp(-dt*28):1);
@@ -280,4 +286,6 @@ function paint(t){
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt,now/1000);paint(now/1000);requestAnimationFrame(frame);}
 window.__inn={state:()=>({x:p.x,y:p.y,visited:[...visited],dir:dirs[direction],sw,sh,zoom,debug,staffPose,staffNew,staffWalk,staffTurn,reception,bowRow,adopted,receivedGuest,walkedForGuest,trackedGaze,trackedFrame,styleReview,reviewAngle,reviewVersion,staffPosition:{...staffPosition},projection:{...projection},model:'C2-20261206-polished',camera:'47deg',geometry:'three aligned rooms',cutaway:rooms.filter(r=>facadeCutaway(r,p,zoom)).map(r=>r.id)}),routeTo:(x,y)=>{queued=route(p.x,p.y,x,y);target=queued.at(-1);return queued.length;}};
-if(!pilot&&!styleReview)msg('こもれびの宿','飛び石の先に受付。右に曲がる廊下の先が客間。',4.6);update(0,last/1000);paint(last/1000);requestAnimationFrame(frame);
+if(lakeBridge)$('#inn-hint').textContent='受付で休めます（無料）';
+else if(!pilot&&!styleReview)msg('こもれびの宿','飛び石の先に受付。右に曲がる廊下の先が客間。',4.6);
+update(0,last/1000);paint(last/1000);requestAnimationFrame(frame);

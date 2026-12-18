@@ -1,16 +1,17 @@
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=growthtrial2';
 import {OPENING_ITEMS} from './field-commands.mjs';
+import {MAX_MONEY} from './lake-economy.mjs?v=lakeservices1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=growthtrial2';
 import {canWalk} from './world.mjs?v=valley20';
 import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';
-import {walkable as lakesideWalkable} from './lakeside.mjs?v=valley34';
+import {walkable as lakesideWalkable} from './lakeside.mjs?v=lakeservices1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable]]);
 function validate(record,restore=false){
  if(!record||record.version!==1)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money}=record;
  let {x,z}=record;
  const walkable=checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
@@ -30,11 +31,12 @@ function validate(record,restore=false){
  if(typeof thanked!=='boolean'||typeof stoneSeen!=='boolean')return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(heart!==undefined&&(!Number.isSafeInteger(heart)||heart<0||heart>MAX_HEART))return null;
+ if(money!==undefined&&(!Number.isSafeInteger(money)||money<0||money>MAX_MONEY))return null;
  const limits=heroGrowth(heart);
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(heart!==undefined?{heart}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 export function loadSuspend(storage){
  try{return validate(JSON.parse(storage.getItem(SUSPEND_KEY)),true);}catch{return null;}

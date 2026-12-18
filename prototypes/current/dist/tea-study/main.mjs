@@ -4,7 +4,7 @@ import {xy,ground,depth} from '../inn-study/space.mjs';
 import {spawn,clerk,grillCook,service,nearService,path,move,elevation} from './layout.mjs';
 import {bounds,floor,scenery,shadow,steam,pickFloor} from './art.mjs?v=window2';
 import {makeActorOcclusion} from './actor-occlusion.mjs';
-import {tea,fresh,transact} from './shop.mjs';
+import {tea as studyTea,fresh,transact} from './shop.mjs';
 import {staffLayers,greetingFrame,hostessFrame,clerkName,welcome} from './staff.mjs';
 import {gazeFromCounter,greetingRow} from '../inn-study/counter-facing.mjs';
 import {desiredGaze,updateGaze,gazeFrame} from '../inn-study/nakai-gaze.mjs';
@@ -33,7 +33,16 @@ let greetingAt=-1000,greetingAgain=-1000,trackedGaze=0,trackedFrame=3,bowRow=0;
 const pad=$('#pad'), nub=pad.firstElementChild, dialog=$('#shop'), act=$('#act');
 const p={...spawn};let keys=new Set(),pointer=null,stick=[0,0],q=[],goal=null,dir=p.dir,walkDist=0,moving=false,overview=false;
 let w=1,h=1,dpr=1,px=0,py=0,s=1,center=xy(p.x,p.y),prev=performance.now(),lift=elevation(p.x,p.y);
-const state=fresh(),qa=new URLSearchParams(location.search).has('qa');
+const params=new URLSearchParams(location.search),qa=params.has('qa');
+const bridge=params.get('live')==='lake'?window.frameElement?.lakeRoomBridge:null;
+const stock=bridge?.readShop?.();
+const state=bridge?null:fresh();
+const tea=bridge?{label:'湖畔の茶店',goods:stock?[{id:'dango',name:stock.itemName,description:'体力を'+stock.itemRecovery+'回復',price:stock.price,swatch:'dango'}]:[]}:studyTea;
+if(bridge){
+ $('#shop-title').textContent=tea.label;
+ $('#shop .tabs').style.display='none';
+ $('#shop footer').hidden=true;
+}
 function stop(){keys.clear();pointer=null;stick=[0,0];nub.style.transform='';q=[];goal=null;}
 function size(){const rect=canvas.getBoundingClientRect();w=rect.width;h=rect.height;dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));}
@@ -69,11 +78,14 @@ $('#view').addEventListener('click',e=>{
 let mode='buy',ready=false;
 function drawGoods(){
  $('#seller').textContent=clerkName;
- const stats=$('#stats');stats.textContent=`所持金 ${state.money} 両　｜　体力 ${state.hp}/${state.maxHp}　｜　術力 ${state.mp}/${state.maxMp}`;
+ const v=bridge?bridge.readShop():state;
+ if(!v)return;
+ const stats=$('#stats');stats.textContent=`所持金 ${v.money} 両　｜　体力 ${v.hp}/${v.maxHp}　｜　${bridge?'技':'術力'} ${v.mp}/${v.maxMp}`;
  $('#buy').setAttribute('aria-pressed',String(mode==='buy'));$('#use').setAttribute('aria-pressed',String(mode==='use'));
  for(const item of tea.goods){
-  const row=$('[data-id="'+item.id+'"]');row.querySelector('.description').textContent=item.description+' ・ 所持 '+(state.bag[item.id]??0);
+  const row=$('[data-id="'+item.id+'"]');row.querySelector('.description').textContent=item.description+' ・ 所持 '+(bridge?v.items:(v.bag[item.id]??0));
   row.querySelector('button').textContent=mode==='buy'?item.price+' 両':'使う';
+  row.querySelector('button').disabled=!!bridge&&(v.items>=v.maxItems||v.money<item.price);
   row.querySelector('button').setAttribute('aria-label',item.name+(mode==='buy'?'を購入（'+item.price+'両）':'を使う'));
  }
 }
@@ -82,7 +94,7 @@ for(const item of tea.goods){
  const icon=document.createElement('span');icon.className='mark '+item.swatch;icon.setAttribute('aria-hidden','true');
  const words=document.createElement('div'),name=document.createElement('b'),desc=document.createElement('small'),btn=document.createElement('button');
  name.textContent=item.name;desc.className='description';words.append(name,desc);btn.type='button';
- btn.addEventListener('click',()=>{$('#result').textContent=transact(tea,state,item.id,mode);drawGoods();});row.append(icon,words,btn);$('#goods').append(row);
+ btn.addEventListener('click',()=>{$('#result').textContent=(bridge?bridge.buyDumpling():transact(tea,state,item.id,mode));drawGoods();});row.append(icon,words,btn);$('#goods').append(row);
 }
 for(const id of ['buy','use'])$('#'+id).addEventListener('click',()=>{mode=id;drawGoods();$('#result').textContent='';});
 $('#close').addEventListener('click',()=>dialog.close());
@@ -90,7 +102,7 @@ dialog.addEventListener('close',()=>{act.focus({preventScroll:true});});
 function interact(){
  if(!nearService(p.x,p.y)){ $('#hint').textContent='番台の手前で「話す」';return;}
  const [u,v]=xy(clerk.x-p.x,clerk.y-p.y);dir=(8+Math.round(Math.atan2(u,-v)/(Math.PI/4)))%8;
- stop();bowRow=greetingRow(staffAtlas,clerk,p);greetingAt=performance.now()/1000;mode='buy';drawGoods();$('#result').textContent=welcome;dialog.showModal();
+ stop();bowRow=greetingRow(staffAtlas,clerk,p);greetingAt=performance.now()/1000;mode='buy';drawGoods();$('#result').textContent=bridge?'いらっしゃい。旅のお供に、回復団子はいかが？':welcome;dialog.showModal();
 }
 act.addEventListener('click',interact);
 function update(dt){

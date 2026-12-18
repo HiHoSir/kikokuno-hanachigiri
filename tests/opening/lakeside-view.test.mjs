@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
-import {floorAt,grid,RIDGE} from '../../game/lakeside.mjs';
+import {floorAt,grid,RIDGE,BRIDGES,LAKE_PLOTS} from '../../game/lakeside.mjs';
 import {LOCAL_START} from '../../game/overland.mjs';
 import {lakesidePose} from '../../game/lakeside-view.mjs';
+import {portraitCenterShift,applyWalkingLens} from '../../game/walking-camera.mjs';
 
 const height=(x,z)=>floorAt(x,z,grid(false));
 const lens=aspect=>aspect<1?Math.min(66,53+(1-aspect)*17):52;
@@ -11,16 +12,17 @@ function project(aspect,p=LOCAL_START){
  const {eye,focus,fov}=lakesidePose(p,height,aspect,lens(aspect));
  const cam=new T.PerspectiveCamera(fov,aspect,.09,160);
  cam.position.fromArray(eye);cam.lookAt(...focus);cam.updateMatrixWorld();
+ applyWalkingLens(cam,portraitCenterShift(cam,{eye,focus},p,height(p.x,p.z)+.7,true));
  return (x,y,z)=>new T.Vector3(x,y,z).project(cam);
 }
-for(const aspect of [402/874,.57,.75,1,874/402])test(`the lakeside arrival frames roofs, lane and lake together at ${aspect.toFixed(2)}`,()=>{
- const place=project(aspect);
+for(const aspect of [402/874,.57,.75,1,874/402])test(`the village center frames roofs, lane and lake together at ${aspect.toFixed(2)}`,()=>{
+ const inside={x:-1.01,z:-27.30},place=project(aspect,inside);
  for(const [label,point] of [
   ['main roof',[-3.82,height(-3.82,-32.2)+2.73,-32.2]],
-  ['back roof',[-4.5,height(-4.5,-36.8)+2.72,-36.8]],
+  ['back roof',[-3.82,height(-3.82,-36.6)+2.62,-36.6]],
   ['village lane',[-1,height(-1,-33.5),-33.5]],
   ['open lake',[4.6,.29,-31]],
-  ['hero',[LOCAL_START.x,height(LOCAL_START.x,LOCAL_START.z)+.8,LOCAL_START.z]],
+  ['hero',[inside.x,height(inside.x,inside.z)+.8,inside.z]],
  ]){
   const q=place(...point);
   assert.ok(Math.abs(q.x)<.96&&Math.abs(q.y)<.8&&Math.abs(q.z)<1,`${label} is cropped: ${q.toArray()}`);
@@ -53,6 +55,17 @@ test('the entry camera sees the player over the wooden threshold',async()=>{
     const ray=new T.Raycaster(from,to.clone().sub(from).normalize(),.09,to.distanceTo(from)-.03);
     assert.equal(ray.intersectObject(structures).length,0,`gate blocks arrival at ${aspect}, x ${x}, y ${y}`);
    }
+  }
+ }
+});
+
+test('the arrival composition shows both the hero and the bridge ahead',()=>{
+ const b=BRIDGES[0],roadEnd=b.z+b.length*.39;
+ for(const aspect of [.46,.57,.75,1,2.17]){
+  const where=project(aspect);
+  for(const [x,z,y] of [[LOCAL_START.x,LOCAL_START.z,height(LOCAL_START.x,LOCAL_START.z)+.8],[b.x,roadEnd,b.h]]){
+   const q=where(x,y,z);
+   assert.ok(Math.abs(q.x)<.90&&Math.abs(q.y)<.90&&Math.abs(q.z)<1,JSON.stringify({aspect,q:q.toArray()}));
   }
  }
 });

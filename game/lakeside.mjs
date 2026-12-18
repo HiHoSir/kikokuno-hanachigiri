@@ -1,5 +1,17 @@
 // Meters; X east, Z south. The creek detour rejoins the hamlet road.
 export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];
+export const LOCAL_GATE=Object.freeze({x:-6,z:-8.55});
+export const LOCAL_START=Object.freeze({x:-6,z:-10.25});
+// All rooms have south-facing doors together with reachable, level approaches.
+export const LAKE_PLOTS=Object.freeze([
+ {id:'tea',title:'湖畔の茶店',x:-3.82,z:-32.2,w:3.25,d:2.15,h:1.94,y:1.40,from:[-1,-30.3,1.31]},
+ {id:'inn',title:'湖畔の宿',x:-6.85,z:-27.75,w:3.8,d:2.6,h:1.97,y:1.66,from:[-1.85,-24.25,1.37]},
+ {id:'home',title:'漁師の家',x:-3.82,z:-36.6,w:2.7,d:2.25,h:1.74,y:1.49,from:[-.23,-34.5,1.34]},
+].map(p=>{
+ const x=p.x+p.w*.2,front=p.z+p.d*.5+.075,z=front+.63;
+ return Object.freeze({...p,door:Object.freeze({x,z,front}),path:[p.from,[x,z+.35,p.y-.075],[x,front,p.y-.045]]});
+}));
+export const MILL_HOUSE=Object.freeze({x:-.65,z:-18.85,w:3.55,d:2.65,h:1.75});
 export const SIDE=[[-8,-3,3.4],[-12,-4.8,3.04],[-14,-8,2.65],[-14,-13,2.25],[-13,-17.5,2.0],[-9,-21,1.77],[-5,-21,1.68]];
 export const LANDING={x:-16,z:7.9},RIDGE={x:-11.4,z:2.6},HAMLET={x:-.9,z:-31.5,r:1.35},STONE={x:-12.55,z:-7.2,r:.9},OBSERVE={x:-3.38,z:-18.1,r:1.18};
 // Lane shoulder before the house eaves; leave the center of the lane clear.
@@ -31,14 +43,23 @@ export const BRIDGES=[{x:-6,h:2.29,width:1.88,slope:.014},{x:-14,h:2.454,width:1
 export const deckAt=(x,z,r=0)=>BRIDGES.find(b=>Math.abs(x-b.x)<b.width/2-r&&Math.abs(z-b.z)<b.length/2+.003-r);
 export function terrain(x,z){
  const a=nearest(x,z,ROAD),b=nearest(x,z,SIDE),road=a.d<b.d?a:b;
+ let access={d:Infinity,y:0},terrace=null;
+ if(x>-10&&x<2&&z<-22&&z>-39)for(const plot of LAKE_PLOTS){
+  const path=nearest(x,z,plot.path);if(path.d<access.d)access=path;
+  const gap=Math.max(Math.abs(x-plot.x)-plot.w*.5,Math.abs(z-plot.z)-plot.d*.5);
+  if(gap<1.02&&(!terrace||gap<terrace.gap))terrace={gap,y:plot.y};
+ }
  const edge=lakeEdge(x,z),stream=x<6.8?Math.abs(z-streamZ(x)):100,width=streamWidth(x);
  const rise=4.3*bell(x,z,-14,4,12,14)+5.4*bell(x,z,-30,-12,9,15)+9.4*bell(x,z,-26,-40,12,16)+7.8*bell(x,z,17,-53,26,12)+9.5*bell(x,z,34,-22,11,19)+2*bell(x,z,7,5,13,6);
  const wild=.91+rise+.20*Math.sin(x*.39+z*.21)+.16*Math.cos(z*.56-x*.24)+.12*Math.cos(x*.24+z*.77),t=ease(.8,5.5,road.d);
  let y=road.y*(1-t)+wild*t;
+ const blend=1-ease(.40,1.18,access.d);
+ y+=(access.y-y)*blend;
+ if(terrace)y+=(terrace.y-y)*(1-ease(.14,.90,terrace.gap));
  const lake=clip((edge+.62)/2.05);
  y=y*lake+(WATER+.31*edge-.14)*(1-lake);
  if(stream<width+1.18){const k=ease(width*.70,width+1.18,stream);y=y*k+(streamY(x)-.48+.16*stream)*(1-k);}
- return {y,edge,stream,width,road:a.d,detour:b.d,rise};
+ return {y,edge,stream,width,road:a.d,detour:b.d,access:access.d,rise};
 }
 export const deckHeight=(b,z)=>b.h+(z-b.z)*b.slope;
 export function floorAt(x,z,cell){
@@ -52,7 +73,7 @@ export function walkable(x,z,r=.16){
  if(deckAt(x,z,r))return true;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const p=terrain(x+a,z+b);
-  if(p.edge<.28||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour)>2.7)return false;
+  if(p.edge<.28||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7)return false;
  }
  return true;
 }
@@ -75,6 +96,8 @@ export function lakeCrossing(zone,p){
 }
 const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
 export function lakeAction(p){
+ const room=LAKE_PLOTS.find(preset=>p.z>preset.door.front+.13&&at(p,preset.door,.86));
+ if(room)return {id:'room-'+room.id,room:room.id,label:room.title+'に入る'};
  if(at(p,VILLAGER))return {id:'hamlet',label:'話す'};
  if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
  if(at(p,STONE))return {id:'petal-stone',label:'石を調べる'};

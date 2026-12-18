@@ -3,7 +3,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER} from './lakeside.mjs?v=valley34';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=lakeservices1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -67,7 +67,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    const color=col(0x778850).lerp(col(0xa8a95e),shade);
    if(t.rise>5)color.lerp(col(0x5b7360),clamp((t.rise-4)/6));
    if(t.edge<1.25||t.stream<t.width+.5)color.lerp(col(0x91866a),.68);
-   color.lerp(col(0xc4a875),clamp((1.38-t.road)/.76)*.9).lerp(col(0xad9a66),clamp((.92-t.detour)/.6)*.82).multiplyScalar(.94+.118*rnd(i,j));
+   color.lerp(col(0xc4a875),Math.max(clamp((1.38-t.road)/.76)*.9,clamp((.79-t.access)/.52)*.87)).lerp(col(0xad9a66),clamp((.92-t.detour)/.6)*.82).multiplyScalar(.94+.118*rnd(i,j));
    face(ground,A,B,C,color);
   }
  }
@@ -83,10 +83,10 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   quad(water,Q(x,-1),Q(x,1),Q(u,1),Q(u,-1),col(0x759c86).lerp(col(0x8bac91),rnd(i,4)*.46));
  }
  scene.add(mesh(water,basic));
- const houses=[[-3.82,-32.2,3.25,2.15,1.94],[-7.8,-28.1,3.8,2.6,1.97],[-4.5,-36.8,2.7,2.25,1.74],[-.65,-18.85,3.55,2.65,1.75]];
- houses.forEach(([x,z,w,d,t],i)=>{
+ const houses=[...LAKE_PLOTS,MILL_HOUSE];
+ houses.forEach(({id,x,z,w,d,h:t},i)=>{
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
-  const base=Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
+  const base=id?h(x+w*.2,z+d*.5+.14)+.08:Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
   cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
   house(built,x,base,z,w,d,t,i);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
@@ -101,7 +101,13 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    const z0=front+.14+k*.16,ground=h(entry,z0),stepY=base-.05-.15*k;
    if(stepY>ground+.02)cube(built,entry,ground-.025,z0,.80,stepY-ground+.025,.18,0x79715c);
   }
-  bodies.push({x,z,rx:w*.64,rz:d*.68});
+  if(id==='tea'||id==='inn'){
+   const hue=id==='tea'?0x7b433b:0x3f6255;
+   // A short noren over the physical door; the original room lies behind it.
+   cube(built,entry,base+1.65,front+.045,1.14,.065,.085,0x584332);
+   for(let k=-1;k<=1;k++)cube(built,entry+k*.36,base+1.20,front+.088,.342,.43,.035,hue);
+  }
+  bodies.push({x,z,rx:w*.58,rz:d*.60});
   for(const sx of [-1,1])for(const sz of [-1,1]){
    const px=x+sx*w*.39,pz=z+sz*d*.36,y0=terrain(px,pz).y,bot=Math.min(base-.59,y0-.1);
    cube(built,px,bot,pz,.38,base+.01-bot,.35,0x605c50);
@@ -147,13 +153,15 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  scene.add(wheel);
  const markX=STONE.x-.43,markZ=STONE.z-.41,y=h(markX,markZ);
  cube(built,markX,y-.05,markZ,.59,.49,.34,0x757866);
- // The village approach has a short unroofed wooden threshold, not a miniature map model.
- const entrance=[-1.13,-24.65], gateY=h(...entrance);
+ // Two low lane posts mark the same threshold without hiding the hero in portrait.
+ const entrance=[LOCAL_GATE.x,LOCAL_GATE.z];
  for(const k of [-1,1]){
   const x=entrance[0]+k*1.25,z=entrance[1];
-  cube(built,x,h(x,z)-.20,z,.20,gateY+2.48-h(x,z)+.20,.23,0x695238);
+  const y=h(x,z);
+  cube(built,x,y-.11,z,.23,.98,.25,0x695238);
+  cube(built,x,y+.79,z,.31,.12,.32,0x8c7554);
+  bodies.push({x,z,rx:.20,rz:.19});
  }
- cube(built,entrance[0],gateY+2.31,entrance[1],2.69,.13,.17,0x8c7554);
  // Two carved petals repeat the valley motif with no UI mark.
  for(const [cx,tint] of [[markX-.081,0x4e5447],[markX+.086,0x8c907a]]){
   const Q=(x,y)=>[cx+x,y,markZ+.178],k=y+.24,c=col(tint);
@@ -176,12 +184,12 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const hoeX=VILLAGER.x-.32,hoeZ=VILLAGER.z+.02;
   cube(built,hoeX,h(hoeX,hoeZ),hoeZ,.047,1.20,.047,0x74563a);
  }
- const clear=(x,z,r)=>houses.every(p=>!near(x,z,p[0],p[1],r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
+ const clear=(x,z,r)=>!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){
   // Keep the tall maple out of the entrance-to-villager sightline.
   const [x,z]=i===237?[-6.72,-23.55]:[-32+rnd(i,12)*64,-56+rnd(i,8)*71];
   const g=terrain(x,z);
-  if(Math.min(g.road,g.detour)<1.85||g.edge<1.36||g.stream<g.width+.77||!clear(x,z,1.1))continue;
+  if(Math.min(g.road,g.detour,g.access)<1.85||g.edge<1.36||g.stream<g.width+.77||!clear(x,z,1.1))continue;
   if(x>-13&&x<10&&z>-23&&z<5&&rnd(i,9)<.67)continue;
   if(x>-7&&x<8&&z<-24&&z>-39&&rnd(i,3)<.91)continue;
   const far=x<-22||x>21||z<-40, height=(far?3.6:2.65)+rnd(i,3)*4;
@@ -192,7 +200,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  }
  for(let i=0;i<114;i++){
   const x=-24+rnd(i,21)*44,z=-42+rnd(i,22)*52,g=terrain(x,z);
-  if(g.edge<.12||g.stream<g.width*.74||Math.min(g.road,g.detour)<1.19||!clear(x,z,0))continue;
+  if(g.edge<.12||g.stream<g.width*.74||Math.min(g.road,g.detour,g.access)<1.19||!clear(x,z,0))continue;
   const s=.23+rnd(i,26)**2*.82;
   stones.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.057,sx:s,sy:s*(.56+rnd(i,21)),sz:s*.72,angle:rnd(i,22)*6.28,tone:.87+.27*rnd(i,23)});
   if(s>.42)bodies.push({x,z,rx:s*.73,rz:s*.59});

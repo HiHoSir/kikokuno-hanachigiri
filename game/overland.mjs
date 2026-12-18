@@ -1,11 +1,14 @@
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake} from './lakeside.mjs?v=valley26';
+import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START} from './lakeside.mjs?v=lakeservices1';
 // Regional excerpt of world-study: (95.45,18.05) is 海風の高台,
 // (93.6,11.62) is the forest lake. Approximately five game meters per study unit.
 export const OVERLAND_START={x:7.25,z:15.25},PASS_GATE={x:8.46,z:17.15};
 export const OVERLAND_PASS=mountainPass(PASS_GATE,OVERLAND_START);
-export const VILLAGE_GATE={x:-2.2,z:-16.15},VILLAGE_RETURN={x:-1.25,z:-13.95};
-export const LOCAL_START={x:-1.01,z:-27.30},LOCAL_GATE={x:-1.13,z:-24.65};
+export const VILLAGE_GATE={x:-2.2,z:-16.15};
+const villageApproach=[.34-VILLAGE_GATE.x,-10.47-VILLAGE_GATE.z],villageLength=Math.hypot(...villageApproach);
+export const VILLAGE_OUT=villageApproach.map(v=>v/villageLength);
+export const VILLAGE_RETURN={x:VILLAGE_GATE.x+1.95*VILLAGE_OUT[0],z:VILLAGE_GATE.z+1.95*VILLAGE_OUT[1]};
+export {LOCAL_START,LOCAL_GATE};
 export const OVERLAND_YAW=-.39,SEA=-.3,LAKE=.82;
 export const OVERLAND_ROAD=[[8.93,18.14],[7.25,15.25],[6.5,5.5],[3.25,.11],[2.4,-4.5],[.34,-10.47],[-2.2,-16.15],[-3.5,-19.0]];
 export const PROMONTORY=[[4.9,2.75],[-2.18,2.6],[-7.9,4.15],[-12.4,3.08]];
@@ -91,11 +94,14 @@ export function walkOverland(p,dx,dz,len,obstacles){
 const travel={
  field:[{id:'ridge-enter',label:'広域フィールドへ',at:enterLake,trigger:.50,map:'world',position:OVERLAND_START,forward:[-.36,-.933]}],
  world:[{id:'overland-return',label:'山裾へ戻る',caption:'山裾・鏡の祠への道',at:PASS_GATE,trigger:.63,map:'field',position:returnFromLake,forward:[-.54,.84]},
- {id:'village-enter',label:'湖畔の村に入る',at:VILLAGE_GATE,trigger:.79,map:'lake',position:LOCAL_START,forward:[0,-1]}],
- lake:[{id:'village-exit',label:'フィールドへ戻る',at:LOCAL_GATE,trigger:.65,map:'world',position:VILLAGE_RETURN,forward:[.31,.951]}],
+ {id:'village-enter',label:'湖畔の村に入る',at:VILLAGE_GATE,trigger:.90,through:VILLAGE_OUT.map(v=>-v),map:'lake',position:LOCAL_START,forward:[0,-1]}],
+ lake:[{id:'village-exit',label:'フィールドへ戻る',at:LOCAL_GATE,trigger:1.04,through:[0,1],map:'world',position:VILLAGE_RETURN,forward:VILLAGE_OUT}],
 };
 export const travelOptions=zone=>travel[zone]??[];
-export const travelAt=(zone,p,cross=false)=>travelOptions(zone).find(({at,trigger})=>Math.hypot(at.x-p.x,at.z-p.z)<(cross?trigger:trigger+.62));
+export const travelAt=(zone,p,cross=false,heading)=>travelOptions(zone).find(({at,trigger,through})=>
+ Math.hypot(at.x-p.x,at.z-p.z)<(cross?trigger:trigger+.62)
+ &&(!cross||!through||!heading||heading[0]*through[0]+heading[1]*through[1]>.26));
+
 export function lookOverland(p,y,aspect){
  const a=Math.max(.52,Math.min(2.5,aspect)),d=a<.82?16.2:15.0,H=a<.82?16:14.3;
  const u=Math.sin(OVERLAND_YAW),v=-Math.cos(OVERLAND_YAW);
