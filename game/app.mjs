@@ -1,6 +1,6 @@
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=lakeExit1';
+import {createLakeRooms} from './lake-rooms.mjs?v=actionA1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
@@ -819,7 +819,7 @@ function frame(now){
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
  const action=$('action');
  const label=openingStory&&talk?(talk.i===talk.pages.length-1?'閉じる':'次へ'):(s?.label??'調べる');
- if(action.textContent!==label)action.textContent=label;
+ if(action.getAttribute('aria-description')!==label)action.setAttribute('aria-description',label);
  action.disabled=!talk&&!s;
  if(frameProbe){game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;

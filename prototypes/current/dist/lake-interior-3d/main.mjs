@@ -32,7 +32,7 @@ async function boot(){
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
   tea:'注文台と茶席。店員は茶店試作と同じです。',
   home:'漁具を置く土間から、上がり框を越えて板の間や縁側へ。',
-  outside:'戸口に近づいて「入る」。上のボタンで三軒を直接比較できます。'
+  outside:'戸口に近づいてAで入れます。上のボタンで三軒を直接比較できます。'
  };
  const go=(id,{door=false}={})=>{
   if(live&&id!==live.room)return;
@@ -139,7 +139,9 @@ async function boot(){
   const [X,Z]=P?toWorld(P,p.x,p.z):[p.x,p.z],Y=P?P.level(p.x,p.z)*P.scale:stage.height(p.x,p.z);
   player.root.position.set(X,Y,Z);player.update(moved>.0005?(input?.fast?'run':'walk'):'stand',moved>.0005?phase:now/3000,heading,dt,now);
   shadow.position.set(X,Y+.028,Z);
-  camera(X,Z,Y,dt);const t=target();act.disabled=!t;act.textContent=t?.label??'調べる';
+  camera(X,Z,Y,dt);const t=target();act.disabled=!t;
+  const description=t?.label??'調べる';
+  if(act.getAttribute('aria-description')!==description)act.setAttribute('aria-description',description);
   if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
   if(now>speechUntil)speech.hidden=true;
   let staffPose=null;
