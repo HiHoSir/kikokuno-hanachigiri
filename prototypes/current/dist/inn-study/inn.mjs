@@ -186,7 +186,7 @@ function update(dt,ts){
  if(messageTo&&ts>messageTo)closeMsg();
  if(lakeBridge){
   const atDesk=!r&&dist(spots[0].x,spots[0].y)<58;
-  const label=!dialog.hidden?'閉じる':atDesk?'休む':'調べる';
+  const label=!dialog.hidden?'閉じる':atDesk?`泊まる（${lakeBridge.price}両）`:'調べる';
   if(action.textContent!==label)action.textContent=label;
  }
  const fit=Math.min(sw/spanX,sh/spanY),s=zoom?fit:localHeroHeight(window)/HERO_BODY;
@@ -286,6 +286,6 @@ function paint(t){
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt,now/1000);paint(now/1000);requestAnimationFrame(frame);}
 window.__inn={state:()=>({x:p.x,y:p.y,visited:[...visited],dir:dirs[direction],sw,sh,zoom,debug,staffPose,staffNew,staffWalk,staffTurn,reception,bowRow,adopted,receivedGuest,walkedForGuest,trackedGaze,trackedFrame,styleReview,reviewAngle,reviewVersion,staffPosition:{...staffPosition},projection:{...projection},model:'C2-20261206-polished',camera:'47deg',geometry:'three aligned rooms',cutaway:rooms.filter(r=>facadeCutaway(r,p,zoom)).map(r=>r.id)}),routeTo:(x,y)=>{queued=route(p.x,p.y,x,y);target=queued.at(-1);return queued.length;}};
-if(lakeBridge)$('#inn-hint').textContent='受付で休めます（無料）';
+if(lakeBridge)$('#inn-hint').textContent=`受付：一泊 ${lakeBridge.price}両`;
 else if(!pilot&&!styleReview)msg('こもれびの宿','飛び石の先に受付。右に曲がる廊下の先が客間。',4.6);
 update(0,last/1000);paint(last/1000);requestAnimationFrame(frame);

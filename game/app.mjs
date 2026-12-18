@@ -1,5 +1,5 @@
-import {createLakeRooms} from './lake-rooms.mjs?v=lakeservices1';
-import {DUMPLING_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn} from './lake-economy.mjs?v=lakeservices1';
+import {createLakeRooms} from './lake-rooms.mjs?v=lakepaid1';
+import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=lakepaid1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=promotionheal1';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
@@ -275,11 +275,11 @@ const lakeRooms=createLakeRooms(game,{
   const bought=buyLakeDumpling(money,combatVitals);money=bought.money;combatVitals=bought.vitals;
   return bought.notice;
  },
+ innPrice:INN_PRICE,
  rest:()=>{
-  const max=heroGrowth(heart);
-  if(combatVitals.hp===max.hp&&combatVitals.mp===max.mp)return 'お代はいらないよ。疲れたら、いつでもおいで。';
-  combatVitals=restAtLakeInn(combatVitals,max);
-  return 'ゆっくり休んでおいき。体力と技が全快した。お代はいらないよ。';
+  const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart));
+  money=rested.money;combatVitals=rested.vitals;
+  return rested.notice;
  },
  onClose:()=>{delete game.dataset.lakeRoom;clear();game.focus({preventScroll:true});}
 });
@@ -463,8 +463,10 @@ function action(){
  if(s?.id==='wind-stone'||s?.id==='overlook'){dialogue(hanagasuminoShot(zone));return;}
  if(s?.id==='petal-stone'){stoneSeen=true;game.dataset.petal='found';dialog('緋月',(teaState==='examined'?['花びらが二枚……谷で見た印と同じだ。','小さな方だけ、先が欠けてる。偶然じゃなさそう。']:['花びらが二枚……自然についた傷には見えない。','小さな方だけ、先が欠けてる。覚えておこう。']));return;}
  if(s?.id==='hamlet'){
+  const rested=villagerRelief(money,combatVitals,heroGrowth(heart));
+  const shared=rested!==combatVitals;combatVitals=rested;
   dialog('湖畔の里人',[
-   '坂を上がる途中に宿がある。旅人は銭がなくても休んでいい決まりだよ。',
+   ...(shared?['おや、顔色がよくないね。うちの粥でよければ、ひと椀どうだい。','温かい粥をいただいた。体力と技が少し戻った。']:[]),
    '沢の向こうの家から来たんか。昔も二人連れがあの谷から来てな。人と鬼がひとりずつ。よく覚えとるよ。',
    '橋を直し終えた二人は、沢沿いの古い道を通った。道端の石に、小さな花を刻んでいったそうだ。',
    stoneSeen?'……もう見つけたんかい。あの印は二枚でひとつだ、とよく笑っとったよ。':'それより水車が変でな。壊れたんじゃない。葉っぱだけ、あそこを通ると流れに逆らうんだ。'

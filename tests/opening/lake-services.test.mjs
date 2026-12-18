@@ -4,7 +4,7 @@ import * as T from '../../game/assets/three.mjs';
 import {LAKE_PLOTS,LOCAL_START,LOCAL_GATE,BRIDGES,OBSERVE,stepLake,lakeAction} from '../../game/lakeside.mjs';
 import {VILLAGE_GATE,VILLAGE_OUT,VILLAGE_RETURN,travelAt} from '../../game/overland.mjs';
 import {buildLakeside} from '../../game/lakeside-scene.mjs';
-import {buyLakeDumpling,restAtLakeInn,travelProceeds,DUMPLING_PRICE,MAX_MONEY} from '../../game/lake-economy.mjs';
+import {buyLakeDumpling,restAtLakeInn,villagerRelief,INN_PRICE,travelProceeds,DUMPLING_PRICE,MAX_MONEY} from '../../game/lake-economy.mjs';
 import {heroGrowth} from '../../game/hero-growth.mjs';
 import {loadSuspend,writeSuspend} from '../../game/suspend.mjs';
 
@@ -41,9 +41,14 @@ test('the bridge and every room threshold are reachable with actual props, not t
   }
  }
 });
-test('the inn restores from empty for free, and the tea shop uses earned money and real inventory',()=>{
+test('the inn charges for full recovery, and the tea shop uses earned money and real inventory',()=>{
  const tired={hp:1,mp:0,items:0},hero=heroGrowth(0);
- assert.deepEqual(restAtLakeInn(tired,hero),{hp:42,mp:15,items:0});
+ assert.equal(restAtLakeInn(0,tired,hero).vitals,tired);
+ assert.equal(restAtLakeInn(INN_PRICE-1,tired,hero).money,INN_PRICE-1);
+ const rested=restAtLakeInn(INN_PRICE,tired,hero);
+ assert.equal(rested.money,0);
+ assert.deepEqual(rested.vitals,{hp:42,mp:15,items:0});
+ assert.equal(restAtLakeInn(INN_PRICE,rested.vitals,hero).money,INN_PRICE);
  assert.equal(buyLakeDumpling(0,tired).vitals,tired);
  const paid=travelProceeds(0,'frog','win');
  assert.equal(paid.money,DUMPLING_PRICE);
@@ -60,4 +65,14 @@ test('old saves still load and a new balance survives a suspend',()=>{
  assert.ok(writeSuspend(storage,{...slot,money:8}));assert.equal(loadSuspend(storage).money,8);
  for(const money of [-1,MAX_MONEY+1,2.4])assert.equal(writeSuspend(storage,{...slot,money}),false);
  assert.equal(loadSuspend(storage).money,8);
+});
+
+test('villager relief prevents a no-money, no-item lockout without giving free full recovery',()=>{
+ const hero=heroGrowth(0),tired={hp:1,mp:0,items:0};
+ const relieved=villagerRelief(0,tired,hero);
+ assert.deepEqual(relieved,{hp:21,mp:8,items:0});
+ assert.equal(villagerRelief(0,relieved,hero),relieved);
+ assert.equal(villagerRelief(INN_PRICE,tired,hero),tired);
+ const above={hp:29,mp:0,items:0};
+ assert.deepEqual(villagerRelief(0,above,hero),{hp:29,mp:8,items:0});
 });
