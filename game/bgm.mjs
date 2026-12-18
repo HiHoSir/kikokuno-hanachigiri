@@ -30,6 +30,29 @@ export function createMusic(buttons, openingSeconds) {
     return hornLoad;
   }
 
+  const criticalHit = new URL('./assets/se/critical-hit.mp3?v=criticalSlash1', import.meta.url);
+  let criticalBuffer, criticalLoad;
+  function loadCriticalHit() {
+    if (criticalBuffer) return Promise.resolve(criticalBuffer);
+    criticalLoad ??= fetch(criticalHit).then(response => {
+      if (!response.ok) throw new Error('SE HTTP ' + response.status);
+      return response.arrayBuffer();
+    }).then(data => context.decodeAudioData(data)).then(data => criticalBuffer = data)
+      .catch(error => { criticalLoad = null; throw error; });
+    return criticalLoad;
+  }
+
+  function playCriticalHit() {
+    // Drop a missing cue rather than playing a late sound out of sync.
+    if (!enabled || document.hidden || context?.state !== 'running' || !criticalBuffer) return;
+    const source = context.createBufferSource(), gain = context.createGain();
+    source.buffer = criticalBuffer;
+    gain.gain.value = .64;
+    source.connect(gain).connect(context.destination);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.start(context.currentTime);
+  }
+
   function updateButtons() {
     const playing = Boolean(enabled && context?.state === 'running' && !failed);
     for (const button of buttons) {
@@ -117,6 +140,7 @@ export function createMusic(buttons, openingSeconds) {
         context.onstatechange = () => { updateButtons(); void play(); };
       }
       void loadHorn().catch(() => {});
+      void loadCriticalHit().catch(() => {});
       if (context.state === 'running') { void play(); return; }
       void context.resume().then(play).catch(updateButtons);
     } catch { updateButtons(); }
@@ -146,5 +170,5 @@ export function createMusic(buttons, openingSeconds) {
     else unlock();
   });
   updateButtons();
-  return {select};
+  return {select, playCriticalHit};
 }

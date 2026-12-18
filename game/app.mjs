@@ -7,7 +7,7 @@ import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=battleWindow1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
-import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,criticalContact,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=petalShower1';
+import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=criticalSlash1';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
@@ -45,7 +45,7 @@ import {loadMaterials} from './materials.mjs?v=terrace3';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {createMusic,sceneMusic} from './bgm.mjs?v=horagai1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=criticalSlash1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
@@ -237,7 +237,10 @@ function advanceCombat(event,now){
  if(next.fieldResult){resolveCombat(next.fieldResult,now);return;}
  if(next!==state){
   if(next.mode!=='attack')delete skirmish.criticalAt;
-  else if(next.critical&&next.acted&&!state.acted)skirmish.criticalAt=skirmish.t;
+  else if(next.critical&&next.acted&&!state.acted){
+   skirmish.criticalAt=skirmish.t;
+   music.playCriticalHit();
+  }
   if(next.mode!=='ready')skirmish.menu='root';
   skirmish.state=next;showCombat();
  }else if(next.mode==='enemy'&&!next.acted&&battleCall(next,skirmish.t-next.phaseAt)?.text!==skirmish.shownCall){
@@ -670,8 +673,8 @@ function frame(now){
    combatJump=jumpAttackPose(elapsed,skirmish.gap,skirmish.clearAdvance,reduce);
    const d=combatJump.distance,ax=hero.x+face[0]*d,az=hero.z+face[1]*d;
    combatDisplay={x:ax,z:az,y:height(ax,az),lift:combatJump.lift};
-   const petalAge=skirmish.criticalAt===undefined?Infinity:skirmish.t-skirmish.criticalAt;
-   if((elapsed>=attackCue-94&&elapsed<attackCue+132)||petalAge<CRITICAL_BRUSH_MS){
+   const criticalAge=skirmish.criticalAt===undefined?Infinity:skirmish.t-skirmish.criticalAt;
+   if((elapsed>=attackCue-94&&elapsed<attackCue+132)||criticalAge<CRITICAL_BRUSH_MS){
     const hit=state.acted;
     const tipAt=ms=>{
      if(!hero3d.leapBladeAt(ms/1000,beamTip))return null;
@@ -681,11 +684,12 @@ function frame(now){
     };
     const target={x:fx,y:foeY,z:fz,height:enemySpriteSpec(skirmish.event.enemy).height};
     const contact=hit?brushContact(tipAt(attackCue),target,face):null;
-    const criticalCue=criticalBrushCue({age:petalAge,hit,critical:state.critical,reduced:reduce});
+    const criticalCue=criticalBrushCue({age:criticalAge,hit,critical:state.critical,reduced:reduce});
     const cue=leapBrushCue({elapsed,impact:attackCue,hit,close:!!contact,reduced:reduce});
     const tipTime=Math.min(elapsed,attackCue+9);
     const tips=cue.slash>0?Array.from({length:7},(_,i)=>tipAt(tipTime-(6-i)*11)).filter(Boolean):[];
-    brushFrame={cue,contact,tips,criticalCue,criticalContact:criticalCue?(contact??criticalContact(target,face)):null,reduced:reduce};
+    const criticalTips=criticalCue?Array.from({length:11},(_,i)=>tipAt(attackCue+9-(10-i)*8.8)).filter(Boolean):[];
+    brushFrame={cue,contact,tips,criticalCue,criticalTips,reduced:reduce};
    }
    if(frameProbe){
     game.dataset.leapStage=combatJump.stage;
