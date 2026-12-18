@@ -35,3 +35,14 @@ test('critical seal only appears after confirmed contact, briefly, without motio
  assert.ok(t(140).spread>t(45).spread);
  assert.deepEqual(t(35,{reduced:true}).spread,t(140,{reduced:true}).spread);
 });
+
+test('critical petals fan outward individually and are still legible during follow-through',async()=>{
+ const {criticalBrushCue,criticalPetalLayout}=await import('../../game/field-leap-brush.mjs');
+ const at=age=>criticalBrushCue({age,hit:true,critical:true});
+ const early=criticalPetalLayout(at(52)),late=criticalPetalLayout(at(270));
+ assert.equal(early.length,7);
+ assert.equal(new Set(early.map(({rotation})=>rotation)).size,7);
+ assert.ok(late.some((p,i)=>Math.hypot(p.x,p.y)>Math.hypot(early[i].x,early[i].y)+.35));
+ assert.ok(at(315).opacity>.35);
+ assert.ok(early.every(p=>p.size>.36));
+});
