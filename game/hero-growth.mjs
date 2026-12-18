@@ -16,3 +16,10 @@ export function battleReward(heart,enemy,outcome){
  const before=heroGrowth(heart).level,after=heroGrowth(total).level;
  return {gain:total-heart,total,promotedTo:after>before?after:null};
 }
+
+export function settleBattleGrowth(heart,enemy,outcome,vitals){
+ const reward=battleReward(heart,enemy,outcome);
+ const hero=heroGrowth(reward.total);
+ const healed=reward.promotedTo!==null;
+ return {reward,hero,vitals:healed?{...vitals,hp:hero.hp,mp:hero.mp}:vitals};
+}

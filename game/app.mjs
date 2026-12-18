@@ -1,5 +1,5 @@
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
-import {heroGrowth,battleReward} from './hero-growth.mjs?v=growthtrial2';
+import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=promotionheal1';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
@@ -111,10 +111,13 @@ function showCombat(){
  const ready=state.mode==='ready',result=state.mode==='win'||state.mode==='lose';
  const menu=skirmish.menu;
  $('skirmish-name').textContent=ready?'緋月':ENEMIES[event.enemy].name;
- const reward=state.mode==='win'?battleReward(heart,event.enemy,'win'):null;
- const heartLine=reward?.gain?'　心 '+reward.gain+' を得た。'+(reward.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。':''):'';
+ const spent={hp:state.hizuki,mp:state.mp,items:state.items};
+ const preview=state.mode==='win'?settleBattleGrowth(heart,event.enemy,'win',spent):null;
+ const reward=preview?.reward;
+ const heartLine=reward?.gain?'　心 '+reward.gain+' を得た。'+(reward.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':''):'';
  $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(state.log||state.returnLog)+heartLine;
- $('skirmish-vitals').textContent=state.setup.hero.level+'段　体 '+state.hizuki+'/'+state.setup.hero.hp+'　技 '+state.mp+'/'+state.setup.hero.mp;
+ const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
+ $('skirmish-vitals').textContent=heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp;
  for(const e of commands.querySelectorAll('button')){
   const move=e.dataset.move,group=commandGroup[move];
   e.hidden=move==='close'?!result:!ready||!(group===menu||group==='child'&&menu!=='root');
@@ -172,8 +175,11 @@ function beginLoadedCombat(event,sprite){
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
- heart=battleReward(heart,skirmish.event.enemy,result.outcome).total;
- combatVitals={hp:result.hp,mp:result.mp,items:result.items??combatVitals.items};
+ const grown=settleBattleGrowth(heart,skirmish.event.enemy,result.outcome,{
+  hp:result.hp,mp:result.mp,items:result.items??combatVitals.items
+ });
+ heart=grown.reward.total;
+ combatVitals=grown.vitals;
  if(result.outcome==='win'&&!skirmish.event.repeatable)handled=[...new Set([...handled,skirmish.event.id])];
  if(result.outcome==='lose'){
   combatVitals={...openingVitals(heroGrowth(heart)),items:combatVitals.items};
