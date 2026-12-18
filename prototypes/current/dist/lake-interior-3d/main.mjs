@@ -19,7 +19,7 @@ async function boot(){
  const cam=new T.OrthographicCamera(-1,1,1,-1,.05,85),ray=new T.Raycaster();
  const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
  const yaw=.245,sin=Math.sin(yaw),cos=Math.cos(yaw);
- let current='outside',wide=true,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
+ let current='outside',wide=false,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='';
  const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側'};
@@ -62,7 +62,15 @@ async function boot(){
  });
  window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()));
  for(const e of document.querySelectorAll('[data-place]'))e.onclick=()=>go(e.dataset.place);
- $('#exit').onclick=()=>go('outside');$('#wide').onclick=e=>{wide=!wide;snap=true;e.target.setAttribute('aria-pressed',String(wide));e.target.textContent=wide?'全景':'追従';};
+ $('#exit').onclick=()=>go('outside');
+ const wideButton=$('#wide');
+ function syncCameraMode(){
+  view.dataset.camera=wide?'overview':'follow';
+  wideButton.setAttribute('aria-pressed',String(wide));
+  wideButton.textContent=wide?'全景':'追従';
+ }
+ syncCameraMode();
+ wideButton.onclick=()=>{wide=!wide;snap=true;syncCameraMode();};
  function target(){
   if(current==='outside'){const t=lakeAction(p);return t?.room?{room:t.room,label:'入る'}:null;}
   const plan=plans[current],nearest=plan.targets.map(t=>({t,d:Math.hypot(t[1]-p.x,t[2]-p.z)*plan.scale})).sort((x,y)=>x.d-y.d)[0];
@@ -117,7 +125,7 @@ async function boot(){
   if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
   if(now>speechUntil)speech.hidden=true;
   if(P)rooms.get(current).room.update(now/1000);else stage.update(now/1000,false,cam,p);
-  if(new URLSearchParams(location.search).has('qa'))Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),tap:usesTap});
+  if(new URLSearchParams(location.search).has('qa'))Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap});
   r.render(state,cam);requestAnimationFrame(tick);
  }
  await Promise.all(Object.values(plans).map(async plan=>{
