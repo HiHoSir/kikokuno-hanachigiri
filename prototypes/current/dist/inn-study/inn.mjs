@@ -46,7 +46,9 @@ let trackedGaze=0,trackedFrame=3,bowRow=0;
 let staffGreetingAt=-100,staffPose='front',staffNew=pilot||adopted,staffWalk=-1,staffTurn=-1,staffPosition={...staffSpot};
 if(styleReview)staffPosition={...reviewStaff};
 let receivedGuest=false,walkedForGuest=false;
-const p=styleReview?{...reviewSpawn}:pilot?{x:151,y:328,dir:0,dist:0}:{...spawn};
+const lakeBridge=new URLSearchParams(location.search).get('live')==='lake'?window.frameElement?.lakeRoomBridge:null;
+const rescued=lakeBridge?.rescueLoss!=null;
+const p=rescued?{x:392,y:347,dir:2,dist:0}:styleReview?{...reviewSpawn}:pilot?{x:151,y:328,dir:0,dist:0}:{...spawn};
 if(styleReview){
  document.documentElement.classList.add('pilot-ready');
  const style=$('#staff-style'),angle=$('#style-angle');
@@ -85,7 +87,6 @@ new ResizeObserver(resize).observe(can);resize();
 function msg(name,txt,duration=5){$('#who').textContent=name;$('#line').textContent=txt;dialog.hidden=false;messageTo=performance.now()/1000+duration;}
 function closeMsg(){dialog.hidden=true;messageTo=0;}
 const dist=(x,y)=>Math.hypot(p.x-x,p.y-y);
-const lakeBridge=new URLSearchParams(location.search).get('live')==='lake'?window.frameElement?.lakeRoomBridge:null;
 function interact(){
  if(!dialog.hidden){closeMsg();return;}
  const room=rooms.find(r=>p.x>r.x&&p.x<r.x+r.w&&p.y>=r.y&&p.y<r.y+r.h);
@@ -286,6 +287,10 @@ function paint(t){
 }
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt,now/1000);paint(now/1000);requestAnimationFrame(frame);}
 window.__inn={state:()=>({x:p.x,y:p.y,visited:[...visited],dir:dirs[direction],sw,sh,zoom,debug,staffPose,staffNew,staffWalk,staffTurn,reception,bowRow,adopted,receivedGuest,walkedForGuest,trackedGaze,trackedFrame,styleReview,reviewAngle,reviewVersion,staffPosition:{...staffPosition},projection:{...projection},model:'C2-20261206-polished',camera:'47deg',geometry:'three aligned rooms',cutaway:rooms.filter(r=>facadeCutaway(r,p,zoom)).map(r=>r.id)}),routeTo:(x,y)=>{queued=route(p.x,p.y,x,y);target=queued.at(-1);return queued.length;}};
-if(lakeBridge)$('#inn-hint').textContent=`受付：一泊 ${lakeBridge.price}両`;
+update(0,last/1000);
+if(lakeBridge){
+ $('#inn-hint').textContent=`受付：一泊 ${lakeBridge.price}両`;
+ if(rescued)msg('宿の仲居','道で倒れていたところを、旅の方が運んでくださったんです。体力と技は全快しています。'+(lakeBridge.rescueLoss?' '+lakeBridge.rescueLoss+'両を失った。':''),30);
+}
 else if(!pilot&&!styleReview)msg('こもれびの宿','飛び石の先に受付。右に曲がる廊下の先が客間。',4.6);
-update(0,last/1000);paint(last/1000);requestAnimationFrame(frame);
+paint(last/1000);requestAnimationFrame(frame);

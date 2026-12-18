@@ -7,20 +7,20 @@ export function createLakeRooms(host,{readShop,buyDumpling,innPrice,rest,onClose
  let id=null,frame=null,prior=null;
  const close=()=>{if(!id)return;const left=id;id=null;frame?.remove();frame=null;if(dlg.open)dlg.close();onClose?.(left);if(prior?.isConnected)prior.focus({preventScroll:true});prior=null;};
  exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();close();});dlg.addEventListener('close',close);
- function open(room){
+ function open(room,{rescueLoss=null}={}){
   if(id||!Object.hasOwn(ROOMS,room))return false;
   prior=doc.activeElement;id=room;
   const [label,path]=ROOMS[room];title.textContent=label;
   const f=doc.createElement('iframe');frame=f;f.className='lake-room__frame';f.title=label;
   const stillOpen=()=>frame===f&&id===room;
   if(room==='tea')Object.defineProperty(f,'lakeRoomBridge',{value:Object.freeze({readShop:()=>stillOpen()?readShop():null,buyDumpling:()=>stillOpen()?buyDumpling():'店は閉まっています。'})});
-  if(room==='inn')Object.defineProperty(f,'lakeRoomBridge',{value:Object.freeze({price:innPrice,rest:()=>stillOpen()?rest():'宿は閉まっています。'})});
+  if(room==='inn')Object.defineProperty(f,'lakeRoomBridge',{value:Object.freeze({price:innPrice,rescueLoss,rest:()=>stillOpen()?rest():'宿は閉まっています。'})});
   f.addEventListener('load',()=>{
    if(!stillOpen())return;const inner=f.contentDocument;if(!inner)return;
    const css=inner.createElement('style');css.textContent=trim;inner.head.append(css);inner.title=label;
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/'+path,import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','lakepaid1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/'+path,import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','inncheck1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,get active(){return id;}};

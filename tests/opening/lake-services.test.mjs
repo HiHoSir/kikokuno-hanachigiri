@@ -48,7 +48,7 @@ test('the inn charges for full recovery, and the tea shop uses earned money and 
  const rested=restAtLakeInn(INN_PRICE,tired,hero);
  assert.equal(rested.money,0);
  assert.deepEqual(rested.vitals,{hp:42,mp:15,items:0});
- assert.equal(restAtLakeInn(INN_PRICE,rested.vitals,hero).money,INN_PRICE);
+ assert.equal(restAtLakeInn(INN_PRICE,rested.vitals,hero).money,0);
  assert.equal(buyLakeDumpling(0,tired).vitals,tired);
  const paid=travelProceeds(0,'frog','win');
  assert.equal(paid.money,DUMPLING_PRICE);

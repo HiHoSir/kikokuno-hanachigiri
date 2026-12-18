@@ -1,5 +1,6 @@
-import {createLakeRooms} from './lake-rooms.mjs?v=lakepaid1';
-import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=lakepaid1';
+import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inncheck1';
+import {createLakeRooms} from './lake-rooms.mjs?v=inncheck1';
+import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=inncheck1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=promotionheal1';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=spellpower1';
@@ -15,7 +16,7 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend} from './suspend.mjs?v=lakeservices1';
+import {loadSuspend,writeSuspend} from './suspend.mjs?v=inncheck1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=lakeservices1';
@@ -107,7 +108,7 @@ if(transfer)scene.add(transfer.group);
 let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace();
-let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,encounterDelay=0;
+let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,lastInn,encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
  const {event,state}=skirmish;
@@ -118,15 +119,19 @@ function showCombat(){
  const preview=state.mode==='win'?settleBattleGrowth(heart,event.enemy,'win',spent):null;
  const reward=preview?.reward;
  const proceeds=preview?travelProceeds(money,event.enemy,'win').gain:0;
+ const rescue=state.mode==='lose'?innCheckpoint(lastInn):null;
+ const lost=state.mode==='lose'?settleDefeat(money,spent,state.setup.hero).lost:0;
+ const defeatLine=state.mode==='lose'&&lost?'　'+lost+'両を失った。':'';
  const loot=[reward?.gain?'心 '+reward.gain:'',proceeds?proceeds+' 両':''].filter(Boolean).join('と');
  const heartLine=(loot?'　'+loot+'を得た。':'')+(reward?.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':'');
- $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(state.log||state.returnLog)+heartLine;
+ $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(state.log||state.returnLog)+heartLine+defeatLine;
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
  $('skirmish-vitals').textContent=heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp;
  for(const e of commands.querySelectorAll('button')){
   const move=e.dataset.move,group=commandGroup[move];
   e.hidden=move==='close'?!result:!ready||!(group===menu||group==='child'&&menu!=='root');
   e.disabled=move==='close'?false:!commandEnabled(state,move);
+  if(move==='close')e.textContent=state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):'探索に戻る';
   if(move==='heal')e.textContent=SPELL_NAME+'　技5';
   if(move==='dumpling')e.textContent=ITEM_NAME+' ×'+state.items;
  }
@@ -187,15 +192,27 @@ function resolveCombat(result,now){
  combatVitals=grown.vitals;
  money=travelProceeds(money,skirmish.event.enemy,result.outcome).money;
  if(result.outcome==='win'&&!skirmish.event.repeatable)handled=[...new Set([...handled,skirmish.event.id])];
- if(result.outcome==='lose'){
-  combatVitals={...openingVitals(heroGrowth(heart)),items:combatVitals.items};
-  const safe=zone==='field'?FIELD_SPAWN:spawn;hero.x=safe.x;hero.z=safe.z;first=true;
- }
  encounterIntro.stop();
  encounterDelay=now+5200;
  scene.remove(foe.root);foe.dispose();hero3d.endBattle();face=skirmish.beforeFace;foe=null;skirmish=null;combatPanel.hidden=true;
  actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;shadow.visible=true;
  delete game.dataset.encounter;delete game.dataset.encounterState;delete game.dataset.battleMotion;delete game.dataset.battleClip;delete game.dataset.battleShot;clear();
+ if(result.outcome==='lose')returnAfterDefeat();
+
+}
+function returnAfterDefeat(){
+ const settled=settleDefeat(money,combatVitals,heroGrowth(heart));
+ money=settled.money;combatVitals=settled.vitals;
+ const inn=innCheckpoint(lastInn);
+ const destination=inn??(zone==='field'?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
+ zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
+ loadRegion();
+ writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost}:{}));
+ if(inn){wakeAtInn(inn,settled.lost);return;}
+ dialog('緋月',['……なんとか安全な場所まで戻れた。',settled.lost+'両を失った。体力と技は全快した。']);
+}
+function wakeAtInn(inn,rescueLoss){
+ if(lakeRooms.open(inn.room,{rescueLoss}))game.dataset.lakeRoom=inn.room;
 }
 function advanceCombat(event,now){
  if(!skirmish)return;
@@ -279,6 +296,10 @@ const lakeRooms=createLakeRooms(game,{
  rest:()=>{
   const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart));
   money=rested.money;combatVitals=rested.vitals;
+  if(rested.stayed){
+   lastInn=LAKE_INN;
+   writeSuspend(browserStorage(),checkpointState(innCheckpoint(lastInn)));
+  }
   return rested.notice;
  },
  onClose:()=>{delete game.dataset.lakeRoom;clear();game.focus({preventScroll:true});}
@@ -305,7 +326,7 @@ function applyCheckpoint(slot){
  hero.x=slot?.x??spawn.x;hero.z=slot?.z??spawn.z;
  face=slot?.face??[Math.sin(initialYaw),-Math.cos(initialYaw)];
  gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
- heart=slot?.heart??0;money=slot?.money??0;
+ heart=slot?.heart??0;money=slot?.money??0;lastInn=slot?.lastInn;
  combatVitals={...openingVitals(heroGrowth(heart)),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
  teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;
  game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
@@ -314,9 +335,12 @@ function applyCheckpoint(slot){
  routeFade.style.opacity='0';clear();
  loadRegion();
 }
+function checkpointState(extra={}){
+ return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,...extra};
+}
 suspendButton.onclick=()=>{
  if(!canSuspend())return;
- if(!writeSuspend(browserStorage(),{zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money})){
+ if(!writeSuspend(browserStorage(),checkpointState())){
   const status=$('status');status.textContent='中断データを保存できませんでした。このまま遊べます。';
   status.hidden=false;clearTimeout(suspendButton.notice);
   suspendButton.notice=setTimeout(()=>{status.hidden=true;},4500);return;
@@ -330,6 +354,7 @@ resumeButton.onclick=()=>{
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
  const slot=refreshResume();if(!slot)return;
  applyCheckpoint(slot);endOpening();
+ if(slot.rescueLoss!==undefined)wakeAtInn(innCheckpoint(lastInn),slot.rescueLoss);
 };
 window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
 function startOpening(){

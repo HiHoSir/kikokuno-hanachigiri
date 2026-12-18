@@ -13,9 +13,8 @@ export function buyLakeDumpling(money,vitals){
  return {money:money-DUMPLING_PRICE,vitals:{...vitals,items:vitals.items+1},notice:ITEM_NAME+'をひとつ買った。'};
 }
 export function restAtLakeInn(money,vitals,hero){
- if(vitals.hp>=hero.hp&&vitals.mp>=hero.mp)return {money,vitals,notice:'元気そうだね。疲れたらまたおいで。'};
- if(money<INN_PRICE)return {money,vitals,notice:'一泊'+INN_PRICE+'両だよ。今の持ち合わせじゃ足りないね。'};
- return {money:money-INN_PRICE,vitals:{...vitals,hp:hero.hp,mp:hero.mp},notice:INN_PRICE+'両払って休んだ。体力と技が全快した。'};
+ if(money<INN_PRICE)return {money,vitals,stayed:false,notice:'一泊'+INN_PRICE+'両だよ。今の持ち合わせじゃ足りないね。'};
+ return {money:money-INN_PRICE,vitals:{...vitals,hp:hero.hp,mp:hero.mp},stayed:true,notice:INN_PRICE+'両払って休んだ。体力と技が全快した。湖畔の宿が再開地点になった。'};
 }
 export function villagerRelief(money,vitals,hero){
  if(money>=INN_PRICE)return vitals;
