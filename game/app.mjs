@@ -7,7 +7,7 @@ import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=battleWindow1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
-import {leapBrushCue,brushContact,createLeapBrush} from './field-leap-brush.mjs?v=rigleap4';
+import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,criticalContact,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=criticalSeal1';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
@@ -668,7 +668,7 @@ function frame(now){
    combatJump=jumpAttackPose(elapsed,skirmish.gap,skirmish.clearAdvance,reduce);
    const d=combatJump.distance,ax=hero.x+face[0]*d,az=hero.z+face[1]*d;
    combatDisplay={x:ax,z:az,y:height(ax,az),lift:combatJump.lift};
-   if(elapsed>=attackCue-94&&elapsed<attackCue+132){
+   if(elapsed>=attackCue-94&&elapsed<attackCue+(state.critical?CRITICAL_BRUSH_MS:132)){
     const hit=state.acted;
     const tipAt=ms=>{
      if(!hero3d.leapBladeAt(ms/1000,beamTip))return null;
@@ -676,11 +676,13 @@ function frame(now){
      const [dx,dz]=face,wx=hero.x+dx*sample.distance,wz=hero.z+dz*sample.distance;
      return {x:wx+beamTip.x*dz+beamTip.z*dx,z:wz-beamTip.x*dx+beamTip.z*dz,y:height(wx,wz)+.026+sample.lift+beamTip.y};
     };
-    const contact=hit?brushContact(tipAt(attackCue),{x:fx,y:foeY,z:fz,height:enemySpriteSpec(skirmish.event.enemy).height},face):null;
+    const target={x:fx,y:foeY,z:fz,height:enemySpriteSpec(skirmish.event.enemy).height};
+    const contact=hit?brushContact(tipAt(attackCue),target,face):null;
+    const criticalCue=criticalBrushCue({age:elapsed-attackCue,hit,critical:state.critical,reduced:reduce});
     const cue=leapBrushCue({elapsed,impact:attackCue,hit,close:!!contact,reduced:reduce});
     const tipTime=Math.min(elapsed,attackCue+9);
     const tips=cue.slash>0?Array.from({length:7},(_,i)=>tipAt(tipTime-(6-i)*11)).filter(Boolean):[];
-    brushFrame={cue,contact,tips,reduced:reduce};
+    brushFrame={cue,contact,tips,criticalCue,criticalContact:criticalCue?(contact??criticalContact(target,face)):null,reduced:reduce};
    }
    if(frameProbe){
     game.dataset.leapStage=combatJump.stage;
@@ -820,6 +822,7 @@ function frame(now){
  if(frameProbe){
   game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';
   game.dataset.leapHitFx=fxPainted?brushFrame.cue.hit.toFixed(3):'0';
+  game.dataset.criticalFx=fxPainted&&brushFrame.criticalCue?brushFrame.criticalCue.opacity.toFixed(3):'0';
  }
  requestAnimationFrame(frame);
 }

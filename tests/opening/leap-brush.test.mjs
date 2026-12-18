@@ -23,3 +23,15 @@ test('timed tip interpolates positions registered to the approved blade',()=>{
  const x=readLeapTip(track,{count:2,firstFrame:0,seconds:1},.5);
  assert.ok(Math.abs(x.x-.547)<.0001 && x.y===.5 && x.z===.82);
 });
+
+test('critical seal only appears after confirmed contact, briefly, without motion in reduced mode',async()=>{
+ const {criticalBrushCue,CRITICAL_BRUSH_MS}=await import('../../game/field-leap-brush.mjs');
+ const t=(age,extra={})=>criticalBrushCue({age,hit:true,critical:true,...extra});
+ assert.equal(t(-1),null);
+ assert.equal(t(35,{hit:false}),null);
+ assert.equal(t(35,{critical:false}),null);
+ assert.equal(t(CRITICAL_BRUSH_MS),null);
+ assert.ok(t(45).opacity>.7);
+ assert.ok(t(140).spread>t(45).spread);
+ assert.deepEqual(t(35,{reduced:true}).spread,t(140,{reduced:true}).spread);
+});

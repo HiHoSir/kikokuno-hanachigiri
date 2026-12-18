@@ -10,6 +10,15 @@ export function leapBrushCue({elapsed,impact,hit,close=true,reduced=false}){
  return {age,slash:reduced?0:smooth((age+93)/48)*(1-smooth((age-12)/93)),
   hit:(!hit||!close||age<0)?0:(reduced?.41:1)*smooth((age+10)/31)*(1-smooth((age-24)/(reduced?65:107)))};
 }
+export const CRITICAL_BRUSH_MS=300;
+export function criticalBrushCue({age,hit,critical,reduced=false}){
+ if(!hit||!critical||age<0||age>=CRITICAL_BRUSH_MS)return null;
+ const t=clamp(age/CRITICAL_BRUSH_MS);
+ const opacity=smooth((age+11)/45)*(1-smooth((age-61)/(CRITICAL_BRUSH_MS-61)));
+ return {opacity:opacity*(reduced?.63:1),spread:reduced?.32:1-(1-t)**3};
+}
+export const criticalContact=(foe,face)=>({x:foe.x-face[0]*.25,y:foe.y+foe.height*.63,z:foe.z-face[1]*.25});
+
 const TIP=[.047,0,.820]; // Center of the tip's leading mesh row, in prop space.
 const P=new T.Vector3(),Q=new T.Quaternion(),R=new T.Quaternion();
 export function readLeapTip(track,clip,seconds,out=new T.Vector3()){
@@ -63,13 +72,41 @@ function spark(ctx,x,y,s,cue,reduced){
   paintOchrePetal(ctx,dx,dy,i,Math.max(.8,(.037+.017*(i%3))*s*(1-.40*t)),angle+1.52);
  });
 }
+// An open vermilion brush seal and loose gold petals, anchored to the hit.
+function paintCritical(ctx,x,y,size,cue,reduced){
+ const {opacity,spread}=cue,s=size*(.94+spread*.72);
+ ctx.save();ctx.translate(x,y);ctx.rotate(-.27);
+ for(const [start,length,ink,alpha,radius,width] of [
+ [-2.92,2.28,'#5b302b',.98,1,.18],[-2.88,2.22,'#c76241',.95,1,.105],
+ [.10,1.86,'#713f30',.90,1,.145],[.16,1.77,'#dc9d56',.96,1,.081],
+ [-2.44,1.55,'#ffdda1',.94,.83,.065]
+ ]){
+  const pts=Array.from({length:12},(_,i)=>{
+   const t=i/11,a=start+t*length,r=s*radius*(.94+.07*Math.sin(a*3+i*.19));
+   return [Math.cos(a)*r,Math.sin(a)*r*.76];
+  });
+  stroke(ctx,pts,ink,opacity*alpha,s*width);
+ }
+ ctx.fillStyle='#fff0c7';ctx.globalAlpha=opacity;ctx.beginPath();
+ ctx.moveTo(-.65*s,0);ctx.lineTo(-.12*s,-.12*s);ctx.lineTo(0,-.52*s);
+ ctx.lineTo(.10*s,-.10*s);ctx.lineTo(.65*s,0);ctx.lineTo(.10*s,.10*s);
+ ctx.lineTo(0,.52*s);ctx.lineTo(-.12*s,.12*s);ctx.closePath();ctx.fill();
+ if(!reduced) for(let i=0;i<8;i++){
+  const angle=-2.9+i*.79,rad=s*(.72+spread*(.3+.19*(i%3)));
+  ctx.globalAlpha=opacity*(.9-.15*(i%3));
+  paintOchrePetal(ctx,Math.cos(angle)*rad,Math.sin(angle)*rad*.76,i,size*(.115+.03*(i%3)),angle+spread*.58);
+ }
+ ctx.restore();
+}
+
 export function createLeapBrush(canvas){
  const ctx=canvas.getContext('2d'),v=new T.Vector3();
  let last=false;
  return {paint(frame,camera){
   if(!ctx)return false;
   const cue=frame?.cue,hit=cue?.hit>0&&frame?.contact;
-  if(!cue||(!hit&&cue.slash<=0)){
+  const critical=frame?.criticalCue&&frame?.criticalContact;
+  if(!cue||(!hit&&!critical&&cue.slash<=0)){
    if(last){canvas.hidden=true;last=false;}
    return false;
   }
@@ -86,7 +123,10 @@ export function createLeapBrush(canvas){
    stroke(ctx,points,'#685742',cue.slash*.56,size*.101);
    stroke(ctx,points,'#fff0c4',cue.slash*.83,size*.073);
   }
-  if(hit){
+  if(critical){
+   const [x,y]=project(frame.criticalContact);
+   paintCritical(ctx,x,y,size,frame.criticalCue,frame.reduced);
+  }else if(hit){
    const [x,y]=project(frame.contact);
    ctx.save();spark(ctx,x,y,size*(frame.reduced?.80:1),cue,frame.reduced);ctx.restore();
   }
