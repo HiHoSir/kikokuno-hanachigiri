@@ -3,7 +3,7 @@ import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
 import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeFade1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeFade1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d2';
+import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeExit1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeFade1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
@@ -26,7 +26,7 @@ async function boot(){
  const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
  let current='outside',wide=false,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
- let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false;
+ let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
  const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
@@ -47,7 +47,7 @@ async function boot(){
    returnPos=door&&prevId==='outside'?{...p}:null;
    const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;heading=Math.PI;
   }
-  current=id;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
+  current=id;exitPending=false;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
   for(const e of document.querySelectorAll('[data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
   $('#exit').hidden=!!live||id==='outside';
@@ -103,6 +103,11 @@ async function boot(){
   }
   if(dest){route=plan.path(p.x,p.z,...dest);usesTap=true;}
  });
+ function leaveRoom(){
+  if(exitPending)return;
+  exitPending=true;pressed.clear();resetPad();route=[];
+  if(live){live.bridge.leave();}else go('outside');
+ }
  function walkRoom(plan,dx,dz){const q={x:p.x,y:p.z};plan.move(q,dx,dz);p.x=q.x;p.z=q.y;}
  function camera(X,Z,Y,dt){
   const ar=Math.max(.25,canvas.clientWidth/canvas.clientHeight),P=plans[current],inRoom=!!P;
@@ -118,6 +123,7 @@ async function boot(){
  function tick(now){
   const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;
   const P=plans[current],input=movementIntent(stick,pressed),from={...p};
+  if(exitPending){requestAnimationFrame(tick);return;}
   if(input){
    route=[];const dx=cos*input.x+sin*input.z,dz=-sin*input.x+cos*input.z,distance=dt*input.speed;
    if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
@@ -126,6 +132,7 @@ async function boot(){
    if(len>.005)walkRoom(P,dx*d/len,dz*d/len);
    if(len<.8)route.shift();
   }
+  if(P&&crossedRoomExit(P,from,p)){leaveRoom();requestAnimationFrame(tick);return;}
   const dx=p.x-from.x,dz=p.z-from.z,moved=Math.hypot(dx,dz)*(P?.scale??1);
   if(moved>.0005)heading=Math.atan2(dx,dz);
   phase+=moved/(input?.fast?1.04:.55);
@@ -157,4 +164,4 @@ async function boot(){
  }
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }
-boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;caption.dataset.error='true';view.dataset.error=e.message;live?.bridge.presented?.();});
+boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;caption.dataset.error='true';view.dataset.error=e.message;live?.bridge.presented?.(true);});

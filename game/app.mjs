@@ -1,5 +1,5 @@
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=lakeFade1';
+import {createLakeRooms} from './lake-rooms.mjs?v=lakeExit1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=inncheck1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=promotionheal1';

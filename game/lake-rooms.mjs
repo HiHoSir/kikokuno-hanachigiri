@@ -24,16 +24,20 @@ export function createLakeRooms(host,{readShop,buyDumpling,innPrice,rest,onClose
   dlg.dataset.transition='leaving';
   setTimeout(finish,duration());
  };
- exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();close();});dlg.addEventListener('close',()=>{if(!dlg.open)finish();});
+ exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();if(!exit.hidden)close();});dlg.addEventListener('close',()=>{if(!dlg.open)finish();});
  function open(room,{rescueLoss=null}={}){
   if(id||!Object.hasOwn(ROOMS,room))return false;
   veil?.remove();veil=null;
-  prior=doc.activeElement;id=room;dlg.dataset.transition='loading';
+  prior=doc.activeElement;id=room;dlg.dataset.transition='loading';exit.hidden=false;
   const label=ROOMS[room];title.textContent=label;
   const f=doc.createElement('iframe');frame=f;f.className='lake-room__frame';f.title=label;
   const stillOpen=()=>frame===f&&id===room;
-  const bridge={room,presented:()=>{
-   if(stillOpen()&&dlg.dataset.transition==='loading')dlg.dataset.transition='ready';
+  const bridge={room,leave:()=>{
+   if(stillOpen()&&dlg.dataset.transition==='ready')close();
+  },presented:(failed=false)=>{
+   if(!stillOpen()||dlg.dataset.transition!=='loading')return;
+   dlg.dataset.transition='ready';
+   if(!failed){exit.hidden=true;f.focus({preventScroll:true});}
   }};
   if(room==='tea'||room==='inn')bridge.readShop=()=>stillOpen()?readShop():null;
   if(room==='tea')bridge.buyDumpling=()=>stillOpen()?buyDumpling():'店は閉まっています。';
@@ -42,9 +46,9 @@ export function createLakeRooms(host,{readShop,buyDumpling,innPrice,rest,onClose
   f.addEventListener('load',()=>{
    if(!stillOpen())return;const inner=f.contentDocument;if(!inner)return;
    inner.title=label;
-   inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
+   inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','lakeFade1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','lakeExit1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,get active(){return id;}};
