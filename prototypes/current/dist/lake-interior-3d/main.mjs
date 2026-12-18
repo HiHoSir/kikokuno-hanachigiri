@@ -1,0 +1,129 @@
+import * as T from '../../../../game/assets/three.mjs';
+import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
+import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeservices1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeservices1';
+import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
+import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interior3d1';
+const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
+const seed=new URL('../home-study/plans.json',import.meta.url);
+async function boot(){
+ const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
+ r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.outputColorSpace=T.SRGBColorSpace;
+ r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.03;
+ const data=await fetch(seed).then(r=>{if(!r.ok)throw Error('間取りを読み込めませんでした');return r.json();});
+ const plans=makePlans(data.fish),rooms=new Map(),outside=new T.Scene();outside.background=new T.Color(0x55664c);
+ const stage=buildLakeside(outside,true,true,true);
+ const player=await loadHizuki3D(false,false),shadow=contactShadow();shadow.scale.set(.86,.65,1);
+ const cam=new T.OrthographicCamera(-1,1,1,-1,.05,85),ray=new T.Raycaster();
+ const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
+ const yaw=.245,sin=Math.sin(yaw),cos=Math.cos(yaw);
+ let current='outside',wide=true,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
+ let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
+ let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='';
+ const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側'};
+ const helpers={
+  inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
+  tea:'注文台と茶席。店員は茶店試作と同じです。',
+  home:'漁具を置く土間から、上がり框を越えて板の間や縁側へ。',
+  outside:'戸口に近づいて「入る」。上のボタンで三軒を直接比較できます。'
+ };
+ const go=(id,{door=false}={})=>{
+  if(id===current&&ready)return;
+  if(id!=='outside'&&!rooms.has(id))return;
+  const prevId=current;
+  if(id==='outside'){
+   const door=LAKE_PLOTS.find(x=>x.id===prevId)?.door;
+   p=returnPos?{...returnPos}:door?{x:door.x,z:door.z+.075}:{x:-1.65,z:-28.1};
+   state=outside;heading=0;returnPos=null;
+  }else{
+   returnPos=door&&prevId==='outside'?{...p}:null;
+   const [x,z]=plans[id].spawn;p={x,z};state=rooms.get(id).scene;heading=Math.PI;
+  }
+  current=id;phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
+  state.add(player.root,shadow);view.dataset.place=current;
+  for(const e of document.querySelectorAll('[data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
+  $('#exit').hidden=id==='outside';
+ };
+ function resize(){const b=view.getBoundingClientRect();r.setSize(Math.round(b.width),Math.round(b.height),false);}
+ new ResizeObserver(resize).observe(view);resize();
+ function resetPad(){pid=null;stick=NEUTRAL_STICK;pad.querySelector('i').style.transform='';}
+ const onPad=e=>{
+  const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,rad=b.width*.32;
+  stick=readStick(x,z,rad,stick.fast);pad.querySelector('i').style.transform=`translate(${stick.x*rad}px,${stick.z*rad}px)`;
+ };
+ pad.onpointerdown=e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
+ pad.onpointermove=e=>{if(e.pointerId===pid)onPad(e);};for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pid)resetPad();});
+ window.addEventListener('blur',()=>{pressed.clear();resetPad();route=[];});
+ window.addEventListener('keydown',e=>{
+  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift'].includes(e.key.toLowerCase())){e.preventDefault();pressed.add(e.key.toLowerCase());route=[];}
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat&&!act.disabled)act.click();}
+ });
+ window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()));
+ for(const e of document.querySelectorAll('[data-place]'))e.onclick=()=>go(e.dataset.place);
+ $('#exit').onclick=()=>go('outside');$('#wide').onclick=e=>{wide=!wide;snap=true;e.target.setAttribute('aria-pressed',String(wide));e.target.textContent=wide?'全景':'追従';};
+ function target(){
+  if(current==='outside'){const t=lakeAction(p);return t?.room?{room:t.room,label:'入る'}:null;}
+  const plan=plans[current],nearest=plan.targets.map(t=>({t,d:Math.hypot(t[1]-p.x,t[2]-p.z)*plan.scale})).sort((x,y)=>x.d-y.d)[0];
+  return nearest?.d<.86?{title:nearest.t[0],label:current==='home'?'調べる':'話す'}:null;
+ }
+ act.onclick=()=>{const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
+  const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
+  speech.textContent=notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':'試作の間取りを3Dで再現した一角。'));
+  speechUntil=performance.now()+4200;speech.hidden=false;
+ };
+ canvas.addEventListener('pointerup',e=>{
+  if(current==='outside'||pid!==null)return;
+  const b=canvas.getBoundingClientRect();mouse.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
+  ray.setFromCamera(mouse,cam);const plan=plans[current];let dest=null;
+  for(const h of [plan.id==='inn'?14:plan.id==='tea'?12:9,0]){
+   ground.constant=-h*plan.scale;if(!ray.ray.intersectPlane(ground,hit))continue;
+   const [x,z]=toPlan(plan,hit.x,hit.z);
+   if(plan.clear(x,z)&&Math.abs(plan.level(x,z)-h)<1.2){dest=[x,z];break;}
+  }
+  if(dest){route=plan.path(p.x,p.z,...dest);usesTap=true;}
+ });
+ function walkRoom(plan,dx,dz){const q={x:p.x,y:p.z};plan.move(q,dx,dz);p.x=q.x;p.z=q.y;}
+ function camera(X,Z,Y,dt){
+  const ar=Math.max(.25,canvas.clientWidth/canvas.clientHeight),P=plans[current],inRoom=!!P;
+  const [a,b,w,d]=P?.bounds??[-11,-38,11,17],cx=inRoom?(a+w/2-P.origin[0])*P.scale:-4.25,cz=inRoom?(b+d/2-P.origin[1])*P.scale:-29.9;
+  const reference=plans.inn,[,,rW,rD]=reference.bounds;
+  const baseW=inRoom?(rW*cos+rD*sin)*reference.scale:10.9,baseH=inRoom?(rD*cos+rW*sin)*reference.scale*.68+1.68:12.2;
+  const size=wide?Math.max(baseH*.59,(baseW*.58)/ar):Math.max(3.65,2.8/ar);
+  const look=wide?[cx,.32,cz]:[X,Y+.42,Z-.4];
+  if(snap)focus.set(...look);else focus.lerp(new T.Vector3(...look),1-Math.exp(-dt*8));snap=false;
+  cam.left=-size*ar;cam.right=size*ar;cam.top=size;cam.bottom=-size;cam.updateProjectionMatrix();
+  cam.position.set(focus.x+sin*18,focus.y+16,focus.z+cos*18);cam.lookAt(focus);
+ }
+ function tick(now){
+  const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;
+  const P=plans[current],input=movementIntent(stick,pressed),from={...p};
+  if(input){
+   route=[];const dx=cos*input.x+sin*input.z,dz=-sin*input.x+cos*input.z,distance=dt*input.speed;
+   if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
+  }else if(P&&route.length){
+   const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz),d=Math.min(len,dt*1.35/P.scale);
+   if(len>.005)walkRoom(P,dx*d/len,dz*d/len);
+   if(len<.8)route.shift();
+  }
+  const dx=p.x-from.x,dz=p.z-from.z,moved=Math.hypot(dx,dz)*(P?.scale??1);
+  if(moved>.0005)heading=Math.atan2(dx,dz);
+  phase+=moved/(input?.fast?1.04:.55);
+  const [X,Z]=P?toWorld(P,p.x,p.z):[p.x,p.z],Y=P?P.level(p.x,p.z)*P.scale:stage.height(p.x,p.z);
+  player.root.position.set(X,Y,Z);player.update(moved>.0005?(input?.fast?'run':'walk'):'stand',moved>.0005?phase:now/3000,heading,dt,now);
+  shadow.position.set(X,Y+.028,Z);
+  camera(X,Z,Y,dt);const t=target();act.disabled=!t;act.textContent=t?.label??'調べる';
+  if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
+  if(now>speechUntil)speech.hidden=true;
+  if(P)rooms.get(current).room.update(now/1000);else stage.update(now/1000,false,cam,p);
+  if(new URLSearchParams(location.search).has('qa'))Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),tap:usesTap});
+  r.render(state,cam);requestAnimationFrame(tick);
+ }
+ await Promise.all(Object.values(plans).map(async plan=>{
+  const scene=new T.Scene();scene.background=new T.Color(0x31362d);lightRoom(scene);
+  const room=buildInterior(scene,plan);rooms.set(plan.id,{scene,room});
+  await addStaff(scene,plan);
+ }));
+ go('outside');ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
+}
+boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;view.dataset.error=e.message;});
