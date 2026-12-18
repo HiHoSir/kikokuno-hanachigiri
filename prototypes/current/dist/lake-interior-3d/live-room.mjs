@@ -1,0 +1,41 @@
+const known=new Set(['inn','tea','home']);
+export function roomSession(search,bridge){
+ if(new URLSearchParams(search).get('live')!=='lake'||!known.has(bridge?.room))return null;
+ const rescued=bridge.room==='inn'&&Number.isSafeInteger(bridge.rescueLoss)&&bridge.rescueLoss>=0;
+ return {room:bridge.room,bridge,rescued};
+}
+export function roomArrival(plan,session){
+ if(session?.rescued&&plan.id==='inn')return plan.targets.find(([name])=>name==='桐の間').slice(1);
+ return [...plan.spawn];
+}
+
+export function roomService(dialog,session,beforeOpen){
+ const {room,bridge}=session;
+ const q=s=>dialog.querySelector(s),title=q('h2'),details=q('[data-details]'),stats=q('[data-stats]'),result=q('[data-result]'),confirm=q('[data-confirm]');
+ function refresh(){
+  const state=bridge.readShop?.();
+  if(!state){confirm.disabled=true;return;}
+  stats.textContent=`所持金 ${state.money}両　体力 ${state.hp}/${state.maxHp}　技 ${state.mp}/${state.maxMp}`;
+  if(room==='tea'){
+   title.textContent='茶店娘';
+   details.textContent=`${state.itemName}　${state.price}両（体力を${state.itemRecovery}回復、所持 ${state.items}）`;
+   confirm.textContent='買う';
+   confirm.disabled=state.money<state.price||state.items>=state.maxItems;
+  }else{
+   title.textContent='宿の仲居';details.textContent=`一泊 ${bridge.price}両。体力と技が全快します。`;
+   confirm.textContent='泊まる';confirm.disabled=state.money<bridge.price;
+  }
+ }
+ confirm.onclick=()=>{
+  if(!dialog.open||confirm.disabled)return;
+  result.textContent=room==='tea'?bridge.buyDumpling():bridge.rest();
+  refresh();
+  if(room==='inn')confirm.disabled=true;
+ };
+ return ()=>{
+  if(dialog.open)return;
+  beforeOpen();
+  result.textContent=room==='tea'?'いらっしゃいませ。お茶とお団子はいかがですか？':'いらっしゃいませ。お泊まりですか？';
+  refresh();dialog.showModal();
+ };
+}

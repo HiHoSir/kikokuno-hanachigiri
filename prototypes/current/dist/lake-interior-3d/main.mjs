@@ -5,7 +5,11 @@ import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeservices1
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea} from './plans.mjs?v=interior3d2';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeLive3d1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
+const params=new URLSearchParams(location.search),qa=params.has('qa');
+const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
+if(live)document.documentElement.dataset.live=live.room;
 const seed=new URL('../home-study/plans.json',import.meta.url);
 async function boot(){
  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
@@ -13,8 +17,9 @@ async function boot(){
  r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.outputColorSpace=T.SRGBColorSpace;
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.06;
  const data=await fetch(seed).then(r=>{if(!r.ok)throw Error('間取りを読み込めませんでした');return r.json();});
- const plans=makePlans(data.fish),rooms=new Map(),outside=new T.Scene();outside.background=new T.Color(0x55664c);
- const stage=buildLakeside(outside,true,true,true);
+ const plans=makePlans(data.fish),rooms=new Map(),outside=live?null:new T.Scene();
+ if(outside)outside.background=new T.Color(0x55664c);
+ const stage=outside?buildLakeside(outside,true,true,true):null;
  const player=await loadHizuki3D(false,false),shadow=contactShadow();shadow.scale.set(.86,.65,1);
  const cam=new T.OrthographicCamera(-1,1,1,-1,.05,85),ray=new T.Raycaster();
  const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
@@ -30,6 +35,7 @@ async function boot(){
   outside:'戸口に近づいて「入る」。上のボタンで三軒を直接比較できます。'
  };
  const go=(id,{door=false}={})=>{
+  if(live&&id!==live.room)return;
   if(id===current&&ready)return;
   if(id!=='outside'&&!rooms.has(id))return;
   const prevId=current;
@@ -39,12 +45,12 @@ async function boot(){
    state=outside;heading=0;returnPos=null;
   }else{
    returnPos=door&&prevId==='outside'?{...p}:null;
-   const [x,z]=plans[id].spawn;p={x,z};state=rooms.get(id).scene;heading=Math.PI;
+   const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;heading=Math.PI;
   }
   current=id;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
   for(const e of document.querySelectorAll('[data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
-  $('#exit').hidden=id==='outside';
+  $('#exit').hidden=!!live||id==='outside';
  };
  function resize(){const b=view.getBoundingClientRect();r.setSize(Math.round(b.width),Math.round(b.height),false);}
  new ResizeObserver(resize).observe(view);resize();
@@ -56,9 +62,11 @@ async function boot(){
  pad.onpointerdown=e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
  pad.onpointermove=e=>{if(e.pointerId===pid)onPad(e);};for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pid)resetPad();});
  window.addEventListener('blur',()=>{pressed.clear();resetPad();route=[];});
+ const serviceDialog=$('#room-service');
  window.addEventListener('keydown',e=>{
+  if(serviceDialog.open)return;
   if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift'].includes(e.key.toLowerCase())){e.preventDefault();pressed.add(e.key.toLowerCase());route=[];}
-  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat&&!act.disabled)act.click();}
+  if((e.code==='Space'||(live&&e.code==='KeyE'))&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat&&!act.disabled)act.click();}
  });
  window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()));
  for(const e of document.querySelectorAll('[data-place]'))e.onclick=()=>go(e.dataset.place);
@@ -76,11 +84,12 @@ async function boot(){
   const plan=plans[current],nearest=plan.targets.map(t=>({t,d:Math.hypot(t[1]-p.x,t[2]-p.z)*plan.scale})).sort((x,y)=>x.d-y.d)[0];
   return nearest?.d<.86?{title:nearest.t[0],label:current==='home'?'調べる':'話す'}:null;
  }
+ const service=live&&live.room!=='home'?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;}):null;
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
  act.onclick=()=>{const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
-  if(atService(t))rooms.get(current).staff.greet(p,performance.now()/1000);
+  if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
-  speech.textContent=notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':'試作の間取りを3Dで再現した一角。'));
+  speech.textContent=notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
   speechUntil=performance.now()+4200;speech.hidden=false;
  };
  canvas.addEventListener('pointerup',e=>{
@@ -131,14 +140,19 @@ async function boot(){
    const {room,staff}=rooms.get(current);room.update(now/1000);
    staffPose=staff.update(p,now/1000,dt,atService(t));
   }else stage.update(now/1000,false,cam,p);
-  if(new URLSearchParams(location.search).has('qa'))Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose)});
+  if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose)});
   r.render(state,cam);requestAnimationFrame(tick);
  }
- await Promise.all(Object.values(plans).map(async plan=>{
+ await Promise.all((live?[plans[live.room]]:Object.values(plans)).map(async plan=>{
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const room=buildInterior(scene,plan),staff=await addStaff(scene,plan,yaw,elevation);
   rooms.set(plan.id,{scene,room,staff});
  }));
- go('outside');ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
+ go(live?.room??'outside');
+ if(live?.rescued){
+  speech.textContent='宿の仲居「道で倒れていたところを、旅の方が運んでくださったんです。体力と技は全快しています。」'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':'');
+  speechUntil=performance.now()+30000;speech.hidden=false;
+ }
+ ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }
-boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;view.dataset.error=e.message;});
+boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;caption.dataset.error='true';view.dataset.error=e.message;});
