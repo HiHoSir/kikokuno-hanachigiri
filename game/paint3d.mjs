@@ -39,7 +39,7 @@ function cacheShape(mesh,cache){
 }
 export function makePaint3D(canvas){
  const ctx=canvas.getContext('2d',{alpha:false}), view=new T.Matrix4(), temp=new T.Matrix4(), spriteWorld=new T.Matrix4(), imgCache=new WeakMap(), geoCache=new WeakMap();
- let w=576,h=324, pix, depth, form, ink=false, prev=0, clock=0, frameMS=0, fx=0,fy=0, reduced=false;
+ let w=576,h=324, pix, depth, form, ink=false, prev=0, clock=0, frameMS=0, fx=0,fy=0,screenCx=0,xMin=0,xMax=0, reduced=false;
  const opaque=[],alpha=[],cameraPosition=new T.Vector3(),sun=new T.Vector3(...SUN).normalize();
  function resize(ww,hh){
   const factor=Math.min(1,720/Math.max(ww,hh));w=canvas.width=Math.round(ww*factor);h=canvas.height=Math.round(hh*factor);
@@ -62,7 +62,7 @@ export function makePaint3D(canvas){
  function raster(aa,bb,cc,material){
    const [r,g,b]=material.color, [ax,ay,az,au,av,ad]=aa,[bx,by,bz,bu,bv,bd]=bb,[cx,cy,cz,cu,cv,cd]=cc;
    const a=1/az,d=1/bz,e=1/cz;
-   const x0=ax*fx*a+w*.5,y0=h*.5-ay*fy*a,x1=bx*fx*d+w*.5,y1=h*.5-by*fy*d,x2=cx*fx*e+w*.5,y2=h*.5-cy*fy*e;
+   const x0=ax*fx*a+screenCx,y0=h*.5-ay*fy*a,x1=bx*fx*d+screenCx,y1=h*.5-by*fy*d,x2=cx*fx*e+screenCx,y2=h*.5-cy*fy*e;
    const loX=Math.max(0,Math.ceil(Math.min(x0,x1,x2)-.5)), hiX=Math.min(w-1,Math.floor(Math.max(x0,x1,x2)-.5));
    const loY=Math.max(0,Math.ceil(Math.min(y0,y1,y2)-.5)), hiY=Math.min(h-1,Math.floor(Math.max(y0,y1,y2)-.5));
    if(loX>hiX||loY>hiY)return;
@@ -172,8 +172,8 @@ export function makePaint3D(canvas){
    if(Math.max(d0,d1,d2)<.12)continue;
    if(Math.min(d0,d1,d2)> .12){
     const fx0=projected[a*3]/d0,fx1=projected[b*3]/d1,fx2=projected[c*3]/d2, fy0=projected[a*3+1]/d0,fy1=projected[b*3+1]/d1,fy2=projected[c*3+1]/d2;
-    const Lx=w*.52/fx,Ly=h*.52/fy;
-    if((Math.max(fx0,fx1,fx2)<-Lx)||(Math.min(fx0,fx1,fx2)>Lx)||(Math.max(fy0,fy1,fy2)<-Ly)||(Math.min(fy0,fy1,fy2)>Ly))continue;
+    const Ly=h*.52/fy;
+    if((Math.max(fx0,fx1,fx2)<xMin)||(Math.min(fx0,fx1,fx2)>xMax)||(Math.max(fy0,fy1,fy2)<-Ly)||(Math.min(fy0,fy1,fy2)>Ly))continue;
    }
    mInfo.eyePaint=!!(nearEye&&eyeTex);mInfo.tex=mInfo.eyePaint?eyeTex:im;
    if(figure){
@@ -215,7 +215,9 @@ export function makePaint3D(canvas){
  return {isSoftware:true,setPixelRatio(){},setSize:resize,
    render(scene,cam){
     const now=performance.now();if(now-prev<44)return;prev=now; clock=scene.userData.clock??0; const t=now;
-    ink=!!scene.userData.ink;cam.updateMatrixWorld();cameraPosition.copy(cam.position);scene.updateMatrixWorld();view.copy(cam.matrixWorldInverse);fy=h*.5/Math.tan(cam.fov*Math.PI/360);fx=fy;
+    ink=!!scene.userData.ink;cam.updateMatrixWorld();cameraPosition.copy(cam.position);scene.updateMatrixWorld();view.copy(cam.matrixWorldInverse);const projection=cam.projectionMatrix.elements;
+    fx=w*.5*projection[0];fy=h*.5*projection[5];screenCx=w*.5*(1-projection[8]);
+    xMin=(-w*.02-screenCx)/fx;xMax=(w*1.02-screenCx)/fx;
     sky(cam);opaque.length=0;alpha.length=0;
     scene.traverseVisible(m=>{
      if(m.isSprite)opaque.push(m);
