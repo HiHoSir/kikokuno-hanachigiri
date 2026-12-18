@@ -80,7 +80,9 @@ const petals=[
  [.40,1.92,.29,2.05,1],[.92,1.08,.21,2.43,0],[2.45,1.43,.28,-2.61,2]
 ];
 export function criticalPetalLayout({spread,drift}){
- return petals.map(([angle,travel,size,turn,tint],i)=>{
+ return [...petals.map(([a,r,s,t,c])=>[a,r,s*.56,t,c]),
+  ...petals.map(([a,r,s,t,c],i)=>[a+.22+(i%4)*.052,r*(i%2?1.07:.74),s*.49,t+.37+i*.008,(c+1)%3])
+ ].map(([angle,travel,size,turn,tint],i)=>{
   const d=.44+spread*travel;
   return {x:Math.cos(angle)*d+Math.sin(drift*4+i)*drift*.19,
    y:Math.sin(angle)*d*.84+drift*drift*.83,
@@ -96,7 +98,7 @@ function paintPetal(ctx,p,size,opacity){
  ctx.globalAlpha=opacity;
  const gradient=ctx.createLinearGradient(0,-s*.88,0,s*.76);
  gradient.addColorStop(0,tips[p.tint]);gradient.addColorStop(.62,'#ef9ca3');gradient.addColorStop(1,bases[p.tint]);
- ctx.fillStyle=gradient;ctx.strokeStyle='#7e4250';ctx.lineWidth=Math.max(.68,s*.052);
+ ctx.fillStyle=gradient;ctx.strokeStyle='#7e4250';ctx.lineWidth=Math.max(.44,s*.052);
  // Narrow attachment, broad lobes and a small, off-centre notch at the free edge.
  ctx.beginPath();ctx.moveTo(-.04*s,.81*s);
  ctx.bezierCurveTo(-.41*s,.51*s,-.65*s,.07*s,-.61*s,-.39*s);
@@ -105,7 +107,7 @@ function paintPetal(ctx,p,size,opacity){
  ctx.bezierCurveTo(.19*s,-.94*s,.51*s,-.90*s,.63*s,-.65*s);
  ctx.bezierCurveTo(.79*s,-.30*s,.54*s,.40*s,-.04*s,.81*s);
  ctx.closePath();ctx.fill();ctx.stroke();
- ctx.globalAlpha=opacity*.5;ctx.strokeStyle='#fff0e1';ctx.lineWidth=Math.max(.58,s*.041);
+ ctx.globalAlpha=opacity*.5;ctx.strokeStyle='#fff0e1';ctx.lineWidth=Math.max(.38,s*.041);
  ctx.beginPath();ctx.moveTo(-.04*s,.62*s);ctx.quadraticCurveTo(.08*s,.13*s,.21*s,-.27*s);ctx.stroke();
  ctx.restore();
 }
