@@ -126,7 +126,7 @@ function showCombat(){
  const defeatLine=state.mode==='lose'&&lost?'　'+lost+'両を失った。':'';
  const loot=[reward?.gain?'心 '+reward.gain:'',proceeds?proceeds+' 両':''].filter(Boolean).join('と');
  const heartLine=(loot?'　'+loot+'を得た。':'')+(reward?.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':'');
- $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(state.log||state.returnLog)+heartLine+defeatLine;
+ $('skirmish-line').textContent=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':state.log+heartLine+defeatLine;
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
  $('skirmish-vitals').textContent=heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp;
  for(const e of commands.querySelectorAll('button')){
