@@ -1,0 +1,50 @@
+/* Deep indigo and double rims from the original field menu; no external assets. */
+#hero-status-panel.exploration-menu{--ink:#102040;--rim:#cbd6e2;--paper:#f5eedc;--gold:#ffe5a1;
+ background:transparent;border:0;box-shadow:none;color:var(--paper);padding:0;
+ width:min(592px,calc(100vw - 26px));max-width:none;max-height:calc(100dvh - 24px);
+ height:fit-content;overflow:auto;overscroll-behavior:contain;inset:0;margin:auto;
+ font-size:15px;box-sizing:border-box;}
+#hero-status-panel.exploration-menu[open]{display:grid;gap:8px;align-content:start;grid-auto-rows:max-content;}
+#hero-status-panel.exploration-menu::backdrop{background:#030a156b;}
+.exploration-menu [hidden]{display:none!important}
+.exploration-menu .menu-frame{border:3px double var(--rim);background:var(--ink);box-shadow:inset 0 0 0 2px #09142b;padding:10px 13px;}
+.exploration-menu .menu-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 6px}
+.exploration-menu .menu-head h2{color:var(--gold);margin:0;font-size:1.1rem;letter-spacing:.12em}
+.exploration-menu .menu-overview{display:flex;flex-wrap:wrap;gap:7px 19px;align-items:baseline;line-height:1.35;font-variant-numeric:tabular-nums}
+.exploration-menu .menu-overview span{white-space:nowrap}
+.exploration-menu .menu-overview strong{color:#ffe6ad;letter-spacing:.08em}
+.exploration-menu .menu-grid:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 4px;}
+.exploration-menu .menu-page h3{margin:0 0 8px;color:var(--gold);font-size:1rem}
+.exploration-menu .menu-page p{margin:7px 0;line-height:1.45}
+#hero-status-panel.exploration-menu .menu-page dl{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+#hero-status-panel.exploration-menu .menu-page dl div{min-width:0;padding:3px 4px;background:#16294b;border-color:#7890a55c}
+#hero-status-panel.exploration-menu .menu-grid button,#hero-status-panel.exploration-menu .menu-page button{
+ position:relative;color:var(--paper);min-width:0;width:100%;min-height:44px;
+ text-align:left;background:#142646;border:1px solid transparent;border-radius:2px;padding:5px 4px 5px 21px;margin:0;
+}
+#hero-status-panel.exploration-menu .menu-grid button:disabled{color:#abb6c7;opacity:.5}
+#hero-status-panel.exploration-menu button[data-field-current]{color:var(--gold);border-color:#cfad7c;background:#253652}
+.exploration-menu button[data-field-current]::before{content:'▸';position:absolute;left:5px;color:#ffe5a1}
+.exploration-menu .menu-controller{margin-top:8px;display:flex;align-items:end;justify-content:space-between;padding:0 6px;gap:16px;}
+.exploration-menu .menu-dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:1px;}
+.exploration-menu .menu-dpad button,.exploration-menu .menu-ab button,.exploration-menu [data-menu-close]{min-width:44px;min-height:44px;padding:0 7px;border-color:#baab83;background:#1a3360;}
+.exploration-menu .menu-dpad [data-menu-dir="up"]{grid-area:1/2}
+.exploration-menu .menu-dpad [data-menu-dir="left"]{grid-area:2/1}
+.exploration-menu .menu-dpad [data-menu-dir="right"]{grid-area:2/3}
+.exploration-menu .menu-dpad [data-menu-dir="down"]{grid-area:3/2}
+.exploration-menu .menu-dpad b{grid-area:2/2;border:1px solid #8395b3;border-radius:3px;background:#17294c;}
+.exploration-menu .menu-ab{display:flex;gap:10px;align-items:center}
+.exploration-menu .menu-ab button{width:53px;height:53px;border-radius:50%;font-size:21px;font-weight:bold}
+.exploration-menu .menu-ab [data-menu-confirm]{background:#843b57;width:60px;height:60px}
+.exploration-menu .menu-ab [disabled]{opacity:.52}
+.exploration-menu button:focus-visible{outline:2px solid #ffe5a1;outline-offset:-3px}
+.exploration-menu [data-menu-note]:empty{display:none}
+#game[data-command-menu] :is(#pad,#buttons,#nearby-call){visibility:hidden;}
+@media (orientation:landscape) and (max-height:510px){
+ #hero-status-panel.exploration-menu{width:min(800px,calc(100vw - 28px));}
+ .exploration-menu .menu-window{display:grid;grid-template-columns:135px minmax(0,1fr) 120px;gap:8px;align-items:end;}
+ .exploration-menu .menu-body{grid-column:2;grid-row:1;max-height:calc(100dvh - 125px);overflow:auto;}
+ .exploration-menu .menu-controller{display:contents;}
+ .exploration-menu .menu-dpad{grid-column:1;grid-row:1;}
+ .exploration-menu .menu-ab{grid-column:3;grid-row:1;}
+}

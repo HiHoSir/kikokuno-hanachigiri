@@ -14,6 +14,8 @@ export const biomes={
 export const turnChoices={hizuki:['attack','heroCast','itemH','guard'],white:['paper','spell','itemW','whiteGuard']};
 export const actionLabels={attack:'攻撃',guard:'防御',heroCast:'術',paper:'式神',whiteGuard:'防御',spell:'術',itemH:'道具',itemW:'道具'};
 export const itemHeal=25;
+export const tsumugiCost=5;
+export const tsumugiHeal=(power=10)=>8+Math.floor(Math.max(0,power)/2);
 const isItem=command=>command==='itemH'||command==='itemW';
 export const availableItems=s=>Math.max(0,s.items-(s.mode==='ready'&&s.picker==='white'&&isItem(s.queue[0])?1:0));
 const party=['hizuki','white'],names={hizuki:'緋月',white:'白妙'};
@@ -79,7 +81,7 @@ export function dispatch(s,event,now){
   return {...s,picker:'hizuki',queue:[null,null],log:'緋月のコマンドを選び直す。'};
  if(event.type==='action'&&s.mode==='ready'&&(turnChoices[s.picker]||[]).includes(event.value)&&s[s.picker]>0){
   if(isItem(event.value)&&(availableItems(s)===0||s[s.picker]>=(s.setup?.hero.hp??100)))return s;
-  if(s.setup&&event.value==='heroCast'&&(s.mp<5||s.hizuki>=s.setup.hero.hp))return s;
+  if(s.setup&&event.value==='heroCast'&&(s.mp<tsumugiCost||s.hizuki>=s.setup.hero.hp))return s;
   const i=party.indexOf(s.picker),queue=s.queue.slice();queue[i]=event.value;
   if(i===0&&s.white>0)return {...s,queue,picker:'white',log:'次に白妙のコマンドを選ぶ。'};
   return nextAlly({...s,queue},0,now);
@@ -94,8 +96,8 @@ export function dispatch(s,event,now){
  if(strike&&!s.acted&&elapsed>=(s.setup?.timing?.[s.mode]?.impact??strike.impact)){
   if(s.setup&&s.mode==='heroCast'){
    const power=s.setup.hero.spellPower??10;
-   const amount=Math.min(8+Math.floor(Math.max(0,power)/2),s.setup.hero.hp-s.hizuki);
-   s={...s,hizuki:s.hizuki+amount,mp:s.mp-5,acted:true,log:'つむぎ。体力が '+amount+' 戻った。'};
+   const amount=Math.min(tsumugiHeal(power),s.setup.hero.hp-s.hizuki);
+   s={...s,hizuki:s.hizuki+amount,mp:s.mp-tsumugiCost,acted:true,log:'つむぎ。体力が '+amount+' 戻った。'};
   }else if(s.setup&&s.mode==='attack'){
    const amount=Math.max(1,Math.floor(s.setup.hero.atk/2-(s.setup.enemy.def+(s.setup.enemy.shell&&s.turn%3===1?4:0))/4));
    const dealt=s.critical?amount*2:amount;

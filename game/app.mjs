@@ -1,10 +1,12 @@
+import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
+import {bindExplorationMenu} from './exploration-menu.mjs?v=fieldMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
 import {createLakeRooms} from './lake-rooms.mjs?v=actionA1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
-import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=battleWindow1';
+import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=fieldMenu1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=criticalSlash1';
@@ -325,16 +327,35 @@ const lakeRooms=createLakeRooms(game,{
 });
 const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
 const canInspect=()=>!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
-const canSuspend=()=>canInspect()&&!statusPanel.open;
+const fieldMenu=bindExplorationMenu(statusPanel),menuNotice=statusPanel.querySelector('[data-menu-note]');
+const canSuspend=()=>canInspect()&&statusPanel.open;
+const recoverButtons={items:statusPanel.querySelector('[data-field-menu-consume]'),magic:statusPanel.querySelector('[data-field-menu-cast]')};
+function refreshFieldMenu(){
+ const grown=heroGrowth(heart);
+ const values={...statusValues(grown,combatVitals),level:grown.level+' 段',next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:ITEM_NAME+' ×'+combatVitals.items};
+ for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
+ for(const [kind,button] of Object.entries(recoverButtons))button.disabled=!fieldRecovery(kind,grown,combatVitals);
+}
+for(const [kind,button] of Object.entries(recoverButtons)){
+ button.onclick=()=>{
+  if(!statusPanel.open||!canInspect())return;
+  const next=fieldRecovery(kind,heroGrowth(heart),combatVitals);
+  if(!next)return;
+  const gained=next.hp-combatVitals.hp;combatVitals=next;
+  refreshFieldMenu();fieldMenu.focus();
+  menuNotice.textContent='体力が '+gained+' 回復した。';
+ };
+}
 statusButton.onclick=()=>{
  if(!canInspect()||statusPanel.open)return;
  clear();
- const grown=heroGrowth(heart);
- const values={...statusValues(grown,combatVitals),level:grown.level+' 段',next:grown.next===null?'上限':String(grown.next),money:money+' 両'};
- for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
- statusPanel.showModal();
+ refreshFieldMenu();menuNotice.textContent='';fieldMenu.reset();game.dataset.commandMenu='';
+ statusPanel.showModal();fieldMenu.focus();
 };
-statusPanel.addEventListener('close',()=>{clear();statusButton.focus({preventScroll:true});});
+statusPanel.addEventListener('close',()=>{
+ delete game.dataset.commandMenu;clear();
+ if(cinema==='off')statusButton.focus({preventScroll:true});
+});
 function refreshResume(){
  const slot=loadSuspend(browserStorage());
  resumeButton.disabled=!slot;
@@ -360,14 +381,12 @@ function checkpointState(extra={}){
 suspendButton.onclick=()=>{
  if(!canSuspend())return;
  if(!writeSuspend(browserStorage(),checkpointState())){
-  const status=$('status');status.textContent='中断データを保存できませんでした。このまま遊べます。';
-  status.hidden=false;clearTimeout(suspendButton.notice);
-  suspendButton.notice=setTimeout(()=>{status.hidden=true;},4500);return;
+  menuNotice.textContent='中断データを保存できませんでした。このまま遊べます。';return;
  }
- clearTimeout(suspendButton.notice);$('status').hidden=true;
+ $('status').hidden=true;
  applyCheckpoint(null);cinemaClock=cinemaDistance=titleClock=0;titleFrame=-Infinity;
  cinema='waiting';game.dataset.cinema='waiting';opening.dataset.state='waiting';
- opening.hidden=false;refreshResume();resumeButton.focus({preventScroll:true});
+ opening.hidden=false;statusPanel.close();refreshResume();resumeButton.focus({preventScroll:true});
 };
 resumeButton.onclick=()=>{
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
@@ -439,6 +458,7 @@ window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(lakeRooms.active||statusPanel.open)return;
  if(cinema!=='off'){if(k==='escape'&&cinema==='playing')endOpening();return;}
+ if(k==='m'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();statusButton.click();return;}
  if(move.has(k)){e.preventDefault();inputs.add(k);}
  if((k==='e'||k==='enter'||k===' ')&&!e.repeat&&(k==='e'||talk||!e.target.closest('button'))){e.preventDefault();action();}
  if(k==='escape'&&talk)closeDialog();
@@ -804,7 +824,7 @@ function frame(now){
  stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea);
  sound.update(listen,initialYaw,opened,sceneClock,zone);
  const s=teaAction||connection||skirmish?null:actionTarget();
- const visible=cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
+ const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
  const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];
  flags.update(flagIds,s?.id);
  const fieldIds=[];
