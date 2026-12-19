@@ -20,11 +20,10 @@
 #hero-status-panel.exploration-menu .menu-page dl div{min-width:0;padding:3px 4px;background:#16294b;border-color:#7890a55c}
 #hero-status-panel.exploration-menu .menu-grid button,#hero-status-panel.exploration-menu .menu-page button{
  position:relative;color:var(--paper);min-width:0;width:100%;min-height:44px;
- text-align:left;background:#142646;border:1px solid transparent;border-radius:2px;padding:5px 4px 5px 21px;margin:0;
+ text-align:left;background:#142646;border:1px solid transparent;border-radius:2px;padding:5px 10px;margin:0;
 }
 #hero-status-panel.exploration-menu .menu-grid button:disabled{color:#abb6c7;opacity:.5}
 #hero-status-panel.exploration-menu button[data-field-current]{color:var(--gold);border-color:#cfad7c;background:#253652}
-.exploration-menu button[data-field-current]::before{content:'▸';position:absolute;left:5px;color:#ffe5a1}
 .exploration-menu .menu-controller{margin-top:8px;display:flex;align-items:end;justify-content:space-between;padding:0 6px;gap:16px;}
 .exploration-menu .menu-dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:1px;}
 .exploration-menu .menu-dpad button,.exploration-menu .menu-ab button,.exploration-menu [data-menu-close]{min-width:44px;min-height:44px;padding:0 7px;border-color:#baab83;background:#1a3360;}
