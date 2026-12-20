@@ -2,7 +2,7 @@
 #leap-brush[hidden]{display:none}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
 #route-label{position:absolute;z-index:12;top:max(5.1rem,calc(env(safe-area-inset-top) + 3rem));left:50%;transform:translateX(-50%);margin:0;padding:.45rem .95rem;border:1px solid #e8d9ac55;border-radius:.28rem;background:#202820ce;color:#f1e8ce;font-size:.9rem;letter-spacing:.13em;white-space:nowrap;pointer-events:none}
-</style><link rel="stylesheet" href="./exploration-menu.css?v=touchMenu1"></head>
+</style><link rel="stylesheet" href="./exploration-menu.css?v=journeyRecord1"></head>
 <body><main id="game" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
 <canvas id="view" aria-label="鏡の祠の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></canvas>
@@ -24,6 +24,7 @@
     <button type="button" data-field-command="magic">術</button>
     <button type="button" data-field-command="equipment" disabled>装備</button>
     <button type="button" data-field-command="record">記録</button>
+    <button type="button" data-field-command="suspend">中断</button>
    </div>
    <div class="menu-page" data-field-page="items" hidden><h3 tabindex="-1">道具</h3><p data-stat="items"></p><button type="button" data-field-menu-consume>使う</button></div>
    <div class="menu-page" data-field-page="status" hidden>
@@ -36,7 +37,8 @@
     <button id="bgm" type="button" aria-pressed="false">BGMを聴く</button><button id="sound" type="button" aria-pressed="false">環境音 切</button>
    </div>
    <div class="menu-page" data-field-page="magic" hidden><h3 tabindex="-1">術</h3><p>つむぎ　技 5</p><p>緋月の体力を回復する。</p><button type="button" data-field-menu-cast>使う</button></div>
-   <div class="menu-page" data-field-page="record" hidden><h3 tabindex="-1">記録</h3><button id="suspend" type="button">中断する</button></div>
+   <div class="menu-page" data-field-page="record" hidden><h3 tabindex="-1">記録</h3><p id="record-help"></p><button id="write-record" type="button">記録する</button></div>
+   <div class="menu-page" data-field-page="suspend" hidden><h3 tabindex="-1">中断</h3><p>ここから再開できるようにして、タイトルへ戻ります。旅の記録は上書きしません。</p><button id="suspend" type="button">中断する</button></div>
    <p data-menu-note role="status"></p>
   </section>
  <section class="menu-frame menu-party" data-menu-party aria-label="一行"></section>
@@ -57,7 +59,8 @@
 <div class="opening-choice">
  <div class="title-lockup"><p>鬼と人を結ぶ物語</p><h1>鬼哭の花契り</h1><span aria-hidden="true"></span></div>
  <nav class="title-menu" aria-label="ゲームを始める">
-  <button id="opening-resume" disabled>つづきから</button>
+  <button id="opening-record" disabled>つづきから</button>
+  <button id="opening-resume" disabled>中断から再開</button>
   <button id="opening-start">はじめから</button>
  </nav>
  <div class="title-audio"><button id="title-bgm" type="button" aria-pressed="false">BGMを聴く</button><button id="title-sound" aria-pressed="false">自然音 切</button></div>
@@ -68,4 +71,4 @@
 </section>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=touchMenu1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=journeyRecord1"></script></body></html>

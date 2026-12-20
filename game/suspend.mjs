@@ -10,11 +10,16 @@ import {LAKE_PLOTS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeFade
 import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeFade1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
+export const RECORD_KEY='hanachigiri:story:record';
+export function canRecordAt(zone,room=null){
+ return (zone==='world'&&room===null)||(zone==='lake'&&room==='inn');
+}
+const rooms=new Set(['inn','tea','home']);
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable]]);
 const fisherHouse=LAKE_PLOTS.find(p=>p.id==='home');
 function validate(record,restore=false){
  if(!record||record.version!==1)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,rescueLoss}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
  const walkable=checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
@@ -43,19 +48,31 @@ function validate(record,restore=false){
  if(lastInn!==undefined&&!inn)return null;
  if(rescueLoss!==undefined&&(!Number.isSafeInteger(rescueLoss)||rescueLoss<0||rescueLoss>Math.floor(MAX_MONEY/4)
      ||!inn||zone!==inn.zone||x!==inn.x||z!==inn.z))return null;
+ if(interior!==undefined&&(
+  zone!=='lake'||rescueLoss!==undefined||!rooms.has(interior?.id)||
+  ![interior.x,interior.z,interior.heading].every(Number.isFinite)||
+  Math.abs(interior.x)>10000||Math.abs(interior.z)>10000
+ ))return null;
  const limits=heroGrowth(heart);
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
-export function loadSuspend(storage){
- try{return validate(JSON.parse(storage.getItem(SUSPEND_KEY)),true);}catch{return null;}
+function read(storage,key){
+ try{
+  const value=validate(JSON.parse(storage.getItem(key)),true);
+  return value&&(key!==RECORD_KEY||canRecordAt(value.zone,value.interior?.id??null))?value:null;
+ }catch{return null;}
 }
-export function writeSuspend(storage,state){
+function write(storage,key,state){
  try{
   const value=validate({...state,version:1});
-  if(!value)return false;
-  storage.setItem(SUSPEND_KEY,JSON.stringify({...value,version:1}));return true;
+  if(!value||(key===RECORD_KEY&&!canRecordAt(value.zone,value.interior?.id??null)))return false;
+  storage.setItem(key,JSON.stringify({...value,version:1}));return true;
  }catch{return false;}
 }
+export const loadSuspend=storage=>read(storage,SUSPEND_KEY);
+export const writeSuspend=(storage,state)=>write(storage,SUSPEND_KEY,state);
+export const loadRecord=storage=>read(storage,RECORD_KEY);
+export const writeRecord=(storage,state)=>write(storage,RECORD_KEY,state);

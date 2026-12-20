@@ -5,7 +5,7 @@ import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeFade1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeExit1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeFade1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=journeyRecord1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -45,7 +45,8 @@ async function boot(){
    state=outside;heading=0;returnPos=null;
   }else{
    returnPos=door&&prevId==='outside'?{...p}:null;
-   const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;heading=Math.PI;
+   const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;
+   const saved=live?.bridge.interior;heading=saved?.id===id&&x===saved.x&&z===saved.z?saved.heading:Math.PI;
   }
   current=id;exitPending=false;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
@@ -84,7 +85,18 @@ async function boot(){
   const plan=plans[current],nearest=plan.targets.map(t=>({t,d:Math.hypot(t[1]-p.x,t[2]-p.z)*plan.scale})).sort((x,y)=>x.d-y.d)[0];
   return nearest?.d<.86?{title:nearest.t[0],label:current==='home'?'調べる':'話す'}:null;
  }
- const service=live&&live.room!=='home'?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;}):null;
+ const snapshot=()=>({x:p.x,z:p.z,heading});
+ const suspend=$('#room-suspend');
+ if(live?.bridge.suspend){
+  suspend.hidden=false;
+  suspend.onclick=()=>{
+   if(!ready||!presented||exitPending||serviceDialog.open)return;
+   if(!window.confirm('中断してタイトルへ戻りますか？'))return;
+   const notice=live.bridge.suspend(snapshot());
+   if(notice){speech.textContent=notice;speechUntil=performance.now()+4200;speech.hidden=false;}
+  };
+ }
+ const service=live&&live.room!=='home'?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot):null;
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
  act.onclick=()=>{const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}

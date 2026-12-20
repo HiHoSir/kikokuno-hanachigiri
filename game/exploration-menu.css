@@ -36,6 +36,7 @@
 #hero-status-panel.exploration-menu button:active:not(:disabled),
 #hero-status-panel.exploration-menu.menu-keyboard button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px;color:var(--gold)}
 #hero-status-panel.exploration-menu:not(.menu-keyboard) :is(button,h3,.menu-grid):focus:not(:active){outline:none}
+.exploration-menu [data-field-command="suspend"]{grid-column:1/-1}
 .exploration-menu .menu-page h3{margin:2px 0 6px;color:var(--gold);font-size:1rem}
 .exploration-menu .menu-page p{margin:5px 0;line-height:1.45}
 #hero-status-panel.exploration-menu .menu-page dl{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}

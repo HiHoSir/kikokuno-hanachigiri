@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {FIELD_COMMANDS,gridMove} from '../../game/exploration-menu.mjs';
 
 test('Hanamusubi command order and D-pad navigation are retained',()=>{
- assert.deepEqual(FIELD_COMMANDS,['items','status','settings','magic','equipment','record']);
+ assert.deepEqual(FIELD_COMMANDS,['items','status','settings','magic','equipment','record','suspend']);
  assert.equal(gridMove(0,'left'),2);
  assert.equal(gridMove(2,'right'),0);
  assert.equal(gridMove(2,'down'),5);
@@ -19,4 +19,5 @@ test('UI has one gated equipment slot and explicit recovery actions',()=>{
  assert.match(html,/data-field-menu-consume>使う/);
  assert.match(html,/data-field-menu-cast>使う/);
  assert.match(html,/id="suspend"[^>]*>中断する/);
+ assert.match(html,/id="write-record"[^>]*>記録する/);
 });

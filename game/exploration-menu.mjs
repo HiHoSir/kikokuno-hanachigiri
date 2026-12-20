@@ -1,6 +1,8 @@
-export const FIELD_COMMANDS=Object.freeze(['items','status','settings','magic','equipment','record']);
+export const FIELD_COMMANDS=Object.freeze(['items','status','settings','magic','equipment','record','suspend']);
 export function gridMove(index,dir){
+ if(index===6)return dir==='up'?4:dir==='down'?1:index;
  const col=index%3, row=index-col;
+ if((index>=3&&dir==='down')||(index<3&&dir==='up'))return 6;
  if(dir==='left'||dir==='right')return row+(col+(dir==='left'?2:1))%3;
  return dir==='up'||dir==='down'?(index+3)%6:index;
 }

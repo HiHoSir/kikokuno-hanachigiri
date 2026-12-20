@@ -6,12 +6,23 @@ export function roomSession(search,bridge){
 }
 export function roomArrival(plan,session){
  if(session?.rescued&&plan.id==='inn')return plan.targets.find(([name])=>name==='桐の間').slice(1);
+ const position=session?.bridge?.interior;
+ if(position?.id===plan.id&&plan.clear(position.x,position.z))return [position.x,position.z];
  return [...plan.spawn];
 }
 
-export function roomService(dialog,session,beforeOpen){
+export function roomService(dialog,session,beforeOpen,snapshot){
  const {room,bridge}=session;
  const q=s=>dialog.querySelector(s),title=q('h2'),details=q('[data-details]'),stats=q('[data-stats]'),result=q('[data-result]'),confirm=q('[data-confirm]');
+ const record=q('[data-room-record]');
+ if(record&&room==='inn'&&bridge.record){
+  record.hidden=false;
+  record.onclick=()=>{
+   if(!dialog.open)return;
+   if(bridge.hasRecord?.()&&!dialog.ownerDocument.defaultView.confirm('前の記録を上書きしますか？'))return;
+   result.textContent=bridge.record(snapshot());
+  };
+ }
  function refresh(){
   const state=bridge.readShop?.();
   if(!state){confirm.disabled=true;return;}

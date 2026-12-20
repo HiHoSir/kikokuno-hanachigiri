@@ -1,8 +1,8 @@
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
-import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=touchMenu1';
+import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=actionA1';
+import {createLakeRooms} from './lake-rooms.mjs?v=journeyRecord1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
@@ -20,7 +20,7 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend} from './suspend.mjs?v=lakeFade1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=journeyRecord1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose} from './lakeside-view.mjs?v=lakeFade1';
@@ -302,7 +302,7 @@ function updateConnection(now,dt){
 }
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
-const suspendButton=$('suspend'),resumeButton=$('opening-resume');
+const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
 const browserStorage=()=>{try{return window.localStorage;}catch{return null;}};
 const lakeRooms=createLakeRooms(game,{
  readShop:()=>{const heroStats=heroGrowth(heart);return {
@@ -314,6 +314,9 @@ const lakeRooms=createLakeRooms(game,{
   return bought.notice;
  },
  innPrice:INN_PRICE,
+ hasRecord:()=>Boolean(loadRecord(browserStorage())),
+ record:interior=>saveRecord(interior),
+ suspend:interior=>suspendJourney(interior),
  rest:()=>{
   const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart));
   money=rested.money;combatVitals=rested.vitals;
@@ -332,6 +335,9 @@ const menuParty=statusPanel.querySelector('[data-menu-party]');
 const canSuspend=()=>canInspect()&&statusPanel.open;
 const recoverButtons={items:statusPanel.querySelector('[data-field-menu-consume]'),magic:statusPanel.querySelector('[data-field-menu-cast]')};
 function refreshFieldMenu(){
+ const allowed=canRecordAt(zone);
+ recordButton.disabled=!allowed;
+ $('record-help').textContent=allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
  const grown=heroGrowth(heart);
  const values={...statusValues(grown,combatVitals),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:ITEM_NAME+' ×'+combatVitals.items};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
@@ -363,6 +369,7 @@ statusPanel.addEventListener('close',()=>{
 function refreshResume(){
  const slot=loadSuspend(browserStorage());
  resumeButton.disabled=!slot;
+ continueButton.disabled=!loadRecord(browserStorage());
  return slot;
 }
 function applyCheckpoint(slot){
@@ -382,22 +389,42 @@ function applyCheckpoint(slot){
 function checkpointState(extra={}){
  return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,...extra};
 }
-suspendButton.onclick=()=>{
- if(!canSuspend())return;
- if(!writeSuspend(browserStorage(),checkpointState())){
-  menuNotice.textContent='中断データを保存できませんでした。このまま遊べます。';return;
- }
+function indoorCheckpoint(interior){
+ const door=LAKE_PLOTS.find(plot=>plot.id===interior.id)?.door;
+ return door?{x:door.x,z:door.z+.075,face:[0,-1],interior}:null;
+}
+function saveRecord(interior){
+ const position=interior?indoorCheckpoint(interior):{};
+ if(!position||(interior?lakeRooms.active!==interior.id:!canSuspend()))return 'ここでは記録できません。';
+ return writeRecord(browserStorage(),checkpointState(position))?'旅を記録しました。':'旅を記録できませんでした。';
+}
+recordButton.onclick=()=>{
+ if(!canSuspend()||!canRecordAt(zone))return;
+ if(loadRecord(browserStorage())&&!window.confirm('前の記録を上書きしますか？'))return;
+ menuNotice.textContent=saveRecord();
+};
+function suspendJourney(interior){
+ const position=interior?indoorCheckpoint(interior):{};
+ if(!position||!writeSuspend(browserStorage(),checkpointState(position)))return '中断データを保存できませんでした。このまま遊べます。';
+ if(interior)lakeRooms.dismiss();
  $('status').hidden=true;
  applyCheckpoint(null);cinemaClock=cinemaDistance=titleClock=0;titleFrame=-Infinity;
  cinema='waiting';game.dataset.cinema='waiting';opening.dataset.state='waiting';
  opening.hidden=false;statusPanel.close();refreshResume();resumeButton.focus({preventScroll:true});
+ return '';
+}
+suspendButton.onclick=()=>{
+ if(canSuspend())menuNotice.textContent=suspendJourney();
 };
-resumeButton.onclick=()=>{
+function resumeJourney(read){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
- const slot=refreshResume();if(!slot)return;
+ const slot=read(browserStorage());if(!slot){refreshResume();return;}
  applyCheckpoint(slot);endOpening();
  if(slot.rescueLoss!==undefined)wakeAtInn(innCheckpoint(lastInn),slot.rescueLoss);
-};
+ else if(slot.interior&&lakeRooms.open(slot.interior.id,{interior:slot.interior}))game.dataset.lakeRoom=slot.interior.id;
+}
+resumeButton.onclick=()=>resumeJourney(loadSuspend);
+continueButton.onclick=()=>resumeJourney(loadRecord);
 window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
 function startOpening(){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
