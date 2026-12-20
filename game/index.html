@@ -2,7 +2,7 @@
 #leap-brush[hidden]{display:none}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
 #route-label{position:absolute;z-index:12;top:max(5.1rem,calc(env(safe-area-inset-top) + 3rem));left:50%;transform:translateX(-50%);margin:0;padding:.45rem .95rem;border:1px solid #e8d9ac55;border-radius:.28rem;background:#202820ce;color:#f1e8ce;font-size:.9rem;letter-spacing:.13em;white-space:nowrap;pointer-events:none}
-</style><link rel="stylesheet" href="./exploration-menu.css?v=fieldHighlight1"></head>
+</style><link rel="stylesheet" href="./exploration-menu.css?v=touchMenu1"></head>
 <body><main id="game" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
 <canvas id="view" aria-label="鏡の祠の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></canvas>
@@ -14,10 +14,8 @@
 <div id="story" role="dialog" aria-label="会話" hidden><b id="speaker"></b><p id="line"></p><button id="next">次へ</button></div>
 <dialog id="hero-status-panel" class="exploration-menu" aria-labelledby="hero-status-title">
  <section class="menu-frame">
-  <div class="menu-head"><h2 id="hero-status-title">コマンド</h2><button type="button" data-menu-close>閉じる</button></div>
-  <div class="menu-overview"><strong>緋月</strong><span data-stat="level"></span><span>体力 <b data-stat="hp"></b></span><span>技 <b data-stat="mp"></b></span><span data-stat="money"></span></div>
+  <div class="menu-head"><h2 id="hero-status-title">メニュー</h2><span class="menu-wallet"><small>所持金</small> <b data-stat="money"></b></span><button type="button" data-menu-close>閉じる</button></div>
  </section>
- <div class="menu-window">
   <section class="menu-frame menu-body" aria-label="コマンドの内容">
    <div class="menu-grid" data-field-grid tabindex="-1">
     <button type="button" data-field-command="items">道具</button>
@@ -41,14 +39,7 @@
    <div class="menu-page" data-field-page="record" hidden><h3 tabindex="-1">記録</h3><button id="suspend" type="button">中断する</button></div>
    <p data-menu-note role="status"></p>
   </section>
-  <div class="menu-controller">
-   <div class="menu-dpad" role="group" aria-label="十字キー">
-    <button type="button" data-menu-dir="up" aria-label="上">▲</button><button type="button" data-menu-dir="left" aria-label="左">◀</button><b aria-hidden="true"></b>
-    <button type="button" data-menu-dir="right" aria-label="右">▶</button><button type="button" data-menu-dir="down" aria-label="下">▼</button>
-   </div>
-   <div class="menu-ab"><button type="button" data-menu-back aria-label="B 戻る">B</button><button type="button" data-menu-confirm aria-label="A 決定">A</button></div>
-  </div>
- </div>
+ <section class="menu-frame menu-party" data-menu-party aria-label="一行"></section>
 </dialog>
 <section id="dusk-skirmish" role="region" aria-label="戦闘" hidden>
  <header><strong id="skirmish-name"></strong><span id="skirmish-vitals"></span></header>
@@ -77,4 +68,4 @@
 </section>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=fieldMenu1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=touchMenu1"></script></body></html>

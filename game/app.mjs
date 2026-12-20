@@ -1,5 +1,5 @@
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
-import {bindExplorationMenu} from './exploration-menu.mjs?v=fieldMenu1';
+import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=touchMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
 import {createLakeRooms} from './lake-rooms.mjs?v=actionA1';
@@ -328,12 +328,16 @@ const lakeRooms=createLakeRooms(game,{
 const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
 const canInspect=()=>!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
 const fieldMenu=bindExplorationMenu(statusPanel),menuNotice=statusPanel.querySelector('[data-menu-note]');
+const menuParty=statusPanel.querySelector('[data-menu-party]');
 const canSuspend=()=>canInspect()&&statusPanel.open;
 const recoverButtons={items:statusPanel.querySelector('[data-field-menu-consume]'),magic:statusPanel.querySelector('[data-field-menu-cast]')};
 function refreshFieldMenu(){
  const grown=heroGrowth(heart);
- const values={...statusValues(grown,combatVitals),level:grown.level+' 段',next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:ITEM_NAME+' ×'+combatVitals.items};
+ const values={...statusValues(grown,combatVitals),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:ITEM_NAME+' ×'+combatVitals.items};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
+ // The current story only has 緋月 in the active party. No preview members enter save data.
+ renderMenuParty(menuParty,[{name:'緋月',portrait:'../prototypes/combat-lab/dist/assets/face-camera/hizuki.webp',
+  level:grown.level,hp:combatVitals.hp,maxHp:grown.hp,mp:combatVitals.mp,maxMp:grown.mp}]);
  for(const [kind,button] of Object.entries(recoverButtons))button.disabled=!fieldRecovery(kind,grown,combatVitals);
 }
 for(const [kind,button] of Object.entries(recoverButtons)){
