@@ -5,7 +5,7 @@ import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeFade1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeExit1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=journeyRecord1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=innMorning1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -60,12 +60,12 @@ async function boot(){
   const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,rad=b.width*.32;
   stick=readStick(x,z,rad,stick.fast);pad.querySelector('i').style.transform=`translate(${stick.x*rad}px,${stick.z*rad}px)`;
  };
- pad.onpointerdown=e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
+ pad.onpointerdown=e=>{if(pid!==null||morning||serviceDialog.open)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
  pad.onpointermove=e=>{if(e.pointerId===pid)onPad(e);};for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pid)resetPad();});
  window.addEventListener('blur',()=>{pressed.clear();resetPad();route=[];});
- const serviceDialog=$('#room-service');
+ const serviceDialog=$('#room-service');let morning=false;
  window.addEventListener('keydown',e=>{
-  if(serviceDialog.open)return;
+  if(serviceDialog.open||morning)return;
   if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift'].includes(e.key.toLowerCase())){e.preventDefault();pressed.add(e.key.toLowerCase());route=[];}
   if((e.code==='Space'||(live&&e.code==='KeyE'))&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat&&!act.disabled)act.click();}
  });
@@ -90,13 +90,26 @@ async function boot(){
  if(live?.bridge.suspend){
   suspend.hidden=false;
   suspend.onclick=()=>{
-   if(!ready||!presented||exitPending||serviceDialog.open)return;
+   if(!ready||!presented||exitPending||serviceDialog.open||morning)return;
    if(!window.confirm('中断してタイトルへ戻りますか？'))return;
    const notice=live.bridge.suspend(snapshot());
    if(notice){speech.textContent=notice;speechUntil=performance.now()+4200;speech.hidden=false;}
   };
  }
- const service=live&&live.room!=='home'?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot):null;
+ async function showMorning(rest,closeService){
+  morning=true;pressed.clear();resetPad();route=[];
+  try{
+   return await rest(()=>{
+    const bed=plans.inn.targets.find(([label])=>label==='桐の間');
+    if(bed&&plans.inn.clear(bed[1],bed[2]))p={x:bed[1],z:bed[2]};
+    phase=0;snap=true;heading=Math.PI;
+    closeService();
+    speech.textContent='宿の仲居「おはようございます。よくお休みになれましたか？」';
+    speechUntil=performance.now()+4800;speech.hidden=false;
+   });
+  }finally{morning=false;}
+ }
+ const service=live&&live.room!=='home'?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
  act.onclick=()=>{const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
@@ -105,7 +118,7 @@ async function boot(){
   speechUntil=performance.now()+4200;speech.hidden=false;
  };
  canvas.addEventListener('pointerup',e=>{
-  if(current==='outside'||pid!==null)return;
+  if(current==='outside'||pid!==null||morning||serviceDialog.open)return;
   const b=canvas.getBoundingClientRect();mouse.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   ray.setFromCamera(mouse,cam);const plan=plans[current];let dest=null;
   for(const h of [plan.id==='inn'?14:plan.id==='tea'?12:9,0]){
@@ -134,12 +147,12 @@ async function boot(){
  }
  function tick(now){
   const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;
-  const P=plans[current],input=movementIntent(stick,pressed),from={...p};
+  const P=plans[current],input=morning||serviceDialog.open?null:movementIntent(stick,pressed),from={...p};
   if(exitPending){requestAnimationFrame(tick);return;}
   if(input){
    route=[];const dx=cos*input.x+sin*input.z,dz=-sin*input.x+cos*input.z,distance=dt*input.speed;
    if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
-  }else if(P&&route.length){
+  }else if(P&&route.length&&!morning&&!serviceDialog.open){
    const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz),d=Math.min(len,dt*1.35/P.scale);
    if(len>.005)walkRoom(P,dx*d/len,dz*d/len);
    if(len<.8)route.shift();

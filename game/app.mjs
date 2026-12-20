@@ -2,7 +2,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=journeyRecord1';
+import {createLakeRooms} from './lake-rooms.mjs?v=innMorning1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
@@ -47,7 +47,7 @@ import {loadMaterials} from './materials.mjs?v=terrace3';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {createMusic,sceneMusic} from './bgm.mjs?v=criticalSlash1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=innMorning1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=valley36';
 import {spawn,step} from './world.mjs?v=valley20';
@@ -314,6 +314,7 @@ const lakeRooms=createLakeRooms(game,{
   return bought.notice;
  },
  innPrice:INN_PRICE,
+ crow:music.playInnCrow,
  hasRecord:()=>Boolean(loadRecord(browserStorage())),
  record:interior=>saveRecord(interior),
  suspend:interior=>suspendJourney(interior),
@@ -324,7 +325,7 @@ const lakeRooms=createLakeRooms(game,{
    lastInn=LAKE_INN;
    writeSuspend(browserStorage(),checkpointState(innCheckpoint(lastInn)));
   }
-  return rested.notice;
+  return {stayed:rested.stayed,notice:rested.notice};
  },
  onClose:()=>{delete game.dataset.lakeRoom;clear();game.focus({preventScroll:true});}
 });

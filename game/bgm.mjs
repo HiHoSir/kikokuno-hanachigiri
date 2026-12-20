@@ -1,3 +1,5 @@
+import {playRooster} from './inn-morning.mjs?v=innMorning1';
+
 // Each MP3 covers one complete musical cycle, except the opening and the short encounter horn.
 const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, encounter: .74};
 const preference = 'hanachigiri-bgm-enabled';
@@ -142,8 +144,21 @@ export function createMusic(buttons, openingSeconds) {
       void loadHorn().catch(() => {});
       void loadCriticalHit().catch(() => {});
       if (context.state === 'running') { void play(); return; }
-      void context.resume().then(play).catch(updateButtons);
+      const resuming=context.resume();
+      void resuming.then(play).catch(updateButtons);return resuming;
     } catch { updateButtons(); }
+  }
+
+  function playInnCrow(delay) {
+    const at = performance.now() + delay;
+    const unlocking = unlock();
+    const cue = () => {
+      const remaining = (at - performance.now()) / 1000;
+      if (!enabled || document.hidden || context?.state !== 'running' || remaining < -.06) return;
+      try { playRooster(context, Math.max(0, remaining)); } catch {}
+    };
+    if (context?.state === 'running') cue();
+    else void unlocking?.then(cue).catch(() => {});
   }
 
   for (const button of buttons) button.addEventListener('click', () => {
@@ -170,5 +185,5 @@ export function createMusic(buttons, openingSeconds) {
     else unlock();
   });
   updateButtons();
-  return {select, playCriticalHit};
+  return {select, playCriticalHit, playInnCrow};
 }

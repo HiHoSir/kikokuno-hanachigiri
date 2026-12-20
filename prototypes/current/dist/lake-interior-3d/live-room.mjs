@@ -11,14 +11,15 @@ export function roomArrival(plan,session){
  return [...plan.spawn];
 }
 
-export function roomService(dialog,session,beforeOpen,snapshot){
+export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const {room,bridge}=session;
  const q=s=>dialog.querySelector(s),title=q('h2'),details=q('[data-details]'),stats=q('[data-stats]'),result=q('[data-result]'),confirm=q('[data-confirm]');
+ let staying=false;
  const record=q('[data-room-record]');
  if(record&&room==='inn'&&bridge.record){
   record.hidden=false;
   record.onclick=()=>{
-   if(!dialog.open)return;
+   if(!dialog.open||staying)return;
    if(bridge.hasRecord?.()&&!dialog.ownerDocument.defaultView.confirm('前の記録を上書きしますか？'))return;
    result.textContent=bridge.record(snapshot());
   };
@@ -37,11 +38,19 @@ export function roomService(dialog,session,beforeOpen,snapshot){
    confirm.textContent='泊まる';confirm.disabled=state.money<bridge.price;
   }
  }
- confirm.onclick=()=>{
-  if(!dialog.open||confirm.disabled)return;
-  result.textContent=room==='tea'?bridge.buyDumpling():bridge.rest();
-  refresh();
-  if(room==='inn')confirm.disabled=true;
+ dialog.addEventListener('cancel',e=>{if(staying)e.preventDefault();});
+ confirm.onclick=async()=>{
+  if(!dialog.open||confirm.disabled||staying)return;
+  if(room==='tea'){result.textContent=bridge.buyDumpling();refresh();return;}
+  staying=true;confirm.disabled=true;
+  const close=dialog.querySelector('[autofocus]');close.disabled=true;if(record)record.disabled=true;
+  try{
+   const stay=await showMorning(bridge.rest,()=>dialog.close());
+   if(!stay.stayed)result.textContent=stay.notice;
+  }finally{
+   staying=false;close.disabled=false;if(record)record.disabled=false;
+   refresh();
+  }
  };
  return ()=>{
   if(dialog.open)return;
