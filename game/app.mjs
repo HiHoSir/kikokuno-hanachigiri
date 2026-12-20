@@ -2,7 +2,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=innMorning1';
+import {createLakeRooms} from './lake-rooms.mjs?v=sharedRoomMenu1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
@@ -317,7 +317,7 @@ const lakeRooms=createLakeRooms(game,{
  crow:music.playInnCrow,
  hasRecord:()=>Boolean(loadRecord(browserStorage())),
  record:interior=>saveRecord(interior),
- suspend:interior=>suspendJourney(interior),
+ openMenu:(interior,release)=>openFieldMenu({interior,release}),
  rest:()=>{
   const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart));
   money=rested.money;combatVitals=rested.vitals;
@@ -333,12 +333,15 @@ const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
 const canInspect=()=>!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
 const fieldMenu=bindExplorationMenu(statusPanel),menuNotice=statusPanel.querySelector('[data-menu-note]');
 const menuParty=statusPanel.querySelector('[data-menu-party]');
-const canSuspend=()=>canInspect()&&statusPanel.open;
+let roomMenu=null;
+const canUseMenu=()=>statusPanel.open&&(roomMenu?lakeRooms.active===roomMenu.interior.id:canInspect());
+const canWriteFieldRecord=()=>!roomMenu&&canUseMenu()&&canRecordAt(zone);
 const recoverButtons={items:statusPanel.querySelector('[data-field-menu-consume]'),magic:statusPanel.querySelector('[data-field-menu-cast]')};
 function refreshFieldMenu(){
- const allowed=canRecordAt(zone);
+ const allowed=!roomMenu&&canRecordAt(zone);
  recordButton.disabled=!allowed;
- $('record-help').textContent=allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
+ suspendButton.disabled=false;
+ $('record-help').textContent=roomMenu?.interior.id==='inn'?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
  const grown=heroGrowth(heart);
  const values={...statusValues(grown,combatVitals),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:ITEM_NAME+' ×'+combatVitals.items};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
@@ -349,7 +352,7 @@ function refreshFieldMenu(){
 }
 for(const [kind,button] of Object.entries(recoverButtons)){
  button.onclick=()=>{
-  if(!statusPanel.open||!canInspect())return;
+  if(!canUseMenu())return;
   const next=fieldRecovery(kind,heroGrowth(heart),combatVitals);
   if(!next)return;
   const gained=next.hp-combatVitals.hp;combatVitals=next;
@@ -357,15 +360,19 @@ for(const [kind,button] of Object.entries(recoverButtons)){
   menuNotice.textContent='体力が '+gained+' 回復した。';
  };
 }
-statusButton.onclick=()=>{
- if(!canInspect()||statusPanel.open)return;
- clear();
+function openFieldMenu(room=null){
+ if(statusPanel.open||roomMenu||!(room?lakeRooms.active===room.interior.id:canInspect()))return false;
+ roomMenu=room;clear();
  refreshFieldMenu();menuNotice.textContent='';fieldMenu.reset();game.dataset.commandMenu='';
  statusPanel.showModal();fieldMenu.focus();
-};
+ return true;
+}
+statusButton.onclick=()=>openFieldMenu();
 statusPanel.addEventListener('close',()=>{
+ const previousRoom=roomMenu;roomMenu=null;
  delete game.dataset.commandMenu;clear();
- if(cinema==='off')statusButton.focus({preventScroll:true});
+ if(previousRoom)previousRoom.release();
+ else if(cinema==='off')statusButton.focus({preventScroll:true});
 });
 function refreshResume(){
  const slot=loadSuspend(browserStorage());
@@ -396,11 +403,11 @@ function indoorCheckpoint(interior){
 }
 function saveRecord(interior){
  const position=interior?indoorCheckpoint(interior):{};
- if(!position||(interior?lakeRooms.active!==interior.id:!canSuspend()))return 'ここでは記録できません。';
+ if(!position||(interior?lakeRooms.active!==interior.id:!canWriteFieldRecord()))return 'ここでは記録できません。';
  return writeRecord(browserStorage(),checkpointState(position))?'旅を記録しました。':'旅を記録できませんでした。';
 }
 recordButton.onclick=()=>{
- if(!canSuspend()||!canRecordAt(zone))return;
+ if(!canWriteFieldRecord())return;
  if(loadRecord(browserStorage())&&!window.confirm('前の記録を上書きしますか？'))return;
  menuNotice.textContent=saveRecord();
 };
@@ -415,7 +422,7 @@ function suspendJourney(interior){
  return '';
 }
 suspendButton.onclick=()=>{
- if(canSuspend())menuNotice.textContent=suspendJourney();
+ if(canUseMenu())menuNotice.textContent=suspendJourney(roomMenu?.interior);
 };
 function resumeJourney(read){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
@@ -624,7 +631,7 @@ function frame(now){
  if(skirmish)advanceCombat({type:'tick'},now);
  music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone));
  routeLabel.hidden=now>=zoneCaptionUntil;
- suspendButton.disabled=!canSuspend();statusButton.disabled=!canInspect();
+ suspendButton.disabled=!canUseMenu();statusButton.disabled=!canInspect();
  if(frameProbe){
   frameProbe.push(elapsed);
   if(frameProbe.length>=48){

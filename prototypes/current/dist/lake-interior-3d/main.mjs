@@ -60,12 +60,13 @@ async function boot(){
   const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,rad=b.width*.32;
   stick=readStick(x,z,rad,stick.fast);pad.querySelector('i').style.transform=`translate(${stick.x*rad}px,${stick.z*rad}px)`;
  };
- pad.onpointerdown=e=>{if(pid!==null||morning||serviceDialog.open)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
+ pad.onpointerdown=e=>{if(pid!==null||morning||menuPaused||serviceDialog.open)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
  pad.onpointermove=e=>{if(e.pointerId===pid)onPad(e);};for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pid)resetPad();});
  window.addEventListener('blur',()=>{pressed.clear();resetPad();route=[];});
- const serviceDialog=$('#room-service');let morning=false;
+ const serviceDialog=$('#room-service');let morning=false,menuPaused=false;
  window.addEventListener('keydown',e=>{
-  if(serviceDialog.open||morning)return;
+  if(serviceDialog.open||morning||menuPaused)return;
+  if(live&&e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();live.bridge.requestMenu?.();return;}
   if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift'].includes(e.key.toLowerCase())){e.preventDefault();pressed.add(e.key.toLowerCase());route=[];}
   if((e.code==='Space'||(live&&e.code==='KeyE'))&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat&&!act.disabled)act.click();}
  });
@@ -86,16 +87,11 @@ async function boot(){
   return nearest?.d<.86?{title:nearest.t[0],label:current==='home'?'調べる':'話す'}:null;
  }
  const snapshot=()=>({x:p.x,z:p.z,heading});
- const suspend=$('#room-suspend');
- if(live?.bridge.suspend){
-  suspend.hidden=false;
-  suspend.onclick=()=>{
-   if(!ready||!presented||exitPending||serviceDialog.open||morning)return;
-   if(!window.confirm('中断してタイトルへ戻りますか？'))return;
-   const notice=live.bridge.suspend(snapshot());
-   if(notice){speech.textContent=notice;speechUntil=performance.now()+4200;speech.hidden=false;}
-  };
- }
+ live?.bridge.connectMenu?.(()=>{
+  if(!ready||!presented||exitPending||serviceDialog.open||morning||menuPaused)return null;
+  menuPaused=true;pressed.clear();resetPad();route=[];
+  return {snapshot:snapshot(),release:()=>{menuPaused=false;}};
+ });
  async function showMorning(rest,closeService){
   morning=true;pressed.clear();resetPad();route=[];
   try{
@@ -111,14 +107,14 @@ async function boot(){
  }
  const service=live&&live.room!=='home'?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
- act.onclick=()=>{const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
+ act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
   speech.textContent=notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
   speechUntil=performance.now()+4200;speech.hidden=false;
  };
  canvas.addEventListener('pointerup',e=>{
-  if(current==='outside'||pid!==null||morning||serviceDialog.open)return;
+  if(current==='outside'||pid!==null||morning||menuPaused||serviceDialog.open)return;
   const b=canvas.getBoundingClientRect();mouse.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   ray.setFromCamera(mouse,cam);const plan=plans[current];let dest=null;
   for(const h of [plan.id==='inn'?14:plan.id==='tea'?12:9,0]){
@@ -147,12 +143,12 @@ async function boot(){
  }
  function tick(now){
   const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;
-  const P=plans[current],input=morning||serviceDialog.open?null:movementIntent(stick,pressed),from={...p};
+  const P=plans[current],input=morning||menuPaused||serviceDialog.open?null:movementIntent(stick,pressed),from={...p};
   if(exitPending){requestAnimationFrame(tick);return;}
   if(input){
    route=[];const dx=cos*input.x+sin*input.z,dz=-sin*input.x+cos*input.z,distance=dt*input.speed;
    if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
-  }else if(P&&route.length&&!morning&&!serviceDialog.open){
+  }else if(P&&route.length&&!morning&&!menuPaused&&!serviceDialog.open){
    const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz),d=Math.min(len,dt*1.35/P.scale);
    if(len>.005)walkRoom(P,dx*d/len,dz*d/len);
    if(len<.8)route.shift();
