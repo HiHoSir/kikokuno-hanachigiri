@@ -29,10 +29,10 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
 import {loadForestCards} from './tree-cards.mjs?v=cedarform1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakeCarpentry1';
+import {buildLakeside} from './lakeside-scene.mjs?v=frontEntry1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
 import {buildOverland} from './overland-scene.mjs?v=sawaneRegions1';
-import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=lakeservices1';
+import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=sawaneRegions1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
@@ -76,6 +76,7 @@ const natureMode=new URLSearchParams(location.search).get('nature')||'sawane-gar
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
 const lakeCarpentryPreview=natureMode==='lake-carpentry';
 const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
+const visibleLakeGate=travelOptions('lake',lakeCarpentryPreview)[0].at;
 const sawaneGarden=natureMode==='sawane-garden'||regionalPreview;
 const sawaneBunds=natureMode==='sawane-bunds'||sawaneGarden;
 const sawaneFarm=natureMode==='sawane-farm'||sawaneBunds;
@@ -114,6 +115,7 @@ function sceneFor(area,style){
   world.userData.sawaneBunds=Boolean(sawaneBunds&&world.userData.sawaneFarm);
   world.userData.sawaneGarden=Boolean(sawaneGarden&&world.userData.sawaneBunds);
   world.userData.lakeCarpentry=lakeCarpentryPreview&&area==='lake';
+  world.userData.lakeFrontEntry=world.userData.lakeCarpentry;
   world.userData.sawaneRegional=Boolean(regionalPreview&&area!=='valley'&&!soft);
   if(world.userData.sawaneRegional){
    world.userData.regionalTreeAtlas=styleAtlas&&uprightCedar?{middle:styleAtlas,cedar:uprightCedar}:null;
@@ -145,7 +147,7 @@ const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
  ['coast',FIELD_OVERLOOK.x,0+.65,FIELD_OVERLOOK.z,'overlook'],
  ]);
 const lakeFlags=interactionFlags(cellSize,[
- ['pass',LOCAL_GATE.x,0,LOCAL_GATE.z,'village-exit'],
+ ['pass',visibleLakeGate.x,0,visibleLakeGate.z,'village-exit'],
  ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
  ...LAKE_PLOTS.map(p=>['room-'+p.id,p.door.x,0,p.door.front,'room-'+p.id]),
  ]);
@@ -313,7 +315,7 @@ commands.addEventListener('click',e=>{
 });
 
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
-const actionTarget=()=>travelAt(zone,hero)??(zone==='lake'?lakeAction(hero):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
+const actionTarget=()=>travelAt(zone,hero,false,undefined,lakeCarpentryPreview)??(zone==='lake'?lakeAction(hero):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
  resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState,garden:gardenOpen}));
 const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
@@ -708,7 +710,7 @@ function frame(now){
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
    speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
    if(openingStory&&speed>0){
-    const travel=travelAt(zone,hero,true,[hero.x-prevX,hero.z-prevZ].map(v=>v/(speed||1)));
+    const travel=travelAt(zone,hero,true,[hero.x-prevX,hero.z-prevZ].map(v=>v/(speed||1)),lakeCarpentryPreview);
     if(travel)travelOldRoad(travel);
     else if((zone==='valley'||zone==='field')&&trailCrossing(zone,hero))travelOldRoad();
     else if(now>=encounterDelay&&(zone!=='valley'||teaState==='heard'||teaState==='examined')){
@@ -937,7 +939,7 @@ function frame(now){
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
- lakeFlags.update(zone==='lake'&&visible?[[LOCAL_GATE,'pass'],[OBSERVE,'flow'],...LAKE_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
+ lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],...LAKE_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?(nearby(VILLAGE_GATE,7.8)?['field-village']:[]):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');

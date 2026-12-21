@@ -1,3 +1,4 @@
+import {placeShopSigns} from './shop-signs.mjs?v=shopSigns1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeCarpentry1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
@@ -11,7 +12,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=willow2';
 import {inkTreeLibrary} from './ink-world.mjs?v=groves2';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=lakeFade1';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=frontEntry1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -121,7 +122,7 @@ export const LAKESIDE_WILLOWS=Object.freeze([
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const polish=Boolean(scene.userData.sawaneRegional);
  const scenery=scene.userData.natureScenery||polish;
- const carpentry=scene.userData.lakeCarpentry?meshData():null;
+ const carpentry=scene.userData.lakeCarpentry?meshData():null, shopFrontages=[];
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
  const ground=meshData(),built=meshData(),water=meshData(),waterRun=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
@@ -176,7 +177,10 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
   const base=id?h(x+w*.2,z+d*.5+.14)+.08:Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
   cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
-  if(carpentry)lakeCarpentry(carpentry,{x,y:base,z,w,d,h:t,id});
+  if(carpentry){
+   lakeCarpentry(carpentry,{x,y:base,z,w,d,h:t,id});
+   shopFrontages.push({kind:id,x,eaves:base+t,wallFront:z+d*.5});
+  }
   else house(built,x,base,z,w,d,t,i,scenery,polish);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
   const front=z+d*.5+.079;
@@ -243,9 +247,10 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const markX=STONE.x-.43,markZ=STONE.z-.41,y=h(markX,markZ);
  cube(built,markX,y-.05,markZ,.59,.49,.34,0x757866);
  // Two low lane posts mark the same threshold without hiding the hero in portrait.
- const entrance=[LOCAL_GATE.x,LOCAL_GATE.z];
+ const front=scene.userData.lakeFrontEntry,gate=front?LAKE_FRONT_GATE:LOCAL_GATE;
+ const side=front?[-LAKE_FRONT_IN[1],LAKE_FRONT_IN[0]]:[1,0];
  for(const k of [-1,1]){
-  const x=entrance[0]+k*1.25,z=entrance[1];
+  const x=gate.x+k*1.25*side[0],z=gate.z+k*1.25*side[1];
   const y=h(x,z);
   cube(built,x,y-.11,z,.23,.98,.25,0x695238);
   cube(built,x,y+.79,z,.31,.12,.32,0x8c7554);
@@ -273,7 +278,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const hoeX=VILLAGER.x-.32,hoeZ=VILLAGER.z+.02;
   cube(built,hoeX,h(hoeX,hoeZ),hoeZ,.047,1.20,.047,0x74563a);
  }
- const clear=(x,z,r)=>!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
+ const clear=(x,z,r)=>(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){
   // Keep the tall maple out of the entrance-to-villager sightline.
   const [x,z]=i===237?[-6.72,-23.55]:[-32+rnd(i,12)*64,-56+rnd(i,8)*71];
@@ -324,6 +329,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   stones.push({kind:i%5===0?'bank':'moss',x,z,y:h(x,z)-.06,angle:seed,sx:s,sy:s*.39,sz:s*(.75+rnd(i,3)*.53),tone:.84+rnd(i,22)*.21});
  }
  if(carpentry){const architecture=mesh(carpentry);architecture.name='lakeside-carpentry';scene.add(architecture);}
+ placeShopSigns(scene,shopFrontages);
  const structures=mesh(built);structures.name='lakeside-structures';
  const planting=scenery?wetlandCards(trees,(x,z)=>{const t=terrain(x,z);return t.rise<2.2&&(t.edge<2.2||t.stream<t.width+1.4);}):trees;
  const grove=(polish?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'lakeside-grove',{height:h}):null)

@@ -2,6 +2,15 @@
 export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];
 export const LOCAL_GATE=Object.freeze({x:-6,z:-8.55});
 export const LOCAL_START=Object.freeze({x:-6,z:-10.25});
+// The bridge shot belongs inside the map. The field crossing uses the actual
+// southwest roadhead, with a short landing in the direction of the lane.
+export const LAKE_FRONT_GATE=Object.freeze({x:ROAD[0][0],z:ROAD[0][1]});
+const intoLake=[ROAD[1][0]-LAKE_FRONT_GATE.x,ROAD[1][1]-LAKE_FRONT_GATE.z];
+export const LAKE_FRONT_IN=Object.freeze(intoLake.map(v=>v/Math.hypot(...intoLake)));
+export const LAKE_FRONT_START=Object.freeze({
+ x:LAKE_FRONT_GATE.x+1.8*LAKE_FRONT_IN[0],z:LAKE_FRONT_GATE.z+1.8*LAKE_FRONT_IN[1]
+});
+
 // All rooms have south-facing doors together with reachable, level approaches.
 export const LAKE_PLOTS=Object.freeze([
  {id:'tea',title:'湖畔の茶店',x:-3.82,z:-32.2,w:3.25,d:2.15,h:1.94,y:1.40,from:[-1,-30.3,1.31]},

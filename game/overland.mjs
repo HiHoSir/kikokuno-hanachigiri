@@ -1,5 +1,5 @@
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START} from './lakeside.mjs?v=lakeservices1';
+import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=frontEntry1';
 // Regional excerpt of world-study: (95.45,18.05) is 海風の高台,
 // (93.6,11.62) is the forest lake. Approximately five game meters per study unit.
 export const OVERLAND_START={x:7.25,z:15.25},PASS_GATE={x:8.46,z:17.15};
@@ -97,8 +97,12 @@ const travel={
  {id:'village-enter',label:'湖畔の村に入る',at:VILLAGE_GATE,trigger:.90,through:VILLAGE_OUT.map(v=>-v),map:'lake',position:LOCAL_START,forward:[0,-1]}],
  lake:[{id:'village-exit',label:'フィールドへ戻る',at:LOCAL_GATE,trigger:1.04,through:[0,1],map:'world',position:VILLAGE_RETURN,forward:VILLAGE_OUT}],
 };
-export const travelOptions=zone=>travel[zone]??[];
-export const travelAt=(zone,p,cross=false,heading)=>travelOptions(zone).find(({at,trigger,through})=>
+const frontTravel={
+ world:[travel.world[0],{...travel.world[1],position:LAKE_FRONT_START,forward:LAKE_FRONT_IN}],
+ lake:[{...travel.lake[0],at:LAKE_FRONT_GATE,trigger:.85,through:LAKE_FRONT_IN.map(v=>-v)}]
+};
+export const travelOptions=(zone,front=false)=>(front?frontTravel[zone]:null)??travel[zone]??[];
+export const travelAt=(zone,p,cross=false,heading,front=false)=>travelOptions(zone,front).find(({at,trigger,through})=>
  Math.hypot(at.x-p.x,at.z-p.z)<(cross?trigger:trigger+.62)
  &&(!cross||!through||!heading||heading[0]*through[0]+heading[1]*through[1]>.26));
 
