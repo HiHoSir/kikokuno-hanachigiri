@@ -1,5 +1,5 @@
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
-import {lakeResidentsFor,mountLakeResidents} from './lake-residents.mjs?v=lakeSpread1';
+import {lakeResidentsFor,mountLakeResidents} from './lake-residents.mjs?v=lakeHeads1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=lakePier1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeExteriors1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeSpread1';
@@ -15,7 +15,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakeSpread1';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakeHeads1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};

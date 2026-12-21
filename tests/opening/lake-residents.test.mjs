@@ -85,3 +85,31 @@ test('ordinary houses are grounded beside existing routes, not new room transiti
   }
  }
 });
+
+test('lake villagers match the approved field head scale without moving their feet or adding geometry',async()=>{
+ const {fitLakeHead}=await import('../../game/lake-residents.mjs');
+ const hero=await readFile(new URL('../../authoring/hizuki-c2/2026-12-17/field/hizuki-c2-mesh.bin',import.meta.url));
+ const sliceWidth=(p,y0,y1=Infinity)=>{
+  let lo=Infinity,hi=-Infinity;
+  for(let i=0;i<p.length;i+=3)if(p[i+1]>=y0&&p[i+1]<=y1){lo=Math.min(lo,p[i]);hi=Math.max(hi,p[i]);}
+  return hi-lo;
+ };
+ const n=hero.readUInt32LE(4),heroPoints=new Float32Array(hero.buffer,hero.byteOffset+12,n*3);
+ // The shoulder and horn are outside this sample of Hizuki's head silhouette.
+ const reference= sliceWidth(heroPoints,1.22,1.37);
+ const band={'fisher-indigo':1.23,'dyer-rust':1.15,'mill-hand':1.42,'shore-boy':.86,'errand-girl':.83};
+ for(const {asset,child} of LAKE_RESIDENTS){
+  const file=await readFile(new URL('../../game/assets/lake-'+asset+'.bin',import.meta.url));
+  const g=decodeLakeResident(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength));
+  const p=g.getAttribute('position'),old=p.array.slice(),idx=g.index.array;
+  const height=g.boundingBox.max.y;
+  fitLakeHead(g,asset);
+  const expected=child?[.77,.88]:[.83,.99];
+  const ratio=sliceWidth(p.array,band[asset])/reference;
+  assert.ok(ratio>=expected[0]&&ratio<=expected[1],asset+' ratio '+ratio);
+  assert.equal(g.index.array,idx);
+  assert.ok(Math.abs(g.boundingBox.max.y-height)<.005);
+  for(let i=0;i<old.length;i+=3)if(old[i+1]<height*.67)
+   assert.deepEqual(p.array.subarray(i,i+3),old.subarray(i,i+3));
+ }
+});

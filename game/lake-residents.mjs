@@ -65,6 +65,30 @@ export function decodeLakeResident(buffer){
  g.setIndex(new T.BufferAttribute(indices,1));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
  return g;
 }
+// The approved field model is the scale reference. Each threshold is fitted
+// to the neck on the unchanged mesh, not to its overall bounding-box ratio.
+const headFits=Object.freeze({
+ 'fisher-indigo':[1.125,1.225,1.13,1.05,1.10,.01],
+ 'dyer-rust':[1.065,1.150,1.16,1.05,1.09,0],
+ 'mill-hand':[1.295,1.414,1.58,1.22,1.19,.012],
+ 'shore-boy':[.775,.858,1.17,1.047,1.105,.005],
+ 'errand-girl':[.764,.837,1.10,1.046,1.080,0]
+});
+export function fitLakeHead(geometry,asset){
+ const fit=headFits[asset];
+ if(!fit)return geometry;
+ const [low,high,sx,sy,sz,cx]=fit,p=geometry.getAttribute('position');
+ const crown=geometry.boundingBox.max.y;
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i);
+  if(y<=low)continue;
+  const t=Math.min(1,(y-low)/(high-low)),w=t*t*(3-2*t);
+  p.setXYZ(i,cx+(p.getX(i)-cx)*(1+w*(sx-1)),crown+(y-crown)*(1+w*(sy-1)),p.getZ(i)*(1+w*(sz-1)));
+ }
+ p.needsUpdate=true;
+ geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ return geometry;
+}
 const requests=new Map();
 function loadModels(mode){
  const people=lakeResidentsFor(mode);
@@ -72,7 +96,8 @@ function loadModels(mode){
   requests.set(mode,Promise.all(people.map(async n=>{
    const r=await fetch(new URL('./assets/lake-'+n.asset+'.bin?v=lakeVariants1',import.meta.url));
    if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
-   return decodeLakeResident(await r.arrayBuffer());
+   const geometry=decodeLakeResident(await r.arrayBuffer());
+   return mode===true?fitLakeHead(geometry,n.asset):geometry;
   })).catch(e=>{requests.delete(mode);throw e;}));
  }
  return requests.get(mode);
