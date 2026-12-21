@@ -1,3 +1,4 @@
+import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
@@ -52,7 +53,7 @@ function horizon(scene){
 }
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
- const ground=meshData(),built=meshData(),water=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
+ const ground=meshData(),built=meshData(),water=meshData(),waterRun=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
  scene.add(new T.HemisphereLight(0xfff5d9,0x596a54,1.29));
  const sun=new T.DirectionalLight(0xffe5af,1.42);sun.position.set(-22,28,14);scene.add(sun);
@@ -80,9 +81,16 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  }
  for(let i=0;i<141;i++){
   const x=-33+i*.28,u=x+.28,Q=(q,s)=>[q,streamY(q)+.012,streamZ(q)+s*streamWidth(q)];
-  quad(water,Q(x,-1),Q(x,1),Q(u,1),Q(u,-1),col(0x759c86).lerp(col(0x8bac91),rnd(i,4)*.46));
+  quad(scene.userData.naturePolish?waterRun:water,Q(x,-1),Q(x,1),Q(u,1),Q(u,-1),col(0x759c86).lerp(col(0x8bac91),rnd(i,4)*.46));
  }
- scene.add(mesh(water,basic));
+ addMeadowPockets(scene,[[3,-13,3.9,3.4,76,1],[-8.5,-8,3.2,3,75,2],[7,-27,4.2,4.0,66,0],[-16,-16,3.8,3.3,70,0]],(x,z)=>{
+  const t=terrain(x,z);
+  const onLand=t.edge>1&&t.stream>t.width+.6&&Math.min(t.road,t.detour,t.access)>1.25;
+  const clear=[...LAKE_PLOTS,MILL_HOUSE].every(p=>Math.abs(x-p.x)>p.w*.55+.55||Math.abs(z-p.z)>p.d*.55+.55);
+  return onLand&&clear?h(x,z):null;
+ });
+ scene.add(waterFinish(mesh(water,basic),'lake',(x,z)=>-lakeEdge(x,z)));
+ if(waterRun.p.length)scene.add(waterFinish(mesh(waterRun,basic),'brook',(x,z)=>1.05*(1-Math.abs(z-streamZ(x))/streamWidth(x))));
  const houses=[...LAKE_PLOTS,MILL_HOUSE];
  houses.forEach(({id,x,z,w,d,h:t},i)=>{
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
@@ -215,7 +223,8 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   }
   if(shore&&i%3===0)face(grass,[x-.026,Y+l,z],[x+.028,Y+l,z],[x,Y+l+.10,z],col(0xc2a87a));
  }
- const structures=mesh(built);structures.name='lakeside-structures';scene.add(structures,placeLibrary(inkTreeLibrary(soft),trees,soft,'lakeside-grove'),placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
+ const structures=mesh(built);structures.name='lakeside-structures';const grove=placeLibrary(inkTreeLibrary(soft),trees,soft,'lakeside-grove');grove.userData.natureCanopies=trees;
+ scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
  const strips=meshData(),strokes=[];
  function streak(x,z,s,k,n,stream,gold,anchor=false){
   strokes.push({x,z,s,k,n,stream,gold,anchor});

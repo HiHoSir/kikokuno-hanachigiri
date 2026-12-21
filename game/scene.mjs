@@ -5,9 +5,10 @@ import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {SLUICE,onSluiceDeck,deckWest,deckEast,gateFarmer} from './sluice.mjs?v=valley17';
 import * as T from './assets/three.mjs';
 import {base,pathDistance,streamX,streamWidth,house,shrine,inside,route,bands,paddyLip} from './world.mjs?v=valley20';
+import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=valley12';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=nature1';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompare2';
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
@@ -237,11 +238,11 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
- const waterMesh=mesh(surf,water);waterMesh.userData.water=true;scene.add(waterMesh);
+ const waterMesh=waterFinish(mesh(surf,water),'paddy',()=>.43);waterMesh.userData.water=true;scene.add(waterMesh);
  let brookMaterial=null;
  if(ink){
   brookMaterial=water.clone();brookMaterial.uniforms.brook.value=1;
-  const b=mesh(brookSurface,brookMaterial);b.userData.water=true;b.userData.brook=true;scene.add(b);
+  const b=waterFinish(mesh(brookSurface,brookMaterial),'brook',()=>.68);b.userData.water=true;b.userData.brook=true;scene.add(b);
  }
  const animateBrook=ink?buildInkBrook(scene,soft):null;
  const valleyLife=atmosphere?buildValleyLife(scene,soft):null;
@@ -380,6 +381,9 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  const retaining=mesh(banks,ink?flat:surface('stonemat',.62,.86));retaining.userData.inkForm=1;scene.add(retaining);
  const clearance=[building(scene,house,true,ink),building(scene,shrine,false,ink)];
+ addMeadowPockets(scene,[[-5,11,2.9,2,42,1],[.85,1.9,2.1,1.5,34,2]],(x,z)=>{
+  const t=terrain(x,z);return t.type==='grass'&&pathDistance(x,z)>1.65&&clearance.every(b=>x<b.min.x-1||x>b.max.x+1||z<b.min.z-1||z>b.max.z+1)?surfaceHeight(x,z,cell):null;
+ });
 
  const maple=texture('maple.webp'), cedar=texture('cedar.webp');
  const canopy=[];const trees=[[-13.9,16.1,7.4,true],[-14.7,11,5.9,true],[-15.4,15.2,8.3,false],[-18.3,14.5,7.6,false],[-13.6,19,7.9,false],[-17.8,3,6.4,false],woodlandNearHouse,[16.9,-6.6,6.3,false],[18.9,-8.7,7.4,false],[20.15,-1.7,7.4,false],[20.8,12.5,8.4,false],[-19.1,4.0,6.7,true],[-16.2,-5.5,6.4,true]];

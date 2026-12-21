@@ -1,6 +1,7 @@
+import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
-import {addFieldBrook} from './foothill-brook-render.mjs?v=ford1';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=nature1';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
@@ -68,7 +69,11 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   const color=C(ink?0x708f81:0x69958e).lerp(C(ink?0x739d97:0x6ca3a4),coast).multiplyScalar(.96+.08*wave(x,z));
   quad(water,q(x,z),q(x,z+dx),q(x+dx,z+dx),q(x+dx,z),color);
  }
- const localSea=mesh(water,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));localSea.name='walking-sea';scene.add(localSea);
+ addMeadowPockets(scene,[[-8.9,3.2,2.7,3.2,86,1],[-2,7.6,3.7,3.2,92,2],[8,1,4.5,3.1,73,0],[7.7,9,3,3.5,57,1]],(x,z)=>{
+  const t=fieldTerrain(x,z);
+  return t.type==='grass'&&t.road>1.8&&t.lookout>1.7&&t.brook.distance>t.brook.width+.47?fieldGround(x,z,step):null;
+ });
+ const localSea=waterFinish(mesh(water,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})),'sea',(x,z)=>z-fieldShore(x));localSea.name='walking-sea';scene.add(localSea);
  const stream=addFieldBrook(scene,ink,soft,atmosphere);
  const showHanagasumino=addHanagasumino(scene,'field',SHORE_LEVEL,ink,localSea);
  const gleam=points(), crests=[];
@@ -106,7 +111,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   if(nature.some(p=>Math.hypot(x-p.x,z-p.z)<(far?1.65:2.05)))continue;
   tree(x,z,h,kind,far);
  }
- scene.add(placeLibrary(inkTreeLibrary(soft),nature,soft,'mainland-woodland'));
+ const forest=placeLibrary(inkTreeLibrary(soft),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
  function rock(x,z,sx,sy,sz,kind){
   rocks.push({kind,x,z,y:yAt(x,z)-.075,sx,sy,sz,angle:hash(x,z)*6.2,tone:.87+.25*hash(z,x)});
   if(sx>.37)solids.push({x,z,rx:sx*.68,rz:sz*.68});

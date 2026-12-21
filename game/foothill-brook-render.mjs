@@ -1,3 +1,4 @@
+import {waterFinish} from './nature-polish.mjs?v=nature1';
 import * as T from './assets/three.mjs';
 import {fieldBrook,fieldShore} from './northeast-field.mjs?v=ford1';
 import {face,geometryFor} from './ink-props.mjs';
@@ -18,7 +19,7 @@ export function addFieldBrook(scene,ink,soft,atmosphere){
    face(data,p,t,s,c);face(data,p,s,r,c);
   }
  }
- const river=new T.Mesh(geometryFor(data),material);river.name='foothill-brook';scene.add(river);
+ const river=waterFinish(new T.Mesh(geometryFor(data),material),'brook',(x,z)=>{const b=fieldBrook(x,z);return 1.1*(1-Math.min(1,b.distance/b.width))-.34*b.ford;});river.name='foothill-brook';scene.add(river);
  const count=soft?24:43,strokes=new Float32Array(count*9);
  const positions=new T.BufferAttribute(strokes,3).setUsage(T.DynamicDrawUsage);
  const g=new T.BufferGeometry();g.setAttribute('position',positions);

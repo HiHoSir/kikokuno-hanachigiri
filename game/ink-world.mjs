@@ -132,6 +132,7 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
 export function buildInkWoodland(spec,soft,clearance=[]){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  const result=placeLibrary(inkTreeLibrary(soft),placements,soft,'ink-woodland');
+ result.userData.natureCanopies=placements;
  result.userData.trunks=placements.filter(p=>!p.kind.endsWith('-far')).map(p=>({
   x:p.x,z:p.z,rx:p.sx*.047,rz:p.sz*.043,angle:p.angle,
  }));

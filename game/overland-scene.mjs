@@ -1,3 +1,4 @@
+import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {buildOverlandNature} from './overland-nature.mjs?v=valley27';
@@ -70,7 +71,12 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   const tint=col(0x91b6a0).lerp(col(0x679e9d),C(-d/6)).multiplyScalar(.94+.083*hash(x,z));
   Q(pond,[x,LAKE,z],[x,LAKE,z+.85],[x+.82,LAKE,z+.85],[x+.82,LAKE,z],tint);
  }
- const localSea=mesh(waters,flat);localSea.name='walking-sea';scene.add(localSea,mesh(pond,flat));
+ addMeadowPockets(scene,[[-4,-12,4,2.8,82,1],[7,-10,4.2,3.2,97,0],[3.8,11.8,4.1,3.6,85,2],[13,7,3.8,4.2,80,2]],(x,z)=>{
+  const t=geography(x,z);
+  return t.s>1.4&&t.l>1&&Math.min(t.road,t.side,t.east)>2.05?h(x,z):null;
+ });
+ const localSea=waterFinish(mesh(waters,flat),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';
+ scene.add(localSea,waterFinish(mesh(pond,flat),'lake',(x,z)=>-deepLake(x,z)));
  // Continental ridges. The separate flower-mist island uses the atlas placement.
  for(const [x,z,w,d,H,k] of [[-45,-58,26,17,21,0x799084],[16,-68,29,18,25,0x84998c],[53,-59,33,20,29,0x7e9488]]){
   const p=(j,i)=>{const s=j/5,a=i/17*6.283,n=(1-s)*(1+.16*Math.sin(a*4+x));return [x+w*n*Math.cos(a)+s*w*.13,SEA+.05+H*s*(.89+.11*Math.sin(a*2+x)),z+d*n*Math.sin(a)-s*d*.13];};
@@ -140,7 +146,8 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
   if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
  }
- scene.add(mesh(objects),placeLibrary(inkTreeLibrary(soft),trees,soft,'overland-forest'),placeLibrary(inkRockLibrary(),rocks,soft,'overland-banks'));
+ const forest=placeLibrary(inkTreeLibrary(soft),trees,soft,'overland-forest');forest.userData.natureCanopies=trees;
+ scene.add(mesh(objects),forest,placeLibrary(inkRockLibrary(),rocks,soft,'overland-banks'));
  const ripples=meshData(), lines=[];
  for(let i=0;i<(atmosphere?175:102);i++){
   const lake=i<89;
