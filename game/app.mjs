@@ -41,7 +41,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneCedar4';
+import {build} from './scene.mjs?v=sawaneHarmony1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -71,7 +71,8 @@ game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
 const natureMode=new URLSearchParams(location.search).get('nature');
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
-const sawaneComposed=natureMode==='sawane-composed'&&!renderer.isSoftware;
+const sawaneHarmony=natureMode==='sawane-harmony';
+const sawaneComposed=(natureMode==='sawane-composed'||sawaneHarmony)&&!renderer.isSoftware;
 const sawanePaint=(natureMode==='sawane-painted'||sawaneComposed)&&!renderer.isSoftware;
 const naturePreview=natureMode==='polish'||natureMode==='craft'||natureMode==='cards'||natureScenery;
 const frameProbe=new URLSearchParams(location.search).get('qa')==='1'?[]:null;
@@ -92,6 +93,7 @@ function sceneFor(area,style){
   world.userData.sawanePainted=area==='valley'?sawaneTexture:null;
   world.userData.sawaneComposed=area==='valley'&&sawaneTexture?composedCrowns:null;
   world.userData.sawaneUprightCedar=world.userData.sawaneComposed?uprightCedar:null;
+  world.userData.sawaneHarmony=Boolean(sawaneHarmony&&world.userData.sawaneComposed&&world.userData.sawaneUprightCedar);
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);

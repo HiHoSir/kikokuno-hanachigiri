@@ -1,3 +1,4 @@
+import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneCedar4';
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
@@ -135,6 +136,12 @@ const corners=new WeakMap();
 export function treeInkBounds(p,soft){
  return treeModelBounds(inkTreeLibrary(soft)[p.kind],p);
 }
+function crownSamples(model){
+ if(model.cards)return model.cards.flatMap(c=>[...c.vertices.map(v=>v.toArray()),c.vertices[0].clone().lerp(c.vertices[2],.5).toArray()]);
+ const p=model.parts.leaves.p;const result=[];
+ for(let i=0;i<p.length;i+=18)result.push(p.slice(i,i+3),p.slice(i+3,i+6),p.slice(i+6,i+9));
+ return result;
+}
 function treeModelBounds(tree,p){
  const matrix=pose(p),out=new T.Box3(),v=new T.Vector3();
  for(const part of [...Object.values(tree.parts),...(tree.outline?[tree.outline]:[])]){
@@ -167,17 +174,37 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null,harmony=false,occupied=null){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  let result;
- const visualPlacements=new Map();
+ const visualPlacements=new Map(), suppressed=new Set();
+ const siteAudit={checked:0,moved:0,reduced:0,removed:0};
  if(paintedTexture&&!soft){
   const library={...inkTreeLibrary(soft,rich)},batch=[],profiles=[],cedars=[];
-  const limit=sawanePaintBudget.trees;
+  const limit=harmony?18:sawanePaintBudget.trees;
   const chosen=new Set(placements.filter(sawanePaintCandidate).sort((a,b)=>{
    const score=p=>Math.min(Math.hypot(p.x-1.05,p.z+11.6),Math.hypot(p.x-16.9,p.z+6.6));
    return score(a)-score(b);
   }).slice(0,limit));
+  const commissioned=[];
+  function groundPlacement(p,model){
+   if(!harmony||p.kind.endsWith('-far'))return p;
+   siteAudit.checked++;
+   const base={...p,sy:hierarchyHeight(p)};
+   const q=fitSceneryRoot(base,crownSamples(model),{
+    ground:sawaneGround,accept:tryAt=>{
+     if(!isDryWoodlandSite(tryAt)||occupied?.(tryAt.x,tryAt.z,Math.min(.39,tryAt.sx*.043)))return false;
+     if(commissioned.some(other=>Math.hypot(other.x-tryAt.x,other.z-tryAt.z)<.66))return false;
+     const box=treeModelBounds(model,{...tryAt,y:sawaneGround(tryAt.x,tryAt.z)-.044});
+     return !clearance.some(b=>b.clone().expandByScalar(.31).intersectsBox(box));
+    }
+   });
+   if(!q){suppressed.add(p);siteAudit.removed++;return null;}
+   commissioned.push(q);visualPlacements.set(p,q);
+   if(Math.hypot(q.x-p.x,q.z-p.z)>.03)siteAudit.moved++;
+   if(q.sx<p.sx-.01)siteAudit.reduced++;
+   return q;
+  }
   const dressed=placements.flatMap(p=>{
    const profile=composedTexture&&composedTreeProfile(p,Boolean(cedarTexture));
    if(profile){
@@ -186,13 +213,15 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
     if(safeCrown(tree,clearance)){
      (profile.standalone?cedars:profiles).push(tree);
      if(root!==p)visualPlacements.set(p,root);
+     commissioned.push(root);
      return [];
     }
    }
-   if(!chosen.has(p))return p;
+   if(!chosen.has(p)){const fitted=groundPlacement(p,library[p.kind]);return fitted??[];}
    const kind=p.kind+'-painted',spec=treeCatalog.find(([name])=>name===p.kind);
    const model=library[kind]??=treeModel(spec[1],spec[2],false,false,false,false,true);
-   const shaped={...p,sy:p.sy*(spec[1]==='amber'?.89:spec[1]==='cedar'?.92:1)};
+   const fitted=groundPlacement(p,model);if(!fitted)return [];
+   const shaped={...fitted,sy:fitted.sy*(harmony?1:spec[1]==='amber'?.89:spec[1]==='cedar'?.92:1)};
    const bounds=treeModelBounds(model,shaped);
    if(clearance.some(b=>b.clone().expandByScalar(.31).intersectsBox(bounds)))return p;
    batch.push([shaped,model.cards]);
@@ -204,6 +233,7 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   const composed=displayComposedTrees(profiles,composedTexture);if(composed)result.add(composed);
   const cedar=displayComposedTrees(cedars,cedarTexture,'sawane-upright-cedar');if(cedar)result.add(cedar);
   result.userData.shapedTrees=profiles.length+cedars.length;
+  if(harmony)result.userData.siteAudit=siteAudit;
   result.userData.sawanePaintedTrees=batch.length;
  }else if(sawane){
   const models=inkTreeLibrary(soft,false,true),previous=inkTreeLibrary(soft);
@@ -217,7 +247,7 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   result=placeLibrary(library,dressed,soft,'ink-woodland');
   result.userData.sawaneWoodland=true;
  }else result=makeForestCards(placements,cards,'ink-woodland')??placeLibrary(inkTreeLibrary(soft,rich),placements,soft,'ink-woodland');
- const seated=visualPlacements.size?placements.map(p=>visualPlacements.get(p)??p):placements;
+ const seated=visualPlacements.size||suppressed.size?placements.filter(p=>!suppressed.has(p)).map(p=>visualPlacements.get(p)??p):placements;
  result.userData.natureCanopies=seated;
  result.userData.trunks=seated.filter(p=>!p.kind.endsWith('-far')).map(p=>({
   x:p.x,z:p.z,rx:p.sx*.047,rz:p.sz*.043,angle:p.angle,
