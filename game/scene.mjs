@@ -3,7 +3,7 @@ import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneGar
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
-import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=sawaneFarm1';
+import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=treeFacing1';
 import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
 import {buildTeaProps} from './valley-tea-props.mjs?v=valley21';
 import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
@@ -15,7 +15,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=sawaneFarm1';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=treeFacing1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawaneShape2';
 import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
 import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';

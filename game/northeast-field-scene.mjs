@@ -4,14 +4,14 @@ import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=sawaneRegions1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=canopyFade1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
 import {embedDryStone} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {makeForestCards} from './tree-cards.mjs?v=groves2';
-import {inkTreeLibrary} from './ink-world.mjs?v=groves2';
+import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
+import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=rockpass1';

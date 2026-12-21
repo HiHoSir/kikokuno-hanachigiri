@@ -1,6 +1,6 @@
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=sawaneRegions1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
-import {loadComposedCrowns} from './sawane-composed.mjs?v=sawaneStyle1';
+import {loadComposedCrowns} from './sawane-composed.mjs?v=treeFacing1';
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
@@ -27,13 +27,13 @@ import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './sus
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
-import {loadForestCards} from './tree-cards.mjs?v=cedarform1';
+import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakeExteriors1';
+import {buildLakeside} from './lakeside-scene.mjs?v=treeFacing1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
-import {buildOverland} from './overland-scene.mjs?v=canopyFade1';
+import {buildOverland} from './overland-scene.mjs?v=treeFacing1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=canopyFade1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=treeFacing1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
@@ -43,7 +43,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawanePaddle1';
+import {build} from './scene.mjs?v=treeFacing1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -78,6 +78,8 @@ const lakeExteriorsPreview=natureMode==='lake-exteriors';
 const lakeJoineryPreview=natureMode==='lake-joinery'||lakeExteriorsPreview;
 const lakeCarpentryPreview=natureMode==='lake-carpentry'||lakeJoineryPreview;
 const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
+const canopyMode=new URLSearchParams(location.search).get('trees');
+const cameraFacingTrees=canopyMode==='camera'||(regionalPreview&&canopyMode!=='fixed');
 const visibleLakeGate=travelOptions('lake',lakeCarpentryPreview)[0].at;
 const sawaneGarden=natureMode==='sawane-garden'||regionalPreview;
 const sawaneBunds=natureMode==='sawane-bunds'||sawaneGarden;
@@ -129,6 +131,7 @@ function sceneFor(area,style){
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);
+  if(cameraFacingTrees&&!soft)world.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});
   if(world.userData.sawaneRegional){
    finishRegionalGround(world,area);
    const foliage=[];

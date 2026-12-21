@@ -1,5 +1,5 @@
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=canopyFade1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
@@ -8,8 +8,8 @@ import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {buildOverlandNature} from './overland-nature.mjs?v=valley27';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {makeForestCards} from './tree-cards.mjs?v=groves2';
-import {inkTreeLibrary} from './ink-world.mjs?v=groves2';
+import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
+import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM} from './overland.mjs?v=rockpass1';

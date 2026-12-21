@@ -1,3 +1,4 @@
+import {bindCanopyPivots,installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {canopyV} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {meshGroundHeight,terrainGrid} from './foundation.mjs';
@@ -43,7 +44,7 @@ export function crownSurface({x,y,z},profile){
    if(iy<rows&&ix<columns){const i=iy*(columns+1)+ix;indices.push(i,i+1,i+columns+2,i,i+columns+2,i+columns+1);}
   }
  }
- return {p,uv,indices};
+ return {p,uv,indices,pivotXZ:[x,z,0]};
 }
 export function safeCrown(surface,clearance){
  const b=new T.Box3(),q=new T.Vector3();
@@ -52,12 +53,16 @@ export function safeCrown(surface,clearance){
 }
 export function displayComposedTrees(trees,map,name='sawane-shaped-trees'){
  if(!trees.length)return null;
- const p=[],uv=[],indices=[];
- for(const q of trees){let i=p.length/3;indices.push(...q.indices.map(k=>k+i));p.push(...q.p);uv.push(...q.uv);}
+ const p=[],uv=[],indices=[],pivots=[];
+ for(const q of trees){
+  const i=p.length/3;indices.push(...q.indices.map(k=>k+i));p.push(...q.p);uv.push(...q.uv);
+  for(let j=0;j<q.p.length;j+=3)pivots.push(...(q.pivotXZ??[0,0,0]));
+ }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);
  const out=new T.Mesh(geo,new T.MeshBasicMaterial({map,alphaTest:.46,side:T.DoubleSide}));
+ bindCanopyPivots(geo,pivots);out.userData.canopyCameraFacing=installCanopyFacing(out.material);
  out.name=name;out.userData.inkForm=1;
  return out;
 }

@@ -1,11 +1,11 @@
 import {gardenTreePosition} from './sawane-crops.mjs?v=sawaneFarm1';
 import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
-import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneStyle1';
+import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
-import {makeForestCards} from './tree-cards.mjs?v=groves2';
+import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {placeLibrary,pose} from './ink-props.mjs';
 import {sawaneCrown} from './sawane-plant-shapes.mjs?v=sawane1';
 import {paintedBoughs,sawanePaintCandidate,sawanePaintBudget,fitBoughMesh} from './sawane-painted.mjs?v=sawanePaint1';

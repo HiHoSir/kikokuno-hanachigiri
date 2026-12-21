@@ -1,5 +1,6 @@
+import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
-import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=sawaneStyle1';
+import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeFacing1';
 
 const CANOPY_OPACITY=.46;
 function regionalClearance(mesh,surfaces){
@@ -44,6 +45,7 @@ function regionalClearance(mesh,surfaces){
  colorMat.blending=T.CustomBlending;colorMat.blendSrc=T.SrcAlphaFactor;colorMat.blendDst=T.OneMinusSrcAlphaFactor;
  colorMat.blendEquationAlpha=T.AddEquation;colorMat.blendSrcAlpha=T.ZeroFactor;colorMat.blendDstAlpha=T.OneMinusSrcAlphaFactor;
  shade(depthMat,'depth');shade(colorMat,'color');
+ for(const m of [mesh.material,depthMat,colorMat])installCanopyFacing(m,mesh.userData.canopyCameraFacing);
  const depth=new T.Mesh(mesh.geometry,depthMat),color=new T.Mesh(mesh.geometry,colorMat);
  depth.name=mesh.name+'-fade-depth';color.name=mesh.name+'-fade-color';
  // All foliage writes its nearest depth before blending. Crossed cards do not

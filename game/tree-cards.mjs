@@ -1,3 +1,4 @@
+import {bindCanopyPivots,installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {inkTexture} from './toon.mjs';
 
@@ -57,7 +58,10 @@ export function treeCardLayout(tree,species=treeCardSpecies(tree.kind)){
 const indices=[0,1,2,0,2,3], uvs=[[0,0],[1,0],[1,1],[0,1]];
 const materials=new WeakMap();
 function cardMaterial(map,species){
- if(!materials.has(map))materials.set(map,inkTexture({map,alphaTest:species==='willow'?.29:.47,side:T.DoubleSide,vertexColors:true,depthWrite:true,transparent:false}));
+ if(!materials.has(map)){
+  const mat=inkTexture({map,alphaTest:species==='willow'?.29:.47,side:T.DoubleSide,vertexColors:true,depthWrite:true,transparent:false});
+  mat.userData.canopyCameraFacing=installCanopyFacing(mat);materials.set(map,mat);
+ }
  return materials.get(map);
 }
 export function makeForestCards(planting,textures,name){
@@ -69,28 +73,28 @@ export function makeForestCards(planting,textures,name){
   // Species and bounded spatial cells share buffers. Cells can frustum-cull
   // independently, and the flat foliage doesn't add a draw per tree.
   const key=species+':'+Math.floor(t.x/18)+':'+Math.floor(t.z/18);
-  if(!batches.has(key))batches.set(key,{species,p:[],uv:[],rgb:[]});
+  if(!batches.has(key))batches.set(key,{species,p:[],uv:[],rgb:[],pivots:[]});
   const batch=batches.get(key), shade=Math.max(.75,Math.min(1.12,(t.tone??1)*1.044));
   const warm=t.kind.startsWith('amber')?1.064:1;
   for(const card of treeCardLayout(t,species)){
    const lit=.95+.05*Math.abs(Math.cos(card.angle+.68));
    for(const i of indices){
-    batch.p.push(...card.positions.slice(i*3,i*3+3));
+    batch.p.push(...card.positions.slice(i*3,i*3+3));batch.pivots.push(t.x,t.z,t.angle??0);
     const [u,v]=uvs[i];batch.uv.push(card.flip?1-u:u,v);
     batch.rgb.push(shade*lit*warm,shade*lit,shade*lit/(warm*1.025));
    }
   }
  }
- for(const {p,uv,rgb,species} of batches.values()){
+ for(const {p,uv,rgb,pivots,species} of batches.values()){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  geo.computeBoundingSphere();
+  bindCanopyPivots(geo,pivots);
   const mesh=new T.Mesh(geo,cardMaterial(textures[species],species));
   // Keep the same depth ordering as opaque scenery, without an extra CPU
   // silhouette outline that would erase fine painted leaves.
-  mesh.name='crossed-'+species;group.add(mesh);
+  mesh.userData.canopyCameraFacing=mesh.material.userData.canopyCameraFacing;mesh.name='crossed-'+species;group.add(mesh);
  }
  return group;
 }
