@@ -1,5 +1,5 @@
 # 湖畔の村人
-元データは Meshy の男女素体を使った既存の着脱衣装 Blender 試作。Library の「花契り_男性素体と着脱式の野良着_Blender.zip」と「花契り_女性素体と着脱衣装_Blender.zip」を解凍し、アーカイブの .blend を変更せずに使う。
+**この最初の手順は旧3人版の再現専用。新規NPCの正本は下の共通素体台帳。** 旧版の元データは Meshy の男女素体を使った既存の着脱衣装 Blender 試作。Library の「花契り_男性素体と着脱式の野良着_Blender.zip」と「花契り_女性素体と着脱衣装_Blender.zip」を解凍し、アーカイブの .blend を変更せずに使う。
 
 ```sh
 blender -b <male-wardrobe.blend> -P authoring/lake-residents/export-residents.py -- fisherman game/assets/lake-fisherman.bin
@@ -26,3 +26,19 @@ Blender 4.3。衣装と素体を評価して傾向を保ったまま削減し、
 blender -b <variant.blend> -P authoring/lake-residents/export-variants.py -- game/assets/<output-name>.bin
 node --test tests/opening/lake-residents.test.mjs
 ```
+
+
+## NPC共通素体台帳
+
+新しい一般人型NPCは、下記の採用済み共通素体を最初に確認する。色違いや小物を付ける場合は、元の素体を上書きせず別名で複製する。
+
+| 体型 | 正本（編集用・骨格と歩行つき） | 採用済みの見た目例 |
+|---|---|---|
+| 成人男性 | `01-若い男性.blend` | 漁師：藍の仕事着・短い髭 |
+| 成人女性 | `02-若い女性.blend` | 布染めの里人：錆朱と藍のしみのある前掛け |
+| 男の子 | `03-男の子.blend` | 湖辺の男の子：青緑の仕事着 |
+| 女の子 | `04-女の子.blend` | おつかいの女の子：山吹色の仕事着 |
+
+- 元ファイルの保管名：ChatGPTの保存ファイル「花契り-NPC共通骨格-若い男女-Blender.zip」「花契り-NPC共通骨格-子供男女-Blender.zip」。現在の配色を引き継ぐときは、上の採用版ZIP（成人2体・子供2体）を使う。提供時の Meshy 原本は4体とも骨格なしなので、正本ZIPがある限り原本からリグを組み直さない。
+- `game/assets/lake-*.bin` はゲーム配信用に軽くした静止モデル。骨格がないため派生制作の元にしない。歩行は正本に収録（22ボーン・24 fps、1〜30フレーム、31はループ確認用）。
+- 共通素体が見つからないときは、まず保存ファイルと既存試作を確認する。それでも復元できない場合は新旧の取り違えを防ぐため、別モデルを無断で生成せず、正本の再共有を相談する。
