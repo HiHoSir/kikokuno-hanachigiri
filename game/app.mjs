@@ -29,7 +29,7 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
 import {loadForestCards} from './tree-cards.mjs?v=cedarform1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=sawaneRegions1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeCarpentry1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
 import {buildOverland} from './overland-scene.mjs?v=sawaneRegions1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=lakeservices1';
@@ -74,7 +74,8 @@ const atmosphere=true,elderVersion='astra';
 // The approved Sawane art and garden are now the default; explicit modes remain comparable.
 const natureMode=new URLSearchParams(location.search).get('nature')||'sawane-garden';
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
-const regionalPreview=natureMode==='sawane-regions';
+const lakeCarpentryPreview=natureMode==='lake-carpentry';
+const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
 const sawaneGarden=natureMode==='sawane-garden'||regionalPreview;
 const sawaneBunds=natureMode==='sawane-bunds'||sawaneGarden;
 const sawaneFarm=natureMode==='sawane-farm'||sawaneBunds;
@@ -112,6 +113,7 @@ function sceneFor(area,style){
   world.userData.sawaneFarm=Boolean(sawaneFarm&&world.userData.sawaneGround);
   world.userData.sawaneBunds=Boolean(sawaneBunds&&world.userData.sawaneFarm);
   world.userData.sawaneGarden=Boolean(sawaneGarden&&world.userData.sawaneBunds);
+  world.userData.lakeCarpentry=lakeCarpentryPreview&&area==='lake';
   world.userData.sawaneRegional=Boolean(regionalPreview&&area!=='valley'&&!soft);
   if(world.userData.sawaneRegional){
    world.userData.regionalTreeAtlas=styleAtlas&&uprightCedar?{middle:styleAtlas,cedar:uprightCedar}:null;

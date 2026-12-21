@@ -1,3 +1,4 @@
+import {lakeCarpentry} from './architecture.mjs?v=lakeCarpentry1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=sawaneRegions1';
@@ -120,6 +121,7 @@ export const LAKESIDE_WILLOWS=Object.freeze([
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const polish=Boolean(scene.userData.sawaneRegional);
  const scenery=scene.userData.natureScenery||polish;
+ const carpentry=scene.userData.lakeCarpentry?meshData():null;
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
  const ground=meshData(),built=meshData(),water=meshData(),waterRun=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
@@ -174,7 +176,8 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
   const base=id?h(x+w*.2,z+d*.5+.14)+.08:Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
   cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
-  house(built,x,base,z,w,d,t,i,scenery,polish);
+  if(carpentry)lakeCarpentry(carpentry,{x,y:base,z,w,d,h:t,id});
+  else house(built,x,base,z,w,d,t,i,scenery,polish);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
   const front=z+d*.5+.079;
   for(let row=0;row<3;row++)for(let k=0;k<Math.floor(w/.38);k++){
@@ -187,7 +190,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    const z0=front+.14+k*.16,ground=h(entry,z0),stepY=base-.05-.15*k;
    if(stepY>ground+.02)cube(built,entry,ground-.025,z0,.80,stepY-ground+.025,.18,0x79715c);
   }
-  if(id==='tea'||id==='inn'){
+  if(!carpentry&&(id==='tea'||id==='inn')){
    const hue=id==='tea'?0x7b433b:0x3f6255;
    // A short noren over the physical door; the original room lies behind it.
    cube(built,entry,base+1.65,front+.045,1.14,.065,.085,0x584332);
@@ -281,7 +284,10 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const far=x<-22||x>21||z<-40, height=(far?3.6:2.65)+rnd(i,3)*4;
   if(trees.some(t=>near(x,z,t.x,t.z,1.67)))continue;
   const kind=['cedar','cedar-lean','pine','maple','cedar','amber'][i%6];
-  trees.push({kind:far?(kind==='cedar-lean'?'cedar':kind)+'-far':kind,x,z,y:h(x,z)-.07,angle:rnd(i,6)*6.28,sx:height*(.85+.22*rnd(i,7)),sy:height,sz:height,tone:.88+.22*rnd(i,5)});
+  // Prune canopy silhouettes along the sightline between the lane and each facade.
+  // Keep their existing trunks/obstacles and the wider landscape unchanged.
+  const nearFront=carpentry&&!far&&LAKE_PLOTS.some(p=>Math.abs(x-p.door.x)<2.9&&z>p.door.z&&z<p.door.z+5.0);
+  trees.push({kind:far?(kind==='cedar-lean'?'cedar':kind)+'-far':kind,x,z,y:h(x,z)-.07,angle:rnd(i,6)*6.28,sx:height*(.85+.22*rnd(i,7))*(nearFront?.72:1),sy:height*(nearFront?.82:1),sz:height*(nearFront?.72:1),tone:.88+.22*rnd(i,5)});
   if(!far)bodies.push({x,z,rx:height*.073,rz:height*.074});
  }
  for(let i=0;i<114;i++){
@@ -317,6 +323,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const s=.12+rnd(i,14)**1.5*.42;
   stones.push({kind:i%5===0?'bank':'moss',x,z,y:h(x,z)-.06,angle:seed,sx:s,sy:s*.39,sz:s*(.75+rnd(i,3)*.53),tone:.84+rnd(i,22)*.21});
  }
+ if(carpentry){const architecture=mesh(carpentry);architecture.name='lakeside-carpentry';scene.add(architecture);}
  const structures=mesh(built);structures.name='lakeside-structures';
  const planting=scenery?wetlandCards(trees,(x,z)=>{const t=terrain(x,z);return t.rise<2.2&&(t.edge<2.2||t.stream<t.width+1.4);}):trees;
  const grove=(polish?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'lakeside-grove',{height:h}):null)

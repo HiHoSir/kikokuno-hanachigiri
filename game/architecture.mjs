@@ -247,3 +247,139 @@ export function buildMirrorShrine(f){
  }
  return group([roof,frame,altar,ties]);
 }
+
+// Lakeside uses the farmhouse's carpentry primitives and colors, with a roof
+// and frontage shaped for each use. All four facades can share one draw call.
+const lakeProfiles=Object.freeze({
+ mill:{roof:[0x685f48,0x827559,0x928063],wall:0xbaaa83,board:0x886b4d,kind:'board',awning:.35,lean:.06},
+ inn:{roof:[0x4c5655,0x64665c,0x747468],wall:0xd6c495,board:0x96724e,kind:'shoji',awning:.42,lean:.01},
+ tea:{roof:[0x655848,0x796a54,0x8c795d],wall:0xd9c596,board:0xa2815b,kind:'shoji',awning:.46,lean:.04},
+ fisher:{roof:[0x55615b,0x6b7461,0x7f8268],wall:0xb7ad89,board:0x7e6851,kind:'board',awning:.26,lean:.09}
+});
+
+export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill'}){
+ if(id==='home')id='fisher';
+ const p=lakeProfiles[id]??lakeProfiles.mill,L=x-w/2,R=x+w/2,F=z+d/2,B=z-d/2,E=y+h;
+ const entry=x+w*.20, dw=.76, LH=entry-dw/2,RH=entry+dw/2, crown=E+w*.31;
+ const head=y+Math.min(h-.10,1.62), wL=L+.22,wR=LH-.20, wBottom=y+h*.42,wTop=y+h*.79;
+ const wall=(a,b,c,f)=>cube(m,(a+b)/2,(c+f)/2,F-.075,b-a,f-c,.13,p.wall);
+ const boards=(a,b,z,levels,offset=0)=>{
+  for(let k=0;k<levels;k++){
+   const s=y+.18+k*.104-offset;
+   cube(m,(a+b)/2,s,z,b-a,.111,.065,C(p.board).multiplyScalar(.84+.075*((k+2)%4)).getHex());
+  }
+ };
+ // Real glazing and doorway voids: the face stops at the posts and starts again over the lintel.
+ wall(L,wL,y,E);wall(wR,LH,y,E);wall(LH,RH,head,E);wall(RH,R,y,E);
+ wall(wL,wR,y,wBottom);wall(wL,wR,wTop,E);
+ cube(m,(wL+wR)/2,(wBottom+wTop)/2,F-.117,wR-wL,wTop-wBottom,.13,wood.inside);
+ const ww=wR-wL;
+ if(id==='mill'){
+  const wy=(wBottom+wTop)/2;
+  for(let i=0;i<7;i++)cube(m,wL+ww*(i+.5)/7,wy,F-.020,.051,wTop-wBottom,.145,wood.mid);
+  cube(m,(wL+wR)/2,wy,F+.015,ww,.067,.11,wood.rail);
+ }else if(id==='fisher'){
+  pane(m,'board',(wL+wR)/2,(wBottom+wTop)/2,F-.054,ww,wTop-wBottom);
+ }else{
+  for(const side of [-1,1])pane(m,'shoji',(wL+wR)/2+side*ww*.248,(wBottom+wTop)/2,F-.038-side*.032,ww*.49,wTop-wBottom);
+ }
+ cube(m,(wL+wR)/2,wBottom,F+.022,ww+.13,.095,.24,wood.old);
+ for(const [a,b] of [[L+.05,LH-.046],[RH+.048,R-.05]])boards(a,b,F-.012,5);
+ for(const xx of [L+.036,wL,LH,RH,R-.036])cube(m,xx,y+h*.49,F+.018,.101,h*.98,.153,wood.rail);
+ beam(m,[L-.046,E-.123,F+.015],[R+.046,E-.123,F+.015],.18,.19,wood.rail);
+ for(const xx of [LH,RH])cube(m,xx,(head+y)/2,F-.148,.082,head-y,.36,wood.old);
+ cube(m,entry,head-.028,F-.127,dw+.12,.115,.36,wood.deep);
+ cube(m,entry,y+.047,F-.116,dw+.12,.083,.38,wood.lit);
+ pane(m,'board',entry,(head+y)/2,F-.321,dw+.018,head-y-.108);
+ // The side and back use overlapping boards below fitted plaster and corner posts.
+ for(const side of [-1,1]){
+  const xx=x+side*w/2;
+  cube(m,xx-side*.044,y+h*.71,z,.11,h*.58,d-.09,p.wall);
+  for(let k=0;k<7;k++)cube(m,xx,y+.158+k*.11,z,.097,.118,d-.09,C(p.board).multiplyScalar(.83+.082*((k+side+4)%4)).getHex());
+  for(const u of [-.48,-.15,.22,.48])cube(m,xx,y+h*.48,z+d*u,.144,h*.95,.127,wood.rail);
+  cube(m,xx,E-.13,z,.196,.21,d+.20,wood.rail);
+ }
+ cube(m,x,y+h*.73,B+.065,w-.13,h*.54,.14,p.wall);
+ boards(L+.04,R-.04,B+.024,8);
+ for(const xx of [L+.03,x,R-.03])cube(m,xx,y+h/2,B,.136,h,.145,wood.deep);
+
+ // Actual roof shell, underside, overlapping courses, rake timbers and tie beam.
+ const D=d/2+.39,W=w/2+.30;
+ const q=(s,t,u,dy=0)=>[x+s*W*t,crown-(crown-E+.13)*t+.17*t**5+.052*t*u**6+.022*u*p.lean*t+dy,z+D*u];
+ const roof=(index,variation=1)=>C(p.roof[index]).multiplyScalar(variation);
+ for(const s of [-1,1]){
+  for(let k=0;k<7;k++){
+   const a=k/7,b=(k+1)/7;
+   for(let i=0;i<6;i++){
+    const u=-1+i/3,n=u+1/3, variation=.94+.085*Math.sin(i*1.96+k*.815)**2;
+    const a0=q(s,a,u,.020),a1=q(s,a,n,.020),b0=q(s,b,u,.051),b1=q(s,b,n,.051);
+    quad(m,a0,b0,b1,a1,roof(1,variation*(s<0?.94:1)));
+    quad(m,q(s,b,u,.001),b0,b1,q(s,b,n,.001),roof(0,.94));
+    const seam=u+(k%2)*.10;
+    if(i>0)quad(m,q(s,a+.027,seam,.040),q(s,b,seam,.056),q(s,b,seam+.014,.056),q(s,a+.027,seam+.014,.040),roof(2,.93));
+   }
+  }
+  quad(m,q(s,.78,-1,-.092),q(s,1,-1,-.12),q(s,1,1,-.12),q(s,.78,1,-.092),wood.deep);
+  for(let k=0;k<8;k++){
+   const u=-.91+k*.26,a=q(s,.76,u,-.095),b=q(s,1,u,-.104);
+   beam(m,a,b,.075,.105,k%3===0?wood.mid:wood.old);
+  }
+  for(const tilt of [-1,1]){
+   const uu=tilt*.997, wallZ=tilt>0?F:B;
+   face(m,[x,E,wallZ],[x,E+w*.31-.10,wallZ],[x+s*w/2,E,wallZ],p.wall);
+   for(let k=0;k<3;k++){
+    const a=k/3,b=(k+1)/3,pa=q(s,a,uu,-.063),pb=q(s,b,uu,-.063);
+    beam(m,pa,pb,.127,.112,k<2?wood.rail:wood.old);
+   }
+   beam(m,[x,crown-.146,wallZ],[x+s*w*.5,E-.025,wallZ],.107,.121,wood.rail);
+   const barX=x+s*w*.152,len=(crown-E)*.52;
+   cube(m,barX,E+len*.51,wallZ,.068,len,.091,wood.rail);
+  }
+ }
+ beam(m,[x,crown+.065,z-D-.04],[x,crown+.065,z+D+.04],.161,.134,p.roof[0]);
+ beam(m,[x,crown+.123,z-D+.04],[x,crown+.123,z+D-.035],.071,.063,p.roof[2]);
+ for(const s of [-1,1])cube(m,x,crown+.058,z+s*(D-.026),.189,.137,.109,wood.rail);
+ // Narrow frontage awning is supported, not taped to the door;
+ // its projection ends before the standing/interaction point.
+ const awningW=id==='mill'?1.28:id==='fisher'?1.08:1.52;
+ const a0=Math.max(L+.08,entry-awningW/2), b0=Math.min(R-.05,entry+awningW/2);
+ const awningY=head+.118;
+ for(let i=0;i<6;i++){
+  const a=a0+(b0-a0)*i/6,b=a0+(b0-a0)*(i+1)/6;
+  quad(m,[a,awningY,F-.03],[b,awningY,F-.03],[b,awningY-.13,F+p.awning],[a,awningY-.13,F+p.awning],roof(i%4===0?2:1,.98));
+ }
+ beam(m,[a0,awningY-.14,F+p.awning],[b0,awningY-.14,F+p.awning],.074,.075,wood.old);
+ for(const xx of [a0+.08,b0-.08])beam(m,[xx,head-.22,F+.026],[xx,awningY-.154,F+p.awning-.05],.056,.063,wood.mid);
+ if(id==='inn'||id==='tea'){
+  const cloth=id==='inn'?0x4a6e61:0x9c5541;
+  beam(m,[entry-.48,head-.07,F+.082],[entry+.48,head-.07,F+.082],.045,.047,wood.deep);
+  for(let i=-1;i<=1;i++){
+   const u=entry+i*.292, bottom=head-.35+.018*i;
+   quad(m,[u-.137,head-.07,F+.092],[u+.137,head-.07,F+.092],[u+.137,bottom+.01,F+.127],[u-.137,bottom,F+.112],C(cloth).multiplyScalar(1+i*.047));
+   quad(m,[u-.137,bottom,F+.113],[u+.137,bottom+.01,F+.128],[u+.137,bottom+.040,F+.125],[u-.137,bottom+.031,F+.111],0xcdb189);
+  }
+  const u=wL+.23,yy=wBottom-.15;
+  if(id==='tea'){
+   drum(m,[u,yy-.02,F+.12],[[0,.105,0x595c43],[.13,.143,0x788569],[.29,.124,0xa1a888],[.32,.074,0x5a6f5c],[.30,.049,0x424634]],10,true);
+   cube(m,u,yy-.078,F+.062,.39,.082,.35,wood.mid);
+  }else{
+   const lanternX=entry-.55,cy=head-.10;
+   beam(m,[lanternX,cy+.22,F+.115],[lanternX,cy+.035,F+.245],.031,.038,wood.deep);
+   drum(m,[lanternX,cy-.28,F+.244],[[0,.065,wood.rail],[.035,.109,0xd4a877],[.22,.114,0xebc68e],[.26,.072,wood.rail]],10,true);
+  }
+ }
+ if(id==='mill'){
+  const xx=L+.46,zz=F+.075;
+  drum(m,[xx,y+.04,zz],[[0,.153,wood.deep],[.078,.18,wood.old],[.41,.176,wood.mid],[.43,.155,wood.deep]],10,true);
+  for(const yy of [.13,.34])drum(m,[xx,y+yy,zz],[[0,.182,0x625943],[.035,.183,0x776849]],10,false);
+ }
+ if(id==='fisher'){
+  const xx=L+.40,zz=F+.08, v=y+.28;
+  beam(m,[xx-.20,v+.80,zz],[xx+.25,v+.65,zz],.040,.042,wood.lit);
+  for(let k=0;k<6;k++){
+   const u=xx-.18+k*.081;
+   beam(m,[u,v+.75-k*.022,zz+.015],[u+.045,v+.17+Math.abs(k-2.5)*.08,zz+.085],.017,.019,0xb19a69);
+  }
+  for(let k=0;k<4;k++)beam(m,[xx-.16+k*.019,v+.62-k*.116,zz+.039],[xx+.27-k*.020,v+.58-k*.112,zz+.056],.013,.016,0xa18b5b);
+ }
+}
