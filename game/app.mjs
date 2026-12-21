@@ -1,5 +1,5 @@
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
-import {finishRegionalGround} from './sawane-regional-art.mjs?v=sawaneRegions1';
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=lakeInnShore1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeFacing1';
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
@@ -30,7 +30,8 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=readableShots1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeInnShore1';
+import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
@@ -82,6 +83,7 @@ const lakeJoineryPreview=natureMode==='lake-joinery'||lakeExteriorsPreview;
 const lakeCarpentryPreview=natureMode==='lake-carpentry'||lakeJoineryPreview;
 const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
 const canopyMode=new URLSearchParams(location.search).get('trees');
+const lakeInnDetail=showLakeInnDetail(natureMode,new URLSearchParams(location.search).get('lakeDetail'));
 const readableCloseups=regionalPreview||new URLSearchParams(location.search).get('shots')==='clear';
 const chooseCloseup=createSceneCloseups();
 const cameraFacingTrees=canopyMode==='camera'||(regionalPreview&&canopyMode!=='fixed');
@@ -127,6 +129,7 @@ function sceneFor(area,style){
   world.userData.lakeFrontEntry=world.userData.lakeCarpentry;
   world.userData.lakeJoinery=world.userData.lakeCarpentry&&lakeJoineryPreview;
   world.userData.lakeExteriors=world.userData.lakeCarpentry&&lakeExteriorsPreview;
+  world.userData.lakeInnDetail=world.userData.lakeExteriors&&lakeInnDetail;
   world.userData.sawaneRegional=Boolean(regionalPreview&&area!=='valley'&&!soft);
   world.userData.regionalTreeVolume=world.userData.sawaneRegional&&fieldTreeVolumeEnabled(area,natureMode,canopyMode);
   if(world.userData.sawaneRegional){

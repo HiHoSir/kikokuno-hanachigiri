@@ -83,10 +83,11 @@ export function finishRegionalGround(scene,area){
   const g=o.geometry,a=g?.getAttribute('position');
   if(o.userData.surface!==true||!a)return;
   const rgb=new Float32Array(a.count*3),mix=new Float32Array(a.count);
+  const accent=scene.userData.regionalGroundAccent;
   for(let i=0;i<a.count;i++){
    const x=a.getX(i),z=a.getZ(i),key=x+';'+z;
    let t=cache.get(key);
-   if(!t){t=regionalGroundSample(area,x,z,shade(x,z));cache.set(key,t);}
+   if(!t){t=regionalGroundSample(area,x,z,shade(x,z));if(accent)t=accent(x,z,t);cache.set(key,t);}
    rgb.set(t.rgb,i*3);mix[i]=t.mix;
   }
   g.setAttribute('color',new T.BufferAttribute(rgb,3));

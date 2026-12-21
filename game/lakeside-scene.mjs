@@ -1,3 +1,4 @@
+import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeExteriors1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeExteriors1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
@@ -122,6 +123,8 @@ export const LAKESIDE_WILLOWS=Object.freeze([
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const polish=Boolean(scene.userData.sawaneRegional);
  const scenery=scene.userData.natureScenery||polish;
+ const innDetail=Boolean(scene.userData.lakeInnDetail);
+ if(innDetail)scene.userData.regionalGroundAccent=tintLakeInnGround;
  const carpentry=scene.userData.lakeCarpentry?meshData():null, shopFrontages=[];
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
  const ground=meshData(),built=meshData(),water=meshData(),waterRun=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
@@ -185,7 +188,8 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   else house(built,x,base,z,w,d,t,i,scenery,polish);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
   const front=z+d*.5+.079;
-  for(let row=0;row<3;row++)for(let k=0;k<Math.floor(w/.38);k++){
+  if(innDetail&&id==='inn')addLakeInnFooting(scene,h,base);
+  else for(let row=0;row<3;row++)for(let k=0;k<Math.floor(w/.38);k++){
    const u=x-w*.5+.19+k*.39+(row%2)*.08,y=base-.53+row*.16;
    if(y<h(u,front)-.04)continue;
    cube(built,u,y,front,.34,.13,.112,[0x706d58,0x78745d,0x817b63][(k+row)%3]);
@@ -338,6 +342,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   ??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');
  grove.userData.natureCanopies=trees;
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
+ if(innDetail)addLakeInnDetail(scene,h,soft);
  // Readable specimens in front of the backdrop, rooted on already impassable
  // banks. No interaction collider or walking surface is added.
  const willowArt=polish?(scene.userData.regionalWillowCards??scene.userData.natureCards):scene.userData.natureCards;
