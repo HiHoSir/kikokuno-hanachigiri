@@ -1,4 +1,5 @@
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
+import {LAKE_RESIDENTS,mountLakeResidents} from './lake-residents.mjs?v=lakeResidents1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=lakePier1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeExteriors1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeExteriors1';
@@ -14,7 +15,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakePier1';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakeResidents1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -268,9 +269,12 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   quad(built,Q(-.06,k),Q(.038,k-.075),Q(.069,k+.04),Q(-.04,k+.10),c);
  }
  bodies.push({x:markX,z:markZ,rx:.32,rz:.24});
- const npc=elder?.farmer?placeValleyElder(elder.farmer,3,soft):null;
+ const residentMode=scene.userData.lakeResidentMode;
+ const town=residentMode?mountLakeResidents(scene,h,soft):null;
+ if(residentMode)for(const {x,z} of LAKE_RESIDENTS)bodies.push({x,z,rx:.25,rz:.21});
+ const npc=!residentMode&&elder?.farmer?placeValleyElder(elder.farmer,3,soft):null;
  if(npc){
-  // The fisherman reuses the roadside cast rig, with different cloth and a creel.
+  // Preserve the previous cast only for the explicit comparison mode.
   const turn=npc.root.children[0],surface=turn.children[0],mat=surface.geometry.clone(),p=mat.attributes.position,c=mat.attributes.color;
   const v=new T.Uint8BufferAttribute(new Uint8Array(c.array),3,true);
   for(let i=0;i<p.count;i++)if(p.getY(i)>.36&&p.getY(i)<1.13&&v.getZ(i)>v.getX(i)*1.13){
@@ -281,6 +285,8 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const hat=new T.Mesh(new T.CylinderGeometry(.075,.305,.14,12),wood(0xb3965c));hat.position.set(0,mat.boundingBox.max.y-.035,.026);turn.add(hat);
   npc.root.position.set(VILLAGER.x,h(VILLAGER.x,VILLAGER.z),VILLAGER.z);npc.root.rotation.y=.51;scene.add(npc.root);
   bodies.push({x:VILLAGER.x,z:VILLAGER.z,rx:.27,rz:.24});
+ }
+ if(npc||residentMode){
   const creelX=VILLAGER.x-.40,creelZ=VILLAGER.z+.06,y=h(creelX,creelZ);
   const creel=new T.Mesh(new T.CylinderGeometry(.139,.113,.24,9),wood(0x907047));
   creel.position.set(creelX,y+.12,creelZ);scene.add(creel);
@@ -288,7 +294,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   rim.position.set(creelX,y+.241,creelZ);rim.rotation.x=-Math.PI/2;scene.add(rim);
   cube(built,creelX,y+.234,creelZ,.18,.013,.15,0x604b34);
  }
- const clear=(x,z,r)=>!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
+ const clear=(x,z,r)=>(!residentMode||LAKE_RESIDENTS.every(p=>!near(x,z,p.x,p.z,Math.max(.46,r+.45))))&&!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){
   // Keep the tall maple out of the entrance-to-villager sightline.
   const [x,z]=i===237?[-6.72,-23.55]:[-32+rnd(i,12)*64,-56+rnd(i,8)*71];
@@ -391,6 +397,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const verts=glint.geometry.getAttribute('position');verts.setUsage(T.DynamicDrawUsage);glint.frustumCulled=false;scene.add(glint);
  let last=-1;
  function update(t,_opened,cam,actor){
+  town?.update(t,actor);
   if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
   if(last>=0&&Math.abs(t-last)<.055)return;
   last=t;wheel.rotation.z=-t*.52;updateBoat(t);
@@ -412,5 +419,5 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   verts.needsUpdate=true;
  }
  update(0);
- return {castPositions:[],obstacles:buildObstacleIndex(bodies),height:h,update,millCenter:wheel.position};
+ return {castPositions:[],residentReady:town?.ready,obstacles:buildObstacleIndex(bodies),height:h,update,millCenter:wheel.position};
 }

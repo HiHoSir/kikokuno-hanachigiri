@@ -30,10 +30,11 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=mizuchiClue1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeResidents1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
+import {residentTalk} from './lake-residents.mjs?v=lakeResidents1';
 import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiClue1';
-import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakePier1';
+import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakeResidents1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -84,6 +85,7 @@ const lakeJoineryPreview=natureMode==='lake-joinery'||lakeExteriorsPreview;
 const lakeCarpentryPreview=natureMode==='lake-carpentry'||lakeJoineryPreview;
 const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
 const canopyMode=new URLSearchParams(location.search).get('trees');
+const useLakeResidents=new URLSearchParams(location.search).get('lakeResidents')!=='legacy';
 const lakeInnDetail=showLakeInnDetail(natureMode,new URLSearchParams(location.search).get('lakeDetail'));
 const wideLakeCamera=new URLSearchParams(location.search).get('lakeCamera')==='wide';
 const readableCloseups=regionalPreview||new URLSearchParams(location.search).get('shots')==='clear';
@@ -127,6 +129,7 @@ function sceneFor(area,style){
   world.userData.sawaneFarm=Boolean(sawaneFarm&&world.userData.sawaneGround);
   world.userData.sawaneBunds=Boolean(sawaneBunds&&world.userData.sawaneFarm);
   world.userData.sawaneGarden=Boolean(sawaneGarden&&world.userData.sawaneBunds);
+  world.userData.lakeResidentMode=area==='lake'&&useLakeResidents;
   world.userData.lakeCarpentry=lakeCarpentryPreview&&area==='lake';
   world.userData.lakeFrontEntry=world.userData.lakeCarpentry;
   world.userData.lakeJoinery=world.userData.lakeCarpentry&&lakeJoineryPreview;
@@ -335,7 +338,7 @@ commands.addEventListener('click',e=>{
 });
 
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
-const actionTarget=()=>travelAt(zone,hero,false,undefined,lakeCarpentryPreview)??(zone==='lake'?lakeAction(hero):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
+const actionTarget=()=>travelAt(zone,hero,false,undefined,lakeCarpentryPreview)??(zone==='lake'?lakeAction(hero,useLakeResidents):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
  resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState,garden:gardenOpen}));
 const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
@@ -641,6 +644,8 @@ function action(){
  if(s?.room&&zone==='lake'){clear();if(lakeRooms.open(s.room))game.dataset.lakeRoom=s.room;return;}
  if(s?.id==='wind-stone'||s?.id==='overlook'){dialogue(hanagasuminoShot(zone));return;}
  if(s?.id==='petal-stone'){stoneSeen=true;game.dataset.petal='found';dialog('緋月',(teaState==='examined'?['花びらが二枚……谷で見た印と同じだ。','小さな方だけ、先が欠けてる。偶然じゃなさそう。']:['花びらが二枚……自然についた傷には見えない。','小さな方だけ、先が欠けてる。覚えておこう。']));return;}
+ const resident=zone==='lake'?residentTalk(s?.id):null;
+ if(resident){dialog(resident.who,resident.lines);return;}
  if(s?.id==='hamlet'){
   const rested=villagerRelief(money,combatVitals,heroGrowth(heart));
   const shared=rested!==combatVitals;combatVitals=rested;
