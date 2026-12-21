@@ -2,7 +2,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=groves2';
+import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=willow2';
 import {inkTreeLibrary} from './ink-world.mjs?v=groves2';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
@@ -107,6 +107,10 @@ function layeredLakeRidges(scene,soft){
  }
  const hillsMesh=mesh(range,basic);hillsMesh.name='layered-lake-ridges';scene.add(hillsMesh);
 }
+export const LAKESIDE_WILLOWS=Object.freeze([
+ {x:-1.42,z:-15.66,height:3.74,angle:.48},
+ {x:-.54,z:-22.48,height:3.47,angle:1.52}
+].map(Object.freeze));
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const scenery=scene.userData.natureScenery;
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
@@ -301,9 +305,19 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   stones.push({kind:i%5===0?'bank':'moss',x,z,y:h(x,z)-.06,angle:seed,sx:s,sy:s*.39,sz:s*(.75+rnd(i,3)*.53),tone:.84+rnd(i,22)*.21});
  }
  const structures=mesh(built);structures.name='lakeside-structures';
- const planting=scenery?wetlandCards(trees,(x,z)=>{const t=terrain(x,z);return t.edge<3.8||t.stream<t.width+2.9;}):trees;
+ const planting=scenery?wetlandCards(trees,(x,z)=>{const t=terrain(x,z);return t.rise<2.2&&(t.edge<2.2||t.stream<t.width+1.4);}):trees;
  const grove=makeForestCards(planting,scene.userData.natureCards,'lakeside-grove')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');grove.userData.natureCanopies=trees;
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
+ // Readable specimens in front of the backdrop, rooted on already impassable
+ // banks. No interaction collider or walking surface is added.
+ if(scenery&&scene.userData.natureCards?.willow){
+  const willows=LAKESIDE_WILLOWS.map(({x,z,height,angle})=>({
+   x,z,y:h(x,z)-.012,sx:height,sy:height,sz:height,angle,kind:'willow',tone:.96
+  }));
+  const featured=makeForestCards(willows,scene.userData.natureCards,'lakeside-willows');
+  if(featured)scene.add(featured);
+ }
+
 
  addForestDepth(scene,[[-24,-23,10.0,11.5,123,3.85],[-24,-39.4,10.1,9.2,89,4.66],[19,-45,14,8,111,4.2],[29,-13,9,9.5,63,4.1]],(x,z)=>{
   const t=terrain(x,z);

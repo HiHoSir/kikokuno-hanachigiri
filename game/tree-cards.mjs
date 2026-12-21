@@ -38,21 +38,23 @@ export function wetlandCards(trees,besideWater){
 }
 export function treeCardLayout(tree,species=treeCardSpecies(tree.kind)){
  const {kind}=tree,far=kind.endsWith('-far'),art=CARD_PAINTINGS[species];
- const h=tree.sy*(species==='cedar'?1.115:kind.startsWith('pine')?1.015:1.087);
- const width=species==='cedar'?.43:species==='pine'?.67:species==='willow'?.64:far?.53:.60;
+ const h=tree.sy*(species==='cedar'?1.115:species==='willow'?1.00:kind.startsWith('pine')?1.015:1.087);
+ const width=species==='cedar'?.43:species==='pine'?.67:species==='willow'?.84:far?.53:.60;
  const w=Math.min(tree.sx,tree.sz)*width;
  const low=tree.y-.018,count=far?2:3;
  return Array.from({length:count},(_,j)=>{
   const angle=(tree.angle??0)+j*Math.PI/count,dx=Math.cos(angle),dz=Math.sin(angle);
-  const [a,b]=[-art.u*w,(1-art.u)*w],top=low+h*art.root,bottom=low-h*(1-art.root);
+  const flip=species==='willow'&&j===1,anchor=flip?1-art.u:art.u;
+  const spread=species==='willow'&&j===2?w*.91:w;
+  const [a,b]=[-anchor*spread,(1-anchor)*spread],top=low+h*art.root,bottom=low-h*(1-art.root);
   const point=(k,y)=>[tree.x+dx*k,y,tree.z+dz*k];
-  return {angle,positions:[...point(a,bottom),...point(b,bottom),...point(b,top),...point(a,top)]};
+  return {angle,flip,positions:[...point(a,bottom),...point(b,bottom),...point(b,top),...point(a,top)]};
  });
 }
 const indices=[0,1,2,0,2,3], uvs=[[0,0],[1,0],[1,1],[0,1]];
 const materials=new WeakMap();
-function cardMaterial(map){
- if(!materials.has(map))materials.set(map,inkTexture({map,alphaTest:.47,side:T.DoubleSide,vertexColors:true,depthWrite:true,transparent:false}));
+function cardMaterial(map,species){
+ if(!materials.has(map))materials.set(map,inkTexture({map,alphaTest:species==='willow'?.29:.47,side:T.DoubleSide,vertexColors:true,depthWrite:true,transparent:false}));
  return materials.get(map);
 }
 export function makeForestCards(planting,textures,name){
@@ -71,7 +73,7 @@ export function makeForestCards(planting,textures,name){
    const lit=.95+.05*Math.abs(Math.cos(card.angle+.68));
    for(const i of indices){
     batch.p.push(...card.positions.slice(i*3,i*3+3));
-    batch.uv.push(...uvs[i]);
+    const [u,v]=uvs[i];batch.uv.push(card.flip?1-u:u,v);
     batch.rgb.push(shade*lit*warm,shade*lit,shade*lit/(warm*1.025));
    }
   }
@@ -82,7 +84,7 @@ export function makeForestCards(planting,textures,name){
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geo.computeBoundingSphere();
-  const mesh=new T.Mesh(geo,cardMaterial(textures[species]));
+  const mesh=new T.Mesh(geo,cardMaterial(textures[species],species));
   // Keep the same depth ordering as opaque scenery, without an extra CPU
   // silhouette outline that would erase fine painted leaves.
   mesh.name='crossed-'+species;group.add(mesh);
