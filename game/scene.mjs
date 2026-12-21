@@ -9,8 +9,9 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=groves2';
-import {inkRockLibrary,placeLibrary} from './ink-props.mjs';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=sawane1';
+import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
+import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';
 import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompare2';
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
 import {buildWaterwork} from './valley-work.mjs?v=valley17';
@@ -422,7 +423,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   const tree=billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,h*.71,h);
   tree.rotation.y=-.32;canopy.push(tree);
  }
- if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards);scene.add(forest);solid.push(...forest.userData.trunks);}
+ if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,scene.userData.sawaneScenery);scene.add(forest);solid.push(...forest.userData.trunks);}
  // Screen the cut end of the playable valley with a turn between two groves.
  // Keep the first cedar's whole crown behind the mirror-to-play camera rail.
  const exitGrove=[[-10.66,23.24,4.3,false],[-7.2,22.2,5.1,false],[-5.65,20.94,4.6,true],[-5.1,23.1,5.8,false],[-3.55,23.81,5.2,true],[-1.65,24.49,6.1,false],[-.28,24.65,4.4,false],[-2.24,19.82,4.5,false],[-.51,20.31,5.2,true],[1.15,21.36,4.3,false],[2.62,22.36,5.7,false],[2.35,24.23,4.8,true]];
@@ -433,7 +434,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   rock(scene,x,terrain(x,z).y+.13,z,w,h,d,0x71806a);
  }
  seed=priorSeed;
- const lowerCanopy=[];
+ const lowerCanopy=[],sawaneHerbs=pts();
  const types={
   fern:[texture('fern.webp'),1.25],susuki:[texture('susuki.webp'),1.01],
   sorrel:[texture('sorrel.webp'),1.72],shrub:[texture('shrub.webp'),1.40]
@@ -452,9 +453,16 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    const angle=rnd()*6.283,r=Math.sqrt(rnd())*radius,x=x0+r*Math.cos(angle),z=z0+r*Math.sin(angle);
    const t=terrain(x,z);
    if(t.type==='path'||t.type==='paddy'||t.type==='stream'||pathDistance(x,z)<1.29||inside(x,z,house,.23)||inside(x,z,shrine,.16))continue;
-   const h=h0*(.63+rnd()*.51);if(ink)continue;const m=billboard(tex,scene,x,t.y-.033,z,h*aspect,h);lowerCanopy.push(m);
+   const h=h0*(.63+rnd()*.51);
+   if(ink){
+    if(scene.userData.sawaneScenery&&x>1&&z<4&&z>-13&&t.type!=='garden'&&t.type!=='berm')addSawanePlant(sawaneHerbs,k,x,surfaceHeight(x,z,cell)-.015,z,h*.87,angle);
+    continue;
+   }const m=billboard(tex,scene,x,t.y-.033,z,h*aspect,h);lowerCanopy.push(m);
    if(!soft&&j%2===0){const c=billboard(tex,scene,x+.025,t.y-.04,z-.038,h*aspect*.9,h*.94);c.rotation.y=Math.PI*.5+.29;}
   }
+ }
+ if(sawaneHerbs.p.length){
+  const herbs=mesh(sawaneHerbs,paletteMesh);herbs.name='sawane-folded-understory';herbs.userData.inkForm=1;scene.add(herbs);
  }
  // Broken canopy shade on the first bends. Each patch follows walking elevation;
  // the band edges are irregular so it reads as light through leaves.

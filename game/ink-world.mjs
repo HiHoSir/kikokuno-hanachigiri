@@ -3,6 +3,7 @@ import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=groves2';
 import {placeLibrary,pose} from './ink-props.mjs';
+import {sawaneCrown} from './sawane-plant-shapes.mjs?v=sawane1';
 const C=x=>new T.Color(x);
 const store=()=>({p:[],c:[]});
 function tri(b,a,c,d,col){b.p.push(...a,...c,...d);const co=col.isColor?col:C(col);for(let i=0;i<3;i++)b.c.push(co.r,co.g,co.b);}
@@ -54,7 +55,7 @@ const treeCatalog=[
  ['cedar','cedar',5],['cedar-lean','cedar',17],['pine','pine',2],['pine-low','pine',19],
  ['maple','maple',7],['amber','amber',6]
 ];
-function treeModel(type,i,soft,far,rich=false){
+function treeModel(type,i,soft,far,rich=false,sawane=false){
  const timber=store(),leaves=store(),x=0,y=0,z=0,h=1,
   dec=type==='maple'||type==='amber', S=treeStyle(type);
  const lean=(shape(i,13)-.5)*h*(type==='pine'?.49:.27), cross=(shape(i,92)-.5)*h*.23;
@@ -66,6 +67,10 @@ function treeModel(type,i,soft,far,rich=false){
     const a=i*.84+j*1.73, r=thick*(1.9+shape(i,j)*2.7), xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
     branch(timber,[[x,y+thick*.73,z,thick*.57],[x+Math.cos(a)*r*.61,y+.006,z+Math.sin(a)*r*.61,thick*.28],[xx,-.045,zz,.004]],5);
    }
+  }
+  if(sawane){
+   sawaneCrown({type,leaves,timber,trunk,seed:i,thick,style:S,far,branch});
+   return {parts:{trunk:timber,leaves}};
   }
   const details=[];
  const n=far?(type==='cedar'?4:3):dec?6:type==='pine'?5:7;
@@ -107,12 +112,12 @@ function treeModel(type,i,soft,far,rich=false){
  return {parts:{trunk:timber,leaves}};
 }
 const trees=new Map();
-export function inkTreeLibrary(soft,rich=false){
- const key=soft+':'+rich;
+export function inkTreeLibrary(soft,rich=false,sawane=false){
+ const key=soft+':'+rich+':'+sawane;
  if(!trees.has(key)){
   const library={};
-  for(const [name,type,seed] of treeCatalog)library[name]=treeModel(type,seed,soft,false,rich);
-  for(const [name,type,seed] of treeCatalog.filter(([name])=>!name.includes('-')))library[name+'-far']=treeModel(type,seed,true,true);
+  for(const [name,type,seed] of treeCatalog)library[name]=treeModel(type,seed,soft,false,rich,sawane);
+  for(const [name,type,seed] of treeCatalog.filter(([name])=>!name.includes('-')))library[name+'-far']=treeModel(type,seed,true,true,false,sawane);
   trees.set(key,library);
  }
  return trees.get(key);
@@ -121,7 +126,10 @@ export function inkTreeLibrary(soft,rich=false){
 export const woodlandNearHouse=Object.freeze([1.05,-11.6,4.5,true]);
 const corners=new WeakMap();
 export function treeInkBounds(p,soft){
- const tree=inkTreeLibrary(soft)[p.kind],matrix=pose(p),out=new T.Box3(),v=new T.Vector3();
+ return treeModelBounds(inkTreeLibrary(soft)[p.kind],p);
+}
+function treeModelBounds(tree,p){
+ const matrix=pose(p),out=new T.Box3(),v=new T.Vector3();
  for(const part of Object.values(tree.parts)){
   if(!corners.has(part)){
    const b=new T.Box3();
@@ -148,9 +156,21 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
- const result=makeForestCards(placements,cards,'ink-woodland')??placeLibrary(inkTreeLibrary(soft,rich),placements,soft,'ink-woodland');
+ let result;
+ if(sawane){
+  const models=inkTreeLibrary(soft,false,true),previous=inkTreeLibrary(soft);
+  const library={...models};
+  const dressed=placements.map(p=>{
+   if(!clearance.some(b=>p.x>b.min.x-6&&p.x<b.max.x+6&&p.z>b.min.z-6&&p.z<b.max.z+6))return p;
+   const bounds=treeModelBounds(models[p.kind],p);
+   if(!clearance.some(b=>b.clone().expandByScalar(.31).intersectsBox(bounds)))return p;
+   const kind='eave-clear-'+p.kind;library[kind]=previous[p.kind];return {...p,kind};
+  });
+  result=placeLibrary(library,dressed,soft,'ink-woodland');
+  result.userData.sawaneWoodland=true;
+ }else result=makeForestCards(placements,cards,'ink-woodland')??placeLibrary(inkTreeLibrary(soft,rich),placements,soft,'ink-woodland');
  result.userData.natureCanopies=placements;
  result.userData.trunks=placements.filter(p=>!p.kind.endsWith('-far')).map(p=>({
   x:p.x,z:p.z,rx:p.sx*.047,rz:p.sz*.043,angle:p.angle,
