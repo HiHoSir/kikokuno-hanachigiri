@@ -38,7 +38,7 @@ test('harmony trees use dry ground, keep the path and eaves, and register matchi
  }
  assert.ok(g.getObjectByName('sawane-upright-cedar'));
 });
-for(const [name,styled] of [['layout',false],['unified art',true]])test(name+' keeps the house, mirror, sluice, trail and hillside exit reachable',async()=>{
+for(const [name,styled,farm] of [['layout',false,false],['unified art',true,false],['crops',true,true]])test(name+' keeps the house, mirror, sluice, trail and hillside exit reachable',async()=>{
  const T=await import('../../game/assets/three.mjs');
  const {build}=await import('../../game/scene.mjs');
  const {spawn,step,interact}=await import('../../game/world.mjs');
@@ -49,9 +49,10 @@ for(const [name,styled] of [['layout',false],['unified art',true]])test(name+' k
  const load=T.TextureLoader.prototype.load;T.TextureLoader.prototype.load=()=>new T.Texture();
  try{
   const scene=new T.Scene(),tex=new Texture();
-  Object.assign(scene.userData,{sawaneHarmony:true,sawanePainted:{trees:tex,herbs:tex},sawaneComposed:tex,sawaneUprightCedar:tex,sawaneStyle:styled?tex:null});
+  Object.assign(scene.userData,{sawaneHarmony:true,sawanePainted:{trees:tex,herbs:tex},sawaneComposed:tex,sawaneUprightCedar:tex,sawaneStyle:styled?tex:null,sawaneFarm:farm});
   const elders=Object.fromEntries(['farmer','host'].map(r=>[r,decodeElder(valleyAssetFor(r))]));
   const stage=build(scene,false,true,elders,true,true);
+  if(farm){assert.ok(scene.getObjectByName('sawane-rice-clumps')?.count>150);assert.ok(scene.getObjectByName('sawane-leafy-vegetables')?.count>35);}
   const visit=[{...spawn}],seen=new Set(),reached=new Set(),actions=new Set(),stride=.27;
   for(let i=0;i<visit.length;i++){
    const p=visit[i];const where=interact(p);if(where)reached.add(where.id);

@@ -1,3 +1,4 @@
+import {gardenTreePosition} from './sawane-crops.mjs?v=sawaneFarm1';
 import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneStyle1';
@@ -175,7 +176,7 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null,harmony=false,occupied=null,styleTexture=null){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null,harmony=false,occupied=null,styleTexture=null,farm=false){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  let result;
  const visualPlacements=new Map(), suppressed=new Set();
@@ -209,7 +210,9 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   const dressed=placements.flatMap(p=>{
    const profile=composedTexture&&composedTreeProfile(p,Boolean(cedarTexture));
    if(profile){
-    const root=profile.standalone?{...p,...uprightCedarFoot()}:p;
+    const amberMoved=farm&&!profile.standalone&&profile.tile===0;
+    const foot=amberMoved?{...gardenTreePosition,y:sawaneGround(gardenTreePosition.x,gardenTreePosition.z)-.025}:null;
+    const root=profile.standalone?{...p,...uprightCedarFoot()}:foot?{...p,...foot}:p;
     const tree=crownSurface(root,profile);
     if(safeCrown(tree,clearance)){
      (profile.standalone?cedars:profiles).push(tree);

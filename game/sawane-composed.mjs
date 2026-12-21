@@ -12,9 +12,9 @@ export function uprightCedarFoot(){
  const x=14.40,z=-4.65;
  return {x,z,y:meshGroundHeight(x,z,terrainGrid(false))-.016};
 }
-export function composedRootShade(x,z,upright=false){
+export function composedRootShade(x,z,upright=false,tree=null){
  const oval=(cx,cz,rx,rz)=>1-soft(Math.hypot((x-cx)/rx,(z-cz)/rz));
- return 1-.27*oval(1.07,-11.56,.97,.74)-.30*(upright?oval(14.40,-4.65,1.22,.81):oval(16.83,-6.53,1.22,.81));
+ return 1-.27*oval(tree?.x??1.07,tree?.z??-11.56,.97,.74)-.30*(upright?oval(14.40,-4.65,1.22,.81):oval(16.83,-6.53,1.22,.81));
 }
 export function composedTreeProfile(p,upright=false){
  if(Math.hypot(p.x-1.05,p.z+11.6)<.03)return {tile:0,w:4.12,h:4.08,pivot:.61,bend:.64};
