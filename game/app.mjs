@@ -24,7 +24,7 @@ import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './sus
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
-import {loadForestCards} from './tree-cards.mjs?v=willowform1';
+import {loadForestCards} from './tree-cards.mjs?v=cedarform1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
 import {buildLakeside} from './lakeside-scene.mjs?v=willowform1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';

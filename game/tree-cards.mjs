@@ -5,6 +5,7 @@ import {inkTexture} from './toon.mjs';
 // are the painted root at the alpha cut: they are the anchor, not the file edge.
 export const CARD_PAINTINGS=Object.freeze({
  cedar:{file:'./assets/cedar.webp',u:.515,root:526/530},
+ cedarFlare:{file:'./assets/cedar-flare.svg',u:.5,root:416/420},
  maple:{file:'./assets/maple.webp',u:.492,root:488/493},
  broad:{file:'../prototypes/current/dist/webgl/assets/tree.webp',u:.502,root:432/448},
  pine:{file:'./assets/red-pine.webp',u:.3791,root:.9898},
@@ -13,6 +14,7 @@ export const CARD_PAINTINGS=Object.freeze({
 });
 const originals=new Set(['cedar','maple','broad']);
 export function treeCardSpecies(kind,textures=null){
+ if(kind.startsWith('cedar')&&textures?.cedarFlare)return 'cedarFlare';
  if(kind.startsWith('pine')&&textures?.pine)return 'pine';
  if(kind.startsWith('willow')&&textures?.willow)return 'willow';
  return kind.startsWith('cedar')?'cedar':kind.startsWith('maple')||kind.startsWith('willow')?'maple':'broad';
@@ -39,8 +41,8 @@ export function wetlandCards(trees,besideWater){
 }
 export function treeCardLayout(tree,species=treeCardSpecies(tree.kind)){
  const {kind}=tree,far=kind.endsWith('-far'),art=CARD_PAINTINGS[species];
- const h=tree.sy*(species==='cedar'?1.115:species==='willow'?1.00:kind.startsWith('pine')?1.015:1.087);
- const width=species==='cedar'?.43:species==='pine'?.67:species==='willow'?.84:far?.53:.60;
+ const h=tree.sy*(species.startsWith('cedar')?1.115:species==='willow'?1.00:kind.startsWith('pine')?1.015:1.087);
+ const width=species==='cedarFlare'?.485:species==='cedar'?.43:species==='pine'?.67:species==='willow'?.84:far?.53:.60;
  const w=Math.min(tree.sx,tree.sz)*width;
  const low=tree.y-.018,count=far?2:3;
  return Array.from({length:count},(_,j)=>{
