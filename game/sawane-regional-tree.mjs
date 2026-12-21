@@ -1,23 +1,29 @@
+import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=fieldVolume1';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeFacing1';
 
 const CANOPY_OPACITY=.46;
-function regionalClearance(mesh,surfaces){
+function regionalClearance(mesh,surfaces,precise=false){
  const focus={value:new T.Vector3(1e5,1e5,1e5)},active={value:0},trees=[];
  for(const q of surfaces){
   for(let i=0;i<q.p.length;i+=3)trees.push(...q.anchor);
  }
  mesh.geometry.setAttribute('treeAnchor',new T.Float32BufferAttribute(trees,4));
+ const brush=mesh.userData.solidTrees?mesh.material.onBeforeCompile:null;
+ const volume=Boolean(brush||mesh.userData.detailSprays);
+ const opacity=volume?.29:CANOPY_OPACITY;
  const shade=(material,pass)=>{
-  material.customProgramCacheKey=()=>'sawane-regional-foreground-alpha-'+pass;
-  material.onBeforeCompile=s=>{
+  material.customProgramCacheKey=()=>'sawane-regional-foreground-alpha-'+pass+(brush?'-brush2':volume?'-sprays2':'')+(precise?'-precise1':'');
+  material.onBeforeCompile=(s,r)=>{
+   brush?.call(material,s,r);
    s.uniforms.regionalFocus=focus;s.uniforms.regionalFadeActive=active;
    s.vertexShader='attribute vec4 treeAnchor; varying vec4 linkTree; varying vec3 linkWood;\n'+s.vertexShader.replace(
-    '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;linkWood=position;');
+    '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;linkWood=transformed;');
    s.fragmentShader='uniform vec3 regionalFocus; uniform float regionalFadeActive; varying vec4 linkTree; varying vec3 linkWood;\n'+s.fragmentShader.replace(
     '#include <alphatest_fragment>',`#include <alphatest_fragment>
     float fade=0.;
+    float lensGap=distance(cameraPosition,linkWood);
     if(regionalFadeActive>.5){
      vec2 ray=regionalFocus.xz-cameraPosition.xz;
      float t=dot(linkTree.xz-cameraPosition.xz,ray)/max(dot(ray,ray),.0001);
@@ -27,10 +33,19 @@ function regionalClearance(mesh,surfaces){
       *smoothstep(-.075,.17,t)*(1.-smoothstep(.91,1.04,t))
       *smoothstep(linkTree.y-.20,linkTree.y+.30,yy)
       *(1.-smoothstep(linkTree.y+linkTree.w*.72,linkTree.y+linkTree.w+.22,yy));
-     fade=max(smoothstep(.34,.66,cover),1.-smoothstep(.58,1.06,distance(cameraPosition,linkWood)));
+     fade=max(smoothstep(.34,.66,cover),1.-smoothstep(.58,${volume?'1.88':'1.06'},lensGap));
+     ${precise?`
+     vec3 playerRay=regionalFocus-cameraPosition;
+     float along=dot(linkWood-cameraPosition,playerRay)/max(dot(playerRay,playerRay),.0001);
+     vec3 fringe=linkWood-mix(cameraPosition,regionalFocus,clamp(along,0.,1.));
+     fringe.y*=.63;
+     float coversPlayer=(1.-smoothstep(.43,.71,length(fringe)))
+      *smoothstep(.01,.17,along)*(1.-smoothstep(.96,1.04,along));
+     fade=max(fade,coversPlayer);
+     `:''}
     }
     ${pass==='solid'?'if(fade>.001)discard;':`if(fade<=.001)discard;
-    ${pass==='color'?`diffuseColor.a=mix(1.,${CANOPY_OPACITY},fade);`:''}`}
+    ${pass==='color'?`diffuseColor.a=mix(1.,${opacity}${volume?'*mix(.09,1.,smoothstep(.45,2.45,lensGap))':''},fade);`:''}`}
     `);
   };
  };
@@ -39,13 +54,13 @@ function regionalClearance(mesh,surfaces){
  const depthMat=mesh.material.clone(),colorMat=mesh.material.clone();
  for(const m of [depthMat,colorMat]){m.transparent=true;m.forceSinglePass=true;delete m.userData.regionalFocus;}
  depthMat.colorWrite=false;
- colorMat.depthWrite=false;colorMat.depthFunc=T.EqualDepth;colorMat.userData.foregroundOpacity=CANOPY_OPACITY;
+ colorMat.depthWrite=false;colorMat.depthFunc=T.EqualDepth;colorMat.userData.foregroundOpacity=opacity;
  // RGB uses normal alpha. Mark blended pixels in the ink render target's
  // alpha channel so its depth-outline pass will not draw an opaque leaf edge.
  colorMat.blending=T.CustomBlending;colorMat.blendSrc=T.SrcAlphaFactor;colorMat.blendDst=T.OneMinusSrcAlphaFactor;
- colorMat.blendEquationAlpha=T.AddEquation;colorMat.blendSrcAlpha=T.ZeroFactor;colorMat.blendDstAlpha=T.OneMinusSrcAlphaFactor;
+ colorMat.blendEquationAlpha=T.AddEquation;colorMat.blendSrcAlpha=T.ZeroFactor;colorMat.blendDstAlpha=volume?T.ZeroFactor:T.OneMinusSrcAlphaFactor;
  shade(depthMat,'depth');shade(colorMat,'color');
- for(const m of [mesh.material,depthMat,colorMat])installCanopyFacing(m,mesh.userData.canopyCameraFacing);
+ if(mesh.userData.canopyCameraFacing)for(const m of [mesh.material,depthMat,colorMat])installCanopyFacing(m,mesh.userData.canopyCameraFacing);
  const depth=new T.Mesh(mesh.geometry,depthMat),color=new T.Mesh(mesh.geometry,colorMat);
  depth.name=mesh.name+'-fade-depth';color.name=mesh.name+'-fade-color';
  // All foliage writes its nearest depth before blending. Crossed cards do not
@@ -59,18 +74,26 @@ function regionalClearance(mesh,surfaces){
   const needed=surfaces.some(({anchor:[x,y,z,h]})=>{
    const bx=x-cam.x,bz=z-cam.z,t=(bx*rx+bz*rz)/len;
    // Broad-phase only; the GPU uses the narrower feature and distance mask.
-   return ((t>-.076&&t<1.041)&&Math.hypot(bx-rx*Math.max(0,Math.min(1,t)),bz-rz*Math.max(0,Math.min(1,t)))<Math.max(.83,h*.30))
-    || (Math.hypot(bx,bz)<1.18+h*.62&&cam.y>y-1.08&&cam.y<y+h+1.15);
+   return ((t>-.076&&t<1.041)&&Math.hypot(bx-rx*Math.max(0,Math.min(1,t)),bz-rz*Math.max(0,Math.min(1,t)))<Math.max(.83,h*(precise?.58:.30)))
+    || (Math.hypot(bx,bz)<(volume?1.96:1.18)+h*.62&&cam.y>y-1.08&&cam.y<y+h+1.15);
   });
   active.value=needed?1:0;depth.visible=color.visible=needed;
  };
 }
-export function regionalWoodland(placements,atlas,name,{height}={}){
+export function regionalWoodland(placements,atlas,name,{height,volumeDistance,volumeBudget,boughAtlas}={}){
  const middle=atlas?.middle,cedar=atlas?.cedar;
  if(!middle||!cedar||!placements.length)return null;
  const c=[],p=[],group=new T.Group();
  group.name=name;group.userData.natureCanopies=placements;
+ const near=volumeDistance?pickFieldVolume(placements,volumeDistance,volumeBudget):[];
+ const solid=new Set(near);
+ if(solid.size){
+  const {mesh,surfaces,edges,edgeAnchors}=makeFieldVolume(near,height,name,boughAtlas);
+  regionalClearance(mesh,surfaces,Boolean(volumeDistance));group.add(mesh);
+  if(edges){regionalClearance(edges,edgeAnchors,Boolean(volumeDistance));group.add(edges);}
+ }
  for(const tree of placements){
+  if(solid.has(tree))continue;
   const {kind,x,y,z}=tree,far=kind.endsWith('-far'),sugi=kind.startsWith('cedar'),matsu=kind.startsWith('pine');
   const reverse=!sugi&&Math.sin(x*4.23+z*2.11)>.18;
   const profile={tile:sugi||matsu?0:1,standalone:sugi,
@@ -90,7 +113,7 @@ export function regionalWoodland(placements,atlas,name,{height}={}){
  }
  for(const [surfaces,texture,suffix] of [[c,cedar,'cedars'],[p,middle,'branches']]){
   const mesh=displayComposedTrees(surfaces,texture,name+'-'+suffix);
-  if(mesh){regionalClearance(mesh,surfaces);group.add(mesh);}
+  if(mesh){regionalClearance(mesh,surfaces,Boolean(volumeDistance));group.add(mesh);}
  }
  return group;
 }

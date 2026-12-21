@@ -1,5 +1,5 @@
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
@@ -200,7 +200,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
   if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
  }
- const forest=(regional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'overland-forest',{height:h}):null)
+ const forest=(regional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'overland-forest',{height:h,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>{const p=geography(x,z);return Math.min(p.road,p.side,p.east);}):undefined}):null)
   ??makeForestCards(trees,scene.userData.natureCards,'overland-forest')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'overland-forest');
  forest.userData.natureCanopies=trees;
  scene.add(mesh(objects),forest,placeLibrary(inkRockLibrary(),rocks,soft,'overland-banks'));

@@ -4,7 +4,7 @@ import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=sawaneRegions1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
 import {embedDryStone} from './sawane-harmony.mjs?v=sawaneHarmony1';
@@ -157,7 +157,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   for(const p of back)nature.push({x:p.x,y:p.y,z:p.z,kind:p.pine?'cedar-far':'maple-far',
    angle:p.turn,sx:p.tall*.88,sy:p.tall,sz:p.tall*.93,tone:.80+.11*hash(p.x,p.z)});
  }
- const forest=(regional?regionalWoodland(nature,scene.userData.regionalTreeAtlas,'mainland-woodland',{height:yAt}):null)??makeForestCards(nature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
+ const forest=(regional?regionalWoodland(nature,scene.userData.regionalTreeAtlas,'mainland-woodland',{height:yAt,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>{const p=fieldTerrain(x,z);return Math.min(p.road,p.lookout);}):undefined,volumeBudget:10}):null)??makeForestCards(nature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
 
  if(!regional||!scene.userData.regionalTreeAtlas)addForestDepth(scene,[[-17,-16.5,11,8.2,102,3.3],[3,-19,12,7.4,126,3.75],[20,-14,9,10,78,3.6]],(x,z)=>{
   const p=fieldTerrain(x,z);return p.type==='slope'&&p.road>4.1&&p.shore>5.0&&!p.brook.wet?yAt(x,z):null;

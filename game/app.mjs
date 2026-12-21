@@ -32,9 +32,9 @@ import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
 import {buildLakeside} from './lakeside-scene.mjs?v=readableShots1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
-import {buildOverland} from './overland-scene.mjs?v=treeFacing1';
+import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=treeFacing1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=fieldVolume1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
@@ -127,9 +127,11 @@ function sceneFor(area,style){
   world.userData.lakeJoinery=world.userData.lakeCarpentry&&lakeJoineryPreview;
   world.userData.lakeExteriors=world.userData.lakeCarpentry&&lakeExteriorsPreview;
   world.userData.sawaneRegional=Boolean(regionalPreview&&area!=='valley'&&!soft);
+  world.userData.regionalTreeVolume=world.userData.sawaneRegional&&canopyMode==='volume';
   if(world.userData.sawaneRegional){
    world.userData.regionalTreeAtlas=styleAtlas&&uprightCedar?{middle:styleAtlas,cedar:uprightCedar}:null;
    world.userData.regionalHerbAtlas=sawaneTexture?.herbs;
+   world.userData.regionalBoughAtlas=sawaneTexture?.trees;
    if(area==='lake')world.userData.regionalWillowCards=willowCards;
   }
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
