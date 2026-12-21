@@ -1,11 +1,10 @@
 import * as T from './assets/three.mjs';
-import {celActor} from './character-cel.mjs?v=valley16';
+import {celActor} from './character-cel.mjs?v=lakeSurface1';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
 const roles=[
  {...FISHER_POS,id:'hamlet',asset:'fisher-indigo',previousAsset:'fisherman',yaw:.49,approach:{x:-.97,z:-28.65}},
  {x:.19,z:-32.20,r:1.15,id:'tea-dyer',asset:'dyer-rust',previousAsset:'tea-dyer',yaw:-.81,approach:{x:-.71,z:-31.85}},
- {x:-2.45,z:-21.38,r:1.15,id:'mill-hand',asset:'mill-hand',yaw:-.97,approach:{x:-3.55,z:-21.57}},
  {x:-7.38,z:-6.70,r:1.08,id:'shore-boy',asset:'shore-boy',yaw:.74,child:true,approach:{x:-6.48,z:-6.42}},
  {x:-6.04,z:-24.02,r:1.08,id:'errand-girl',asset:'errand-girl',yaw:.78,child:true,approach:{x:-5.13,z:-23.76}}
 ];
@@ -33,27 +32,46 @@ const casual=Object.freeze({
   '洗った布は、いつも桟橋の杭にかけて干すんだ。今日は、ずいぶん下まで杭がむき出しだねえ。',
   '漁の舟も出ないから、茶店は朝から静かなもんさ。'
  ])}),
- 'mill-hand':Object.freeze({who:'水車番',lines:Object.freeze([
-  '軸を外して見たけど、歯はひとつも欠けていなかった。壊れてるのは水車じゃなさそうだ。',
-  '葉を浮かべてみな。どこから流れが変になるか、目で追えるぞ。'
- ])})
+
 });
 export const residentTalk=id=>casual[id]??null;
 
 const srgb=Array.from({length:256},(_,i)=>{const f=i/255;return f<=.04045?f/12.92:((f+.055)/1.055)**2.4;});
+function residentNormals(g){
+ g.computeVertexNormals();
+ // UV seams split texture coordinates, not the smooth shading at those points.
+ if(!g.hasAttribute('uv'))return;
+ const pos=g.getAttribute('position'),normal=g.getAttribute('normal'),groups=new Map();
+ const keys=new Array(pos.count);
+ for(let i=0;i<pos.count;i++){
+  const key=[pos.getX(i),pos.getY(i),pos.getZ(i)].join('/');
+  let group=groups.get(key);
+  if(!group){group=[0,0,0];groups.set(key,group);}
+  group[0]+=normal.getX(i);group[1]+=normal.getY(i);group[2]+=normal.getZ(i);keys[i]=group;
+ }
+ for(let i=0;i<pos.count;i++){
+  const [x,y,z]=keys[i],len=Math.hypot(x,y,z)||1;
+  normal.setXYZ(i,x/len,y/len,z/len);
+ }
+ normal.needsUpdate=true;
+}
 export function decodeLakeResident(buffer){
  const view=new DataView(buffer);
- if(view.byteLength<12||view.getUint32(0)!==0x4c4e4331)throw new Error('Missing LNC1 resident mesh');
- const n=view.getUint32(4,true),k=view.getUint32(8,true),at=12+n*16;
+ if(view.byteLength<12)throw new Error('Missing resident mesh header');
+ const kind=view.getUint32(0),textured=kind===0x4c4e4332;
+ if(!textured&&kind!==0x4c4e4331)throw new Error('Missing resident mesh header');
+ const stride=textured?10:16,n=view.getUint32(4,true),k=view.getUint32(8,true),at=12+n*stride;
  if(!n||n>65535||!k||k%3||at+2*k!==view.byteLength)throw new Error('Invalid resident mesh length');
- const p=new Float32Array(n*3),rgb=new Float32Array(n*3),indices=new Uint16Array(k);
+ const p=new Float32Array(n*3),appearance=new Float32Array(n*(textured?2:3)),indices=new Uint16Array(k);
  for(let i=0;i<n;i++){
-  const base=12+i*16;
+  const base=12+i*stride;
   for(let c=0;c<3;c++){
-   const value=view.getFloat32(base+c*4,true);
+   const value=textured?view.getInt16(base+c*2,true)/8192:view.getFloat32(base+c*4,true);
    if(!Number.isFinite(value)||Math.abs(value)>3)throw new Error('Invalid resident vertex');
-   p[3*i+c]=value;rgb[3*i+c]=srgb[view.getUint8(base+12+c)];
+   p[3*i+c]=value;
+   if(!textured)appearance[3*i+c]=srgb[view.getUint8(base+12+c)];
   }
+  if(textured)for(let c=0;c<2;c++)appearance[2*i+c]=view.getUint16(base+6+c*2,true)/65535;
  }
  for(let i=0;i<k;i++){
   const v=view.getUint16(at+2*i,true);
@@ -61,18 +79,18 @@ export function decodeLakeResident(buffer){
   indices[i]=v;
  }
  const g=new T.BufferGeometry();
- g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(rgb,3));
- g.setIndex(new T.BufferAttribute(indices,1));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+ g.setAttribute('position',new T.BufferAttribute(p,3));
+ g.setAttribute(textured?'uv':'color',new T.BufferAttribute(appearance,textured?2:3));
+ g.setIndex(new T.BufferAttribute(indices,1));residentNormals(g);g.computeBoundingBox();g.computeBoundingSphere();
  return g;
 }
 // The approved field model is the scale reference. Each threshold is fitted
 // to the neck on the unchanged mesh, not to its overall bounding-box ratio.
 const headFits=Object.freeze({
- 'fisher-indigo':[1.125,1.225,1.13,1.05,1.10,.01],
- 'dyer-rust':[1.065,1.150,1.16,1.05,1.09,0],
- 'mill-hand':[1.295,1.414,1.58,1.22,1.19,.012],
- 'shore-boy':[.775,.858,1.17,1.047,1.105,.005],
- 'errand-girl':[.764,.837,1.10,1.046,1.080,0]
+ 'fisher-indigo':[1.125,1.225,1.035,1.087,1.065,.01],
+ 'dyer-rust':[1.065,1.150,1.053,1.095,1.065,0],
+ 'shore-boy':[.775,.858,1.04,1.073,1.062,.005],
+ 'errand-girl':[.764,.837,1.025,1.07,1.055,0]
 });
 export function fitLakeHead(geometry,asset){
  const fit=headFits[asset];
@@ -86,7 +104,7 @@ export function fitLakeHead(geometry,asset){
   p.setXYZ(i,cx+(p.getX(i)-cx)*(1+w*(sx-1)),crown+(y-crown)*(1+w*(sy-1)),p.getZ(i)*(1+w*(sz-1)));
  }
  p.needsUpdate=true;
- geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ residentNormals(geometry);geometry.computeBoundingBox();geometry.computeBoundingSphere();
  return geometry;
 }
 const requests=new Map();
@@ -94,10 +112,16 @@ function loadModels(mode){
  const people=lakeResidentsFor(mode);
  if(!requests.has(mode)){
   requests.set(mode,Promise.all(people.map(async n=>{
-   const r=await fetch(new URL('./assets/lake-'+n.asset+'.bin?v=lakeVariants1',import.meta.url));
+   const textured=mode!=='previous';
+   const root='./assets/lake-'+n.asset;
+   const [r,texture]=await Promise.all([
+    fetch(new URL(root+(textured?'-uv.bin?v=lakeSurface1':'.bin?v=lakeVariants1'),import.meta.url)),
+    textured?new T.TextureLoader().loadAsync(new URL(root+'.webp?v=lakeSurface1',import.meta.url).href):null
+   ]);
    if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
    const geometry=decodeLakeResident(await r.arrayBuffer());
-   return mode===true?fitLakeHead(geometry,n.asset):geometry;
+   if(texture)texture.colorSpace=T.SRGBColorSpace;
+   return {geometry:mode===true?fitLakeHead(geometry,n.asset):geometry,texture};
   })).catch(e=>{requests.delete(mode);throw e;}));
  }
  return requests.get(mode);
@@ -110,7 +134,8 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
  const mode=world.userData.lakeResidentMode??true;
  const ready=read(mode).then(meshes=>{
   for(const [i,n] of lakeResidentsFor(mode).entries()){
-   const o=celActor(meshes[i],3,soft);
+   const {geometry,texture}=meshes[i];
+   const o=celActor(geometry,3,soft,null,texture);
    o.name='lake-resident-'+n.asset;o.position.set(n.x,height(n.x,n.z),n.z);o.rotation.y=n.yaw;
    const shadow=new T.Mesh(shadowShape,shadowMaterial);
    shadow.rotation.x=-Math.PI/2;shadow.scale.set(n.child?.196:.255,n.child?.132:.17,1);

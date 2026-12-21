@@ -8,8 +8,8 @@ import {lakesidePose,lakesideSceneryPose} from '../../game/lakeside-view.mjs';
 import {applyWalkingLens,portraitCenterShift} from '../../game/walking-camera.mjs';
 import {readFile} from 'node:fs/promises';
 
-test('the five spots have distinct roles and approachable talk spots without masking doors or waterwheel',()=>{
- assert.equal(new Set(LAKE_RESIDENTS.map(n=>n.asset)).size,5);
+test('the four spots have distinct roles and approachable talk spots without masking doors or waterwheel',()=>{
+ assert.equal(new Set(LAKE_RESIDENTS.map(n=>n.asset)).size,4);
  for(const n of LAKE_RESIDENTS){
   assert.equal(lakeAction(n.approach,true)?.id,n.id);
   assert.ok(residentTalk(n.id)?.lines.length||n.id==='hamlet');
@@ -59,7 +59,7 @@ test('the scenery leaves the new residents visible and the village lane permits 
  }
 });
 
-test('the five villagers leave room for the lane and populate both sides of the bridge',()=>{
+test('the four villagers leave room for the lane and populate both sides of the bridge',()=>{
  for (const [i,a] of LAKE_RESIDENTS.entries()) for(const b of LAKE_RESIDENTS.slice(i+1))
   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=3.5,a.id+' crowds '+b.id);
  assert.ok(LAKE_RESIDENTS.find(n=>n.id==='shore-boy').z>-10);
@@ -97,19 +97,44 @@ test('lake villagers match the approved field head scale without moving their fe
  const n=hero.readUInt32LE(4),heroPoints=new Float32Array(hero.buffer,hero.byteOffset+12,n*3);
  // The shoulder and horn are outside this sample of Hizuki's head silhouette.
  const reference= sliceWidth(heroPoints,1.22,1.37);
- const band={'fisher-indigo':1.23,'dyer-rust':1.15,'mill-hand':1.42,'shore-boy':.86,'errand-girl':.83};
+ const band={'fisher-indigo':1.23,'dyer-rust':1.15,'shore-boy':.86,'errand-girl':.83};
  for(const {asset,child} of LAKE_RESIDENTS){
   const file=await readFile(new URL('../../game/assets/lake-'+asset+'.bin',import.meta.url));
   const g=decodeLakeResident(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength));
   const p=g.getAttribute('position'),old=p.array.slice(),idx=g.index.array;
   const height=g.boundingBox.max.y;
   fitLakeHead(g,asset);
-  const expected=child?[.77,.88]:[.83,.99];
+  const pre=sliceWidth(old,band[asset]);
+  assert.ok(sliceWidth(p.array,band[asset])/pre<=1.07,asset+' head artificially widened');
+  const expected=child?[.67,.84]:[.80,.95];
   const ratio=sliceWidth(p.array,band[asset])/reference;
   assert.ok(ratio>=expected[0]&&ratio<=expected[1],asset+' ratio '+ratio);
   assert.equal(g.index.array,idx);
   assert.ok(Math.abs(g.boundingBox.max.y-height)<.005);
   for(let i=0;i<old.length;i+=3)if(old[i+1]<height*.67)
    assert.deepEqual(p.array.subarray(i,i+3),old.subarray(i,i+3));
+ }
+});
+
+
+test('all supported casts omit the retired mill hand but leave the waterwheel clue',async()=>{
+ const {lakeResidentsFor}=await import('../../game/lake-residents.mjs');
+ for(const mode of [true,false,'previous','unfit'])assert.ok(lakeResidentsFor(mode).every(n=>n.id!=='mill-hand'));
+ assert.equal(residentTalk('mill-hand'),null);
+ assert.equal(lakeAction(OBSERVE,true)?.id,'upstream');
+});
+
+test('adopted villagers have UV-mapped materials from the approved Blender bases',async()=>{
+ for(const {asset} of LAKE_RESIDENTS){
+  const read=ext=>readFile(new URL('../../game/assets/lake-'+asset+ext,import.meta.url));
+  const mesh=await read('-uv.bin'),tex=await read('.webp');
+  assert.equal(mesh.toString('ascii',0,4),'LNC2');
+  assert.equal(tex.toString('ascii',8,12),'WEBP');
+  assert.ok(mesh.length+tex.length<240000,asset);
+  const g=decodeLakeResident(mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength));
+  const uv=g.getAttribute('uv');
+  assert.equal(uv.count,g.getAttribute('position').count);
+  assert.ok(g.index.count>2000&&uv.array.every(x=>x>=0&&x<=1));
+  assert.ok(new Set(uv.array).size>1000,'UVs must not be replaced by flat or per-vertex color');
  }
 });

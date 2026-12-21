@@ -48,3 +48,14 @@ node --test tests/opening/lake-residents.test.mjs
 実際の緋月のフィールド用3Dモデルと、同じ距離・縮尺で並べて確認する。湖畔の住人には `game/lake-residents.mjs` の `fitLakeHead` が、首から上だけを滑らかに補正する。モデル、服、体の高さ、足元の位置は差し替えない。大人と子供で同じ頭の幅に揃えるのではなく、子供の頭は大人より小さく保つ。水車番は旧素体由来なので、ほかの4体より補正幅が大きい。
 
 `?lakeResidents=unfit` で、今の配置・建物・人数のまま補正前と比較できる。編集用Blender素材およびLNC1の元データはそのまま。歩行実装の際も同じ頭の比率を維持できるよう、この数値を元の骨格に合わせて移す。
+
+## 採用版：元テクスチャを保持（LNC2）
+
+旧LNC1の書き出しはテクスチャ色を約6000頂点に焼いていたため、目・生え際・帯や襟の細い境界は面の途中で滲んだ。屋外の採用4体は見た目承認済みの同じBlenderからLNC2に書き出し、UVの継ぎ目を残して元の色画像をサンプリングする。輪郭用の面数・足の位置・服・ポーズは維持する。旧水車番は全表示モードから外し、水車を調べる進行は残す。旧バイナリは資料として保持する。
+
+```sh
+blender -b <variant.blend> --python-exit-code 1 -P authoring/lake-residents/export-textured.py -- game/assets/lake-<id>-uv.bin atlas.png
+python -c 'from PIL import Image; im=Image.open("atlas.png").convert("RGB"); im.thumbnail((768,768),Image.Resampling.LANCZOS); im.save("game/assets/lake-<id>.webp",quality=91,method=6)'
+```
+
+LNC2: 12バイトのヘッダに頂点数、インデックス数。各頂点は1/8192mの位置 i16×3、正規化UV u16×2。インデックスは u16。色テクスチャはsRGBのWebP。湖畔の村だけで読む。4体の転送量は約890KB。頭部は横への引き延ばしを抑え、縦横・奥行きの釣り合いを取り直した。未補正との比較は従来の `lakeResidents=unfit` で可能。

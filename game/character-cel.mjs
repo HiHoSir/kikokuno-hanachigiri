@@ -14,7 +14,7 @@ const revealCode=`
   if(actorReveal < 1. && fract(dot(floor(gl_FragCoord.xy),vec2(.75487766,.56984029))) >= actorReveal) discard;
 `;
 let paint;
-function paintMaterial(eyeMap){
+function paintMaterial(eyeMap,surfaceMap){
  const eyeVertex=eyeMap?'attribute vec3 eyeProjection; varying vec3 eyeSample;':'';
  const eyeFragment=eyeMap?'uniform sampler2D eyeMap; varying vec3 eyeSample;':'';
  const eyePaint=eyeMap?`
@@ -28,13 +28,14 @@ function paintMaterial(eyeMap){
     }`:'';
 
  return new T.ShaderMaterial({
-  vertexColors:true,side:T.DoubleSide,uniforms:{worldSun:{value:SUN},actorReveal:{value:1},battleFill:{value:0},...(eyeMap?{eyeMap:{value:eyeMap}}:{})},
+  vertexColors:!surfaceMap,side:T.DoubleSide,uniforms:{worldSun:{value:SUN},actorReveal:{value:1},battleFill:{value:0},...(eyeMap?{eyeMap:{value:eyeMap}}:{}),...(surfaceMap?{surfaceMap:{value:surfaceMap}}:{})},
   vertexShader:`
     varying vec3 normalToCamera,colorBase;
     ${eyeVertex}
+    ${surfaceMap?'varying vec2 surfaceUV;':''}
     void main(){
      ${eyeMap?'eyeSample=eyeProjection;':''}
-     colorBase=color;
+     ${surfaceMap?'surfaceUV=uv; colorBase=vec3(1.);':'colorBase=color;'}
      normalToCamera=normalize(normalMatrix*normal);
      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }
@@ -42,13 +43,14 @@ function paintMaterial(eyeMap){
   fragmentShader:`
    uniform vec3 worldSun; uniform float actorReveal; uniform float battleFill; varying vec3 normalToCamera,colorBase;
    ${eyeFragment}
+   ${surfaceMap?'uniform sampler2D surfaceMap; varying vec2 surfaceUV;':''}
    void main(){
     ${revealCode}
     vec3 n=normalize(normalToCamera)*(gl_FrontFacing?1.:-1.);
     float d=dot(n,normalize(mat3(viewMatrix)*worldSun));
     float l=.61+.16*smoothstep(-.085,-.055,d)+.22*smoothstep(.225,.255,d)+.17*smoothstep(.655,.685,d);
     vec3 bias=mix(vec3(.96,.965,1.03),vec3(1.035,1.013,.97),smoothstep(.68,1.04,l));
-    vec3 baseTone=colorBase;
+    vec3 baseTone=${surfaceMap?'texture2D(surfaceMap,surfaceUV).rgb':'colorBase'};
     ${eyePaint}
     float faceLight=smoothstep(-.12,.78,n.z);
     float isSkin=smoothstep(.08,.25,baseTone.r-baseTone.b)*smoothstep(.42,.65,baseTone.g);
@@ -64,9 +66,9 @@ function paintMaterial(eyeMap){
  });
 }
 
-export function celActor(geometry,formId,soft=false,eyeMap=null){
+export function celActor(geometry,formId,soft=false,eyeMap=null,surfaceMap=null){
  const group=new T.Group();
- const surface=new T.Mesh(geometry,soft?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):eyeMap?paintMaterial(eyeMap):(paint??=paintMaterial()));
+ const surface=new T.Mesh(geometry,soft?new T.MeshLambertMaterial({vertexColors:!surfaceMap,map:surfaceMap,side:T.DoubleSide}):(eyeMap||surfaceMap)?paintMaterial(eyeMap,surfaceMap):(paint??=paintMaterial()));
  if(eyeMap)surface.userData.eyeMap=eyeMap;
  surface.userData.inkForm=formId;surface.userData.characterCel=true;
  if(!soft)surface.onBeforeRender=()=>{
