@@ -257,8 +257,58 @@ const lakeProfiles=Object.freeze({
  fisher:{roof:[0x55615b,0x6b7461,0x7f8268],wall:0xb7ad89,board:0x7e6851,kind:'board',awning:.26,lean:.09,pitch:.243,depth:.34,sweep:.12}
 });
 
-export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false}){
+// Two genuinely different roof plans share the same board/rafter pieces.
+// The inn has lower hips with inset end gables; the tea shop has the
+// long eave and main facade on the same side, spanning the counter.
+function transverseRoof(m,{x,z,w,d,e,rise,hip,p}){
+ const X=w*.5+(hip?.36:.32),Z=d*.5+(hip?.49:.43),H=.53;
+ const hull=(u,t,s,dy=0)=>{
+  const hipInset=hip?1-.365*Math.min(1,t/H):1;
+  return [x+u*X*hipInset,e+rise*(.72*t+.28*t*t)-.08+.079*(1-t)*u**6+dy,z+s*Z*(1-t)];
+ };
+ const levels=[0,.11,.24,.38,H,.68,.84,1];
+ for(const side of [-1,1]){
+  for(let k=0;k<levels.length-1;k++)for(let j=0;j<10;j++){
+   const t=levels[k],n=levels[k+1],u=-1+j*.2,v=u+.2;
+   const lo=hull(u,t,side,.021),lr=hull(v,t,side,.021);
+   quad(m,lo,lr,hull(v,n,side,.004),hull(u,n,side,.004),C(p.roof[1]).multiplyScalar(.92+.10*Math.sin(j*14.3+k*2.7)**2));
+   quad(m,lo,lr,hull(v,t,side,-.021),hull(u,t,side,-.021),p.roof[0]);
+   if(hip&&j%2===0)quad(m,hull(u+.078,t,side,.028),hull(u+.095,t,side,.028),hull(u+.095,n,side,.009),hull(u+.078,n,side,.009),p.roof[2]);
+  }
+  for(let i=0;i<10;i++){
+   const u=-.92+i*.20;
+   const a=hull(u,0,side,-.044),b=hull(u,0,side,-.134),c=hull(u+.20,0,side,-.134),d0=hull(u+.20,0,side,-.044);
+   quad(m,a,b,c,d0,C(p.roof[0]).multiplyScalar(.90+.065*(i%3)));
+   quad(m,b,c,hull(u+.20,.18,side,-.19),hull(u,.18,side,-.19),wood.deep);
+   beam(m,hull(u,.20,side,-.115),hull(u,.0,side,-.125),.071,.095,wood.mid);
+  }
+ }
+ for(const end of [-1,1]){
+  if(hip){
+   for(let j=0;j<4;j++){
+    const a=levels[j],b=levels[j+1];
+    quad(m,hull(end,a,-1),hull(end,a,1),hull(end,b,1),hull(end,b,-1),p.roof[(j+1)%3]);
+    beam(m,hull(end,a,-1,-.024),hull(end,a,1,-.024),.069,.091,p.roof[0]);
+   }
+  }
+  const t=hip?H:0,xx=hip?hull(end,t,1)[0]:x+end*w*.50;
+  const low=hull(end,t,1)[1];
+  face(m,[xx,low,z-Z*(1-t)],[xx,low,z+Z*(1-t)],[xx,e+rise-.104,z],p.wall);
+  for(const s of [-1,1]){
+   const a=hull(end,t,s,-.04),b=hull(end,1,s,-.04);
+   beam(m,a,b,.112,.128,wood.rail);
+  }
+ }
+ const R=X*(hip?.635:1);
+ beam(m,[x-R-.065,e+rise-.015,z],[x+R+.065,e+rise-.015,z],hip?.177:.118,.182,p.roof[0]);
+ if(hip){
+  for(const s of [-1,1])drum(m,[x+s*(R+.055),e+rise+.024,z],[[-.041,.067,p.roof[0]],[.063,.108,p.roof[1]]],8,true,'z');
+ }
+}
+
+export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false,exterior=false}){
  if(id==='home')id='fisher';
+ const across=exterior&&(id==='tea'||id==='inn');
  const p=lakeProfiles[id]??lakeProfiles.mill,L=x-w/2,R=x+w/2,F=z+d/2,B=z-d/2,E=y+h;
  const entry=x+w*.20, dw=.76, LH=entry-dw/2,RH=entry+dw/2, rise=w*(detailed?p.pitch:.31),crown=E+rise;
  const head=y+Math.min(h-.10,1.62), wL=L+.22,wR=LH-.20, wBottom=y+h*.42,wTop=y+h*.79;
@@ -305,8 +355,11 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false}){
 
  // Actual roof shell, underside, overlapping courses, rake timbers and tie beam.
  const D=d/2+(detailed?p.depth:.39),W=w/2+.30;
- const q=(s,t,u,dy=0)=>[x+s*W*t,crown-(crown-E+.13)*t+(detailed?p.sweep:.17)*t**5+.052*t*u**6+.022*u*p.lean*t+dy,z+D*u];
+ const shift=exterior&&id==='fisher'?-.36:0;
+ const q=(s,t,u,dy=0)=>[x+shift*(1-t)+s*W*t,crown-(crown-E+.13)*t+(detailed?p.sweep:.17)*t**5+.052*t*u**6+.022*u*p.lean*t+dy,z+D*u];
  const roof=(index,variation=1)=>C(p.roof[index]).multiplyScalar(variation);
+ if(across)transverseRoof(m,{x,z,w,d,e:E,rise,hip:id==='inn',p});
+ else{
  for(const s of [-1,1]){
   for(let k=0;k<7;k++){
    const a=k/7,b=(k+1)/7;
@@ -326,23 +379,24 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false}){
   }
   for(const tilt of [-1,1]){
    const uu=tilt*.997, wallZ=tilt>0?F:B;
-   face(m,[x,E,wallZ],[x,crown-.10,wallZ],[x+s*w/2,E,wallZ],p.wall);
+   face(m,[x,E,wallZ],[x+shift,crown-.10,wallZ],[x+s*w/2,E,wallZ],p.wall);
    for(let k=0;k<3;k++){
     const a=k/3,b=(k+1)/3,pa=q(s,a,uu,-.063),pb=q(s,b,uu,-.063);
     beam(m,pa,pb,.127,.112,k<2?wood.rail:wood.old);
    }
-   beam(m,[x,crown-.146,wallZ],[x+s*w*.5,E-.025,wallZ],.107,.121,wood.rail);
+   beam(m,[x+shift,crown-.146,wallZ],[x+s*w*.5,E-.025,wallZ],.107,.121,wood.rail);
    const barX=x+s*w*.152,len=(crown-E)*.52;
    cube(m,barX,E+len*.51,wallZ,.068,len,.091,wood.rail);
   }
  }
- beam(m,[x,crown+.065,z-D-.04],[x,crown+.065,z+D+.04],.161,.134,p.roof[0]);
- beam(m,[x,crown+.123,z-D+.04],[x,crown+.123,z+D-.035],.071,.063,p.roof[2]);
- for(const s of [-1,1])cube(m,x,crown+.058,z+s*(D-.026),.189,.137,.109,wood.rail);
+ beam(m,[x+shift,crown+.065,z-D-.04],[x+shift,crown+.065,z+D+.04],.161,.134,p.roof[0]);
+ beam(m,[x+shift,crown+.123,z-D+.04],[x+shift,crown+.123,z+D-.035],.071,.063,p.roof[2]);
+ for(const s of [-1,1])cube(m,x+shift,crown+.058,z+s*(D-.026),.189,.137,.109,wood.rail);
+ }
  if(detailed){
   // Express the type of roof at its exposed end: individual tile rolls on
   // the inn, worn split-board ends and ridge bindings on the waterside homes.
-  for(const s of [-1,1]){
+  if(!across)for(const s of [-1,1]){
    for(let i=0;i<9;i++){
     const u=2*(i+.5)/9-1,a=q(s,1,u,-.005);
     if(id==='inn'){
@@ -355,15 +409,15 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false}){
     }
    }
   }
-  if(id==='inn'){
+  if(!across&&id==='inn'){
    for(const s of [-1,1]){
     const zz=z+s*(D+.018);
     drum(m,[x,crown+.066,zz],[[-.043,.087,p.roof[0]],[.014,.107,p.roof[1]],[.064,.076,p.roof[2]]],9,true,'z');
    }
-  }else{
+  }else if(!across){
    for(const u of [-.86,-.55,.42,.80]){
     const zz=z+D*u;
-    beam(m,[x-.11,crown+.022,zz],[x+.10,crown+.114,zz+.022],.044,.052,wood.old);
+    beam(m,[x+shift-.11,crown+.022,zz],[x+shift+.10,crown+.114,zz+.022],.044,.052,wood.old);
    }
   }
   // Post tenons and lintel end grain, individually located at real joins.
@@ -391,6 +445,31 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false}){
   }
  }
 
+ if(exterior&&id==='mill'){
+  // A timber lantern over the wheelhouse's drive machinery vents under its
+  // own little ridge. It straddles the existing structural rafters.
+  const zz=F-.62,h0=crown-.185,ww=w*.22,dd=.76,top=crown+.36;
+  cube(m,x,h0+.223,zz,ww,.44,dd,wood.rail);
+  for(const s of [-1,1]){
+   const oz=zz+s*(dd*.5+.021);
+   cube(m,x,h0+.265,oz,ww*.82,.25,.034,wood.deep);
+   for(let i=-2;i<=2;i++)cube(m,x+i*ww*.142,h0+.265,oz+s*.027,.047,.237,.056,wood.lit);
+   face(m,[x-ww/2,h0+.428,oz],[x+ww/2,h0+.428,oz],[x,top-.040,oz],p.wall);
+   quad(m,[x,top,zz-.48],[x+s*(ww/2+.095),h0+.421,zz-.48],[x+s*(ww/2+.095),h0+.421,zz+.48],[x,top,zz+.48],p.roof[1]);
+   beam(m,[x+s*(ww/2+.095),h0+.409,zz-.48],[x+s*(ww/2+.095),h0+.409,zz+.48],.064,.073,wood.rail);
+  }
+  beam(m,[x,top+.026,zz-.50],[x,top+.026,zz+.50],.091,.088,wood.deep);
+ }
+ if(exterior&&id==='fisher'){
+  // Drying lean-to is a low silhouette against the larger, uneven main roof.
+  const a=L+.075,b=LH-.15,front=F+.34,high=E-.30,low=high-.31;
+  quad(m,[a,high,F],[b,high,F],[b,low,front],[a,low,front],p.roof[1]);
+  beam(m,[a,low-.03,front],[b,low-.03,front],.073,.089,wood.deep);
+  for(const xx of [a+.057,b-.065]){
+   cube(m,xx,y+(low-y)/2,front-.035,.086,low-y,.09,wood.old);
+   beam(m,[xx,low-.16,front],[xx,high-.09,F],.063,.072,wood.rail);
+  }
+ }
  // Narrow frontage awning is supported, not taped to the door;
  // its projection ends before the standing/interaction point.
  const awningW=id==='mill'?1.28:id==='fisher'?1.08:1.52;

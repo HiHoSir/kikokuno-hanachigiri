@@ -1,5 +1,5 @@
-import {placeShopSigns} from './shop-signs.mjs?v=shopSigns1';
-import {lakeCarpentry} from './architecture.mjs?v=lakeJoinery1';
+import {placeShopSigns} from './shop-signs.mjs?v=lakeExteriors1';
+import {lakeCarpentry} from './architecture.mjs?v=lakeExteriors1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=canopyFade1';
@@ -178,8 +178,9 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const base=id?h(x+w*.2,z+d*.5+.14)+.08:Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
   cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
   if(carpentry){
-   lakeCarpentry(carpentry,{x,y:base,z,w,d,h:t,id,detailed:scene.userData.lakeJoinery});
-   shopFrontages.push({kind:id,x,eaves:base+t,wallFront:z+d*.5});
+   const exterior=scene.userData.lakeExteriors;
+   lakeCarpentry(carpentry,{x,y:base,z,w,d,h:t,id,detailed:scene.userData.lakeJoinery,exterior});
+   shopFrontages.push({kind:id,x:exterior?x-w*.20:x,eaves:base+t-(exterior?.54:0),wallFront:z+d*.5,mount:exterior?.43:undefined});
   }
   else house(built,x,base,z,w,d,t,i,scenery,polish);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
