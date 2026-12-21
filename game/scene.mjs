@@ -6,9 +6,10 @@ import {SLUICE,onSluiceDeck,deckWest,deckEast,gateFarmer} from './sluice.mjs?v=v
 import * as T from './assets/three.mjs';
 import {base,pathDistance,streamX,streamWidth,house,shrine,inside,route,bands,paddyLip} from './world.mjs?v=valley20';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
+import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=nature1';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=treecards1';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompare2';
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
@@ -421,11 +422,11 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   const tree=billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,h*.71,h);
   tree.rotation.y=-.32;canopy.push(tree);
  }
- if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance);scene.add(forest);solid.push(...forest.userData.trunks);}
+ if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards);scene.add(forest);solid.push(...forest.userData.trunks);}
  // Screen the cut end of the playable valley with a turn between two groves.
  // Keep the first cedar's whole crown behind the mirror-to-play camera rail.
  const exitGrove=[[-10.66,23.24,4.3,false],[-7.2,22.2,5.1,false],[-5.65,20.94,4.6,true],[-5.1,23.1,5.8,false],[-3.55,23.81,5.2,true],[-1.65,24.49,6.1,false],[-.28,24.65,4.4,false],[-2.24,19.82,4.5,false],[-.51,20.31,5.2,true],[1.15,21.36,4.3,false],[2.62,22.36,5.7,false],[2.35,24.23,4.8,true]];
- if(ink)scene.add(buildInkWoodland(exitGrove,soft,clearance));
+ if(ink)scene.add(buildInkWoodland(exitGrove,soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards));
  else for(const [x,z,h,m] of exitGrove)canopy.push(billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,h*(m?1.15:.70),h));
  const priorSeed=seed;
  for(const [x,z,w,h,d] of [[-6.27,20.19,.72,.47,.58],[-5.29,21.65,1.05,.59,.70],[-2.47,19.63,.56,.42,.48],[-1.73,20.74,1.03,.72,.65],[-.33,21.49,.86,.82,.61]]){
@@ -530,6 +531,18 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    }else model.update(t,glance[i]);
   });
  }
+
+ addForestDepth(scene,[[-20,-33,10,8,88,4.3],[-1,-34,13,8,105,5.3],[23,-22,10,11,92,4.5]],(x,z)=>{
+  if(z>-24&&x<22)return null;
+  const Y=fringe(x,z);
+  return Y>4.1?Y-.07:null;
+ },scene.children.flatMap(o=>o.userData.natureCanopies??[]),soft);
+ addUnderstory(scene,[[-9.1,5.5,2.8,4.3,30,'fern'],[.8,2.1,3.3,4.5,28,'reed'],[-6.7,12.1,3.05,2.5,28,'flower'],[6,8.4,3.8,4.7,28,'fern']],(x,z,kind)=>{
+  const p=terrain(x,z);
+  if(!['grass','hillside'].includes(p.type)||pathDistance(x,z)<1.66||clearance.some(b=>x>b.min.x-.7&&x<b.max.x+.7&&z>b.min.z-.7&&z<b.max.z+.7))return null;
+  if(kind==='reed'&&Math.abs(x-streamX(z))>streamWidth(z)+2)return null;
+  return surfaceHeight(x,z,cell);
+ },soft);
  const foamMat=basic.clone();foamMat.transparent=true;foamMat.depthWrite=false;const foam=mesh(gateFoam,foamMat);foam.visible=false;scene.add(foam);
  let gateLift=0,lastUpdate=null;
  return {castPositions,architectureBounds:clearance,obstacles:buildObstacleIndex(solid),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null){const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift);}};

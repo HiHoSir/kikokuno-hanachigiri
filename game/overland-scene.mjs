@@ -1,10 +1,12 @@
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
+import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {buildOverlandNature} from './overland-nature.mjs?v=valley27';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
+import {makeForestCards} from './tree-cards.mjs?v=treecards1';
+import {inkTreeLibrary} from './ink-world.mjs?v=treecards1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM} from './overland.mjs?v=rockpass1';
@@ -42,8 +44,9 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  scene.background=col(0xd6e0cc);scene.fog=new T.FogExp2(0xd5dfcb,.0101);scene.userData.ink=ink;
  scene.add(new T.HemisphereLight(0xfff7dd,0x61765c,1.18));
  const sun=new T.DirectionalLight(0xffebca,1.39);sun.position.set(-26,40,31);scene.add(sun);
+ const rich=scene.userData.natureCraft,pathHue=col(0xc3ac7d);
  const [ox,oz]=overlandOrigin, nx=Math.ceil((84-ox)/step)+1,nz=Math.ceil((38-oz)/step)+1;
- const tiles=Array.from({length:nz},(_,j)=>Array.from({length:nx},(_,i)=>{const x=ox+i*step,z=oz+j*step;return [x,geography(x,z).y,z];}));
+ const tiles=Array.from({length:nz},(_,j)=>Array.from({length:nx},(_,i)=>{const x=ox+i*step,z=oz+j*step;const p=geography(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max((1-p.pass.taper)*pathPaint(p.road,1.0,.97)*.93+p.pass.dust*.84,pathPaint(p.east,.55,.90)*.72,pathPaint(p.side,.46,.62)*.75);return v;}));
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
   const a=tiles[j][i],b=tiles[j][i+1],c=tiles[j+1][i+1],d=tiles[j+1][i];
   for(const [u,v,w] of [[a,c,b],[a,d,c]]){
@@ -54,10 +57,13 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
    g.lerp(col(0x5d7555),C(t.foothill/3.6)*.77);
    if(t.hills>3.8)g.lerp(col(0x5b7769),C((t.hills-3.5)/6.8));
    if(Math.min(t.s,t.l)<2)g.lerp(col(0xb6a985),C(.3+(2-Math.min(t.s,t.l))*.23));
-   g.lerp(col(0xcaad79),(1-t.pass.taper)*C((1.98-t.road)/1.13)*.94+t.pass.dust*.91);
-   g.lerp(col(0xbea375),C((1.43-t.east)/.91)*.70).lerp(col(0xc1a677),C((1.08-t.side)/.7)*.77);
+   if(!rich){
+    g.lerp(col(0xcaad79),(1-t.pass.taper)*C((1.98-t.road)/1.13)*.94+t.pass.dust*.91);
+    g.lerp(col(0xbea375),C((1.43-t.east)/.91)*.70).lerp(col(0xc1a677),C((1.08-t.side)/.7)*.77);
+   }
    g.lerp(col(0x777864),C(t.pass.lift*.35));
-   face(terrain,u,v,w,g.multiplyScalar(.95+hash(i,j)*.095));
+   g.multiplyScalar(.95+hash(i,j)*.095);
+   if(rich)roadFace(terrain,[u,v,w],g,pathHue,p=>p.dirt);else face(terrain,u,v,w,g);
   }
  }
  const earth=mesh(terrain);earth.userData.surface=true;scene.add(earth);
@@ -146,8 +152,18 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
   if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
  }
- const forest=placeLibrary(inkTreeLibrary(soft),trees,soft,'overland-forest');forest.userData.natureCanopies=trees;
+ const forest=makeForestCards(trees,scene.userData.natureCards,'overland-forest')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'overland-forest');forest.userData.natureCanopies=trees;
  scene.add(mesh(objects),forest,placeLibrary(inkRockLibrary(),rocks,soft,'overland-banks'));
+
+ addForestDepth(scene,[[-15,-28,13,10,128,3.4],[22,-25,13,12,141,3.8],[29,9,12,11,91,3.33],[-17,10,9,10,81,3.0]],(x,z)=>{
+  const t=geography(x,z);
+  return t.hills>4.1&&t.s>4&&t.l>2.3&&Math.min(t.road,t.side,t.east)>4.4?h(x,z):null;
+ },trees,soft);
+ addUnderstory(scene,[[-3,-13,5.3,3.3,24,'flower'],[10,-11,3.1,4.1,24,'reed'],[8,10,4.7,4,24,'fern'],[-12,0,5,4,20,'fern']],(x,z,kind)=>{
+  const t=geography(x,z);
+  if(t.s<1.8||t.l<1.0||Math.min(t.road,t.side,t.east)<2.2||Math.hypot(x+3.45,z+18.8)<6||t.pass.taper>.2)return null;
+  return kind==='reed'&&t.l>3.7?null:h(x,z);
+ },soft);
  const ripples=meshData(), lines=[];
  for(let i=0;i<(atmosphere?175:102);i++){
   const lake=i<89;

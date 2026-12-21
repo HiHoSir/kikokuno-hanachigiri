@@ -1,10 +1,12 @@
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
+import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=nature1';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
+import {makeForestCards} from './tree-cards.mjs?v=treecards1';
+import {inkTreeLibrary} from './ink-world.mjs?v=treecards1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=rockpass1';
@@ -47,19 +49,21 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  scene.add(new T.HemisphereLight(0xf4f5e4,0x53614f,1.24));
  const sun=new T.DirectionalLight(0xffffda,1.49);sun.position.set(-24,29,18);scene.add(sun);
  horizon(scene,ink);
- const X=-34,Z=-28;
+ const rich=scene.userData.natureCraft,X=-34,Z=-28;
+ const pathHue=C(0xc0a777);
+ const point=(x,z)=>{const t=fieldTerrain(x,z),v=[x,t.y,z];if(rich)v.dirt=Math.max((1-t.pass.taper)*pathPaint(t.road,.72,.86)*.94+t.pass.dust*.88,pathPaint(t.lookout,.45,.60)*.85);return v;};
  for(let j=0;Z+j*step<23;j++)for(let i=0;X+i*step<33;i++){
-  const x=X+i*step,z=Z+j*step,k=(x0,z0)=>[x0,fieldTerrain(x0,z0).y,z0];
+  const x=X+i*step,z=Z+j*step,k=point;
   const a=k(x,z),b=k(x+step,z),c=k(x+step,z+step),d=k(x,z+step);
   for(const [u,v,w] of [[a,c,b],[a,d,c]]){
    const qx=(u[0]+v[0]+w[0])/3,qz=(u[2]+v[2]+w[2])/3,g=fieldTerrain(qx,qz);
    if(g.y<SHORE_LEVEL-.65)continue;
    const t=(1-g.pass.taper)*(1-clamp((g.road-.81)/.58))*.93+g.pass.dust*.91,l=(1-clamp((g.lookout-.46)/.42))*.91;
    const color=C(solidColor(ink,g.type==='path'?'grass':g.type))
-    .lerp(C(solidColor(ink,'path')),Math.max(t,l)).multiplyScalar(.93+.12*wave(qx,qz)+.11*(hash(i+j*.31,j)-.45));
+    .lerp(C(solidColor(ink,'path')),rich?0:Math.max(t,l)).multiplyScalar(.93+.12*wave(qx,qz)+.11*(hash(i+j*.31,j)-.45));
    if(g.brook.active&&g.brook.distance<g.brook.width+1.13)color.lerp(C(0x817c61),.71*clamp((g.brook.width+1.03-g.brook.distance)/.91));
    color.lerp(C(0x727b68),clamp(g.pass.lift*.32));
-   face(ground,u,v,w,color);
+   if(rich)roadFace(ground,[u,v,w],color,pathHue,p=>p.dirt);else face(ground,u,v,w,color);
   }
  }
  const earth=mesh(ground,celMaterial({vertexColors:true,side:T.DoubleSide}));earth.userData.surface=true;scene.add(earth);
@@ -111,7 +115,16 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   if(nature.some(p=>Math.hypot(x-p.x,z-p.z)<(far?1.65:2.05)))continue;
   tree(x,z,h,kind,far);
  }
- const forest=placeLibrary(inkTreeLibrary(soft),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
+ const forest=makeForestCards(nature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
+
+ addForestDepth(scene,[[-17,-16.5,11,8.2,102,3.3],[3,-19,12,7.4,126,3.75],[20,-14,9,10,78,3.6]],(x,z)=>{
+  const p=fieldTerrain(x,z);return p.type==='slope'&&p.road>4.1&&p.shore>5.0&&!p.brook.wet?yAt(x,z):null;
+ },nature,soft);
+ addUnderstory(scene,[[-10.5,4.9,2.8,3.2,25,'fern'],[-6.1,1,3.2,2.7,22,'fern'],[-2.1,8.0,3.3,2.65,26,'flower'],[5,5,3.7,2.8,26,'fern'],[7.5,8.1,3.2,2.2,20,'flower'],[-8.8,-3.6,2.5,2.4,35,'reed']],(x,z,kind)=>{
+  const p=fieldTerrain(x,z);
+  if(p.road<1.85||p.lookout<2.05||!['grass','slope'].includes(p.type)||p.brook.wet||p.brook.distance<p.brook.width+.48)return null;
+  return kind==='reed'&&p.brook.distance>p.brook.width+2.0?null:yAt(x,z);
+ },soft);
  function rock(x,z,sx,sy,sz,kind){
   rocks.push({kind,x,z,y:yAt(x,z)-.075,sx,sy,sz,angle:hash(x,z)*6.2,tone:.87+.25*hash(z,x)});
   if(sx>.37)solids.push({x,z,rx:sx*.68,rz:sz*.68});

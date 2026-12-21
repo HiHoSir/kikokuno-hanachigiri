@@ -1,7 +1,9 @@
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
+import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=valley12';
+import {makeForestCards} from './tree-cards.mjs?v=treecards1';
+import {inkTreeLibrary} from './ink-world.mjs?v=treecards1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=lakeFade1';
@@ -58,8 +60,9 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  scene.add(new T.HemisphereLight(0xfff5d9,0x596a54,1.29));
  const sun=new T.DirectionalLight(0xffe5af,1.42);sun.position.set(-22,28,14);scene.add(sun);
  horizon(scene);
+ const rich=scene.userData.natureCraft,pathHue=col(0xc6ae7b);
  const [ox,oz]=origin, W=Math.ceil((40-ox)/cell)+1,D=Math.ceil((22-oz)/cell)+1;
- const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;return [x,terrain(x,z).y,z];}));
+ const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.35,.68)*.82);return v;}));
  for(let j=0;j<D-1;j++)for(let i=0;i<W-1;i++){
   const a=groundGrid[j][i],b=groundGrid[j][i+1],c=groundGrid[j+1][i+1],d=groundGrid[j+1][i];
   for(const [A,B,C] of [[a,c,b],[a,d,c]]){
@@ -68,8 +71,8 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    const color=col(0x778850).lerp(col(0xa8a95e),shade);
    if(t.rise>5)color.lerp(col(0x5b7360),clamp((t.rise-4)/6));
    if(t.edge<1.25||t.stream<t.width+.5)color.lerp(col(0x91866a),.68);
-   color.lerp(col(0xc4a875),Math.max(clamp((1.38-t.road)/.76)*.9,clamp((.79-t.access)/.52)*.87)).lerp(col(0xad9a66),clamp((.92-t.detour)/.6)*.82).multiplyScalar(.94+.118*rnd(i,j));
-   face(ground,A,B,C,color);
+   if(!rich)color.lerp(col(0xc4a875),Math.max(clamp((1.38-t.road)/.76)*.9,clamp((.79-t.access)/.52)*.87)).lerp(col(0xad9a66),clamp((.92-t.detour)/.6)*.82).multiplyScalar(.94+.118*rnd(i,j));
+   if(rich)roadFace(ground,[A,B,C],color.multiplyScalar(.95+.092*rnd(i,j)),pathHue,p=>p.dirt);else face(ground,A,B,C,color);
   }
  }
  const earth=mesh(ground);earth.userData.surface=true;scene.add(earth);
@@ -81,7 +84,11 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  }
  for(let i=0;i<141;i++){
   const x=-33+i*.28,u=x+.28,Q=(q,s)=>[q,streamY(q)+.012,streamZ(q)+s*streamWidth(q)];
-  quad(scene.userData.naturePolish?waterRun:water,Q(x,-1),Q(x,1),Q(u,1),Q(u,-1),col(0x759c86).lerp(col(0x8bac91),rnd(i,4)*.46));
+  const bands=rich?8:1;
+  for(let lane=0;lane<bands;lane++){
+   const s=-1+2*lane/bands,t=-1+2*(lane+1)/bands;
+   quad(scene.userData.naturePolish?waterRun:water,Q(x,s),Q(x,t),Q(u,t),Q(u,s),col(0x759c86).lerp(col(0x8bac91),rnd(i,4)*.46));
+  }
  }
  addMeadowPockets(scene,[[3,-13,3.9,3.4,76,1],[-8.5,-8,3.2,3,75,2],[7,-27,4.2,4.0,66,0],[-16,-16,3.8,3.3,70,0]],(x,z)=>{
   const t=terrain(x,z);
@@ -223,8 +230,19 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   }
   if(shore&&i%3===0)face(grass,[x-.026,Y+l,z],[x+.028,Y+l,z],[x,Y+l+.10,z],col(0xc2a87a));
  }
- const structures=mesh(built);structures.name='lakeside-structures';const grove=placeLibrary(inkTreeLibrary(soft),trees,soft,'lakeside-grove');grove.userData.natureCanopies=trees;
+ const structures=mesh(built);structures.name='lakeside-structures';const grove=makeForestCards(trees,scene.userData.natureCards,'lakeside-grove')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');grove.userData.natureCanopies=trees;
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
+
+ addForestDepth(scene,[[-24,-23,10.0,11.5,123,3.85],[-24,-39.4,10.1,9.2,89,4.66],[19,-45,14,8,111,4.2],[29,-13,9,9.5,63,4.1]],(x,z)=>{
+  const t=terrain(x,z);
+  return clear(x,z,2.2)&&t.rise>4.8&&t.edge>3&&t.stream>t.width+2&&Math.min(t.road,t.detour,t.access)>4.1?h(x,z):null;
+ },trees,soft);
+ addUnderstory(scene,[[-5.2,-12.9,4.6,3.4,53,'reed'],[-12.9,-11,3.8,4.0,48,'reed'],[4.7,-17,4.8,5.2,36,'reed'],[-9.2,-16.0,4,4.1,39,'fern'],[-6,-8.4,4.7,4.4,25,'flower']],(x,z,kind)=>{
+  const p=terrain(x,z);
+  if(!clear(x,z,-.3)||p.edge<.69||p.stream<p.width+.50||Math.min(p.road,p.detour,p.access)<1.28)return null;
+  if(kind==='reed'&&Math.min(p.edge,p.stream-p.width)>2.35)return null;
+  return h(x,z);
+ },soft);
  const strips=meshData(),strokes=[];
  function streak(x,z,s,k,n,stream,gold,anchor=false){
   strokes.push({x,z,s,k,n,stream,gold,anchor});

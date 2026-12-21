@@ -1,6 +1,7 @@
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
+import {makeForestCards} from './tree-cards.mjs?v=treecards1';
 import {placeLibrary,pose} from './ink-props.mjs';
 const C=x=>new T.Color(x);
 const store=()=>({p:[],c:[]});
@@ -53,7 +54,7 @@ const treeCatalog=[
  ['cedar','cedar',5],['cedar-lean','cedar',17],['pine','pine',2],['pine-low','pine',19],
  ['maple','maple',7],['amber','amber',6]
 ];
-function treeModel(type,i,soft,far){
+function treeModel(type,i,soft,far,rich=false){
  const timber=store(),leaves=store(),x=0,y=0,z=0,h=1,
   dec=type==='maple'||type==='amber', S=treeStyle(type);
  const lean=(shape(i,13)-.5)*h*(type==='pine'?.49:.27), cross=(shape(i,92)-.5)*h*.23;
@@ -66,7 +67,8 @@ function treeModel(type,i,soft,far){
     branch(timber,[[x,y+thick*.73,z,thick*.57],[x+Math.cos(a)*r*.61,y+.006,z+Math.sin(a)*r*.61,thick*.28],[xx,-.045,zz,.004]],5);
    }
   }
-  const n=far?(type==='cedar'?4:3):dec?6:type==='pine'?5:7;
+  const details=[];
+ const n=far?(type==='cedar'?4:3):dec?6:type==='pine'?5:7;
   if(type==='cedar'){
    const [xx,yy,zz]=trunk(.76);
    crown(leaves,xx,yy,zz,h*.147,h*.29,h*.13,i*2.91,S,true);
@@ -79,6 +81,15 @@ function treeModel(type,i,soft,far){
    if(!far)branch(timber,[[...trunk(u-.077),thick*(.45-.18*frac)],[...k,thick*(.27-.12*frac)],[...end,.002]],5);
    const rx=h*S.spread*(1-.61*frac)*(.60+.34*shape(i,j+4)), ry=h*S.rise*(1-.41*frac)*(.71+.26*shape(j,i+6));
    crown(leaves,end[0],end[1],end[2],rx,ry*(type==='cedar'?.78:1),rx*(type==='cedar'?.82:.67),i*1.99+j,S,soft||far);
+   if(rich&&!far){
+    // Intersecting smaller crowns break the flat shelf silhouette without
+    // expanding the tree into paths or eaves. Original trunk/roots stay put.
+    for(let m=0;m<(soft?1:2);m++){
+     const sign=(j+m)%2?1:-1;
+     details.push([end[0]+c*rx*.23-sign*s*rx*.44,end[1]+ry*(m?.23:-.17),
+      end[2]+s*rx*.23+sign*c*rx*.44,rx*(m?.54:.67),ry*.63,rx*.51,19.7+i+j*1.49+m,S,true]);
+    }
+   }
    if(!far&&type!=='cedar'&&j<n-1){
     const side=j%2===0?1:-1, xx=end[0]+c*rx*.44-side*s*rx*.58, zz=end[2]+s*rx*.44+side*c*rx*.58;
     const yy=end[1]+h*(.019+shape(i,j)*.039);
@@ -86,17 +97,25 @@ function treeModel(type,i,soft,far){
     crown(leaves,xx,yy,zz,rx*.48,ry*.63,rx*.48,i*3.19+j*2.31,S,soft);
    }
   }
+ if(details.length){
+  const bounds=Array.from({length:3},()=>[Infinity,-Infinity]);
+  leaves.p.forEach((v,i)=>{const b=bounds[i%3];b[0]=Math.min(b[0],v);b[1]=Math.max(b[1],v);});
+  const was=leaves.p.length;
+  for(const detail of details)crown(leaves,...detail);
+  for(let i=was;i<leaves.p.length;i++){const b=bounds[i%3];leaves.p[i]=Math.max(b[0],Math.min(b[1],leaves.p[i]));}
+ }
  return {parts:{trunk:timber,leaves}};
 }
 const trees=new Map();
-export function inkTreeLibrary(soft){
- if(!trees.has(soft)){
+export function inkTreeLibrary(soft,rich=false){
+ const key=soft+':'+rich;
+ if(!trees.has(key)){
   const library={};
-  for(const [name,type,seed] of treeCatalog)library[name]=treeModel(type,seed,soft,false);
+  for(const [name,type,seed] of treeCatalog)library[name]=treeModel(type,seed,soft,false,rich);
   for(const [name,type,seed] of treeCatalog.filter(([name])=>!name.includes('-')))library[name+'-far']=treeModel(type,seed,true,true);
-  trees.set(soft,library);
+  trees.set(key,library);
  }
- return trees.get(soft);
+ return trees.get(key);
 }
 // The once-intersecting maple was rooted at [4.15,-10.65], inside the west eave.
 export const woodlandNearHouse=Object.freeze([1.05,-11.6,4.5,true]);
@@ -129,9 +148,9 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[]){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
- const result=placeLibrary(inkTreeLibrary(soft),placements,soft,'ink-woodland');
+ const result=makeForestCards(placements,cards,'ink-woodland')??placeLibrary(inkTreeLibrary(soft,rich),placements,soft,'ink-woodland');
  result.userData.natureCanopies=placements;
  result.userData.trunks=placements.filter(p=>!p.kind.endsWith('-far')).map(p=>({
   x:p.x,z:p.z,rx:p.sx*.047,rz:p.sz*.043,angle:p.angle,
