@@ -2,6 +2,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
+import {makeWillowForms} from './willow-form.mjs?v=willowform1';
 import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=willow2';
 import {inkTreeLibrary} from './ink-world.mjs?v=groves2';
 import {celMaterial} from './toon.mjs';
@@ -108,8 +109,8 @@ function layeredLakeRidges(scene,soft){
  const hillsMesh=mesh(range,basic);hillsMesh.name='layered-lake-ridges';scene.add(hillsMesh);
 }
 export const LAKESIDE_WILLOWS=Object.freeze([
- {x:-1.42,z:-15.66,height:3.74,angle:.48},
- {x:-.54,z:-22.48,height:3.47,angle:1.52}
+ {x:-2.36,z:-13.406,height:3.74,angle:.48,lean:Object.freeze([0,-1])},
+ {x:-.54,z:-22.48,height:3.47,angle:1.52,lean:Object.freeze([.97,-.24])}
 ].map(Object.freeze));
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const scenery=scene.userData.natureScenery;
@@ -311,10 +312,10 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  // Readable specimens in front of the backdrop, rooted on already impassable
  // banks. No interaction collider or walking surface is added.
  if(scenery&&scene.userData.natureCards?.willow){
-  const willows=LAKESIDE_WILLOWS.map(({x,z,height,angle})=>({
-   x,z,y:h(x,z)-.012,sx:height,sy:height,sz:height,angle,kind:'willow',tone:.96
+  const willows=LAKESIDE_WILLOWS.map(({x,z,height,angle,lean})=>({
+   x,z,y:h(x,z)-.012,sx:height,sy:height,sz:height,angle,lean,kind:'willow',tone:.96
   }));
-  const featured=makeForestCards(willows,scene.userData.natureCards,'lakeside-willows');
+  const featured=makeWillowForms(willows,scene.userData.natureCards);
   if(featured)scene.add(featured);
  }
 

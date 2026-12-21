@@ -8,7 +8,8 @@ export const CARD_PAINTINGS=Object.freeze({
  maple:{file:'./assets/maple.webp',u:.492,root:488/493},
  broad:{file:'../prototypes/current/dist/webgl/assets/tree.webp',u:.502,root:432/448},
  pine:{file:'./assets/red-pine.webp',u:.3791,root:.9898},
- willow:{file:'./assets/willow.webp',u:.4601,root:.9898}
+ willow:{file:'./assets/willow.webp',u:.4601,root:.9898},
+ willowLeaves:{file:'./assets/willow-fronds.webp'}
 });
 const originals=new Set(['cedar','maple','broad']);
 export function treeCardSpecies(kind,textures=null){
