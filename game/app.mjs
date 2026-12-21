@@ -72,8 +72,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio??1,1.5));renderer.outputColorSp
 const openingPick=true,openingStory=true;
 game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
-// The approved Sawane art and garden are now the default; explicit modes remain comparable.
-const natureMode=new URLSearchParams(location.search).get('nature')||'sawane-garden';
+// Approved regional landscaping, lake exteriors and close-ups are now the
+// default. Keep all explicit trial modes and the previous garden baseline.
+const natureMode=new URLSearchParams(location.search).get('nature')||'lake-exteriors';
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
 const lakeExteriorsPreview=natureMode==='lake-exteriors';
 const lakeJoineryPreview=natureMode==='lake-joinery'||lakeExteriorsPreview;
