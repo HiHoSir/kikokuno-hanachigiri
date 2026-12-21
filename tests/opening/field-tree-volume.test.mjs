@@ -2,9 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {fieldTreeForm,pickFieldVolume} from '../../game/field-tree-volume.mjs';
+import {fieldTreeVolumeEnabled} from '../../game/field-tree-settings.mjs';
 import {buildNorthEastField} from '../../game/northeast-field-scene.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
 
+test('live field shows volumetric trees by default and retains the previous tree looks',()=>{
+ for(const area of ['field','world']){
+  assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors',null),true);
+  assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors','volume'),true);
+  for(const mode of ['cards','camera','fixed'])assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors',mode),false);
+  assert.equal(fieldTreeVolumeEnabled(area,'sawane-regions',null),false);
+  assert.equal(fieldTreeVolumeEnabled(area,'sawane-regions','volume'),true);
+ }
+ for(const area of ['valley','lake'])assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors','volume'),false);
+});
 test('painted palettes use real canopy depth and tapered roots without billboard UVs',()=>{
  for(const kind of ['cedar','pine','maple','amber']){
   const t={x:2,z:7,y:1,kind,sx:5.1,sy:5,sz:4.9,angle:.71};
