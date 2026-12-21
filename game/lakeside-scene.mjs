@@ -270,7 +270,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  bodies.push({x:markX,z:markZ,rx:.32,rz:.24});
  const npc=elder?.farmer?placeValleyElder(elder.farmer,3,soft):null;
  if(npc){
-  // Temporary cast stand-in for the roadside villager, with distinct cloth and a hoe.
+  // The fisherman reuses the roadside cast rig, with different cloth and a creel.
   const turn=npc.root.children[0],surface=turn.children[0],mat=surface.geometry.clone(),p=mat.attributes.position,c=mat.attributes.color;
   const v=new T.Uint8BufferAttribute(new Uint8Array(c.array),3,true);
   for(let i=0;i<p.count;i++)if(p.getY(i)>.36&&p.getY(i)<1.13&&v.getZ(i)>v.getX(i)*1.13){
@@ -281,8 +281,12 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const hat=new T.Mesh(new T.CylinderGeometry(.075,.305,.14,12),wood(0xb3965c));hat.position.set(0,mat.boundingBox.max.y-.035,.026);turn.add(hat);
   npc.root.position.set(VILLAGER.x,h(VILLAGER.x,VILLAGER.z),VILLAGER.z);npc.root.rotation.y=.51;scene.add(npc.root);
   bodies.push({x:VILLAGER.x,z:VILLAGER.z,rx:.27,rz:.24});
-  const hoeX=VILLAGER.x-.32,hoeZ=VILLAGER.z+.02;
-  cube(built,hoeX,h(hoeX,hoeZ),hoeZ,.047,1.20,.047,0x74563a);
+  const creelX=VILLAGER.x-.40,creelZ=VILLAGER.z+.06,y=h(creelX,creelZ);
+  const creel=new T.Mesh(new T.CylinderGeometry(.139,.113,.24,9),wood(0x907047));
+  creel.position.set(creelX,y+.12,creelZ);scene.add(creel);
+  const rim=new T.Mesh(new T.TorusGeometry(.13,.014,5,14),wood(0xb29665));
+  rim.position.set(creelX,y+.241,creelZ);rim.rotation.x=-Math.PI/2;scene.add(rim);
+  cube(built,creelX,y+.234,creelZ,.18,.013,.15,0x604b34);
  }
  const clear=(x,z,r)=>!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){

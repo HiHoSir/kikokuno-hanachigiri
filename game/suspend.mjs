@@ -7,6 +7,7 @@ import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';
 import {LAKE_PLOTS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeFade1';
 
+import {validLakeClues} from './lake-clues.mjs?v=mizuchiClue1';
 import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeFade1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
@@ -19,7 +20,7 @@ const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overla
 const fisherHouse=LAKE_PLOTS.find(p=>p.id==='home');
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,rescueLoss,interior}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,combatVitals,handled,heart,money,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
  const walkable=zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
@@ -42,6 +43,7 @@ function validate(record,restore=false,garden=false){
  if(!Array.isArray(face)||face.length!==2||!face.every(Number.isFinite)||Math.abs(Math.hypot(...face)-1)>.01)return null;
  if(!['unmet','asked','helped'].includes(gateStory)||!['ready','invited','heard','examined'].includes(teaState))return null;
  if(typeof thanked!=='boolean'||typeof stoneSeen!=='boolean')return null;
+ if(lakeClues!==undefined&&!validLakeClues(lakeClues))return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(heart!==undefined&&(!Number.isSafeInteger(heart)||heart<0||heart>MAX_HEART))return null;
  if(money!==undefined&&(!Number.isSafeInteger(money)||money<0||money>MAX_MONEY))return null;
@@ -58,7 +60,7 @@ function validate(record,restore=false,garden=false){
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 function read(storage,key,garden=false){
  try{

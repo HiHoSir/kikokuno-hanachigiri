@@ -24,14 +24,15 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=sawaneGarden1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=mizuchiClue1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakePier1';
+import {buildLakeside} from './lakeside-scene.mjs?v=mizuchiClue1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
+import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiClue1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakePier1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
@@ -181,7 +182,7 @@ const inputs=new Set();let touch=NEUTRAL_STICK,pid=null,phase=0,face=[Math.sin(i
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
-let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,connection=null,zoneCaptionUntil=0;
+let teaAction=null,islandShot=false,lookMill=false,stoneSeen=false,lakeClues=0,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace(),overlandPace=createOverlandPace();
 const campaignBattleTiming=encounterTiming(addBattleBreathingRoom(jumpBattleTiming));
@@ -460,7 +461,7 @@ function applyCheckpoint(slot){
  gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
  heart=slot?.heart??0;money=slot?.money??0;lastInn=slot?.lastInn;
  combatVitals={...openingVitals(heroGrowth(heart)),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
- teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;
+ teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;lakeClues=slot?.lakeClues??0;
  game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
  game.dataset.sluice=opened?'open':'closed';game.dataset.petal=stoneSeen?'found':'';
  phase=0;arrived=false;gateCutUntil=zoneCaptionUntil=0;routeLabel.hidden=true;
@@ -468,7 +469,7 @@ function applyCheckpoint(slot){
  loadRegion();
 }
 function checkpointState(extra={}){
- return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,...extra};
+ return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,lakeClues,combatVitals,handled,heart,money,lastInn,...extra};
 }
 function indoorCheckpoint(interior){
  const door=LAKE_PLOTS.find(plot=>plot.id===interior.id)?.door;
@@ -643,15 +644,14 @@ function action(){
  if(s?.id==='hamlet'){
   const rested=villagerRelief(money,combatVitals,heroGrowth(heart));
   const shared=rested!==combatVitals;combatVitals=rested;
-  dialog('湖畔の里人',[
-   ...(shared?['おや、顔色がよくないね。うちの粥でよければ、ひと椀どうだい。','温かい粥をいただいた。体力と技が少し戻った。']:[]),
-   '沢の向こうの家から来たんか。昔も二人連れがあの谷から来てな。人と鬼がひとりずつ。よく覚えとるよ。',
-   '橋を直し終えた二人は、沢沿いの古い道を通った。道端の石に、小さな花を刻んでいったそうだ。',
-   stoneSeen?'……もう見つけたんかい。あの印は二枚でひとつだ、とよく笑っとったよ。':'それより水車が変でな。壊れたんじゃない。葉っぱだけ、あそこを通ると流れに逆らうんだ。'
-  ]);return;
+  const beat=lakeClueBeat('hamlet',lakeClues,{shared,stoneSeen});lakeClues=beat.next;
+  dialog(beat.who,beat.lines);return;
  }
  if(s?.id==='pier-boat'){dialog('緋月',['舟がずいぶん下にある。杭の濡れ跡は、もっと上なのに。','ここからは乗れそうにない。']);return;}
- if(s?.id==='upstream'){lookMill=true;dialog('緋月',['橋の方では下っていた葉が、水車の前だけ沢をのぼっていく。','……流れが途切れてるんじゃない。ここだけ逆なんだ。']);return;}
+ if(s?.id==='upstream'){
+  const beat=lakeClueBeat('upstream',lakeClues);lakeClues=beat.next;
+  lookMill=true;dialog(beat.who,beat.lines);return;
+ }
  if(s?.id==='valley-exit'||s?.id==='return-valley'){travelOldRoad();return;}
  if(s?.id==='water'){dialog('緋月',['沢の水が、下の田へ流れていく。']);return;}
  if(s?.id==='mirror')dialog('緋月',openingPick?['さっきの光は、もう消えてる。','……沢の方から水の音がする。']:['……ここは、どこ？','水の音がする。']);
