@@ -6,8 +6,8 @@ const roles=[
  {...FISHER_POS,id:'hamlet',asset:'fisher-indigo',previousAsset:'fisherman',yaw:.49,approach:{x:-.97,z:-28.65}},
  {x:.19,z:-32.20,r:1.15,id:'tea-dyer',asset:'dyer-rust',previousAsset:'tea-dyer',yaw:-.81,approach:{x:-.71,z:-31.85}},
  {x:-2.45,z:-21.38,r:1.15,id:'mill-hand',asset:'mill-hand',yaw:-.97,approach:{x:-3.55,z:-21.57}},
- {x:-2.54,z:-24.80,r:1.08,id:'shore-boy',asset:'shore-boy',yaw:.56,child:true,approach:{x:-1.63,z:-24.53}},
- {x:-2.14,z:-27.26,r:1.08,id:'errand-girl',asset:'errand-girl',yaw:.62,child:true,approach:{x:-1.23,z:-27.01}}
+ {x:-7.38,z:-6.70,r:1.08,id:'shore-boy',asset:'shore-boy',yaw:.74,child:true,approach:{x:-6.48,z:-6.42}},
+ {x:-6.04,z:-24.02,r:1.08,id:'errand-girl',asset:'errand-girl',yaw:.78,child:true,approach:{x:-5.13,z:-23.76}}
 ];
 export const LAKE_RESIDENTS=Object.freeze(roles.map(n=>Object.freeze({...n,approach:Object.freeze(n.approach)})));
 const previousResidents=Object.freeze(LAKE_RESIDENTS.filter(n=>!n.child).map(n=>Object.freeze({...n,asset:n.previousAsset??n.asset})));
@@ -22,8 +22,8 @@ export function residentTarget(p,expanded=false){
 }
 const casual=Object.freeze({
  'shore-boy':Object.freeze({who:'湖辺の男の子',lines:Object.freeze([
-  'いつもなら、桟橋から小魚の背中まで見えるんだ。',
-  '今日は水が遠くてさ。下りるなって言われた。'
+  'ここの橋の下にも、いつもなら小魚がいるんだ。',
+  '今日はみんな石の陰にかくれてる。流れの向きが変だからかな。'
  ])}),
  'errand-girl':Object.freeze({who:'おつかいの女の子',lines:Object.freeze([
   'お茶屋さんに布を届けるの。藍のしみがついてるほうじゃなくて、きれいなほう。',

@@ -251,6 +251,8 @@ export function buildMirrorShrine(f){
 // Lakeside uses the farmhouse's carpentry primitives and colors, with a roof
 // and frontage shaped for each use. All four facades can share one draw call.
 const lakeProfiles=Object.freeze({
+ 'cedar-home':{roof:[0x64513d,0x7c654e,0x8e7558],wall:0xb9a178,board:0x796049,kind:'board',awning:.24,lean:.045,pitch:.31,depth:.36,sweep:.11},
+ 'plaster-home':{roof:[0x555b46,0x6c7051,0x818064],wall:0xcaba91,board:0x987455,kind:'shoji',awning:.30,lean:.045,pitch:.28,depth:.37,sweep:.14},
  mill:{roof:[0x685f48,0x827559,0x928063],wall:0xbaaa83,board:0x886b4d,kind:'board',awning:.35,lean:.06,pitch:.334,depth:.36,sweep:.15},
  inn:{roof:[0x4c5655,0x64665c,0x747468],wall:0xd6c495,board:0x96724e,kind:'shoji',awning:.42,lean:.01,pitch:.37,depth:.49,sweep:.26},
  tea:{roof:[0x655848,0x796a54,0x8c795d],wall:0xd9c596,board:0xa2815b,kind:'shoji',awning:.46,lean:.04,pitch:.276,depth:.43,sweep:.18},
@@ -328,7 +330,7 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false,exterior=f
   const wy=(wBottom+wTop)/2;
   for(let i=0;i<7;i++)cube(m,wL+ww*(i+.5)/7,wy,F-.020,.051,wTop-wBottom,.145,wood.mid);
   cube(m,(wL+wR)/2,wy,F+.015,ww,.067,.11,wood.rail);
- }else if(id==='fisher'){
+ }else if(p.kind==='board'){
   pane(m,'board',(wL+wR)/2,(wBottom+wTop)/2,F-.054,ww,wTop-wBottom);
  }else{
   for(const side of [-1,1])pane(m,'shoji',(wL+wR)/2+side*ww*.248,(wBottom+wTop)/2,F-.038-side*.032,ww*.49,wTop-wBottom);

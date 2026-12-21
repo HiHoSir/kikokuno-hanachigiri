@@ -58,3 +58,30 @@ test('the scenery leaves the new residents visible and the village lane permits 
   }
  }
 });
+
+test('the five villagers leave room for the lane and populate both sides of the bridge',()=>{
+ for (const [i,a] of LAKE_RESIDENTS.entries()) for(const b of LAKE_RESIDENTS.slice(i+1))
+  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=3.5,a.id+' crowds '+b.id);
+ assert.ok(LAKE_RESIDENTS.find(n=>n.id==='shore-boy').z>-10);
+});
+
+test('ordinary houses are grounded beside existing routes, not new room transitions or blocks on the lane',async()=>{
+ const {LAKE_COTTAGES,ROAD,walkable}=await import('../../game/lakeside.mjs');
+ assert.equal(LAKE_COTTAGES.length,2);
+ const world=new T.Scene();Object.assign(world.userData,{lakeFrontEntry:true,lakeCarpentry:true,lakeJoinery:true,lakeExteriors:true,lakeInnDetail:true});
+ const stage=buildLakeside(world,true,true,false);
+ assert.ok(world.getObjectByName('lakeside-cottages').geometry.attributes.position.count/3<8000);
+ for(const p of LAKE_COTTAGES){
+  assert.ok(walkable(p.door.x,p.door.z));
+  assert.equal(lakeAction(p.door,true),undefined);
+  assert.ok(stage.obstacles.blocks(p.x,p.z+p.d*.85,p.x,p.z));
+ }
+ for(const [i,[x,z]] of ROAD.slice(2,-1).entries()){
+  const [u,v]=ROAD[i+3];
+  for(let k=0;k<1;k+=.1){
+   const a=x+(u-x)*k,b=z+(v-z)*k;
+   for(const p of LAKE_COTTAGES)
+    assert.ok(Math.abs(a-p.x)>p.w*.58+.45||Math.abs(b-p.z)>p.d*.60+.45);
+  }
+ }
+});

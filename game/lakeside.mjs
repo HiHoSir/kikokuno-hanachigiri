@@ -1,4 +1,4 @@
-import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeVariants1';
+import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeSpread1';
 
 // Meters; X east, Z south. The creek detour rejoins the hamlet road.
 export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];
@@ -18,10 +18,17 @@ export const LAKE_PLOTS=Object.freeze([
  {id:'tea',title:'湖畔の茶店',x:-3.82,z:-32.2,w:3.25,d:2.15,h:1.94,y:1.40,from:[-1,-30.3,1.31]},
  {id:'inn',title:'湖畔の宿',x:-6.85,z:-27.75,w:3.8,d:2.6,h:1.97,y:1.66,from:[-1.85,-24.25,1.37]},
  {id:'home',title:'漁師の家',x:0.75,z:-37.45,w:2.7,d:2.25,h:1.74,y:1.49,from:[-1,-33.85,1.34]},
-].map(p=>{
+].map(lakePlot));
+// Two ordinary homes reuse the village carpentry, without adding locked rooms.
+export const LAKE_COTTAGES=Object.freeze([
+ {id:'cedar-home',x:-9.58,z:-8.40,w:2.62,d:1.89,h:1.63,y:2.64,from:[-7.46,-6.00,2.78]},
+ {id:'plaster-home',x:-8.48,z:-22.90,w:2.95,d:2.02,h:1.70,y:1.75,from:[-5.01,-22.00,1.69]},
+].map(lakePlot));
+const housePlots=[...LAKE_PLOTS,...LAKE_COTTAGES];
+function lakePlot(p){
  const x=p.x+p.w*.2,front=p.z+p.d*.5+.075,z=front+.63;
  return Object.freeze({...p,door:Object.freeze({x,z,front}),path:[p.from,[x,z+.35,p.y-.075],[x,front,p.y-.045]]});
-}));
+}
 export const MILL_HOUSE=Object.freeze({x:-.65,z:-18.85,w:3.55,d:2.65,h:1.75});
 export const SIDE=[[-8,-3,3.4],[-12,-4.8,3.04],[-14,-8,2.65],[-14,-13,2.25],[-13,-17.5,2.0],[-9,-21,1.77],[-5,-21,1.68]];
 export const LANDING={x:-16,z:7.9},RIDGE={x:-11.4,z:2.6},HAMLET={x:-.9,z:-31.5,r:1.35},STONE={x:-12.55,z:-7.2,r:.9},OBSERVE={x:-3.38,z:-18.1,r:1.18};
@@ -62,7 +69,7 @@ export const deckAt=(x,z,r=0)=>BRIDGES.find(b=>Math.abs(x-b.x)<b.width/2-r&&Math
 export function terrain(x,z){
  const a=nearest(x,z,ROAD),b=nearest(x,z,SIDE),road=a.d<b.d?a:b;
  let access={d:Infinity,y:0},terrace=null;
- if(x>-10&&x<2&&z<-22&&z>-39)for(const plot of LAKE_PLOTS){
+ if(x>-12&&x<2&&z<-4&&z>-39)for(const plot of housePlots){
   const path=nearest(x,z,plot.path);if(path.d<access.d)access=path;
   const gap=Math.max(Math.abs(x-plot.x)-plot.w*.5,Math.abs(z-plot.z)-plot.d*.5);
   if(gap<1.02&&(!terrace||gap<terrace.gap))terrace={gap,y:plot.y};
