@@ -4,6 +4,7 @@ import {fringe} from './fringe.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=groves2';
 import {placeLibrary,pose} from './ink-props.mjs';
 import {sawaneCrown} from './sawane-plant-shapes.mjs?v=sawane1';
+import {paintedBoughs,sawanePaintCandidate,sawanePaintBudget,fitBoughMesh} from './sawane-painted.mjs?v=sawanePaint1';
 const C=x=>new T.Color(x);
 const store=()=>({p:[],c:[]});
 function tri(b,a,c,d,col){b.p.push(...a,...c,...d);const co=col.isColor?col:C(col);for(let i=0;i<3;i++)b.c.push(co.r,co.g,co.b);}
@@ -55,18 +56,23 @@ const treeCatalog=[
  ['cedar','cedar',5],['cedar-lean','cedar',17],['pine','pine',2],['pine-low','pine',19],
  ['maple','maple',7],['amber','amber',6]
 ];
-function treeModel(type,i,soft,far,rich=false,sawane=false){
+function treeModel(type,i,soft,far,rich=false,sawane=false,painted=false){
  const timber=store(),leaves=store(),x=0,y=0,z=0,h=1,
   dec=type==='maple'||type==='amber', S=treeStyle(type);
  const lean=(shape(i,13)-.5)*h*(type==='pine'?.49:.27), cross=(shape(i,92)-.5)*h*.23;
-  const thick=h*(dec?.040:type==='pine'?.044:.027);
+  const thick=h*(painted?(dec?.038:type==='pine'?.043:.044):dec?.040:type==='pine'?.044:.027);
   const trunk=u=>[x+lean*u*u+Math.sin(u*5)*lean*.24,y+h*u,z+cross*u*u];
-  branch(timber,[[x,y-.048,z,thick*1.70],...[[.08,.98],[.30,.77],[.54,.62],[.76,.39],[1,.052]].map(([u,r])=>[...trunk(u),thick*r])],far?5:8);
+  branch(timber,[[x,y-.048,z,thick*1.70],...[[.08,.98],[.30,.77],[.54,.62],[.76,.39],[painted&&dec?.86:1,.052]].map(([u,r])=>[...trunk(u),thick*r])],far?5:8);
   if(!far){
    for(let j=0;j<4;j++){
     const a=i*.84+j*1.73, r=thick*(1.9+shape(i,j)*2.7), xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;
     branch(timber,[[x,y+thick*.73,z,thick*.57],[x+Math.cos(a)*r*.61,y+.006,z+Math.sin(a)*r*.61,thick*.28],[xx,-.045,zz,.004]],5);
    }
+  }
+  if(painted){
+   const cards=paintedBoughs({type,seed:i,stem:trunk,wood:timber,thick,branch});
+   const outline={p:cards.flatMap(c=>c.vertices.flatMap(v=>v.toArray()))};
+   return {parts:{trunk:timber},outline,cards};
   }
   if(sawane){
    sawaneCrown({type,leaves,timber,trunk,seed:i,thick,style:S,far,branch});
@@ -130,7 +136,11 @@ export function treeInkBounds(p,soft){
 }
 function treeModelBounds(tree,p){
  const matrix=pose(p),out=new T.Box3(),v=new T.Vector3();
- for(const part of Object.values(tree.parts)){
+ for(const part of [...Object.values(tree.parts),...(tree.outline?[tree.outline]:[])]){
+  if(tree.outline){ // Rotated cutouts need bounds of actual vertices, not empty AABB corners.
+   for(let i=0;i<part.p.length;i+=3)out.expandByPoint(v.fromArray(part.p,i).applyMatrix4(matrix));
+   continue;
+  }
   if(!corners.has(part)){
    const b=new T.Box3();
    for(let i=0;i<part.p.length;i+=3)b.expandByPoint(v.fromArray(part.p,i));
@@ -156,10 +166,31 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  let result;
- if(sawane){
+ if(paintedTexture&&!soft){
+  const library={...inkTreeLibrary(soft,rich)},batch=[];
+  const limit=sawanePaintBudget.trees;
+  const chosen=new Set(placements.filter(sawanePaintCandidate).sort((a,b)=>{
+   const score=p=>Math.min(Math.hypot(p.x-1.05,p.z+11.6),Math.hypot(p.x-16.9,p.z+6.6));
+   return score(a)-score(b);
+  }).slice(0,limit));
+  const dressed=placements.map(p=>{
+   if(!chosen.has(p))return p;
+   const kind=p.kind+'-painted',spec=treeCatalog.find(([name])=>name===p.kind);
+   const model=library[kind]??=treeModel(spec[1],spec[2],false,false,false,false,true);
+   const shaped={...p,sy:p.sy*(spec[1]==='amber'?.89:spec[1]==='cedar'?.92:1)};
+   const bounds=treeModelBounds(model,shaped);
+   if(clearance.some(b=>b.clone().expandByScalar(.31).intersectsBox(bounds)))return p;
+   batch.push([shaped,model.cards]);
+   return {...shaped,kind};
+  });
+  result=placeLibrary(library,dressed,soft,'ink-woodland');
+  const leaves=fitBoughMesh(batch,paintedTexture);
+  if(leaves)result.add(leaves);
+  result.userData.sawanePaintedTrees=batch.length;
+ }else if(sawane){
   const models=inkTreeLibrary(soft,false,true),previous=inkTreeLibrary(soft);
   const library={...models};
   const dressed=placements.map(p=>{

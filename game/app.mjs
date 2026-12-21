@@ -40,7 +40,8 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawane1';
+import {build} from './scene.mjs?v=sawanePaint1';
+import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
 import {makeInkPass} from './ink-pass.mjs?v=valley14';
@@ -69,11 +70,12 @@ game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
 const natureMode=new URLSearchParams(location.search).get('nature');
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
+const sawanePaint=natureMode==='sawane-painted'&&!renderer.isSoftware;
 const naturePreview=natureMode==='polish'||natureMode==='craft'||natureMode==='cards'||natureScenery;
 const frameProbe=new URLSearchParams(location.search).get('qa')==='1'?[]:null;
 const heroDefault='3d',keepLegacyEyes=false;
 let initial3d=heroDefault==='3d'?loadHizuki3D(renderer.isSoftware,keepLegacyEyes).catch(()=>null):null;
-const [elderGeometry,,forestCards]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'||natureScenery?loadForestCards(natureScenery):null]).catch(e=>{
+const [elderGeometry,,forestCards,sawaneTexture]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'||natureScenery?loadForestCards(natureScenery):null,sawanePaint?loadSawaneFoliage().catch(()=>null):null]).catch(e=>{
  $('status').textContent='ゲームデータを読み込めませんでした。再読み込みしてください。';throw e;
 });
 const cellSize=terrainGrid(renderer.isSoftware);
@@ -85,6 +87,7 @@ function sceneFor(area,style){
   const world=new T.Scene(),soft=renderer.isSoftware,ink=style==='ink';
   world.userData.naturePolish=naturePreview;world.userData.natureCraft=natureMode==='craft'||natureMode==='cards'||natureScenery;world.userData.natureCards=forestCards;world.userData.natureScenery=natureScenery;
   world.userData.sawaneScenery=area==='valley'&&sawaneScenery;
+  world.userData.sawanePainted=area==='valley'?sawaneTexture:null;
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);
@@ -626,7 +629,7 @@ async function useDisplay(want3d){
 }
 await useDisplay(heroDefault==='3d').catch(e=>{$('status').textContent='緋月の素材を読み込めませんでした。再読み込みしてください。';throw e;});
 
-game.dataset.nature=naturePreview||sawaneScenery?natureMode:'original';
+game.dataset.nature=naturePreview||sawaneScenery||sawaneTexture?natureMode:'original';
 screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
 function frame(now){
