@@ -401,5 +401,5 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   verts.needsUpdate=true;
  }
  update(0);
- return {castPositions:[],obstacles:buildObstacleIndex(bodies),height:h,update};
+ return {castPositions:[],obstacles:buildObstacleIndex(bodies),height:h,update,millCenter:wheel.position};
 }

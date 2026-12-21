@@ -1,3 +1,4 @@
+import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=sawaneRegions1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeFacing1';
@@ -29,7 +30,7 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=treeFacing1';
+import {buildLakeside} from './lakeside-scene.mjs?v=readableShots1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
 import {buildOverland} from './overland-scene.mjs?v=treeFacing1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -79,6 +80,8 @@ const lakeJoineryPreview=natureMode==='lake-joinery'||lakeExteriorsPreview;
 const lakeCarpentryPreview=natureMode==='lake-carpentry'||lakeJoineryPreview;
 const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
 const canopyMode=new URLSearchParams(location.search).get('trees');
+const readableCloseups=regionalPreview||new URLSearchParams(location.search).get('shots')==='clear';
+const chooseCloseup=createSceneCloseups();
 const cameraFacingTrees=canopyMode==='camera'||(regionalPreview&&canopyMode!=='fixed');
 const visibleLakeGate=travelOptions('lake',lakeCarpentryPreview)[0].at;
 const sawaneGarden=natureMode==='sawane-garden'||regionalPreview;
@@ -848,7 +851,10 @@ function frame(now){
   close.disabled=m==='win'?skirmish.t-state.phaseAt<1690:m==='lose'?skirmish.t-state.phaseAt<1550:false;
  }
  const millShot=lookMill&&!reduce;
- if(millShot)pose={eye:[-4.18,3.24,-13.0],focus:[.14,1.47,-16.26]};
+ if(millShot){
+  pose={eye:[-4.18,3.24,-13.0],focus:[.14,1.47,-16.26],fov:playLens(),facingAxis:[0,1]};
+  if(readableCloseups&&stage.millCenter)pose=chooseCloseup('mill',scene,stage.height,pose,waterwheelSubjects(stage.millCenter),cam.aspect);
+ }
  if(cinema!=='off'){
   if(cinema==='playing'&&!document.hidden)cinemaClock+=Math.min(.3,elapsed/1000);
   shot=sampleOpening(cinemaClock,cam.aspect);
@@ -877,12 +883,14 @@ function frame(now){
  if(frameProbe)game.dataset.vista=showIsland?'hanagasumino':'off';
  if(teaPose!==null&&!reduce){
   const y=foundations.house.porch;
-  pose={eye:[TEA_SEAT.x+1.82,y+1.52,TEA_SEAT.z+2.6],focus:[TEA_SEAT.x+.17,y+.53,TEA_SEAT.z]};
+  pose={eye:[TEA_SEAT.x+1.82,y+1.52,TEA_SEAT.z+2.6],focus:[TEA_SEAT.x+.17,y+.53,TEA_SEAT.z],fov:playLens()};
+  if(readableCloseups)pose=chooseCloseup('tea',scene,stage.height,pose,[[TEA_SEAT.x,y+.62,TEA_SEAT.z],[TEA_SEAT.x+.20,y+.38,TEA_SEAT.z]],cam.aspect);
  }
  const gateShot=zone==='valley'&&!reduce&&cinema==='off'&&now<gateCutUntil&&talk;
  if(gateShot){
   const bank=surfaceHeight(9.57,-3.06,cellSize);
-  pose={eye:[7.21,bank+1.95,-.82+(cam.aspect<.85?.70:0)],focus:[9.91,bank+.69,-3.35]};
+  pose={eye:[7.21,bank+1.95,-.82+(cam.aspect<.85?.70:0)],focus:[9.91,bank+.69,-3.35],fov:playLens()};
+  if(readableCloseups)pose=chooseCloseup('sluice',scene,stage.height,pose,[[9.91,bank+.69,-3.35],[9.74,bank+.29,-3.15]],cam.aspect);
  }
  const transit=shot?.arrival,display=transit??combatDisplay??hero;
  const floor=transit?surfaceHeight(display.x,display.z,cellSize):(combatDisplay?.y??ground);
