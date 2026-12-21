@@ -9,7 +9,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=treecards1';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=groves2';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompare2';
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';

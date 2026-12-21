@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
-import {makeForestCards} from './tree-cards.mjs?v=treecards1';
+import {makeForestCards} from './tree-cards.mjs?v=groves2';
 import {placeLibrary,pose} from './ink-props.mjs';
 const C=x=>new T.Color(x);
 const store=()=>({p:[],c:[]});

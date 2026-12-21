@@ -23,14 +23,14 @@ import {statusValues} from './status-panel.mjs?v=statuspanel1';
 import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=journeyRecord1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
-import {lakesidePose} from './lakeside-view.mjs?v=lakeFade1';
-import {loadForestCards} from './tree-cards.mjs?v=treecards1';
+import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
+import {loadForestCards} from './tree-cards.mjs?v=groves2';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=treecards1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeshore2';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
-import {buildOverland} from './overland-scene.mjs?v=treecards1';
+import {buildOverland} from './overland-scene.mjs?v=lakeshore2';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=lakeservices1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=treecards1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=lakeshore2';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
@@ -40,7 +40,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=treecards1';
+import {build} from './scene.mjs?v=lakeshore2';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
 import {makeInkPass} from './ink-pass.mjs?v=valley14';
@@ -68,11 +68,12 @@ const openingPick=true,openingStory=true;
 game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
 const natureMode=new URLSearchParams(location.search).get('nature');
-const naturePreview=natureMode==='polish'||natureMode==='craft'||natureMode==='cards';
+const natureScenery=natureMode==='lakeshore';
+const naturePreview=natureMode==='polish'||natureMode==='craft'||natureMode==='cards'||natureScenery;
 const frameProbe=new URLSearchParams(location.search).get('qa')==='1'?[]:null;
 const heroDefault='3d',keepLegacyEyes=false;
 let initial3d=heroDefault==='3d'?loadHizuki3D(renderer.isSoftware,keepLegacyEyes).catch(()=>null):null;
-const [elderGeometry,,forestCards]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'?loadForestCards():null]).catch(e=>{
+const [elderGeometry,,forestCards]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'||natureScenery?loadForestCards(natureScenery):null]).catch(e=>{
  $('status').textContent='ゲームデータを読み込めませんでした。再読み込みしてください。';throw e;
 });
 const cellSize=terrainGrid(renderer.isSoftware);
@@ -82,7 +83,7 @@ function sceneFor(area,style){
  const key=area+':'+style;
  if(!scenes.has(key)){
   const world=new T.Scene(),soft=renderer.isSoftware,ink=style==='ink';
-  world.userData.naturePolish=naturePreview;world.userData.natureCraft=natureMode==='craft'||natureMode==='cards';world.userData.natureCards=forestCards;
+  world.userData.naturePolish=naturePreview;world.userData.natureCraft=natureMode==='craft'||natureMode==='cards'||natureScenery;world.userData.natureCards=forestCards;world.userData.natureScenery=natureScenery;
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);
@@ -711,7 +712,7 @@ function frame(now){
   pose={eye:[x,y,z],focus:[x+fx*9,y-1.44,z+fz*9]};
  }
  if(zone==='world')pose=lookOverland(hero,ground,cam.aspect);
- if(zone==='lake')pose=lakesidePose(hero,stage.height,cam.aspect,playLens());
+ if(zone==='lake')pose=(natureScenery?lakesideSceneryPose:lakesidePose)(hero,stage.height,cam.aspect,playLens());
  if(skirmish&&foe){
   const state=skirmish.state,p=phaseLab(state,skirmish.t),m=state.mode;
   const {fx,fz,foeY}=skirmish;

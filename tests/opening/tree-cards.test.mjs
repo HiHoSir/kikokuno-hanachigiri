@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {treeCardLayout,makeForestCards,treeCardSpecies,CARD_PAINTINGS} from '../../game/tree-cards.mjs';
+import {treeCardLayout,makeForestCards,treeCardSpecies,wetlandCards,CARD_PAINTINGS} from '../../game/tree-cards.mjs';
 const tree={x:4,y:.62,z:-7,angle:.421,sx:4.8,sy:5.3,sz:5.2,kind:'cedar',tone:.91};
 test('a three-plane tree retains at least 86% of its broadest silhouette at every horizontal angle',()=>{
  const cards=treeCardLayout(tree);
@@ -28,4 +28,15 @@ test('foliage is cut out, double sided and depth-tested; without textures it fal
  assert.equal(mesh.geometry.getAttribute('position').count,30);
  assert.deepEqual(g.userData.natureCanopies[0],tree);
  assert.equal(makeForestCards([tree],null,'cards'),null);
+});
+
+test('extra pine art is chosen only if available; willows are spaced by wet banks without moving roots',()=>{
+ assert.equal(treeCardSpecies('pine',{pine:{}}),'pine');
+ assert.equal(treeCardSpecies('pine',{}),'broad');
+ const rows=[{...tree,kind:'maple',z:-8},{...tree,kind:'amber',z:-9},{...tree,kind:'amber-far',z:-14},{...tree,kind:'cedar',z:-15}];
+ const painted=wetlandCards(rows,(x,z)=>z>-12);
+ assert.deepEqual(painted.map(p=>p.kind),['willow','amber','amber-far','cedar']);
+ assert.deepEqual(painted.map(p=>[p.x,p.y,p.z]),rows.map(p=>[p.x,p.y,p.z]));
+ assert.equal(treeCardSpecies('willow',{willow:{}}),'willow');
+ assert.equal(treeCardSpecies('willow',{}),'maple');
 });

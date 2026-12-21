@@ -2,8 +2,8 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {makeForestCards} from './tree-cards.mjs?v=treecards1';
-import {inkTreeLibrary} from './ink-world.mjs?v=treecards1';
+import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=groves2';
+import {inkTreeLibrary} from './ink-world.mjs?v=groves2';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=lakeFade1';
@@ -24,7 +24,7 @@ function cube(g,x,y,z,w,h,d,color){
   [[Q(l,y,a),Q(l,y,b),Q(l,H,b),Q(l,H,a)],.94],
   [[Q(r,y,a),Q(r,H,a),Q(r,H,b),Q(r,y,b)],.81]])quad(g,...v,col(color).multiplyScalar(t));
 }
-function house(g,x,y,z,w,d,h,i){
+function house(g,x,y,z,w,d,h,i,refined=false){
  const e=y+h,r=e+w*.33,L=x-w/2,R=x+w/2,F=z+d/2,B=z-d/2;
  cube(g,x,y-.60,z,w+.15,.62,d+.14,0x5f6457);
  cube(g,x,y,z,w,h,d,[0xc0a37a,0xb8a282,0x9a8063][i%3]);
@@ -33,7 +33,7 @@ function house(g,x,y,z,w,d,h,i){
  cube(g,L+w*.20,y+.66,F+.072,w*.21,.62,.08,0x433e32);
  for(let k=0;k<5;k++)cube(g,L+w*(.11+k*.045),y+.69,F+.115,.045,.56,.035,0x947a51);
  cube(g,L+w*.70,y,F+.075,.82,1.64,.135,0x554334);
- const tiles=[0x696858,0x78705a,0x80725a,0x6d6957,0x756d58];
+ const tiles=refined?[0x5d6153,0x6c6653,0x77725c,0x5f6159,0x716751]:[0x696858,0x78705a,0x80725a,0x6d6957,0x756d58];
  for(const s of [-1,1]){
   face(g,[L,e,z+s*d/2],[R,e,z+s*d/2],[x,r,z+s*d/2],col(0x745638));
   const Q=(t,z0,dy=0)=>[x+s*(w*.5+.38)*t,r-(r-e+.16)*t+.24*t**4+dy,z0];
@@ -44,6 +44,35 @@ function house(g,x,y,z,w,d,h,i){
   }
  }
  cube(g,x,r-.014,z,.15,.10,d+.96,0x554739);
+ if(refined){
+  // Eaves, bargeboards, slatted vents and weathered lower boards are real
+  // silhouette and shadow pieces, not a wall texture or an altered door.
+  for(const s of [-1,1]){
+   const edge=x+s*(w*.5+.34);
+   cube(g,edge,e+.016,z,.12,.13,d+.82,0x695640);
+   for(let j=0;j<8;j++){
+    const zz=B-.23+(d+.46)*(j+.5)/8;
+    cube(g,edge-s*.067,e-.118,zz,.215,.238,.084,0x544132);
+   }
+  }
+  for(const front of [F+.037,B-.037])for(const s of [-1,1]){
+   const top=[x,r-.049,front],tail=[x+s*(w*.5+.32),e-.006,front];
+   quad(g,top,tail,[tail[0],tail[1]-.10,front],[top[0],top[1]-.10,front],col(0x674f38));
+  }
+  const nearDoor=L+w*.70;
+  for(let j=0;j<5;j++){
+   const yy=y+.16+j*.113;
+   for(const [l,q] of [[L+.10,nearDoor-.48],[nearDoor+.48,R-.084]]){
+    if(q-l<.12)continue;
+    cube(g,(l+q)*.5,yy,F+.010,q-l,.108,.043,[0x77644a,0x816b4d,0x8a7555][(i+j)%3]);
+   }
+  }
+  for(let j=0;j<4;j++){
+   const u=x-w*.13+j*w*.076;
+   cube(g,u,e+.112,F+.036,.087,.218,.061,0x544232);
+  }
+ }
+
 }
 function horizon(scene){
  const g=meshData();
@@ -53,14 +82,40 @@ function horizon(scene){
  }
  scene.add(mesh(g,basic));
 }
+// Low, uneven landforms behind the playable lake. Each range is a continuous
+// depth mesh with saddles and shoulders, rather than a fan to a conical summit.
+function layeredLakeRidges(scene,soft){
+ const range=meshData(),end=6,from=-108,to=103,dx=soft?3.3:2.4;
+ const bell=(x,c,w)=>Math.exp(-(((x-c)/w)**2));
+ const hills=[
+  {z:-93,depth:24,seed:.43,crest:0x8da9ad,base:0x69878c,peaks:[[-73,19,30],[-33,14,33],[9,23,31],[58,20,34],[92,12,28]]},
+  {z:-72,depth:20,seed:1.92,crest:0x88a59b,base:0x617e75,peaks:[[-93,13,24],[-51,16,24],[-13,10,19],[29,18,26],[72,15,24]]},
+  {z:-56,depth:15,seed:3.18,crest:0x789584,base:0x526b60,peaks:[[-74,10,20],[-45,10,21],[-12,8,17],[23,9,20],[65,13,26],[92,13,24]]}
+ ];
+ for(const {z,depth,seed,crest,base,peaks} of hills){
+  const apex=x=>3.85+peaks.reduce((sum,[X,H,w])=>sum+H*bell(x,X,w),0)
+   +1.27*Math.sin(x*.144+seed)+.49*Math.sin(x*.287-2.2*seed);
+  const ridge=x=>z+1.8*Math.sin(x*.052+seed)+1.3*Math.cos(x*.119-seed);
+  const point=(x,j)=>{const s=j/end,q=(1-Math.cos(s*Math.PI))*.5,Y=.22+apex(x)*q;
+   const lump=Math.sin(x*.42+s*6.8+seed)*1.1*q*(1-q)+Math.sin(x*.08+s*11+seed)*.55;
+   return [x,Y+lump,ridge(x)+depth*(1-s)];};
+  for(let x=from;x<to;x+=dx)for(let j=0;j<end;j++){
+   const q=j/end,a=point(x,j),b=point(x+dx,j),c=point(x+dx,j+1),d=point(x,j+1);
+   const c0=col(base).lerp(col(crest),q*.88).multiplyScalar(.97+.071*Math.sin(x*.12+q*4.2+seed)+.029*Math.cos(x*.42+q*5.2));
+   quad(range,a,b,c,d,c0);
+  }
+ }
+ const hillsMesh=mesh(range,basic);hillsMesh.name='layered-lake-ridges';scene.add(hillsMesh);
+}
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
+ const scenery=scene.userData.natureScenery;
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
  const ground=meshData(),built=meshData(),water=meshData(),waterRun=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
- scene.add(new T.HemisphereLight(0xfff5d9,0x596a54,1.29));
- const sun=new T.DirectionalLight(0xffe5af,1.42);sun.position.set(-22,28,14);scene.add(sun);
- horizon(scene);
- const rich=scene.userData.natureCraft,pathHue=col(0xc6ae7b);
+ scene.add(new T.HemisphereLight(scenery?0xf6f2d7:0xfff5d9,scenery?0x566f62:0x596a54,scenery?1.19:1.29));
+ const sun=new T.DirectionalLight(scenery?0xffedc2:0xffe5af,scenery?1.55:1.42);sun.position.set(-22,28,14);scene.add(sun);
+ if(scenery)layeredLakeRidges(scene,soft);else horizon(scene);
+ const rich=scene.userData.natureCraft,pathHue=col(scenery?0xc2a773:0xc6ae7b);
  const [ox,oz]=origin, W=Math.ceil((40-ox)/cell)+1,D=Math.ceil((22-oz)/cell)+1;
  const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.35,.68)*.82);return v;}));
  for(let j=0;j<D-1;j++)for(let i=0;i<W-1;i++){
@@ -70,7 +125,11 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    const shade=.5+.27*Math.sin(u*.42+v*.32)+.23*Math.cos(v*.43-u*.18);
    const color=col(0x778850).lerp(col(0xa8a95e),shade);
    if(t.rise>5)color.lerp(col(0x5b7360),clamp((t.rise-4)/6));
-   if(t.edge<1.25||t.stream<t.width+.5)color.lerp(col(0x91866a),.68);
+   if(scenery){
+    const rim=Math.min(t.edge,t.stream-t.width);
+    const wet=Math.max(0,Math.min(1,(1.95-rim)/1.75));
+    color.lerp(col(0x918967),wet*.83).lerp(col(0x69775d),Math.max(0,Math.min(1,(.53-rim)*1.20))*.56);
+   }else if(t.edge<1.25||t.stream<t.width+.5)color.lerp(col(0x91866a),.68);
    if(!rich)color.lerp(col(0xc4a875),Math.max(clamp((1.38-t.road)/.76)*.9,clamp((.79-t.access)/.52)*.87)).lerp(col(0xad9a66),clamp((.92-t.detour)/.6)*.82).multiplyScalar(.94+.118*rnd(i,j));
    if(rich)roadFace(ground,[A,B,C],color.multiplyScalar(.95+.092*rnd(i,j)),pathHue,p=>p.dirt);else face(ground,A,B,C,color);
   }
@@ -103,7 +162,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
   const base=id?h(x+w*.2,z+d*.5+.14)+.08:Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
   cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
-  house(built,x,base,z,w,d,t,i);
+  house(built,x,base,z,w,d,t,i,scenery);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
   const front=z+d*.5+.079;
   for(let row=0;row<3;row++)for(let k=0;k<Math.floor(w/.38);k++){
@@ -230,7 +289,20 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   }
   if(shore&&i%3===0)face(grass,[x-.026,Y+l,z],[x+.028,Y+l,z],[x,Y+l+.10,z],col(0xc2a87a));
  }
- const structures=mesh(built);structures.name='lakeside-structures';const grove=makeForestCards(trees,scene.userData.natureCards,'lakeside-grove')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');grove.userData.natureCanopies=trees;
+ // Small broken runs of cobbles tie the banks into the sloped ground.
+ // Do not add collision footprints or line the entire creek like a canal.
+ if(scenery)for(let i=0;i<(soft?66:114);i++){
+  const u=Math.floor(i/11),seed=i*.83;
+  const bx=[-17.4,-13.2,-10.1,-6.5,-4.42,-1.8,1.24,4.74,5.88,6.65,7.1][u];
+  const x=bx+(rnd(i,31)-.5)*2.6,sign=u%3===1?-1:1;
+  const z=streamZ(x)+sign*(streamWidth(x)+.28+rnd(i,42)*.67),t=terrain(x,z);
+  if(t.edge<.58||t.stream<t.width+.23||Math.min(t.road,t.detour,t.access)<1.45||!clear(x,z,-.8))continue;
+  const s=.12+rnd(i,14)**1.5*.42;
+  stones.push({kind:i%5===0?'bank':'moss',x,z,y:h(x,z)-.06,angle:seed,sx:s,sy:s*.39,sz:s*(.75+rnd(i,3)*.53),tone:.84+rnd(i,22)*.21});
+ }
+ const structures=mesh(built);structures.name='lakeside-structures';
+ const planting=scenery?wetlandCards(trees,(x,z)=>{const t=terrain(x,z);return t.edge<3.8||t.stream<t.width+2.9;}):trees;
+ const grove=makeForestCards(planting,scene.userData.natureCards,'lakeside-grove')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');grove.userData.natureCanopies=trees;
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
 
  addForestDepth(scene,[[-24,-23,10.0,11.5,123,3.85],[-24,-39.4,10.1,9.2,89,4.66],[19,-45,14,8,111,4.2],[29,-13,9,9.5,63,4.1]],(x,z)=>{
