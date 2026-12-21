@@ -1,3 +1,4 @@
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=sawaneRegions1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=sawaneStyle1';
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
@@ -28,11 +29,11 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
 import {loadForestCards} from './tree-cards.mjs?v=cedarform1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=willowform1';
+import {buildLakeside} from './lakeside-scene.mjs?v=sawaneRegions1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
-import {buildOverland} from './overland-scene.mjs?v=lakeshore2';
+import {buildOverland} from './overland-scene.mjs?v=sawaneRegions1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,LOCAL_GATE,travelAt,walkOverland,lookOverland} from './overland.mjs?v=lakeservices1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=lakeshore2';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=sawaneRegions1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
@@ -73,7 +74,8 @@ const atmosphere=true,elderVersion='astra';
 // The approved Sawane art and garden are now the default; explicit modes remain comparable.
 const natureMode=new URLSearchParams(location.search).get('nature')||'sawane-garden';
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
-const sawaneGarden=natureMode==='sawane-garden';
+const regionalPreview=natureMode==='sawane-regions';
+const sawaneGarden=natureMode==='sawane-garden'||regionalPreview;
 const sawaneBunds=natureMode==='sawane-bunds'||sawaneGarden;
 const sawaneFarm=natureMode==='sawane-farm'||sawaneBunds;
 const sawaneGround=natureMode==='sawane-ground'||sawaneFarm;
@@ -85,7 +87,11 @@ const naturePreview=natureMode==='polish'||natureMode==='craft'||natureMode==='c
 const frameProbe=new URLSearchParams(location.search).get('qa')==='1'?[]:null;
 const heroDefault='3d',keepLegacyEyes=false;
 let initial3d=heroDefault==='3d'?loadHizuki3D(renderer.isSoftware,keepLegacyEyes).catch(()=>null):null;
-const [elderGeometry,,forestCards,sawaneTexture,composedCrowns,uprightCedar,styleAtlas]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'||natureScenery?loadForestCards(natureScenery):null,sawanePaint?loadSawaneFoliage().catch(()=>null):null,sawaneComposed?loadComposedCrowns().catch(()=>null):null,sawaneComposed?loadComposedCrowns(true).catch(()=>null):null,sawaneStyle&&sawaneComposed?loadValleyTreeAtlas().catch(()=>null):null]).catch(e=>{
+const regionalWillow=regionalPreview&&!renderer.isSoftware?new T.TextureLoader()
+ .loadAsync(new URL('./assets/willow-fronds.webp',import.meta.url).href).then(willowLeaves=>{
+  willowLeaves.colorSpace=T.SRGBColorSpace;willowLeaves.anisotropy=2;return {willowLeaves};
+ }).catch(()=>null):null;
+const [elderGeometry,,forestCards,sawaneTexture,composedCrowns,uprightCedar,styleAtlas,willowCards]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'||natureScenery?loadForestCards(natureScenery):null,sawanePaint?loadSawaneFoliage().catch(()=>null):null,sawaneComposed?loadComposedCrowns().catch(()=>null):null,sawaneComposed?loadComposedCrowns(true).catch(()=>null):null,sawaneStyle&&sawaneComposed?loadValleyTreeAtlas().catch(()=>null):null,regionalWillow]).catch(e=>{
  $('status').textContent='ゲームデータを読み込めませんでした。再読み込みしてください。';throw e;
 });
 const cellSize=terrainGrid(renderer.isSoftware);
@@ -106,9 +112,21 @@ function sceneFor(area,style){
   world.userData.sawaneFarm=Boolean(sawaneFarm&&world.userData.sawaneGround);
   world.userData.sawaneBunds=Boolean(sawaneBunds&&world.userData.sawaneFarm);
   world.userData.sawaneGarden=Boolean(sawaneGarden&&world.userData.sawaneBunds);
+  world.userData.sawaneRegional=Boolean(regionalPreview&&area!=='valley'&&!soft);
+  if(world.userData.sawaneRegional){
+   world.userData.regionalTreeAtlas=styleAtlas&&uprightCedar?{middle:styleAtlas,cedar:uprightCedar}:null;
+   world.userData.regionalHerbAtlas=sawaneTexture?.herbs;
+   if(area==='lake')world.userData.regionalWillowCards=willowCards;
+  }
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);
+  if(world.userData.sawaneRegional){
+   finishRegionalGround(world,area);
+   const anchors=[];
+   world.traverse(o=>{if(o.material?.userData.regionalFocus)anchors.push(o.material.userData.regionalFocus);});
+   world.userData.regionalFoliageFocus=anchors;
+  }
   scenes.set(key,{scene:world,stage:region});
  }
  return scenes.get(key);
@@ -897,6 +915,7 @@ function frame(now){
   game.dataset.portraitLens=lensShift.toFixed(3);
   game.dataset.portraitHeroNdc=walkAnchor.set(display.x,floor+.7,display.z).project(cam).x.toFixed(3);
  }
+ for(const f of scene.userData.regionalFoliageFocus??[])f.set(display.x,floor+.72,display.z);
  const sceneClock=(now-start)/1000;
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
  stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea);

@@ -1,0 +1,96 @@
+import * as T from './assets/three.mjs';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
+import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=rockpass1';
+import {geography,SEA} from './overland.mjs?v=rockpass1';
+import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=lakeFade1';
+
+const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const mask=(value,lo,hi,noise)=>1-ramp(lo,hi,value+noise);
+const mix=(a,b,t)=>a+(b-a)*t;
+const lattice=(i,j)=>{const q=Math.sin(i*74.81+j*117.73)*43758.5453;return q-Math.floor(q);};
+function grain(x,z){
+ const i=Math.floor(x),j=Math.floor(z),u=ramp(0,1,x-i),v=ramp(0,1,z-j);
+ return mix(mix(lattice(i,j),lattice(i+1,j),u),mix(lattice(i,j+1),lattice(i+1,j+1),u),v);
+}
+const profiles={
+ field:{read:fieldTerrain,water:SHORE_LEVEL,colors:[0x84974e,0xa0a55a,0x6a8054,0x67827a,0xc4a46f,0xd1b180,0x8f835f,0x777969],width:1},
+ world:{read:geography,water:SEA,colors:[0x82954f,0x9aa865,0x6a8156,0x678278,0xc4a66f,0xd2b47e,0x9b8b67,0x7a7d6d],width:2.1},
+ lake:{read:villageTerrain,water:WATER,colors:[0x82924f,0x9ea75d,0x6a8055,0x698478,0xbf9e69,0xd4bb86,0x92835e,0x77816b],width:1.3}
+};
+for(const p of Object.values(profiles))p.colors=p.colors.map(c=>new T.Color(c));
+
+function weights(area,p,noise){
+ if(area==='field')return {
+  path:Math.max((1-p.pass.taper)*mask(p.road,.64,1.34,noise),mask(p.lookout,.39,.85,noise)*.86,p.pass.dust*.78),
+  wet:mask(p.shore,.17,1.56,noise*.41),brook:mask(p.brook.distance-p.brook.width,.13,.84,noise*.45)*(p.brook.active?1:0),
+  rock:ramp(.05,2.4,p.pass.lift)*.72
+ };
+ if(area==='world')return {
+  path:Math.max((1-p.pass.taper)*mask(p.road,.87,1.94,noise),mask(p.east,.49,1.43,noise)*.84,mask(p.side,.41,1.11,noise)*.72,p.pass.dust*.82),
+  wet:mask(Math.min(p.s,p.l),.16,2.26,noise*.45),brook:0,rock:ramp(.06,2.6,p.pass.lift)*.77
+ };
+ return {
+  path:Math.max(mask(p.road,.63,1.36,noise),mask(p.access,.30,.82,noise)*.88,mask(p.detour,.37,.96,noise)*.73),
+  wet:mask(p.edge,.20,1.60,noise*.50),brook:mask(p.stream-p.width,.08,.76,noise*.55),rock:0
+ };
+}
+
+export function regionalGroundSample(area,x,z,shade=1){
+ const {read,water,colors,width}=profiles[area],t=read(x,z),w=.58*width;
+ const dx=(read(x+w,z).y-read(x-w,z).y)/(2*w),dz=(read(x,z+w).y-read(x,z-w).y)/(2*w);
+ const hills=ramp(.05,1.26,Math.hypot(dx,dz))*.44+ramp(1.6*width,10.5*width,t.y-water)*.43;
+ const wash=.71*grain(x*.62/width,z*.68/width)+.29*grain(x*1.63/width+z*.16,z*1.37/width);
+ const fine=grain(x*3.2/width,z*3.1/width),noise=((wash-.5)*.32+(fine-.5)*.08)*Math.sqrt(width);
+ const {path,wet,brook,rock}=weights(area,t,noise),damp=Math.max(wet,brook*.92);
+ const [grass,warm,slope,distance,road,pathLight,shore,stone]=colors;
+ const out=grass.clone().lerp(warm,ramp(.12,.89,wash)*.65).lerp(slope,hills)
+  .lerp(distance,ramp(8.5*width,24*width,t.y-water)*.55)
+  .lerp(shore,damp*.72).lerp(stone,damp*.26)
+  .lerp(road.clone().lerp(pathLight,ramp(.16,.85,wash)*.57),path*(1-damp*.65))
+  .lerp(stone,rock);
+ const facing=.99+.15*Math.tanh(dx*.49-dz*.74);
+ out.multiplyScalar(facing*(.96+.14*(wash-.5)+.055*(fine-.5))*mix(shade,1,path*.25));
+ return {rgb:[out.r,out.g,out.b],mix:Math.max(path,damp*.60)};
+}
+
+function rootShade(scene){
+ const cells=new Map(),s=4;
+ scene.traverse(o=>{
+  for(const p of o.userData.natureCanopies??[]){
+   if(p.kind?.endsWith('-far')||!Number.isFinite(p.sx))continue;
+   const i=Math.floor(p.x/s),j=Math.floor(p.z/s),key=i+','+j;
+   if(!cells.has(key))cells.set(key,[]);
+   cells.get(key).push(p);
+  }
+ });
+ return (x,z)=>{
+  let dark=0;
+  const X=Math.floor(x/s),Z=Math.floor(z/s);
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+   for(const p of cells.get((X+dx)+','+(Z+dz))??[]){
+    const r=Math.max(.38,Math.min(1.38,p.sx*.20)),u=(x-p.x-.055)/r,v=(z-p.z+.10)/(r*.73);
+    dark=Math.max(dark,(1-ramp(.13,1,Math.hypot(u,v)))*.24);
+   }
+  }
+  return 1-dark;
+ };
+}
+export function finishRegionalGround(scene,area){
+ if(!profiles[area])return;
+ const shade=rootShade(scene),cache=new Map(),material=groundFinishMaterial();
+ material.name='sawane-regional-ground-'+area;
+ scene.traverse(o=>{
+  const g=o.geometry,a=g?.getAttribute('position');
+  if(o.userData.surface!==true||!a)return;
+  const rgb=new Float32Array(a.count*3),mix=new Float32Array(a.count);
+  for(let i=0;i<a.count;i++){
+   const x=a.getX(i),z=a.getZ(i),key=x+';'+z;
+   let t=cache.get(key);
+   if(!t){t=regionalGroundSample(area,x,z,shade(x,z));cache.set(key,t);}
+   rgb.set(t.rgb,i*3);mix[i]=t.mix;
+  }
+  g.setAttribute('color',new T.BufferAttribute(rgb,3));
+  g.setAttribute('soilPaint',new T.BufferAttribute(mix,1));
+  o.material=material;
+ });
+}

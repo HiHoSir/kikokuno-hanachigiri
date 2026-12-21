@@ -1,12 +1,18 @@
+import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish} from './nature-polish.mjs?v=nature1';
 import * as T from './assets/three.mjs';
 import {fieldBrook,fieldShore} from './northeast-field.mjs?v=ford1';
 import {face,geometryFor} from './ink-props.mjs';
 
 export function addFieldBrook(scene,ink,soft,atmosphere){
+ const regional=ink&&!soft&&Boolean(scene.userData.sawaneRegional);
  const data={p:[],c:[]},material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  const strip=(x,z)=>[x,fieldBrook(x,z).y,z];
  const color=(a,b)=>new T.Color(a).lerp(new T.Color(b),.6);
+ const depthAt=(x,z)=>{
+  const w=fieldBrook(x,z);
+  return [Math.max(0,(1-Math.min(1,w.distance/w.width))*(1-w.ford*.69)),.98+.05*Math.sin(z*.94+x*.51)];
+ };
  for(let z=-14.4;z<14.2;z+=.21){
   const h=z+.21,a=fieldBrook(0,z),b=fieldBrook(0,h);
   if(!a.active||!b.active||z>fieldShore(a.center)+.27)continue;
@@ -16,14 +22,15 @@ export function addFieldBrook(scene,ink,soft,atmosphere){
    const ford=(a.ford+b.ford)*.5;
    const c=color(ink?0x52776a:0x47817d,0x9bb9a0).lerp(new T.Color(0x93a780),ford*.48)
     .multiplyScalar(.90+.115*Math.sin(z*2.4+q*.8)**2+.035*Math.sin(z*6.5-q));
-   face(data,p,t,s,c);face(data,p,s,r,c);
+   if(regional)regionalWaterQuad(data,[p,t,s,r],'brook',depthAt);
+   else {face(data,p,t,s,c);face(data,p,s,r,c);}
   }
  }
  const river=waterFinish(new T.Mesh(geometryFor(data),material),'brook',(x,z)=>{const b=fieldBrook(x,z);return 1.1*(1-Math.min(1,b.distance/b.width))-.34*b.ford;});river.name='foothill-brook';scene.add(river);
  const count=soft?24:43,strokes=new Float32Array(count*9);
  const positions=new T.BufferAttribute(strokes,3).setUsage(T.DynamicDrawUsage);
  const g=new T.BufferGeometry();g.setAttribute('position',positions);
- const gleams=new T.Mesh(g,new T.MeshBasicMaterial({color:0xd5e2c9,side:T.DoubleSide,transparent:true,opacity:.56,depthWrite:false}));
+ const gleams=new T.Mesh(g,new T.MeshBasicMaterial({color:regional?0xe1ebcc:0xd5e2c9,side:T.DoubleSide,transparent:true,opacity:regional?.50:.56,depthWrite:false}));
  gleams.name='moving-brook-gleams';gleams.frustumCulled=false;scene.add(gleams);
  const rings=new T.Group(),ringMaterial=new T.MeshBasicMaterial({color:0xdbeacb,transparent:true,opacity:.44,depthWrite:false,side:T.DoubleSide});
  for(let i=0;i<2;i++){

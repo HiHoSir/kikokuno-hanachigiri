@@ -1,5 +1,8 @@
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=sawaneRegions1';
+import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
-import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
+import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {buildOverlandNature} from './overland-nature.mjs?v=valley27';
@@ -16,13 +19,38 @@ const Q=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const flat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 const lit=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,m=lit)=>new T.Mesh(geometryFor(g),m);
+function fieldMargins(g,h){
+ const pockets=[[-5.8,-13.7,1.7,1.4,'dry'],[.7,-14.2,2.3,1.3,'damp'],
+ [9.7,-8.1,2.4,1.75,'damp'],[7.0,9.8,2.7,1.6,'dry'],[-9.8,5,1.5,1.1,'dry']];
+ const leaf=[0x63815a,0x8e9d61,0x7c8d58,0x9a9e68].map(col);
+ for(let i=0;i<pockets.length;i++){
+  const [ax,az,rx,rz,kind]=pockets[i];
+  for(let j=0;j<12;j++){
+   const a=j*2.39996+i,f=Math.sqrt((j+.5)/12),x=ax+Math.cos(a)*rx*f,z=az+Math.sin(a)*rz*f,t=geography(x,z);
+   if(t.s<1.72||t.l<.45||t.pass.taper>.25||Math.min(t.road,t.east,t.side)<1.78||kind==='damp'&&t.l>3.2)continue;
+   const y=h(x,z)-.016,size=(kind==='damp'?.24:.18)+.14*hash(i,j);
+   for(let k=0;k<5;k++){
+    const turn=a+k*2.4,w=kind==='damp'?.021:.041,l=size*(.86+.28*hash(k,j));
+    const ux=Math.cos(turn),uz=Math.sin(turn),bend=kind==='damp'?.39:.68;
+    const base=[x,y,z],mid=[x+ux*l*bend*.42,y+l*.53,z+uz*l*bend*.42];
+    const tip=[x+ux*l*bend,y+l*.95,z+uz*l*bend],tint=leaf[(i+k)%leaf.length];
+    for(const side of [-1,1]){
+     const edge=[mid[0]-uz*w*side,mid[1]-.009,mid[2]+ux*w*side];
+     face(g,base,edge,mid,tint.clone().multiplyScalar(side<0?.87:1.0));
+     face(g,mid,edge,tip,tint.clone().multiplyScalar(side<0?.91:1.05));
+    }
+   }
+  }
+ }
+}
+
 function box(g,x,y,z,w,h,d,k){
  const [l,r,a,b,H]=[x-w*.5,x+w*.5,z-d*.5,z+d*.5,y+h],c=col(k);
  const p=[ [l,y,a],[r,y,a],[r,y,b],[l,y,b],[l,H,a],[r,H,a],[r,H,b],[l,H,b] ];
  for(const [u,v,s,t,m] of [[4,7,6,5,1.1],[0,1,5,4,.7],[1,2,6,5,.83],[2,3,7,6,1],[3,0,4,7,.92]])Q(g,p[u],p[v],p[s],p[t],c.clone().multiplyScalar(m));
 }
-function hamletHouse(g,x,y,z,w,d,h,k,t){
- box(g,x,y-.36,z,w+.09,.37,d+.10,0x888272);
+function hamletHouse(g,x,y,z,w,d,h,k,t,foot=.36,regional=false){
+ box(g,x,y-foot,z,w+.09,foot+.01,d+.10,0x888272);
  box(g,x,y,z,w,h,d,k);
  box(g,x+w*.19,y,z+d*.5+.014,w*.21,h*.65,.047,0x6d4b39);
  for(const f of [-1,1])box(g,x+f*(w*.5-.026),y,z+d*.5+.031,.071,h+.03,.054,0x695241);
@@ -32,6 +60,19 @@ function hamletHouse(g,x,y,z,w,d,h,k,t){
  face(g,[x-w*.5,e,z+d*.5],[x+w*.5,e,z+d*.5],[x,r,z+d*.5],col(k).multiplyScalar(.84));
  face(g,[x+w*.5,e,z-d*.5],[x-w*.5,e,z-d*.5],[x,r,z-d*.5],col(k).multiplyScalar(.76));
  box(g,x,r-.035,z,.090,.074,d+.39,0x65564a);
+ if(regional){
+  const trim=col(0x584834);
+  for(const s of [-1,1]){
+   const X=s<0?l:rr;
+   Q(g,[X,e+.026,F],[X,e+.026,B],[X,e-.039,B],[X,e-.039,F],trim);
+   Q(g,[x,r+.011,F+.014],[X,e+.017,F+.014],[X,e-.054,F+.014],[x,r-.052,F+.014],trim);
+  }
+  for(const shift of [-.17,.17]){
+   const X=x+shift*w,Y=r+(e-r)*Math.abs(X-x)/(rr-x);
+   box(g,X,Y-.007,z,.026,.015,d+.28,0x73624a);
+  }
+  box(g,x-w*.16,y+h*.33,z+d*.5+.027,w*.13,h*.25,.035,0x5d5442);
+ }
 }
 function littleGate(g,x,y,z,w,k){
  for(const s of [-1,1]){box(g,x+s*w*.50,y-.29,z,.15,1.34,.12,k);box(g,x+s*w*.50,y-.28,z,.25,.33,.23,0x898570);}
@@ -44,7 +85,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  scene.background=col(0xd6e0cc);scene.fog=new T.FogExp2(0xd5dfcb,.0101);scene.userData.ink=ink;
  scene.add(new T.HemisphereLight(0xfff7dd,0x61765c,1.18));
  const sun=new T.DirectionalLight(0xffebca,1.39);sun.position.set(-26,40,31);scene.add(sun);
- const rich=scene.userData.natureCraft,pathHue=col(0xc3ac7d);
+ const rich=scene.userData.natureCraft,regional=scene.userData.sawaneRegional,pathHue=col(0xc3ac7d);
  const [ox,oz]=overlandOrigin, nx=Math.ceil((84-ox)/step)+1,nz=Math.ceil((38-oz)/step)+1;
  const tiles=Array.from({length:nz},(_,j)=>Array.from({length:nx},(_,i)=>{const x=ox+i*step,z=oz+j*step;const p=geography(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max((1-p.pass.taper)*pathPaint(p.road,1.0,.97)*.93+p.pass.dust*.84,pathPaint(p.east,.55,.90)*.72,pathPaint(p.side,.46,.62)*.75);return v;}));
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
@@ -70,12 +111,14 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  for(let z=-70;z<121;z+=5)for(let x=-145;x<100;x+=5){
   if(shore(x+2.5,z+2.5)>5.5)continue;
   const tint=col(0x759d97).lerp(col(0x568a93),C(-shore(x+2.5,z+2.5)/28)).multiplyScalar(.93+.12*hash(x,z));
-  Q(waters,[x,SEA,z],[x,SEA,z+5],[x+5,SEA,z+5],[x+5,SEA,z],tint);
+  const vertices=[[x,SEA,z],[x,SEA,z+5],[x+5,SEA,z+5],[x+5,SEA,z]];
+  if(regional)regionalWaterQuad(waters,vertices,'sea',(x,z)=>-shore(x,z));else Q(waters,...vertices,tint);
  }
  for(let z=-28;z<-6;z+=.85)for(let x=-1;x<16;x+=.82){
   const d=deepLake(x+.41,z+.42);if(d>.56)continue;
   const tint=col(0x91b6a0).lerp(col(0x679e9d),C(-d/6)).multiplyScalar(.94+.083*hash(x,z));
-  Q(pond,[x,LAKE,z],[x,LAKE,z+.85],[x+.82,LAKE,z+.85],[x+.82,LAKE,z],tint);
+  const vertices=[[x,LAKE,z],[x,LAKE,z+.85],[x+.82,LAKE,z+.85],[x+.82,LAKE,z]];
+  if(regional)regionalWaterQuad(pond,vertices,'lake',(x,z)=>-deepLake(x,z));else Q(pond,...vertices,tint);
  }
  addMeadowPockets(scene,[[-4,-12,4,2.8,82,1],[7,-10,4.2,3.2,97,0],[3.8,11.8,4.1,3.6,85,2],[13,7,3.8,4.2,80,2]],(x,z)=>{
   const t=geography(x,z);
@@ -93,7 +136,12 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  littleGate(objects,VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
  const roofs=[[-3.9,-19.64,1.53,1.12,1.03,0xccb58c,0x785747],[-5.49,-18.43,1.29,1.16,1.06,0xd6bd94,0x8a6954],[-.92,-20.14,1.34,1.13,.84,0xd3bb94,0x7a5c4e],[-4.6,-21.31,1.77,1.23,1.11,0xc9b092,0x855e4b]];
  for(const [x,z,w,d,H,k,t] of roofs){
-  hamletHouse(objects,x,h(x,z)+.02,z,w,d,H,k,t);solids.push({x,z,rx:w*.65,rz:d*.70});
+  let y=h(x,z)+.02,foot=.36;
+  if(regional){
+   const posts=[-1,1].flatMap(a=>[-1,1].map(b=>h(x+a*w*.51,z+b*d*.51)));
+   y=Math.max(y,...posts)+.02;foot=Math.max(foot,y-Math.min(...posts)+.08);
+  }
+  hamletHouse(objects,x,y,z,w,d,H,k,t,foot,regional);solids.push({x,z,rx:w*.65,rz:d*.70});
  }
  for(const s of [-1,1])for(let i=0;i<8;i++){
   const x=VILLAGE_GATE.x+s*(1.2+i*.27),z=-16.33-.13*i;
@@ -107,7 +155,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  const footing=homeY-Math.min(...houseGround)+.20;
  const farmhouse=meshData();
  box(farmhouse,0,-footing,0,W+.16,footing+.015,D+.16,0x887b60);
- hamletHouse(farmhouse,0,0,0,W,D,.56,0xb89260,0x624b3b);
+ hamletHouse(farmhouse,0,0,0,W,D,.56,0xb89260,0x624b3b,.36,regional);
  const house=mesh(farmhouse);
  house.name='mirror-valley-farmhouse';house.position.set(homeX,homeY,homeZ);scene.add(house);
  solids.push({x:homeX,z:homeZ,rx:1.36,rz:.98});
@@ -152,14 +200,20 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
   if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
  }
- const forest=makeForestCards(trees,scene.userData.natureCards,'overland-forest')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'overland-forest');forest.userData.natureCanopies=trees;
+ const forest=(regional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'overland-forest',{height:h}):null)
+  ??makeForestCards(trees,scene.userData.natureCards,'overland-forest')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'overland-forest');
+ forest.userData.natureCanopies=trees;
  scene.add(mesh(objects),forest,placeLibrary(inkRockLibrary(),rocks,soft,'overland-banks'));
+ if(regional){
+  const margin=meshData();fieldMargins(margin,h);
+  if(margin.p.length){const m=mesh(margin,flat);m.name='overland-field-margins';scene.add(m);}
+ }
 
- addForestDepth(scene,[[-15,-28,13,10,128,3.4],[22,-25,13,12,141,3.8],[29,9,12,11,91,3.33],[-17,10,9,10,81,3.0]],(x,z)=>{
+ addRegionalForestDepth(scene,[[-15,-28,13,10,128,3.4],[22,-25,13,12,141,3.8],[29,9,12,11,91,3.33],[-17,10,9,10,81,3.0]],(x,z)=>{
   const t=geography(x,z);
   return t.hills>4.1&&t.s>4&&t.l>2.3&&Math.min(t.road,t.side,t.east)>4.4?h(x,z):null;
  },trees,soft);
- addUnderstory(scene,[[-3,-13,5.3,3.3,24,'flower'],[10,-11,3.1,4.1,24,'reed'],[8,10,4.7,4,24,'fern'],[-12,0,5,4,20,'fern']],(x,z,kind)=>{
+ addRegionalUnderstory(scene,[[-3,-13,5.3,3.3,24,'flower'],[10,-11,3.1,4.1,24,'reed'],[8,10,4.7,4,24,'fern'],[-12,0,5,4,20,'fern']],(x,z,kind)=>{
   const t=geography(x,z);
   if(t.s<1.8||t.l<1.0||Math.min(t.road,t.side,t.east)<2.2||Math.hypot(x+3.45,z+18.8)<6||t.pass.taper>.2)return null;
   return kind==='reed'&&t.l>3.7?null:h(x,z);
@@ -176,7 +230,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   lines.push(ripple);
   face(ripples,[0,0,0],[0,0,0],[0,0,0],col(0xc8ddd0));
  }
- const shimmer=mesh(ripples,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.44}));
+ const shimmer=mesh(ripples,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:regional?.30:.44}));
  const pos=shimmer.geometry.attributes.position;pos.setUsage(T.DynamicDrawUsage);shimmer.frustumCulled=false;scene.add(shimmer);
  const showHanagasumino=addHanagasumino(scene,'world',SEA,ink,localSea);
  const nature=buildOverlandNature(scene,h,soft,plants);

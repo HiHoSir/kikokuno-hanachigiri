@@ -1,5 +1,8 @@
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
+import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
-import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
+import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {makeWillowForms} from './willow-form.mjs?v=willowform1';
@@ -25,7 +28,7 @@ function cube(g,x,y,z,w,h,d,color){
   [[Q(l,y,a),Q(l,y,b),Q(l,H,b),Q(l,H,a)],.94],
   [[Q(r,y,a),Q(r,H,a),Q(r,H,b),Q(r,y,b)],.81]])quad(g,...v,col(color).multiplyScalar(t));
 }
-function house(g,x,y,z,w,d,h,i,refined=false){
+function house(g,x,y,z,w,d,h,i,refined=false,polish=false){
  const e=y+h,r=e+w*.33,L=x-w/2,R=x+w/2,F=z+d/2,B=z-d/2;
  cube(g,x,y-.60,z,w+.15,.62,d+.14,0x5f6457);
  cube(g,x,y,z,w,h,d,[0xc0a37a,0xb8a282,0x9a8063][i%3]);
@@ -40,7 +43,9 @@ function house(g,x,y,z,w,d,h,i,refined=false){
   const Q=(t,z0,dy=0)=>[x+s*(w*.5+.38)*t,r-(r-e+.16)*t+.24*t**4+dy,z0];
   for(let j=0;j<7;j++)for(let k=0;k<8;k++){
    const a=j/7,b=(j+1)/7,c=B-.46+(d+.92)*k/8,f=B-.46+(d+.92)*(k+1)/8;
-   quad(g,Q(a,c),Q(b,c),Q(b,f),Q(a,f),col(tiles[Math.floor(rnd(j+k*8,i+s)*tiles.length)]).multiplyScalar(s<0?.92:1));
+   const v=Math.floor(rnd(j+k*8,i+s)*tiles.length),local=col(tiles[v]);
+   if(polish)local.lerp(col(tiles[(j+i)%tiles.length]),.63).multiplyScalar(.96+.08*rnd(j,i));
+   quad(g,Q(a,c),Q(b,c),Q(b,f),Q(a,f),local.multiplyScalar(s<0?.92:1));
    if(j>0&&k%2===0)quad(g,Q(a,c,.018),Q(a+.016,c,.021),Q(a+.016,f,.021),Q(a,f,.018),col(0xa3906e));
   }
  }
@@ -113,7 +118,8 @@ export const LAKESIDE_WILLOWS=Object.freeze([
  {x:-.54,z:-22.48,height:3.47,angle:1.52,lean:Object.freeze([.97,-.24])}
 ].map(Object.freeze));
 export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
- const scenery=scene.userData.natureScenery;
+ const polish=Boolean(scene.userData.sawaneRegional);
+ const scenery=scene.userData.natureScenery||polish;
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
  const ground=meshData(),built=meshData(),water=meshData(),waterRun=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
@@ -144,7 +150,8 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const x=-4+i*.95,z=-42+j*.98,e=lakeEdge(x+.475,z+.49);
   if(e>.60)continue;
   const c=col(0x789c88).lerp(col(0x4e8587),clamp(-e/7)).multiplyScalar(.91+rnd(i,j)*.115);
-  quad(water,[x,WATER,z],[x,WATER,z+.98],[x+.95,WATER,z+.98],[x+.95,WATER,z],c);
+  const q=[[x,WATER,z],[x,WATER,z+.98],[x+.95,WATER,z+.98],[x+.95,WATER,z]];
+  if(polish)regionalWaterQuad(water,q,'lake',(x,z)=>-lakeEdge(x,z));else quad(water,...q,c);
  }
  for(let i=0;i<141;i++){
   const x=-33+i*.28,u=x+.28,Q=(q,s)=>[q,streamY(q)+.012,streamZ(q)+s*streamWidth(q)];
@@ -167,7 +174,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
   const base=id?h(x+w*.2,z+d*.5+.14)+.08:Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
   cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
-  house(built,x,base,z,w,d,t,i,scenery);
+  house(built,x,base,z,w,d,t,i,scenery,polish);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
   const front=z+d*.5+.079;
   for(let row=0;row<3;row++)for(let k=0;k<Math.floor(w/.38);k++){
@@ -284,13 +291,18 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   stones.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.057,sx:s,sy:s*(.56+rnd(i,21)),sz:s*.72,angle:rnd(i,22)*6.28,tone:.87+.27*rnd(i,23)});
   if(s>.42)bodies.push({x,z,rx:s*.73,rz:s*.59});
  }
- for(let i=0;i<(soft?860:1430);i++){
+ for(let i=0;i<(polish?(soft?540:850):(soft?860:1430));i++){
   const x=-27+rnd(i,31)*53,z=-45+rnd(i,32)*59,g=terrain(x,z);
   if(g.edge<.18||g.stream<g.width+.14||g.road<.99||g.detour<.58||!clear(x,z,-.9))continue;
   const shore=g.edge<1.7||g.stream<g.width+.53,Y=h(x,z),l=(shore?.19:.07)+rnd(i,33)*(shore?.29:.22);
   for(let j=0;j<3;j++){
    const a=j*2.09+rnd(i,j)*1.7,t=col([0x677d44,0x8e9a53,0x9ba85d][(i+j)%3]);
-   face(grass,[x-.018,Y-.025,z],[x+.02,Y-.025,z+.023],[x+Math.sin(a)*l*.48,Y+l,z+Math.cos(a)*l*.57],t);
+   const left=[x-.018,Y-.025,z],right=[x+.02,Y-.025,z+.023],tip=[x+Math.sin(a)*l*.48,Y+l,z+Math.cos(a)*l*.57];
+   if(polish){
+    const u=x+Math.sin(a)*l*.22,v=z+Math.cos(a)*l*.20,m=Y+l*.62;
+    const midL=[u-.015,m,v],midR=[u+.017,m,v+.016];
+    quad(grass,left,right,midR,midL,t.clone().multiplyScalar(.87));face(grass,midL,midR,tip,t);
+   }else face(grass,left,right,tip,t);
   }
   if(shore&&i%3===0)face(grass,[x-.026,Y+l,z],[x+.028,Y+l,z],[x,Y+l+.10,z],col(0xc2a87a));
  }
@@ -307,24 +319,29 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  }
  const structures=mesh(built);structures.name='lakeside-structures';
  const planting=scenery?wetlandCards(trees,(x,z)=>{const t=terrain(x,z);return t.rise<2.2&&(t.edge<2.2||t.stream<t.width+1.4);}):trees;
- const grove=makeForestCards(planting,scene.userData.natureCards,'lakeside-grove')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');grove.userData.natureCanopies=trees;
+ const grove=(polish?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'lakeside-grove',{height:h}):null)
+  ??makeForestCards(planting,scene.userData.natureCards,'lakeside-grove')
+  ??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');
+ grove.userData.natureCanopies=trees;
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
  // Readable specimens in front of the backdrop, rooted on already impassable
  // banks. No interaction collider or walking surface is added.
- if(scenery&&scene.userData.natureCards?.willow){
-  const willows=LAKESIDE_WILLOWS.map(({x,z,height,angle,lean})=>({
-   x,z,y:h(x,z)-.012,sx:height,sy:height,sz:height,angle,lean,kind:'willow',tone:.96
-  }));
-  const featured=makeWillowForms(willows,scene.userData.natureCards);
+ const willowArt=polish?(scene.userData.regionalWillowCards??scene.userData.natureCards):scene.userData.natureCards;
+ if(scenery&&(willowArt?.willowLeaves||willowArt?.willow)){
+  const willows=LAKESIDE_WILLOWS.map(({x,z,height,angle,lean},i)=>{
+   const size=polish&&i===0?height*.76:height;
+   return {x,z,y:h(x,z)-.012,sx:size,sy:size,sz:size,angle,lean,kind:'willow',tone:.96};
+  });
+  const featured=makeWillowForms(willows,willowArt);
   if(featured)scene.add(featured);
  }
 
 
- addForestDepth(scene,[[-24,-23,10.0,11.5,123,3.85],[-24,-39.4,10.1,9.2,89,4.66],[19,-45,14,8,111,4.2],[29,-13,9,9.5,63,4.1]],(x,z)=>{
+ addRegionalForestDepth(scene,[[-24,-23,10.0,11.5,123,3.85],[-24,-39.4,10.1,9.2,89,4.66],[19,-45,14,8,111,4.2],[29,-13,9,9.5,63,4.1]],(x,z)=>{
   const t=terrain(x,z);
   return clear(x,z,2.2)&&t.rise>4.8&&t.edge>3&&t.stream>t.width+2&&Math.min(t.road,t.detour,t.access)>4.1?h(x,z):null;
  },trees,soft);
- addUnderstory(scene,[[-5.2,-12.9,4.6,3.4,53,'reed'],[-12.9,-11,3.8,4.0,48,'reed'],[4.7,-17,4.8,5.2,36,'reed'],[-9.2,-16.0,4,4.1,39,'fern'],[-6,-8.4,4.7,4.4,25,'flower']],(x,z,kind)=>{
+ addRegionalUnderstory(scene,[[-5.2,-12.9,4.6,3.4,53,'reed'],[-12.9,-11,3.8,4.0,48,'reed'],[4.7,-17,4.8,5.2,36,'reed'],[-9.2,-16.0,4,4.1,39,'fern'],[-6,-8.4,4.7,4.4,25,'flower']],(x,z,kind)=>{
   const p=terrain(x,z);
   if(!clear(x,z,-.3)||p.edge<.69||p.stream<p.width+.50||Math.min(p.road,p.detour,p.access)<1.28)return null;
   if(kind==='reed'&&Math.min(p.edge,p.stream-p.width)>2.35)return null;
@@ -341,7 +358,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   streak(x,z,(stream?.113:.19)+rnd(i,7)**1.9*(stream?.62:1.62),rnd(i,9),rnd(i,3),stream,stream&&i%13===0);
  }
  for(let i=0;i<12;i++)streak(-1.06+i*.21,0,.15+i%4*.027,i/12,(i%4+.5)/4,true,true,true);
- const glint=mesh(strips,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,transparent:true,opacity:.74}));
+ const glint=mesh(strips,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,transparent:true,opacity:polish?.61:.74}));
  const sprayFacets=meshData();
  for(let i=0;i<20;i++)face(sprayFacets,[0,0,0],[0,0,0],[0,0,0],col(i%3?0xd7e6d3:0xaecfc4));
  const splash=mesh(sprayFacets,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.72,depthWrite:false}));

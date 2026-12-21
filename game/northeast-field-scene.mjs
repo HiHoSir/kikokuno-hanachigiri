@@ -1,8 +1,13 @@
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
-import {roadFace,pathPaint,addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
+import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=nature2';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
-import {addFieldBrook} from './foothill-brook-render.mjs?v=nature1';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=sawaneRegions1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=sawaneRegions1';
+import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
+import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
+import {embedDryStone} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=groves2';
@@ -41,6 +46,32 @@ function horizon(scene,ink){
  peaks.forEach((p,i)=>ridge(...p,[0x84978a,0x859586,0x7e9489,0x879b8c,0x8e9e91,0x829285,0x8f9e8d][i],i+4));
  scene.add(mesh(bands,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
 }
+export function foothillPlanting(terrain=fieldTerrain,height=fieldGround){
+ const rows=[];
+ const add=(x,z,h,kind,i)=>{
+  const g=terrain(x,z),b=g.brook;
+  if(!['grass','slope'].includes(g.type)||g.road<1.72||g.lookout<1.49||g.shore<2.2||
+     b.wet||(b.active&&(b.distance<b.width+.32||b.ford>.56&&b.distance<b.width+.81))||
+     Math.hypot(x-FIELD_OVERLOOK.x,z-FIELD_OVERLOOK.z)<1.75||
+     Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)<2.10||
+     rows.some(p=>Math.hypot(p.x-x,p.z-z)<.42))return;
+  rows.push({x,z,y:height(x,z)-.014,h,kind,seed:i*.91});
+ };
+ for(const edge of [-1,1])for(let i=0,start=rows.length;i<58&&rows.length-start<22;i++){
+  const z=-13.25+i*.425+.18*(hash(i,edge+7)-.5),b=terrain(0,z).brook;
+  if(i%8>4||!b.active)continue;
+  const x=b.center+edge*(b.width+.36+.79*hash(i,edge+14));
+  const kind=i%7===0?'sorrel':i%5<=1?'fern':'susuki';
+  add(x,z,.29+.37*hash(i,edge+21),kind,i+edge*57);
+ }
+ for(const [cx,cz,rx,rz,kind] of [[-12.2,5.7,1.8,1.05,'fern'],[-3.9,6.5,1.6,1.18,'fern'],[5.1,4.95,1.9,1.1,'shrub'],[10.9,1.1,1.5,1.2,'susuki']]){
+  for(let i=0;i<10&&rows.length<64;i++){
+   const angle=i*2.39996+cx,d=Math.sqrt((i+.5)/10);
+   add(cx+rx*d*Math.cos(angle),cz+rz*d*Math.sin(angle),.27+hash(cx,i)*.40,i%5===1?'sorrel':kind,cz*20+i);
+  }
+ }
+ return rows.slice(0,64);
+}
 export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  const step=fieldGrid(soft),ground=points(),sprigs=points(),water=points();
  const nature=[],rocks=[],solids=[];
@@ -49,6 +80,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  scene.add(new T.HemisphereLight(0xf4f5e4,0x53614f,1.24));
  const sun=new T.DirectionalLight(0xffffda,1.49);sun.position.set(-24,29,18);scene.add(sun);
  horizon(scene,ink);
+ const regional=ink&&!soft&&Boolean(scene.userData.sawaneRegional);
  const rich=scene.userData.natureCraft,X=-34,Z=-28;
  const pathHue=C(0xc0a777);
  const point=(x,z)=>{const t=fieldTerrain(x,z),v=[x,t.y,z];if(rich)v.dirt=Math.max((1-t.pass.taper)*pathPaint(t.road,.72,.86)*.94+t.pass.dust*.88,pathPaint(t.lookout,.45,.60)*.85);return v;};
@@ -71,7 +103,9 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   const dx=5,x=-100+i*dx,z=8+j*dx, q=(i,j)=>[i,SHORE_LEVEL,j];
   const coast=clamp((z-fieldShore(x)+9)/34);
   const color=C(ink?0x708f81:0x69958e).lerp(C(ink?0x739d97:0x6ca3a4),coast).multiplyScalar(.96+.08*wave(x,z));
-  quad(water,q(x,z),q(x,z+dx),q(x+dx,z+dx),q(x+dx,z),color);
+  const vertices=[q(x,z),q(x,z+dx),q(x+dx,z+dx),q(x+dx,z)];
+  if(regional)regionalWaterQuad(water,vertices,'sea',(x,z)=>z-fieldShore(x));
+  else quad(water,...vertices,color);
  }
  addMeadowPockets(scene,[[-8.9,3.2,2.7,3.2,86,1],[-2,7.6,3.7,3.2,92,2],[8,1,4.5,3.1,73,0],[7.7,9,3,3.5,57,1]],(x,z)=>{
   const t=fieldTerrain(x,z);
@@ -115,18 +149,32 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   if(nature.some(p=>Math.hypot(x-p.x,z-p.z)<(far?1.65:2.05)))continue;
   tree(x,z,h,kind,far);
  }
- const forest=makeForestCards(nature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
+ if(regional&&scene.userData.regionalTreeAtlas){
+  const back=forestSeeds([[-17,-16.5,11,8.2,78,3.3],[3,-19,12,7.4,88,3.75],[20,-14,9,10,66,3.6]],(x,z)=>{
+   const p=fieldTerrain(x,z);
+   return p.type==='slope'&&p.road>4.1&&p.shore>5&&!p.brook.wet?yAt(x,z):null;
+  },nature,soft).slice(0,48);
+  for(const p of back)nature.push({x:p.x,y:p.y,z:p.z,kind:p.pine?'cedar-far':'maple-far',
+   angle:p.turn,sx:p.tall*.88,sy:p.tall,sz:p.tall*.93,tone:.80+.11*hash(p.x,p.z)});
+ }
+ const forest=(regional?regionalWoodland(nature,scene.userData.regionalTreeAtlas,'mainland-woodland',{height:yAt}):null)??makeForestCards(nature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
 
- addForestDepth(scene,[[-17,-16.5,11,8.2,102,3.3],[3,-19,12,7.4,126,3.75],[20,-14,9,10,78,3.6]],(x,z)=>{
+ if(!regional||!scene.userData.regionalTreeAtlas)addForestDepth(scene,[[-17,-16.5,11,8.2,102,3.3],[3,-19,12,7.4,126,3.75],[20,-14,9,10,78,3.6]],(x,z)=>{
   const p=fieldTerrain(x,z);return p.type==='slope'&&p.road>4.1&&p.shore>5.0&&!p.brook.wet?yAt(x,z):null;
  },nature,soft);
- addUnderstory(scene,[[-10.5,4.9,2.8,3.2,25,'fern'],[-6.1,1,3.2,2.7,22,'fern'],[-2.1,8.0,3.3,2.65,26,'flower'],[5,5,3.7,2.8,26,'fern'],[7.5,8.1,3.2,2.2,20,'flower'],[-8.8,-3.6,2.5,2.4,35,'reed']],(x,z,kind)=>{
+ addRegionalUnderstory(scene,[[-10.5,4.9,2.8,3.2,25,'fern'],[-6.1,1,3.2,2.7,22,'fern'],[-2.1,8.0,3.3,2.65,26,'flower'],[5,5,3.7,2.8,26,'fern'],[7.5,8.1,3.2,2.2,20,'flower'],[-8.8,-3.6,2.5,2.4,35,'reed']],(x,z,kind)=>{
   const p=fieldTerrain(x,z);
   if(p.road<1.85||p.lookout<2.05||!['grass','slope'].includes(p.type)||p.brook.wet||p.brook.distance<p.brook.width+.48)return null;
   return kind==='reed'&&p.brook.distance>p.brook.width+2.0?null:yAt(x,z);
  },soft);
+ if(regional&&scene.userData.regionalHerbAtlas){
+  const planted=foothillPlanting(fieldTerrain,yAt);
+  const patch=fitBankPlants(planted,scene.userData.regionalHerbAtlas,64);
+  if(patch){patch.name='foothill-painterly-banks';patch.userData.plantCount=planted.length;scene.add(patch);}
+ }
  function rock(x,z,sx,sy,sz,kind){
-  rocks.push({kind,x,z,y:yAt(x,z)-.075,sx,sy,sz,angle:hash(x,z)*6.2,tone:.87+.25*hash(z,x)});
+  const p={kind,x,z,y:yAt(x,z)-.075,sx,sy,sz,angle:hash(x,z)*6.2,tone:.87+.25*hash(z,x)};
+  rocks.push(regional?embedDryStone(p,yAt,fieldBrook(x,z).wet):p);
   if(sx>.37)solids.push({x,z,rx:sx*.68,rz:sz*.68});
  }
  // Exposed rock shoulders make the arrival cut read as the other end of a pass.
@@ -145,9 +193,10 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  for(let i=0;i<(soft?450:730);i++){
   const x=-23+hash(i,24)*46,z=-17+hash(i,25)*30,g=fieldTerrain(x,z);
   if(g.brook.wet||g.road<1.26||g.lookout<.8||g.shore<1.25||hash(i,26)>.37+.62*wave(x,z))continue;
-  const y=yAt(x,z)+.01,scale=.08+.25*hash(i,44);
+  if(regional&&hash(i,47)>.52)continue;
+  const y=yAt(x,z)+(regional?.006:.01),scale=(.08+.25*hash(i,44))*(regional?.68:1);
   for(let k=0;k<3;k++){
-   const a=k*2.094+hash(i,k)*2.4,r=scale*(.2+.44*hash(k,i)),c=C([0x637c4a,0x7a8f50,0x9aab61][(i+k)%3]);
+   const a=k*2.094+hash(i,k)*2.4,r=scale*(.2+.44*hash(k,i)),c=C((regional?[0x617b4c,0x7e914e,0x899950]:[0x637c4a,0x7a8f50,0x9aab61])[(i+k)%3]);
    face(sprigs,[x-.036,y,z],[x+.031,y,z],[x+Math.cos(a)*r,y+scale*(1-.13*k),z+Math.sin(a)*r],c);
   }
   if(i%8===0){

@@ -1,0 +1,27 @@
+import * as T from './assets/three.mjs';
+
+const themes={
+ sea:{tones:[0xa0b39a,0x729a90,0x527f88],edge:8.8,deep:28,frequency:.30},
+ lake:{tones:[0x9caf91,0x709890,0x527f84],edge:2.6,deep:9.4,frequency:.49},
+ brook:{tones:[0xa1b69b,0x7b9d83,0x547e73],edge:.65,deep:1.1,frequency:.92}
+};
+for(const t of Object.values(themes))t.tones=t.tones.map(c=>new T.Color(c));
+const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+
+export function regionalWaterPaint(kind,x,z,depth,light=1){
+ const {tones:[sand,shallows,deep],edge,deep:far,frequency:f}=themes[kind];
+ const d=Math.max(0,depth);
+ const texture=.976+.028*Math.sin((x*.81+z*.61)*f)+.017*Math.cos((z*1.23-x*.37)*f);
+ return sand.clone().lerp(shallows,ease(d/edge)).lerp(deep,ease((d-edge*.61)/(far-edge*.61))).multiplyScalar(texture*light);
+}
+// Point colors are evaluated on the very same triangulated shoreline in all regions;
+// changing depth or tints never changes a water vertex.
+export function regionalWaterQuad(data,points,kind,sample){
+ const colors=points.map(v=>{
+  const [x,,z]=v,h=sample(x,z);
+  return Array.isArray(h)?regionalWaterPaint(kind,x,z,...h):regionalWaterPaint(kind,x,z,h);
+ });
+ for(const i of [0,1,2,0,2,3]){
+  const c=colors[i];data.p.push(...points[i]);data.c.push(c.r,c.g,c.b);
+ }
+}
