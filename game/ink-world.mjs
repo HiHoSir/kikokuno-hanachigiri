@@ -1,4 +1,4 @@
-import {composedTreeProfile,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneCedar3';
+import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneCedar4';
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
@@ -170,6 +170,7 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
 export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  let result;
+ const visualPlacements=new Map();
  if(paintedTexture&&!soft){
   const library={...inkTreeLibrary(soft,rich)},batch=[],profiles=[],cedars=[];
   const limit=sawanePaintBudget.trees;
@@ -180,8 +181,13 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   const dressed=placements.flatMap(p=>{
    const profile=composedTexture&&composedTreeProfile(p,Boolean(cedarTexture));
    if(profile){
-    const tree=crownSurface(p,profile);
-    if(safeCrown(tree,clearance)){(profile.standalone?cedars:profiles).push(tree);return [];}
+    const root=profile.standalone?{...p,...uprightCedarFoot()}:p;
+    const tree=crownSurface(root,profile);
+    if(safeCrown(tree,clearance)){
+     (profile.standalone?cedars:profiles).push(tree);
+     if(root!==p)visualPlacements.set(p,root);
+     return [];
+    }
    }
    if(!chosen.has(p))return p;
    const kind=p.kind+'-painted',spec=treeCatalog.find(([name])=>name===p.kind);
@@ -211,8 +217,9 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   result=placeLibrary(library,dressed,soft,'ink-woodland');
   result.userData.sawaneWoodland=true;
  }else result=makeForestCards(placements,cards,'ink-woodland')??placeLibrary(inkTreeLibrary(soft,rich),placements,soft,'ink-woodland');
- result.userData.natureCanopies=placements;
- result.userData.trunks=placements.filter(p=>!p.kind.endsWith('-far')).map(p=>({
+ const seated=visualPlacements.size?placements.map(p=>visualPlacements.get(p)??p):placements;
+ result.userData.natureCanopies=seated;
+ result.userData.trunks=seated.filter(p=>!p.kind.endsWith('-far')).map(p=>({
   x:p.x,z:p.z,rx:p.sx*.047,rz:p.sz*.043,angle:p.angle,
  }));
  return result;

@@ -1,4 +1,4 @@
-import {loadComposedCrowns} from './sawane-composed.mjs?v=sawaneCedar3';
+import {loadComposedCrowns} from './sawane-composed.mjs?v=sawaneCedar4';
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
@@ -41,7 +41,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneCedar3';
+import {build} from './scene.mjs?v=sawaneCedar4';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';

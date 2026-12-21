@@ -1,4 +1,4 @@
-import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=sawaneCedar3';
+import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=sawaneCedar4';
 import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
 import {buildTeaProps} from './valley-tea-props.mjs?v=valley21';
 import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
@@ -10,7 +10,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=sawaneCedar3';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=sawaneCedar4';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawaneShape2';
 import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
 import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';
@@ -153,7 +153,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
       const shapes=.95+.045*Math.sin(x0*1.04+z0*.76)+.026*Math.cos(z0*1.49-x0*.41);
       cp.multiplyScalar(variation+(shapes-variation)*calm*(lane>.5?.55:.68));
     }
-    if(scene.userData.sawaneComposed&&kind!=='stream')cp.multiplyScalar(composedRootShade(x0,z0));
+    if(scene.userData.sawaneComposed&&kind!=='stream')cp.multiplyScalar(composedRootShade(x0,z0,Boolean(scene.userData.sawaneUprightCedar)));
     tri(kind==='path'?dirt:land,a,b,d,cp);
    };
    drawGround(v[0],v[1],v[2]);drawGround(v[0],v[2],v[3]);

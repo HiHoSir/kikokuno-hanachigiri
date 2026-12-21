@@ -41,7 +41,7 @@ test('the individual tree texture stays inside the preview download cap',async()
  assert.equal(img.toString('ascii',8,12),'WEBP');
  assert.ok(img.length<=groveBudget.treeTextureBytes);
 });
-test('the replacement cedar leaves the accepted amber geometry, original art and trunk locations untouched',()=>{
+test('the replacement cedar keeps the accepted amber geometry and moves only the cedar collider',()=>{
  const originalMap=new Texture(),cedarMap=new Texture();
  const baseline=buildInkWoodland(forms,false,[],false,null,false,new Texture(),originalMap);
  const updated=buildInkWoodland(forms,false,[],false,null,false,new Texture(),originalMap,cedarMap);
@@ -51,8 +51,23 @@ test('the replacement cedar leaves the accepted amber geometry, original art and
  assert.equal(b.material.map,originalMap);
  const cedar=updated.getObjectByName('sawane-upright-cedar');
  assert.equal(cedar.material.map,cedarMap);
- assert.deepEqual(updated.userData.trunks,baseline.userData.trunks);
+ const list=baseline.userData.trunks.map(t=>t.x===16.9?{...t,x:14.40,z:-4.65}:t);
+ assert.deepEqual(updated.userData.trunks,list);
  cedar.geometry.computeBoundingBox();
- assert.ok(Math.abs((cedar.geometry.boundingBox.min.x+cedar.geometry.boundingBox.max.x)*.5-16.9)<.1);
+ assert.ok(Math.abs((cedar.geometry.boundingBox.min.x+cedar.geometry.boundingBox.max.x)*.5-14.40)<.1);
  assert.ok(cedar.geometry.boundingBox.max.y-cedar.geometry.boundingBox.min.y<5.1);
+});
+
+test('the cedar root and its lowest right bough stay outside the rising bank',async()=>{
+ const {crownSurface,composedTreeProfile,uprightCedarFoot}=await import('../../game/sawane-composed.mjs');
+ const p=uprightCedarFoot();
+ assert.equal(terrain(p.x,p.z).type,'grass');
+ assert.ok(Math.abs(p.y-surfaceHeight(p.x,p.z,terrainGrid(false)))<.04);
+ // Rows 2 through 9 encompass the boughs; sample each mesh column on
+ // the right instead of only checking that the center trunk is grounded.
+ const q=crownSurface(p,composedTreeProfile({x:16.9,z:-6.6},true));
+ for(let row=2;row<=9;row++)for(let col=5;col<=10;col++){
+  const i=(row*11+col)*3,[x,y,z]=q.p.slice(i,i+3);
+  assert.ok(y>surfaceHeight(x,z,terrainGrid(false))+.08,`buried at ${row}/${col}`);
+ }
 });

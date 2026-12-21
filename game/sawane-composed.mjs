@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {meshGroundHeight,terrainGrid} from './foundation.mjs';
 import {streamX,streamWidth} from './world.mjs';
 
 export const groveBudget=Object.freeze({treeTriangles:400,treeTextureBytes:150000,bankPlants:100});
@@ -6,9 +7,13 @@ const saturation=(x)=>Math.max(0,Math.min(1,x));
 const soft=(x)=>{const t=saturation(x);return t*t*(3-2*t);};
 const roll=(i,j)=>{const q=Math.sin(37.131*i+66.928*j)*36241.383;return q-Math.floor(q);};
 export const sawaneYardWeight=(x,z)=>soft((x+5)/6)*soft((22-x)/5)*soft((z+17)/7)*soft((7-z)/5);
-export function composedRootShade(x,z){
+export function uprightCedarFoot(){
+ const x=14.40,z=-4.65;
+ return {x,z,y:meshGroundHeight(x,z,terrainGrid(false))-.016};
+}
+export function composedRootShade(x,z,upright=false){
  const oval=(cx,cz,rx,rz)=>1-soft(Math.hypot((x-cx)/rx,(z-cz)/rz));
- return 1-.27*oval(1.07,-11.56,.97,.74)-.30*oval(16.83,-6.53,1.22,.81);
+ return 1-.27*oval(1.07,-11.56,.97,.74)-.30*(upright?oval(14.40,-4.65,1.22,.81):oval(16.83,-6.53,1.22,.81));
 }
 export function composedTreeProfile(p,upright=false){
  if(Math.hypot(p.x-1.05,p.z+11.6)<.03)return {tile:0,w:4.12,h:4.08,pivot:.61,bend:.64};
