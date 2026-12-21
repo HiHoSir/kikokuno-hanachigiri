@@ -1,3 +1,4 @@
+import {composedTreeProfile,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneShape2';
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
@@ -166,17 +167,22 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  let result;
  if(paintedTexture&&!soft){
-  const library={...inkTreeLibrary(soft,rich)},batch=[];
+  const library={...inkTreeLibrary(soft,rich)},batch=[],profiles=[];
   const limit=sawanePaintBudget.trees;
   const chosen=new Set(placements.filter(sawanePaintCandidate).sort((a,b)=>{
    const score=p=>Math.min(Math.hypot(p.x-1.05,p.z+11.6),Math.hypot(p.x-16.9,p.z+6.6));
    return score(a)-score(b);
   }).slice(0,limit));
-  const dressed=placements.map(p=>{
+  const dressed=placements.flatMap(p=>{
+   const profile=composedTexture&&composedTreeProfile(p);
+   if(profile){
+    const tree=crownSurface(p,profile);
+    if(safeCrown(tree,clearance)){profiles.push(tree);return [];}
+   }
    if(!chosen.has(p))return p;
    const kind=p.kind+'-painted',spec=treeCatalog.find(([name])=>name===p.kind);
    const model=library[kind]??=treeModel(spec[1],spec[2],false,false,false,false,true);
@@ -189,6 +195,8 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   result=placeLibrary(library,dressed,soft,'ink-woodland');
   const leaves=fitBoughMesh(batch,paintedTexture);
   if(leaves)result.add(leaves);
+  const composed=displayComposedTrees(profiles,composedTexture);if(composed)result.add(composed);
+  result.userData.shapedTrees=profiles.length;
   result.userData.sawanePaintedTrees=batch.length;
  }else if(sawane){
   const models=inkTreeLibrary(soft,false,true),previous=inkTreeLibrary(soft);

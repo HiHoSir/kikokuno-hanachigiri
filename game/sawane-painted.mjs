@@ -111,8 +111,8 @@ function fitCutoutMesh(items,map,size,name){
 
 export const fitBoughMesh=(items,map)=>fitCutoutMesh(items,map,sawanePaintBudget.textureSide,'sawane-painted-boughs');
 const bankKinds={fern:[0,1.54],susuki:[1,1.05],sorrel:[2,.85],shrub:[3,1.48]};
-export function fitBankPlants(plants,map){
- const cards=plants.slice(0,sawanePaintBudget.herbs).flatMap(({kind,x,y,z,h,seed})=>{
+export function fitBankPlants(plants,map,limit=sawanePaintBudget.herbs){
+ const cards=plants.slice(0,limit).flatMap(({kind,x,y,z,h,seed})=>{
   const [tile,ratio]=bankKinds[kind],v=hash(x,seed);
   const create=(angle,scale,off,back)=>{
    const r=h*ratio*.5*scale,top=h*scale,rr=Math.cos(angle)*r,zz=Math.sin(angle)*r;
