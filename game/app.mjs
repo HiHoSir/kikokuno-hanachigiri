@@ -22,7 +22,7 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=journeyRecord1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=sawaneGarden1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
@@ -38,11 +38,11 @@ import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
 import {sluiceBeat,SLUICE} from './sluice.mjs?v=valley17';
-import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-interaction.mjs?v=valley24';
+import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-interaction.mjs?v=sawaneGarden1';
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneAze1';
+import {build} from './scene.mjs?v=sawaneGarden1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -55,7 +55,7 @@ import {loadValleyCast} from './valley-cast.mjs?v=valley14';
 import {createMusic,sceneMusic} from './bgm.mjs?v=innMorning1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=valley36';
-import {spawn,step} from './world.mjs?v=valley20';
+import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=rigleap4';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
@@ -72,7 +72,8 @@ game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
 const natureMode=new URLSearchParams(location.search).get('nature');
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
-const sawaneBunds=natureMode==='sawane-bunds';
+const sawaneGarden=natureMode==='sawane-garden';
+const sawaneBunds=natureMode==='sawane-bunds'||sawaneGarden;
 const sawaneFarm=natureMode==='sawane-farm'||sawaneBunds;
 const sawaneGround=natureMode==='sawane-ground'||sawaneFarm;
 const sawaneStyle=natureMode==='sawane-style'||sawaneGround;
@@ -103,6 +104,7 @@ function sceneFor(area,style){
   world.userData.sawaneGround=Boolean(sawaneGround&&world.userData.sawaneStyle);
   world.userData.sawaneFarm=Boolean(sawaneFarm&&world.userData.sawaneGround);
   world.userData.sawaneBunds=Boolean(sawaneBunds&&world.userData.sawaneFarm);
+  world.userData.sawaneGarden=Boolean(sawaneGarden&&world.userData.sawaneBunds);
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);
@@ -111,10 +113,12 @@ function sceneFor(area,style){
  return scenes.get(key);
 }
 ({scene,stage}=sceneFor(zone,variant));
+const gardenOpen=Boolean(scene.userData.sawaneGarden);
 const hero={...spawn},eye=new T.Vector3(),look=new T.Vector3(), targetEye=new T.Vector3(), targetLook=new T.Vector3();
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=96;spriteCanvas.height=144;
 const brush=spriteCanvas.getContext('2d'), atlas=new T.CanvasTexture(spriteCanvas);atlas.colorSpace=T.SRGBColorSpace;
 const actor=new T.Sprite(celSprite(atlas));actor.userData.inkForm=2;actor.center.set(.5,12/144);actor.scale.set(1.28,1.92,1);scene.add(actor);
+const gardenFlag=gardenOpen?interactionFlags(cellSize,[['crop',0,0,0,'garden-crop']]):null;
 const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
  ['return',FIELD_RETURN.x,0+.78,FIELD_RETURN.z,'return-valley'],
  ['coast',FIELD_OVERLOOK.x,0+.65,FIELD_OVERLOOK.z,'overlook'],
@@ -207,7 +211,7 @@ function beginLoadedCombat(event,sprite){
   const p={x:hero.x+face[0]*clearAdvance,z:hero.z+face[1]*clearAdvance},expected={x:p.x+face[0]*.05,z:p.z+face[1]*.05};
   if(zone==='world')walkOverland(p,...face,.05,stage.obstacles);
   else if(zone==='field')stepField(p,...face,.05,stage.obstacles);
-  else step(p,...face,.05,variant,stage.obstacles,stage.castPositions);
+  else step(p,...face,.05,variant,stage.obstacles,stage.castPositions,gardenOpen);
   if(Math.hypot(p.x-expected.x,p.z-expected.z)>.002)break;
   clearAdvance+=.05;
  }
@@ -289,7 +293,7 @@ commands.addEventListener('click',e=>{
 
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
 const actionTarget=()=>travelAt(zone,hero)??(zone==='lake'?lakeAction(hero):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
- resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState}));
+ resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState,garden:gardenOpen}));
 const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
 function loadRegion(){
@@ -299,6 +303,7 @@ function loadRegion(){
  scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root);
  if(transfer&&zone==='valley')scene.add(transfer.group);
  if(hero3d)scene.add(hero3d.root);
+ if(gardenFlag){scene.add(gardenFlag.root);gardenFlag.root.visible=zone==='valley';}
  flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';
  if(zone==='field'){
   const [a,b]=fieldFlags.root.children;
@@ -401,7 +406,7 @@ statusPanel.addEventListener('close',()=>{
  else if(cinema==='off')statusButton.focus({preventScroll:true});
 });
 function refreshResume(){
- const slot=loadSuspend(browserStorage());
+ const slot=loadSuspend(browserStorage(),gardenOpen);
  resumeButton.disabled=!slot;
  continueButton.disabled=!loadRecord(browserStorage());
  return slot;
@@ -439,7 +444,7 @@ recordButton.onclick=()=>{
 };
 function suspendJourney(interior){
  const position=interior?indoorCheckpoint(interior):{};
- if(!position||!writeSuspend(browserStorage(),checkpointState(position)))return '中断データを保存できませんでした。このまま遊べます。';
+ if(!position||!writeSuspend(browserStorage(),checkpointState(position),gardenOpen))return '中断データを保存できませんでした。このまま遊べます。';
  if(interior)lakeRooms.dismiss();
  $('status').hidden=true;
  applyCheckpoint(null);cinemaClock=cinemaDistance=titleClock=0;titleFrame=-Infinity;
@@ -457,7 +462,7 @@ function resumeJourney(read){
  if(slot.rescueLoss!==undefined)wakeAtInn(innCheckpoint(lastInn),slot.rescueLoss);
  else if(slot.interior&&lakeRooms.open(slot.interior.id,{interior:slot.interior}))game.dataset.lakeRoom=slot.interior.id;
 }
-resumeButton.onclick=()=>resumeJourney(loadSuspend);
+resumeButton.onclick=()=>resumeJourney(storage=>loadSuspend(storage,gardenOpen));
 continueButton.onclick=()=>resumeJourney(loadRecord);
 window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
 function startOpening(){
@@ -567,6 +572,7 @@ function action(){
   if(prop){const d=Math.hypot(prop.x-hero.x,prop.z-hero.z)||1;face=[(prop.x-hero.x)/d,(prop.z-hero.z)/d];}
   dialogue(tea.dialogue);return;
  }
+ if(s?.id==='garden-crop'){dialog('緋月',s.lines);return;}
  if(s?.id==='farmer'){
   if(!openingStory){dialog('おじいさん',[opened?'水が通ったな。ありがとよ。':'沢の水を下の田にも回しとるんだ。']);return;}
   if(gateStory==='helped'){
@@ -674,7 +680,7 @@ function frame(now){
    const yaw=zone==='world'?OVERLAND_YAW:initialYaw;
    const [wx,wz]=relativeMotion(intent.x,intent.z,yaw);
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
-   speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions);face=[wx,wz];
+   speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
    if(openingStory&&speed>0){
     const travel=travelAt(zone,hero,true,[hero.x-prevX,hero.z-prevZ].map(v=>v/(speed||1)));
     if(travel)travelOldRoad(travel);
@@ -710,7 +716,7 @@ function frame(now){
    const u=shot.t/approach,a=u*u*(3-2*u);
    const x=shot.from.x+(TEA_SEAT.x-shot.from.x)*a,z=shot.from.z+(TEA_SEAT.z-shot.from.z)*a;
    const dx=x-hero.x,dz=z-hero.z;speed=Math.hypot(dx,dz);
-   if(speed>.002){step(hero,dx/speed,dz/speed,speed,variant,stage.obstacles,stage.castPositions);face=[dx/speed,dz/speed];}
+   if(speed>.002){step(hero,dx/speed,dz/speed,speed,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[dx/speed,dz/speed];}
   }else if(shot.t<approach+TEA_TIMING.duration){
    // The interaction is reachable from the open stair side; keep the narrow
    // planks and the tray out of the approach path.
@@ -893,6 +899,11 @@ function frame(now){
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
  const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];
  flags.update(flagIds,s?.id);
+ if(gardenFlag){
+  const show=zone==='valley'&&visible&&Boolean(s?.crop);
+  if(show)gardenFlag.root.children[0].position.set(s.x,surfaceHeight(s.x,s.z,cellSize)+(s.crop==='taro'?1.02:s.crop==='eggplant'?.88:.66),s.z);
+  gardenFlag.update(show?['crop']:[],s?.id);
+ }
  const fieldIds=[];
  if(zone==='field'&&visible){
   if(Math.hypot(hero.x-FIELD_RETURN.x,hero.z-FIELD_RETURN.z)<2.5)fieldIds.push('return');

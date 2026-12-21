@@ -2,7 +2,7 @@ import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=growthtrial2';
 import {OPENING_ITEMS} from './field-commands.mjs';
 import {MAX_MONEY} from './lake-economy.mjs?v=lakeservices1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=growthtrial2';
-import {canWalk} from './world.mjs?v=valley20';
+import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';
 import {LAKE_PLOTS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeFade1';
@@ -17,16 +17,17 @@ export function canRecordAt(zone,room=null){
 const rooms=new Set(['inn','tea','home']);
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable]]);
 const fisherHouse=LAKE_PLOTS.find(p=>p.id==='home');
-function validate(record,restore=false){
+function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,combatVitals,handled,heart,money,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
- const walkable=checks.get(zone);
+ const walkable=zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  // Older saves can occupy ground that now belongs to the moved house.
  if(restore&&zone==='lake'&&Math.abs(x-fisherHouse.x)<fisherHouse.w/2+.12&&Math.abs(z-fisherHouse.z)<fisherHouse.d/2+.12){
   x=fisherHouse.door.x;z=fisherHouse.door.z+.075;
  }
+ if(restore&&zone==='valley'&&!garden&&!walkable(x,z)&&canWalk(x,z,.16,true)){z=-8.42;if(!walkable(x,z)){x=1;z=-8.10;}}
  if(!walkable(x,z)){
   if(!restore||zone!=='field'||combatVitals!==undefined||!fieldWalkable(x,z,.16,false))return null;
   const oldX=x,oldZ=z;
@@ -59,20 +60,20 @@ function validate(record,restore=false){
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
  return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
-function read(storage,key){
+function read(storage,key,garden=false){
  try{
-  const value=validate(JSON.parse(storage.getItem(key)),true);
+  const value=validate(JSON.parse(storage.getItem(key)),true,garden);
   return value&&(key!==RECORD_KEY||canRecordAt(value.zone,value.interior?.id??null))?value:null;
  }catch{return null;}
 }
-function write(storage,key,state){
+function write(storage,key,state,garden=false){
  try{
-  const value=validate({...state,version:1});
+  const value=validate({...state,version:1},false,garden);
   if(!value||(key===RECORD_KEY&&!canRecordAt(value.zone,value.interior?.id??null)))return false;
   storage.setItem(key,JSON.stringify({...value,version:1}));return true;
  }catch{return false;}
 }
-export const loadSuspend=storage=>read(storage,SUSPEND_KEY);
-export const writeSuspend=(storage,state)=>write(storage,SUSPEND_KEY,state);
+export const loadSuspend=(storage,garden)=>read(storage,SUSPEND_KEY,garden);
+export const writeSuspend=(storage,state,garden)=>write(storage,SUSPEND_KEY,state,garden);
 export const loadRecord=storage=>read(storage,RECORD_KEY);
 export const writeRecord=(storage,state)=>write(storage,RECORD_KEY,state);

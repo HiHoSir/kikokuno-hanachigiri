@@ -1,5 +1,6 @@
 import * as T from './assets/three.mjs';
 import {bands,paddyLip} from './world.mjs';
+import {gardenRows} from './sawane-garden.mjs?v=sawaneGarden1';
 
 const TAU=Math.PI*2;
 const seed=(a,b)=>{const x=Math.sin(a*73.031+b*41.833)*43758.5453;return x-Math.floor(x);};
@@ -39,16 +40,14 @@ export function farmPaddyRows(ground,allow=()=>true){
 }
 export function leafyBedPositions(ground,height,bunds=false){
  const beds=[];
- for(let row=0;row<8;row++){
-  const x=-5.64+row*.97,back=-13.98+(row%2)*.08,front=-9.25-(row%3===0?.34:0);
+ for(const {row,x,back,front,crop,plants} of gardenRows){
   if(![back,(back+front)*.5,front].every(z=>ground(x,z).type==='garden'))continue;
   const items=[];
-  for(let z=back+.32,col=0;z<front-.26;z+=.56,col++){
-   if(row===7&&col>4)break; // the last row is only partly planted
+  for(const [col,z] of plants.entries()){
    const xx=x+.019*(seed(row,col)-.5),zz=z+.035*(seed(col,row)-.5);
    items.push({x:xx,z:zz,y:height(xx,zz)+(bunds?.198:.087),scale:1.03+.24*seed(row,col+2),angle:TAU*seed(col,row+3),color:.84+.15*seed(row+17,col)});
   }
-  beds.push({x,back,front,items});
+  beds.push({x,back,front,crop,items});
  }
  return beds;
 }
@@ -86,6 +85,83 @@ function youngEars(){
   const e=[b[0]+ox*.26,b[1]+.031,b[2]+.013];
   tri(g,a,b,e,i%3===0?tip:green);
   tri(g,[b[0]-.014,b[1],b[2]+.014],[b[0]+.009,b[1]-.025,b[2]],e,green);
+ }
+ return g;
+}
+const cropColors={
+ root:[0xe2e2b1,0xb4be8b],daikon:[0x4d7332,0x7e9d4f,0x9eb666],stem:[0x6b6a41,0xa5a568],
+ eggplant:[0x41194c,0x693478,0x2d162f],calyx:[0x668149,0x444d3a],
+ leaf:[0x465f3d,0x678b4c,0x95ab61],taro:[0x476d55,0x648d68,0x9ab282]
+};
+for(const name of Object.keys(cropColors))cropColors[name]=cropColors[name].map(c=>new T.Color(c));
+const ball=new T.SphereGeometry(1,8,6).toNonIndexed().attributes.position;
+function fruit(g,x,y,z,rx,ry,rz,colors,tilt=0){
+ for(let j=0;j<ball.count;j+=3){
+  const at=k=>{const u=ball.getX(k),v=ball.getY(k),w=ball.getZ(k),full=.9-.13*v;
+   return [x+u*rx*full+v*tilt,y+v*ry,z+w*rz*full];};
+  const tint=ball.getY(j)>.19||ball.getX(j)>.32&&ball.getY(j)>-.60?1:ball.getZ(j)>.55&&colors.length>2?2:0;
+  tri(g,at(j),at(j+1),at(j+2),colors[tint]);
+ }
+}
+function stalk(g,from,to,wide,tints=cropColors.stem){
+ const [x,y,z]=from,[tx,ty,tz]=to;
+ for(let k=0;k<5;k++){
+  const a=k*TAU/5,b=(k+1)*TAU/5;
+  const A=[x+Math.cos(a)*wide,y,z+Math.sin(a)*wide],B=[x+Math.cos(b)*wide,y,z+Math.sin(b)*wide];
+  const C=[tx+Math.cos(a)*wide*.55,ty,tz+Math.sin(a)*wide*.55],D=[tx+Math.cos(b)*wide*.55,ty,tz+Math.sin(b)*wide*.55];
+  tri(g,A,B,C,tints[k%tints.length]);tri(g,C,B,D,tints[k%tints.length]);
+ }
+}
+function blade(g,root,angle,length,width,lift,colors,shape){
+ const [x,y,z]=root,c=Math.cos(angle),s=Math.sin(angle);
+ const factors=shape==='lobed'?[.0,.25,.78,.42,.94,.48,1,.60,0]:
+  shape==='heart'?[.30,.95,1,.91,.72,.55,.36,.17,0]:[0,.36,.77,1,.92,.71,.49,.28,0];
+ const P=(i,k)=>{
+  const t=i/(factors.length-1),w=factors[i]*width;
+  const back=shape==='heart'&&i===0&&k!==0?-.16*length:0;
+  return [x+c*(t*length+back)-s*w*k,y+lift*(1.6*t-.82*t*t)-Math.abs(k)*w*.20,z+s*(t*length+back)+c*w*k];
+ };
+ for(let i=1;i<factors.length;i++)for(const k of [-1,1]){
+  const a=P(i-1,0),b=P(i-1,k),c=P(i,0),d=P(i,k),palette=colors[k>0?1:0];
+  tri(g,a,b,c,palette);tri(g,c,b,d,i<3&&k>0?colors[2]:palette);
+ }
+}
+function gardenCropPrototype(kind){
+ const g=mesh();
+ if(kind==='daikon'){
+  fruit(g,.004,.018,0,.065,.104,.065,cropColors.root,-.010);
+  for(let i=0;i<7;i++){
+   const a=i*2.39996,h=.095+.08*seed(i,20),r=.048+.032*seed(i,14);
+   const p=[Math.cos(a)*r,h,Math.sin(a)*r];
+   stalk(g,[0,.06,0],p,.011);
+   blade(g,p,a,.135+.067*seed(i,32),.053,.11,cropColors.daikon,'lobed');
+  }
+ }else if(kind==='eggplant'){
+  stalk(g,[0,0,0],[.026,.53,0],.022);
+  for(let i=0;i<5;i++){
+   const a=i*2.39996,h=.23+i*.073,r=.103+.034*seed(i,32);
+   const p=[Math.cos(a)*r,h,Math.sin(a)*r];
+   stalk(g,[.012,h-.105,0],p,.013);
+   blade(g,p,a,.149,.108,i%2===0?.070:-.046,cropColors.leaf,'oval');
+  }
+  for(const [x,z,y,k] of [[.092,.039,.266,1],[-.088,.072,.34,-1]]){
+   stalk(g,[.007,y+.11,.004],[x,y+.135,z],.014,cropColors.calyx);
+   fruit(g,x,y,z,.058,.126,.058,cropColors.eggplant,-k*.022);
+   for(let i=0;i<6;i++){
+    const a=i*TAU/6,b=(i+1)*TAU/6;
+    const at=(t,r,h)=>[x+Math.cos(t)*r,y+h,z+Math.sin(t)*r];
+    tri(g,[x,y+.129,z],at(a,.04,.097),at(b,.04,.097),cropColors.calyx[i%2]);
+    tri(g,at(a,.04,.097),at(a+.23,.053,.071),at(b,.04,.097),cropColors.calyx[i%2]);
+   }
+  }
+ }else{
+  for(let i=0;i<4;i++){
+   const a=.54+i*2.24,h=.43+.14*seed(i,33),r=.086+.066*seed(i,83);
+   const p=[Math.cos(a)*r,h,Math.sin(a)*r];
+   stalk(g,[0,0,0],[p[0]*.44,h*.56,p[2]*.44],.018);
+   stalk(g,[p[0]*.44,h*.56,p[2]*.44],p,.013);
+   blade(g,p,a,.267+.08*seed(i,41),.161,i%2===0?-.202:-.095,cropColors.taro,'heart');
+  }
  }
  return g;
 }
@@ -215,7 +291,7 @@ function instance(g,plants,name,wind=null){
  }
  obj.instanceMatrix.needsUpdate=true;obj.computeBoundingSphere();obj.name=name;return obj;
 }
-export function sawaneFarmScene(scene,{ground,height,allow,bunds=false}){
+export function sawaneFarmScene(scene,{ground,height,allow,bunds=false,garden=false}){
  const rice=farmPaddyRows(ground,allow),beds=leafyBedPositions(ground,height,bunds);
  const riceClock={value:0};
  if(rice.length){
@@ -226,7 +302,12 @@ export function sawaneFarmScene(scene,{ground,height,allow,bunds=false}){
  if(bunds&&rice.length)scene.add(paddyBunds(ground,height));
  if(beds.length){
   scene.add(bunds?gardenRidges(beds,height):farmRows(beds,height));
-  scene.add(instance(bokChoy(),beds.flatMap(b=>b.items),'sawane-leafy-vegetables'));
+  if(garden){
+   for(const k of ['daikon','eggplant','taro']){
+    const plants=beds.filter(b=>b.crop===k).flatMap(b=>b.items);
+    if(plants.length)scene.add(instance(gardenCropPrototype(k),plants,'sawane-crop-'+k));
+   }
+  }else scene.add(instance(bokChoy(),beds.flatMap(b=>b.items),'sawane-leafy-vegetables'));
  }
  return t=>{riceClock.value=t;};
 }

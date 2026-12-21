@@ -1,7 +1,8 @@
 import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
 import {SLUICE} from './sluice.mjs?v=valley17';
 import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
-import {sites,canWalk} from './world.mjs?v=valley20';
+import {sites,canWalk,terrain} from './world.mjs?v=sawaneGarden1';
+import {gardenInspection} from './sawane-garden.mjs?v=sawaneGarden1';
 
 // Horizontal world-space distance from the NPC's actual feet, shared by every NPC.
 export const TALK_RADIUS=1.25;
@@ -43,8 +44,8 @@ export function nearestTalk(p,cast){
  return nearest;
 }
 
-export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',tea='ready'}={}){
- if(!canWalk(p.x,p.z,.07))return undefined;
+export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',tea='ready',garden=false}={}){
+ if(!canWalk(p.x,p.z,.07,garden))return undefined;
  const person=nearestTalk(p,cast);
  // Tools have their own anchors. A gate prompt can never count as talking to an NPC.
  const byBoard=distance2(p,gateX,SLUICE.z)<=OBJECT_RADIUS**2;
@@ -57,4 +58,5 @@ export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',te
  if(story&&distance2(p,VALLEY_EXIT.x,VALLEY_EXIT.z)<=VALLEY_EXIT.r**2)return exit;
  if(byBoard&&state==='helped')return water;
  if(distance2(p,mirrorSite.x,mirrorSite.z)<=mirrorSite.r**2)return mirror;
+ if(garden&&terrain(p.x,p.z).type==='garden')return gardenInspection(p);
 }

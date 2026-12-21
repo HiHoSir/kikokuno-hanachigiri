@@ -1,4 +1,5 @@
-import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneAze1';
+import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=sawaneGarden1';
+import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneGarden1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
@@ -262,6 +263,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   #include <colorspace_fragment>
  }`});
  const waterMesh=waterFinish(mesh(surf,water),'paddy',()=>.43);waterMesh.userData.water=true;scene.add(waterMesh);
+ const updatePaddyLife=scene.userData.sawaneGarden?addSawanePaddyLife(scene,{ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell)}):null;
  let brookMaterial=null;
  if(ink){
   brookMaterial=water.clone();brookMaterial.uniforms.brook.value=1;
@@ -348,7 +350,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  if(tufts.p.length)scene.add(mesh(tufts,flat));
  const farmWind=scene.userData.sawaneFarm?sawaneFarmScene(scene,{
-  ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell),bunds:Boolean(scene.userData.sawaneBunds),
+  ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell),bunds:Boolean(scene.userData.sawaneBunds),garden:Boolean(scene.userData.sawaneGarden),
   allow:(x,z)=>pathDistance(x,z)>.99&&!onSluiceDeck(x,z)
  }):null;
  const rocks=pts(), stonePlacement=[], rr=new T.IcosahedronGeometry(1,0).attributes.position;
@@ -611,5 +613,5 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  },soft);
  const foamMat=basic.clone();foamMat.transparent=true;foamMat.depthWrite=false;const foam=mesh(gateFoam,foamMat);foam.visible=false;scene.add(foam);
  let gateLift=0,lastUpdate=null;
- return {castPositions,architectureBounds:clearance,obstacles:buildObstacleIndex(solid),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null){const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift);}};
+ return {castPositions,architectureBounds:clearance,obstacles:buildObstacleIndex(solid),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null){const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift);}};
 }

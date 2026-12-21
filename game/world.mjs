@@ -1,3 +1,4 @@
+import {gardenRidgeBlocked} from './sawane-garden.mjs?v=sawaneGarden1';
 import {EXIT_PATH} from './valley-trail.mjs?v=valley20';
 import {valleyRise} from './valley-relief.mjs';
 import {SLUICE,onSluiceDeck,hitsSluiceFrame} from './sluice.mjs';
@@ -66,21 +67,21 @@ export function terrain(x,z){
  }
  return {y,type:rise>1.25?'hillside':'grass',rise};
 }
-export function canWalk(x,z,r=.16){
+export function canWalk(x,z,r=.16,garden=false){
  if(x<-19.1+r||x>18.7-r||z<-14.3+r||z>19-r||inside(x,z,house,r)||inside(x,z,shrine,r+.21))return false;
  // The buried footing is wider than the walls on the sides and rear only.
  if(z<=house.z+house.d*.5&&inside(x,z,house,r+.14))return false;
- if(hitsSluiceFrame(x,z,r))return false;
+ if(hitsSluiceFrame(x,z,r)||garden&&gardenRidgeBlocked(x,z,r))return false;
  for(const [u,v] of [[0,0],[-r,0],[r,0],[0,r],[0,-r]]){
   if(onSluiceDeck(x+u,z+v))continue;
   const ty=terrain(x+u,z+v).type;
-  if(ty==='paddy'||ty==='stream'||ty==='garden'||ty==='berm'||ty==='hillside')return false;
+  if(ty==='paddy'||ty==='stream'||(!garden&&ty==='garden')||ty==='berm'||ty==='hillside')return false;
  }
  return true;
 }
-export function step(p,dx,dz,length,variant='ink',obstacles=null,humans=variant==='toon'?toonCast:inkCast){
+export function step(p,dx,dz,length,variant='ink',obstacles=null,humans=variant==='toon'?toonCast:inkCast,garden=false){
  const walk=(a,b,x,z)=>{
-  if(!canWalk(x,z)||obstacles?.blocks(a,b,x,z))return false;
+  if(!canWalk(x,z,.16,garden)||obstacles?.blocks(a,b,x,z))return false;
   const fromDeck=onSluiceDeck(a,b),toDeck=onSluiceDeck(x,z);
   if(fromDeck!==toDeck){
    const bank=toDeck?terrain(a,b).y:terrain(x,z).y;
