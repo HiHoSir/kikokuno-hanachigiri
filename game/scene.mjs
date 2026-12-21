@@ -1,4 +1,4 @@
-import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=sawaneGarden1';
+import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=sawanePaddle1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneGarden1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';

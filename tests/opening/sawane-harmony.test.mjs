@@ -38,7 +38,7 @@ test('harmony trees use dry ground, keep the path and eaves, and register matchi
  }
  assert.ok(g.getObjectByName('sawane-upright-cedar'));
 });
-for(const [name,styled,farm] of [['layout',false,false],['unified art',true,false],['crops',true,true]])test(name+' keeps the house, mirror, sluice, trail and hillside exit reachable',async()=>{
+for(const [name,styled,farm] of [['layout',false,false],['unified art',true,false],['the final garden',true,true]])test(name+' keeps the house, mirror, sluice, trail and hillside exit reachable',async()=>{
  const T=await import('../../game/assets/three.mjs');
  const {build}=await import('../../game/scene.mjs');
  const {spawn,step,interact}=await import('../../game/world.mjs');
@@ -49,26 +49,28 @@ for(const [name,styled,farm] of [['layout',false,false],['unified art',true,fals
  const load=T.TextureLoader.prototype.load;T.TextureLoader.prototype.load=()=>new T.Texture();
  try{
   const scene=new T.Scene(),tex=new Texture();
-  Object.assign(scene.userData,{sawaneHarmony:true,sawanePainted:{trees:tex,herbs:tex},sawaneComposed:tex,sawaneUprightCedar:tex,sawaneStyle:styled?tex:null,sawaneFarm:farm});
+  Object.assign(scene.userData,{sawaneHarmony:true,sawanePainted:{trees:tex,herbs:tex},sawaneComposed:tex,sawaneUprightCedar:tex,sawaneStyle:styled?tex:null,sawaneGround:farm,sawaneFarm:farm,sawaneBunds:farm,sawaneGarden:farm});
   const elders=Object.fromEntries(['farmer','host'].map(r=>[r,decodeElder(valleyAssetFor(r))]));
   const stage=build(scene,false,true,elders,true,true);
-  if(farm){assert.ok(scene.getObjectByName('sawane-rice-clumps')?.count>150);assert.ok(scene.getObjectByName('sawane-leafy-vegetables')?.count>35);}
+  if(farm){assert.ok(scene.getObjectByName('sawane-rice-clumps')?.count>150);assert.ok(scene.getObjectByName('sawane-crop-daikon')?.count>5);assert.ok(scene.getObjectByName('sawane-water-striders'));}
   const visit=[{...spawn}],seen=new Set(),reached=new Set(),actions=new Set(),stride=.27;
   for(let i=0;i<visit.length;i++){
    const p=visit[i];const where=interact(p);if(where)reached.add(where.id);
    for(const state of ['unmet','asked','helped'])for(const tea of ['invited','heard']){
-    const pick=resolveValleyInteraction(p,{cast:stage.castPositions,story:true,state,tea});if(pick)actions.add(pick.id);
+    const pick=resolveValleyInteraction(p,{cast:stage.castPositions,story:true,state,tea,garden:farm});if(pick)actions.add(pick.id);
    }
    if(Math.hypot(p.x-8,p.z+8.28)<.34)reached.add('porch');
    for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1]]){
     const k=Math.round((p.x+dx*stride-spawn.x)/stride)+','+Math.round((p.z+dz*stride-spawn.z)/stride);
     if(seen.has(k))continue;
     const q={...p};
-    if(step(q,dx,dz,stride,'ink',stage.obstacles,stage.castPositions)<stride-.015)continue;
+    if(step(q,dx,dz,stride,'ink',stage.obstacles,stage.castPositions,farm)<stride-.015)continue;
     seen.add(k);visit.push(q);
    }
   }
-  assert.deepEqual([...actions].sort(),['farmer','help-gate','host','mirror','tea','trail-stone','valley-exit','water']);
+  const expected=['farmer','help-gate','host','mirror','tea','trail-stone','valley-exit','water'];
+  if(farm)expected.push('garden-crop');
+  assert.deepEqual([...actions].sort(),expected.sort());
   assert.deepEqual([...reached].sort(),['house','mirror','porch','sluice']);
   const forests=scene.children.filter(m=>m.name==='ink-woodland');
   assert.ok(forests[0].userData.siteAudit.checked>20);

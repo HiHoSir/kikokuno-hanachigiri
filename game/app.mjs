@@ -42,7 +42,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneGarden1';
+import {build} from './scene.mjs?v=sawanePaddle1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -70,7 +70,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio??1,1.5));renderer.outputColorSp
 const openingPick=true,openingStory=true;
 game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
-const natureMode=new URLSearchParams(location.search).get('nature');
+// The approved Sawane art and garden are now the default; explicit modes remain comparable.
+const natureMode=new URLSearchParams(location.search).get('nature')||'sawane-garden';
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
 const sawaneGarden=natureMode==='sawane-garden';
 const sawaneBunds=natureMode==='sawane-bunds'||sawaneGarden;
@@ -650,7 +651,12 @@ async function useDisplay(want3d){
 }
 await useDisplay(heroDefault==='3d').catch(e=>{$('status').textContent='緋月の素材を読み込めませんでした。再読み込みしてください。';throw e;});
 
-game.dataset.nature=sawaneComposed&&sawaneTexture&&!composedCrowns?'sawane-painted':sawaneStyle&&!styleAtlas&&sawaneTexture?'sawane-harmony':naturePreview||sawaneScenery||sawaneTexture?natureMode:'original';
+const valleyLook=scene.userData;
+game.dataset.nature=naturePreview||sawaneScenery?natureMode:
+ valleyLook.sawaneGarden?'sawane-garden':valleyLook.sawaneBunds?'sawane-bunds':
+ valleyLook.sawaneFarm?'sawane-farm':valleyLook.sawaneGround?'sawane-ground':
+ valleyLook.sawaneStyle?'sawane-style':valleyLook.sawaneHarmony?'sawane-harmony':
+ valleyLook.sawaneComposed?'sawane-composed':valleyLook.sawanePainted?'sawane-painted':'original';
 screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
 function frame(now){
