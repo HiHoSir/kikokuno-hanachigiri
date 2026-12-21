@@ -1,4 +1,5 @@
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
+import {addLakesidePier} from './lakeside-pier.mjs?v=lakePier1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeExteriors1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeExteriors1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
@@ -13,7 +14,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,MILL_HOUSE} from './lakeside.mjs?v=frontEntry1';
+import {terrain,lakeEdge,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakePier1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -134,7 +135,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  if(scenery)layeredLakeRidges(scene,soft);else horizon(scene);
  const rich=scene.userData.natureCraft,pathHue=col(scenery?0xc2a773:0xc6ae7b);
  const [ox,oz]=origin, W=Math.ceil((40-ox)/cell)+1,D=Math.ceil((22-oz)/cell)+1;
- const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.35,.68)*.82);return v;}));
+ const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.35,.68)*.82,x>-1.66&&x<PIER.start+.22?pathPaint(Math.abs(z-PIER.z),.19,.54)*.60:0);return v;}));
  for(let j=0;j<D-1;j++)for(let i=0;i<W-1;i++){
   const a=groundGrid[j][i],b=groundGrid[j][i+1],c=groundGrid[j+1][i+1],d=groundGrid[j+1][i];
   for(const [A,B,C] of [[a,c,b],[a,d,c]]){
@@ -283,7 +284,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const hoeX=VILLAGER.x-.32,hoeZ=VILLAGER.z+.02;
   cube(built,hoeX,h(hoeX,hoeZ),hoeZ,.047,1.20,.047,0x74563a);
  }
- const clear=(x,z,r)=>(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
+ const clear=(x,z,r)=>!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){
   // Keep the tall maple out of the entrance-to-villager sightline.
   const [x,z]=i===237?[-6.72,-23.55]:[-32+rnd(i,12)*64,-56+rnd(i,8)*71];
@@ -343,6 +344,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  grove.userData.natureCanopies=trees;
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
  if(innDetail)addLakeInnDetail(scene,h,soft);
+ const updateBoat=addLakesidePier(scene,(x,z)=>terrain(x,z).y);
  // Readable specimens in front of the backdrop, rooted on already impassable
  // banks. No interaction collider or walking surface is added.
  const willowArt=polish?(scene.userData.regionalWillowCards??scene.userData.natureCards):scene.userData.natureCards;
@@ -387,7 +389,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  function update(t,_opened,cam,actor){
   if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
   if(last>=0&&Math.abs(t-last)<.055)return;
-  last=t;wheel.rotation.z=-t*.52;
+  last=t;wheel.rotation.z=-t*.52;updateBoat(t);
   for(let i=0;i<20;i++){
    const k=((t*(.79+.31*rnd(i,1))+rnd(i,12))%1),x=spindle.x+(rnd(i,17)-.53)*.73-k*.67;
    const z=spindle.z+(rnd(i,4)-.43)*.52-k*rnd(i,11)*.46,y=streamY(x)+.028+Math.sin(k*Math.PI)*(.08+.37*rnd(i,11));

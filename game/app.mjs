@@ -30,9 +30,9 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakeInnShore1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakePier1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
-import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
+import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakePier1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -167,6 +167,7 @@ const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
 const lakeFlags=interactionFlags(cellSize,[
  ['pass',visibleLakeGate.x,0,visibleLakeGate.z,'village-exit'],
  ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
+ ['pier-boat',PIER_LOOK.x,0,PIER_LOOK.z,'pier-boat'],
  ...LAKE_PLOTS.map(p=>['room-'+p.id,p.door.x,0,p.door.front,'room-'+p.id]),
  ]);
 const worldFlags=interactionFlags(cellSize,[
@@ -649,6 +650,7 @@ function action(){
    stoneSeen?'……もう見つけたんかい。あの印は二枚でひとつだ、とよく笑っとったよ。':'それより水車が変でな。壊れたんじゃない。葉っぱだけ、あそこを通ると流れに逆らうんだ。'
   ]);return;
  }
+ if(s?.id==='pier-boat'){dialog('緋月',['舟がずいぶん下にある。杭の濡れ跡は、もっと上なのに。','ここからは乗れそうにない。']);return;}
  if(s?.id==='upstream'){lookMill=true;dialog('緋月',['橋の方では下っていた葉が、水車の前だけ沢をのぼっていく。','……流れが途切れてるんじゃない。ここだけ逆なんだ。']);return;}
  if(s?.id==='valley-exit'||s?.id==='return-valley'){travelOldRoad();return;}
  if(s?.id==='water'){dialog('緋月',['沢の水が、下の田へ流れていく。']);return;}
@@ -966,7 +968,7 @@ function frame(now){
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
- lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],...LAKE_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
+ lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],...LAKE_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?(nearby(VILLAGE_GATE,7.8)?['field-village']:[]):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');

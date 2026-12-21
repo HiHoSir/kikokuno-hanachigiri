@@ -27,6 +27,13 @@ export const LANDING={x:-16,z:7.9},RIDGE={x:-11.4,z:2.6},HAMLET={x:-.9,z:-31.5,r
 export const VILLAGER={x:-1.94,z:-29,r:1.25};
 export const lakeReturn={x:-17.22,z:9.22},enterLake={x:18.70,z:-9.91},returnFromLake={x:17.64,z:-8.37};
 export const WATER=.29,bounds={w:-24,e:17,n:-39,s:12};
+// The flooded lake remains; a dry stripe below the timbers marks its usual level.
+export const PIER=Object.freeze({start:.42,end:4.72,z:-34.86,width:1.44,top:1.29,waterline:1.04});
+export const LAKE_BOAT=Object.freeze({x:5.75,z:-35.48,yaw:1.22,length:2.76,width:.94,freeboard:.19});
+export const PIER_LOOK=Object.freeze({x:PIER.end-.48,z:PIER.z,r:.83});
+export const pierHeight=x=>PIER.top-.052*Math.max(0,1.24-x);
+export const onPier=(x,z,r=0)=>x>=PIER.start&&x<=PIER.end-r&&Math.abs(z-PIER.z)<=PIER.width/2-r;
+export const pierClearing=(x,z,gap=0)=>x>=PIER.start-.95-gap&&x<=PIER.end+gap&&Math.abs(z-PIER.z)<PIER.width/2+gap;
 export const grid=soft=>soft?.65:.49;
 export const origin=[-35,-61];
 const clip=x=>Math.max(0,Math.min(1,x)),ease=(lo,hi,t)=>{const k=clip((t-lo)/(hi-lo));return k*k*(3-2*k);};
@@ -73,13 +80,14 @@ export function terrain(x,z){
 export const deckHeight=(b,z)=>b.h+(z-b.z)*b.slope;
 export function floorAt(x,z,cell){
  const d=deckAt(x,z);if(d)return deckHeight(d,z);
+ if(onPier(x,z))return pierHeight(x);
  const [ox,oz]=origin,a=ox+Math.floor((x-ox)/cell)*cell,b=oz+Math.floor((z-oz)/cell)*cell;
  const u=(x-a)/cell,v=(z-b)/cell,A=terrain(a,b).y,C=terrain(a+cell,b+cell).y;
  return u>=v?A*(1-u)+terrain(a+cell,b).y*(u-v)+C*v:A*(1-v)+terrain(a,b+cell).y*(v-u)+C*u;
 }
 export function walkable(x,z,r=.16){
  if(x<bounds.w+r||x>bounds.e-r||z<bounds.n+r||z>bounds.s-r)return false;
- if(deckAt(x,z,r))return true;
+ if(deckAt(x,z,r)||onPier(x,z,r))return true;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const p=terrain(x+a,z+b);
   if(p.edge<.28||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7)return false;
@@ -109,5 +117,6 @@ export function lakeAction(p){
  if(room)return {id:'room-'+room.id,room:room.id,label:room.title+'に入る'};
  if(at(p,VILLAGER))return {id:'hamlet',label:'話す'};
  if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
+ if(at(p,PIER_LOOK)&&onPier(p.x,p.z))return {id:'pier-boat',label:'舟を見下ろす'};
  if(at(p,STONE))return {id:'petal-stone',label:'石を調べる'};
 }
