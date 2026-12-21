@@ -38,7 +38,7 @@ test('harmony trees use dry ground, keep the path and eaves, and register matchi
  }
  assert.ok(g.getObjectByName('sawane-upright-cedar'));
 });
-test('the actual harmony scene keeps the house, mirror, sluice, trail and hillside exit reachable',async()=>{
+for(const [name,styled] of [['layout',false],['unified art',true]])test(name+' keeps the house, mirror, sluice, trail and hillside exit reachable',async()=>{
  const T=await import('../../game/assets/three.mjs');
  const {build}=await import('../../game/scene.mjs');
  const {spawn,step,interact}=await import('../../game/world.mjs');
@@ -49,7 +49,7 @@ test('the actual harmony scene keeps the house, mirror, sluice, trail and hillsi
  const load=T.TextureLoader.prototype.load;T.TextureLoader.prototype.load=()=>new T.Texture();
  try{
   const scene=new T.Scene(),tex=new Texture();
-  Object.assign(scene.userData,{sawaneHarmony:true,sawanePainted:{trees:tex,herbs:tex},sawaneComposed:tex,sawaneUprightCedar:tex});
+  Object.assign(scene.userData,{sawaneHarmony:true,sawanePainted:{trees:tex,herbs:tex},sawaneComposed:tex,sawaneUprightCedar:tex,sawaneStyle:styled?tex:null});
   const elders=Object.fromEntries(['farmer','host'].map(r=>[r,decodeElder(valleyAssetFor(r))]));
   const stage=build(scene,false,true,elders,true,true);
   const visit=[{...spawn}],seen=new Set(),reached=new Set(),actions=new Set(),stride=.27;
@@ -71,6 +71,10 @@ test('the actual harmony scene keeps the house, mirror, sluice, trail and hillsi
   assert.deepEqual([...reached].sort(),['house','mirror','porch','sluice']);
   const forests=scene.children.filter(m=>m.name==='ink-woodland');
   assert.ok(forests[0].userData.siteAudit.checked>20);
+  if(styled){
+   assert.ok(forests[0].userData.styledBackgroundTrees>45);
+   for(const g of forests)assert.ok(g.children.every(m=>!m.name.endsWith('-leaves')));
+  }
   const ray=new T.Raycaster();
   scene.updateMatrixWorld(true);
   for(const aspect of [.56,1.78])for(let t=.9;t<22;t+=.23){

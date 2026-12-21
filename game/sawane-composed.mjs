@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {canopyV} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {meshGroundHeight,terrainGrid} from './foundation.mjs';
 import {streamX,streamWidth} from './world.mjs';
 
@@ -30,15 +31,15 @@ export function loadComposedCrowns(cedar=false){
 // symmetrical copies. The sides recede into the hill; the root stays planted.
 export function crownSurface({x,y,z},profile){
  const {tile,w,h,pivot,bend,standalone}=profile, p=[],uv=[],indices=[];
- const columns=10,rows=9;
+ const columns=profile.columns??10,rows=profile.rows??9;
  for(let iy=0;iy<=rows;iy++){
   const v=iy/rows, crown=soft((v-.10)/.23)*(1-.34*soft((v-.76)/.24));
   for(let ix=0;ix<=columns;ix++){
    const u=ix/columns,d=u-pivot, side=(u-.5)*2;
    const depth=bend*crown*(.44-Math.abs(side)**1.55)+(standalone?0:.22)*Math.sin(v*2.36)*side-.075*(v-.4);
-   p.push(x+d*w,y+v*h,z+depth+d*(standalone?.10:.32));
+   p.push(x+d*w,y+canopyV(v,profile.lift)*h,z+depth+d*(standalone?.10:.32));
    const pad=2/(standalone?512:1024),padY=2/512,col=standalone?1:.5;
-   uv.push(tile*col+pad+u*(col-pad*2),padY+v*(1-padY*2));
+   uv.push(tile*col+pad+(profile.reversed?1-u:u)*(col-pad*2),padY+v*(1-padY*2));
    if(iy<rows&&ix<columns){const i=iy*(columns+1)+ix;indices.push(i,i+1,i+columns+2,i,i+columns+2,i+columns+1);}
   }
  }

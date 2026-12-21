@@ -1,5 +1,6 @@
+import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
-import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneCedar4';
+import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneStyle1';
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
@@ -174,13 +175,13 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null,harmony=false,occupied=null){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null,harmony=false,occupied=null,styleTexture=null){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  let result;
  const visualPlacements=new Map(), suppressed=new Set();
  const siteAudit={checked:0,moved:0,reduced:0,removed:0};
  if(paintedTexture&&!soft){
-  const library={...inkTreeLibrary(soft,rich)},batch=[],profiles=[],cedars=[];
+  const library={...inkTreeLibrary(soft,rich)},batch=[],profiles=[],cedars=[],midProfiles=[],midCedars=[];
   const limit=harmony?18:sawanePaintBudget.trees;
   const chosen=new Set(placements.filter(sawanePaintCandidate).sort((a,b)=>{
    const score=p=>Math.min(Math.hypot(p.x-1.05,p.z+11.6),Math.hypot(p.x-16.9,p.z+6.6));
@@ -217,6 +218,40 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
      return [];
     }
    }
+   if(styleTexture&&composedTexture&&cedarTexture){
+    const far=p.kind.endsWith('-far');
+    const mid=middleTreeProfile({...p,sy:harmony?hierarchyHeight(p):p.sy}),surface=new T.Box3();
+    let root=p;
+    if(!far){
+     siteAudit.checked++;
+     const keep=(q)=>{
+      if(!isDryWoodlandSite(q)||occupied?.(q.x,q.z,Math.min(.39,p.sx*.043)))return false;
+      if(commissioned.some(other=>Math.hypot(other.x-q.x,other.z-q.z)<.69))return false;
+      // Whole crown footprint, including the side leaning toward a roof.
+      const y=sawaneGround(q.x,q.z),w=mid.w;
+      surface.min.set(q.x-w*mid.pivot,y-.10,q.z-.52);
+      surface.max.set(q.x+w*(1-mid.pivot),y+mid.h+.13,q.z+.52);
+      return !clearance.some(b=>b.clone().expandByScalar(.31).intersectsBox(surface));
+     };
+     const fit=()=>fitSceneryRoot({...p,sx:1,sz:1,sy:1,angle:0},middleBoughSamples(mid),{
+      ground:sawaneGround,accept:keep,margin:.07
+     });
+     let seated=fit();
+     if(!seated){
+      mid.w*=.68;mid.lift=Math.max(mid.lift,.21);
+      seated=fit();
+     }
+     if(!seated){suppressed.add(p);siteAudit.removed++;return [];}
+     root={...p,x:seated.x,z:seated.z,y:seated.y,sx:p.sx*seated.sx,sz:p.sz*seated.sz};
+     if(Math.hypot(root.x-p.x,root.z-p.z)>.03)siteAudit.moved++;
+     if(root.sx<p.sx-.01)siteAudit.reduced++;
+     mid.w*=seated.sx;
+     commissioned.push(root);visualPlacements.set(p,root);
+    }
+    if(far)root={...p,y:p.y-.08*mid.h};
+    (mid.alphaGroup==='cedar'?midCedars:midProfiles).push(crownSurface(root,mid));
+    return [];
+   }
    if(!chosen.has(p)){const fitted=groundPlacement(p,library[p.kind]);return fitted??[];}
    const kind=p.kind+'-painted',spec=treeCatalog.find(([name])=>name===p.kind);
    const model=library[kind]??=treeModel(spec[1],spec[2],false,false,false,false,true);
@@ -233,6 +268,11 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   const composed=displayComposedTrees(profiles,composedTexture);if(composed)result.add(composed);
   const cedar=displayComposedTrees(cedars,cedarTexture,'sawane-upright-cedar');if(cedar)result.add(cedar);
   result.userData.shapedTrees=profiles.length+cedars.length;
+  const middle=displayComposedTrees(midProfiles,styleTexture,'sawane-profile-middle');
+  const middleCedar=displayComposedTrees(midCedars,cedarTexture,'sawane-profile-cedars');
+  if(middle)result.add(middle);
+  if(middleCedar)result.add(middleCedar);
+  if(styleTexture)result.userData.styledBackgroundTrees=midProfiles.length+midCedars.length;
   if(harmony)result.userData.siteAudit=siteAudit;
   result.userData.sawanePaintedTrees=batch.length;
  }else if(sawane){

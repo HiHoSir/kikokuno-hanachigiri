@@ -1,3 +1,4 @@
+import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=sawaneCedar4';
 import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
@@ -11,7 +12,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=sawaneHarmony1';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=sawaneStyle1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawaneShape2';
 import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
 import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';
@@ -279,7 +280,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    const shade=C([0x496639,0x719844,0xa7ae65,0x657a42,0x9da659][i%5]),r=.037+rnd()*.13,y=g.y+.035;
    for(let k=0;k<3;k++){const a=k*2.09+i,u=Math.cos(a),v=Math.sin(a);tri(leaves,[x,y,z],[x+u*r+v*r*.38,y+r*.55,z+v*r-u*r*.38],[x+u*r-v*r*.38,y+r*.41,z+v*r+u*r*.38],shade);}
  }
- const gm=mesh(gravel,flat);scene.add(gm,mesh(leaves,flat));
+ const gm=mesh(gravel,flat);scene.add(gm);if(!scene.userData.sawaneStyle)scene.add(mesh(leaves,flat));
  // Fine stream streaks follow the continuous ribbon and slide downhill, independent of bank triangles.
  const foamBits=[];
  for(let lane=0;!ink&&lane<5;lane++){
@@ -316,9 +317,9 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    const local=!plant&&scene.userData.sawaneComposed?sawaneYardWeight(x,z):0;
    const keep=local===0||((Math.sin(x*93.54+z*53.17+j*1.73)+1)*.5>local*.60);
    const tipHeight=h*(1-.41*local),flowerX=x+v*.16*(1-.62*local),flowerZ=z-u*.14*(1-.62*local);
-   if(keep&&!onSluiceDeck(x,z))tri(tufts,[x+u*r,y,z+v*r],[x-u*r,y,z-v*r],[flowerX,y+tipHeight,flowerZ],co);
+   if(keep&&(!scene.userData.sawaneStyle||plant)&&!onSluiceDeck(x,z))tri(tufts,[x+u*r,y,z+v*r],[x-u*r,y,z-v*r],[flowerX,y+tipHeight,flowerZ],co);
    if(!plant&&rnd()<.055){
-    let sw=.047;const cap=C(rnd()<.6?0xf2e4bf:0xc2ae64);if(keep&&!onSluiceDeck(x,z))tri(tufts,[flowerX-sw,y+tipHeight,flowerZ],[flowerX+sw,y+tipHeight,flowerZ],[flowerX,y+tipHeight+.046,flowerZ],cap);
+    let sw=.047;const cap=C(rnd()<.6?0xf2e4bf:0xc2ae64);if(keep&&!scene.userData.sawaneStyle&&!onSluiceDeck(x,z))tri(tufts,[flowerX-sw,y+tipHeight,flowerZ],[flowerX+sw,y+tipHeight,flowerZ],[flowerX,y+tipHeight+.046,flowerZ],cap);
    }
   }
  }
@@ -326,8 +327,8 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    const x=-13.8+rnd()*24,z=-8+rnd()*26,d=pathDistance(x,z),g=terrain(x,z);
    if(g.type!=='grass'||d<1.13||d>2.08)continue;
    const h=.09+rnd()*.38,c=C(rnd()<.48?0x6f8b45:0x9da75a).multiplyScalar(.78+rnd()*.35);
-   tri(tufts,[x-.031,g.y,z],[x+.036,g.y,z-.012],[x+.19,g.y+h,z+.12],c);
-   if(i%13===0){
+   if(!scene.userData.sawaneStyle)tri(tufts,[x-.031,g.y,z],[x+.036,g.y,z-.012],[x+.19,g.y+h,z+.12],c);
+   if(i%13===0&&!scene.userData.sawaneStyle){
     const co=C(i%26===0?0xf2e1b8:0xbdb274),a=x+.19,b=g.y+h,c2=z+.12;
     for(let j=0;j<5;j++){const u=Math.cos(j*1.26),v=Math.sin(j*1.26);tri(tufts,[a,b,c2],[a+.043*u,b+.044*v,c2+.022],[a+.05*Math.cos(j*1.26+.43),b+.043*Math.sin(j*1.26+.43),c2-.022],co);}
    }
@@ -436,13 +437,13 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  const plantedObstacles=scene.userData.sawaneHarmony?buildObstacleIndex(solid):null;
  const conflicts=plantedObstacles?(x,z,r)=>plantedObstacles.blocks(x,z,x,z,r):null;
- if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,scene.userData.sawaneScenery,scene.userData.sawanePainted?.trees,scene.userData.sawaneComposed,scene.userData.sawaneUprightCedar,scene.userData.sawaneHarmony,conflicts);scene.add(forest);solid.push(...forest.userData.trunks);}
+ if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,scene.userData.sawaneScenery,scene.userData.sawanePainted?.trees,scene.userData.sawaneComposed,scene.userData.sawaneUprightCedar,scene.userData.sawaneHarmony,conflicts,scene.userData.sawaneStyle);scene.add(forest);solid.push(...forest.userData.trunks);}
  // Screen the cut end of the playable valley with a turn between two groves.
  // Keep the first cedar's whole crown behind the mirror-to-play camera rail.
  const exitGrove=[[-10.66,23.24,4.3,false],[-7.2,22.2,5.1,false],[-5.65,20.94,4.6,true],[-5.1,23.1,5.8,false],[-3.55,23.81,5.2,true],[-1.65,24.49,6.1,false],[-.28,24.65,4.4,false],[-2.24,19.82,4.5,false],[-.51,20.31,5.2,true],[1.15,21.36,4.3,false],[2.62,22.36,5.7,false],[2.35,24.23,4.8,true]];
  if(ink){
   const harmony=scene.userData.sawaneHarmony;
-  const forest=buildInkWoodland(exitGrove,soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,false,harmony?scene.userData.sawanePainted.trees:null,null,null,harmony,conflicts);
+  const forest=buildInkWoodland(exitGrove,soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,false,harmony?scene.userData.sawanePainted.trees:null,scene.userData.sawaneStyle?scene.userData.sawaneComposed:null,scene.userData.sawaneStyle?scene.userData.sawaneUprightCedar:null,harmony,conflicts,scene.userData.sawaneStyle);
   scene.add(forest);if(harmony)solid.push(...forest.userData.trunks);
  }
  else for(const [x,z,h,m] of exitGrove)canopy.push(billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,h*(m?1.15:.70),h));
@@ -486,8 +487,10 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    return ['grass','bank'].includes(t.type)&&pathDistance(x,z)>1.46&&!onSluiceDeck(x,z)&&!inside(x,z,house,.80)&&!inside(x,z,shrine,.60);
   };
   const planting=streamsideComposition((x,z)=>surfaceHeight(x,z,cell),accept);
-  if(scene.userData.sawaneHarmony)planting.push(...offPathGrovePlants((x,z)=>surfaceHeight(x,z,cell),accept));
-  const herbs=fitBankPlants(planting,scene.userData.sawanePainted.herbs,groveBudget.bankPlants+(scene.userData.sawaneHarmony?48:0));if(herbs)scene.add(herbs);
+  const height=(x,z)=>surfaceHeight(x,z,cell);
+  if(scene.userData.sawaneStyle)planting.push(...coherentMeadow(height,(x,z)=>accept(x,z)||terrain(x,z).type==='hillside'&&pathDistance(x,z)>1.52));
+  else if(scene.userData.sawaneHarmony)planting.push(...offPathGrovePlants(height,accept));
+  const herbs=fitBankPlants(planting,scene.userData.sawanePainted.herbs,scene.userData.sawaneStyle?valleyStyleBudget.meadow:groveBudget.bankPlants+(scene.userData.sawaneHarmony?48:0));if(herbs)scene.add(herbs);
  }else if(scene.userData.sawanePainted){
   // Individual low clumps gather on irregular banks, not on the lane or in the paddies.
   for(const [x,z,kind,h] of [[.4,1.4,'fern',.48],[-.15,2.99,'shrub',.40],[.31,.85,'sorrel',.27],[1,-.22,'shrub',.34],
@@ -531,7 +534,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
     const a=j*1.256+i*.033, b=a+.70;tri(blooms,p,[p[0]+Math.cos(a)*r,Y+r*.45,p[2]+Math.sin(a)*r],[p[0]+Math.cos(b)*r,Y+r*.53,p[2]+Math.sin(b)*r],co);
    }
   }
-  scene.add(mesh(blooms,flat));
+  if(!scene.userData.sawaneStyle)scene.add(mesh(blooms,flat));
  }
  const sluice=new T.Group();scene.add(sluice);
  const {x:sx,z:sz,boards,first,spacing,width,depth,topOffset,frameX}=SLUICE, sy=base(sx,sz);
