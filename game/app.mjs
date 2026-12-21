@@ -1,4 +1,4 @@
-import {loadComposedCrowns} from './sawane-composed.mjs?v=sawaneShape2';
+import {loadComposedCrowns} from './sawane-composed.mjs?v=sawaneCedar3';
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
@@ -41,7 +41,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneShape2';
+import {build} from './scene.mjs?v=sawaneCedar3';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -77,7 +77,7 @@ const naturePreview=natureMode==='polish'||natureMode==='craft'||natureMode==='c
 const frameProbe=new URLSearchParams(location.search).get('qa')==='1'?[]:null;
 const heroDefault='3d',keepLegacyEyes=false;
 let initial3d=heroDefault==='3d'?loadHizuki3D(renderer.isSoftware,keepLegacyEyes).catch(()=>null):null;
-const [elderGeometry,,forestCards,sawaneTexture,composedCrowns]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'||natureScenery?loadForestCards(natureScenery):null,sawanePaint?loadSawaneFoliage().catch(()=>null):null,sawaneComposed?loadComposedCrowns().catch(()=>null):null]).catch(e=>{
+const [elderGeometry,,forestCards,sawaneTexture,composedCrowns,uprightCedar]=await Promise.all([loadValleyCast(elderVersion),loadMaterials(),natureMode==='cards'||natureScenery?loadForestCards(natureScenery):null,sawanePaint?loadSawaneFoliage().catch(()=>null):null,sawaneComposed?loadComposedCrowns().catch(()=>null):null,sawaneComposed?loadComposedCrowns(true).catch(()=>null):null]).catch(e=>{
  $('status').textContent='ゲームデータを読み込めませんでした。再読み込みしてください。';throw e;
 });
 const cellSize=terrainGrid(renderer.isSoftware);
@@ -91,6 +91,7 @@ function sceneFor(area,style){
   world.userData.sawaneScenery=area==='valley'&&sawaneScenery;
   world.userData.sawanePainted=area==='valley'?sawaneTexture:null;
   world.userData.sawaneComposed=area==='valley'&&sawaneTexture?composedCrowns:null;
+  world.userData.sawaneUprightCedar=world.userData.sawaneComposed?uprightCedar:null;
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);

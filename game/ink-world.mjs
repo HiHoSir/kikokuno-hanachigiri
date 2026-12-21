@@ -1,4 +1,4 @@
-import {composedTreeProfile,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneShape2';
+import {composedTreeProfile,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=sawaneCedar3';
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
@@ -167,21 +167,21 @@ export function inkWoodlandPlacements(spec,soft,clearance=[]){
   return nearby.every(b=>!b.clone().expandByScalar(.31).intersectsBox(bounds));
  });
 }
-export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null){
+export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sawane=false,paintedTexture=null,composedTexture=null,cedarTexture=null){
  const placements=inkWoodlandPlacements(spec,soft,clearance);
  let result;
  if(paintedTexture&&!soft){
-  const library={...inkTreeLibrary(soft,rich)},batch=[],profiles=[];
+  const library={...inkTreeLibrary(soft,rich)},batch=[],profiles=[],cedars=[];
   const limit=sawanePaintBudget.trees;
   const chosen=new Set(placements.filter(sawanePaintCandidate).sort((a,b)=>{
    const score=p=>Math.min(Math.hypot(p.x-1.05,p.z+11.6),Math.hypot(p.x-16.9,p.z+6.6));
    return score(a)-score(b);
   }).slice(0,limit));
   const dressed=placements.flatMap(p=>{
-   const profile=composedTexture&&composedTreeProfile(p);
+   const profile=composedTexture&&composedTreeProfile(p,Boolean(cedarTexture));
    if(profile){
     const tree=crownSurface(p,profile);
-    if(safeCrown(tree,clearance)){profiles.push(tree);return [];}
+    if(safeCrown(tree,clearance)){(profile.standalone?cedars:profiles).push(tree);return [];}
    }
    if(!chosen.has(p))return p;
    const kind=p.kind+'-painted',spec=treeCatalog.find(([name])=>name===p.kind);
@@ -196,7 +196,8 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   const leaves=fitBoughMesh(batch,paintedTexture);
   if(leaves)result.add(leaves);
   const composed=displayComposedTrees(profiles,composedTexture);if(composed)result.add(composed);
-  result.userData.shapedTrees=profiles.length;
+  const cedar=displayComposedTrees(cedars,cedarTexture,'sawane-upright-cedar');if(cedar)result.add(cedar);
+  result.userData.shapedTrees=profiles.length+cedars.length;
   result.userData.sawanePaintedTrees=batch.length;
  }else if(sawane){
   const models=inkTreeLibrary(soft,false,true),previous=inkTreeLibrary(soft);

@@ -10,29 +10,30 @@ export function composedRootShade(x,z){
  const oval=(cx,cz,rx,rz)=>1-soft(Math.hypot((x-cx)/rx,(z-cz)/rz));
  return 1-.27*oval(1.07,-11.56,.97,.74)-.30*oval(16.83,-6.53,1.22,.81);
 }
-export function composedTreeProfile(p){
+export function composedTreeProfile(p,upright=false){
  if(Math.hypot(p.x-1.05,p.z+11.6)<.03)return {tile:0,w:4.12,h:4.08,pivot:.61,bend:.64};
- if(Math.hypot(p.x-16.9,p.z+6.6)<.03)return {tile:1,w:5.01,h:5.48,pivot:.56,bend:.88};
+ if(Math.hypot(p.x-16.9,p.z+6.6)<.03)return upright?{tile:0,w:5.54,h:4.87,pivot:.50,bend:.29,standalone:true}:{tile:1,w:5.01,h:5.48,pivot:.56,bend:.88};
  return null;
 }
-export function loadComposedCrowns(){
- return new T.TextureLoader().loadAsync(new URL('./assets/sawane-tree-profiles.webp?v=sawaneShape2',import.meta.url).href).then(map=>{
+const cedarFiles={base:'sawane-tree-profiles.webp?v=sawaneShape2',upright:'sawane-upright-cedar.webp?v=sawaneCedar3'};
+export function loadComposedCrowns(cedar=false){
+ return new T.TextureLoader().loadAsync(new URL('./assets/'+cedarFiles[cedar?'upright':'base'],import.meta.url).href).then(map=>{
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;return map;
  });
 }
 // Give the individually painted profiles curved depth, rather than stacking
 // symmetrical copies. The sides recede into the hill; the root stays planted.
 export function crownSurface({x,y,z},profile){
- const {tile,w,h,pivot,bend}=profile, p=[],uv=[],indices=[];
+ const {tile,w,h,pivot,bend,standalone}=profile, p=[],uv=[],indices=[];
  const columns=10,rows=9;
  for(let iy=0;iy<=rows;iy++){
   const v=iy/rows, crown=soft((v-.10)/.23)*(1-.34*soft((v-.76)/.24));
   for(let ix=0;ix<=columns;ix++){
    const u=ix/columns,d=u-pivot, side=(u-.5)*2;
-   const depth=bend*crown*(.44-Math.abs(side)**1.55)+.22*Math.sin(v*2.36)*side-.075*(v-.4);
-   p.push(x+d*w,y+v*h,z+depth+d*.32);
-   const pad=2/1024,padY=2/512;
-   uv.push(tile*.5+pad+u*(.5-pad*2),padY+v*(1-padY*2));
+   const depth=bend*crown*(.44-Math.abs(side)**1.55)+(standalone?0:.22)*Math.sin(v*2.36)*side-.075*(v-.4);
+   p.push(x+d*w,y+v*h,z+depth+d*(standalone?.10:.32));
+   const pad=2/(standalone?512:1024),padY=2/512,col=standalone?1:.5;
+   uv.push(tile*col+pad+u*(col-pad*2),padY+v*(1-padY*2));
    if(iy<rows&&ix<columns){const i=iy*(columns+1)+ix;indices.push(i,i+1,i+columns+2,i,i+columns+2,i+columns+1);}
   }
  }
@@ -43,7 +44,7 @@ export function safeCrown(surface,clearance){
  for(let i=0;i<surface.p.length;i+=3)b.expandByPoint(q.fromArray(surface.p,i));
  return !clearance.some(e=>e.clone().expandByScalar(.31).intersectsBox(b));
 }
-export function displayComposedTrees(trees,map){
+export function displayComposedTrees(trees,map,name='sawane-shaped-trees'){
  if(!trees.length)return null;
  const p=[],uv=[],indices=[];
  for(const q of trees){let i=p.length/3;indices.push(...q.indices.map(k=>k+i));p.push(...q.p);uv.push(...q.uv);}
@@ -51,7 +52,7 @@ export function displayComposedTrees(trees,map){
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);
  const out=new T.Mesh(geo,new T.MeshBasicMaterial({map,alphaTest:.46,side:T.DoubleSide}));
- out.name='sawane-shaped-trees';out.userData.inkForm=1;
+ out.name=name;out.userData.inkForm=1;
  return out;
 }
 const species=['fern','susuki','shrub','sorrel','shrub','shrub'];

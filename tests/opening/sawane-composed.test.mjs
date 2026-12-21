@@ -41,3 +41,18 @@ test('the individual tree texture stays inside the preview download cap',async()
  assert.equal(img.toString('ascii',8,12),'WEBP');
  assert.ok(img.length<=groveBudget.treeTextureBytes);
 });
+test('the replacement cedar leaves the accepted amber geometry, original art and trunk locations untouched',()=>{
+ const originalMap=new Texture(),cedarMap=new Texture();
+ const baseline=buildInkWoodland(forms,false,[],false,null,false,new Texture(),originalMap);
+ const updated=buildInkWoodland(forms,false,[],false,null,false,new Texture(),originalMap,cedarMap);
+ const a=baseline.getObjectByName('sawane-shaped-trees'), b=updated.getObjectByName('sawane-shaped-trees');
+ assert.deepEqual(Array.from(b.geometry.attributes.position.array),Array.from(a.geometry.attributes.position.array.slice(0,330)));
+ assert.deepEqual(Array.from(b.geometry.attributes.uv.array),Array.from(a.geometry.attributes.uv.array.slice(0,220)));
+ assert.equal(b.material.map,originalMap);
+ const cedar=updated.getObjectByName('sawane-upright-cedar');
+ assert.equal(cedar.material.map,cedarMap);
+ assert.deepEqual(updated.userData.trunks,baseline.userData.trunks);
+ cedar.geometry.computeBoundingBox();
+ assert.ok(Math.abs((cedar.geometry.boundingBox.min.x+cedar.geometry.boundingBox.max.x)*.5-16.9)<.1);
+ assert.ok(cedar.geometry.boundingBox.max.y-cedar.geometry.boundingBox.min.y<5.1);
+});
