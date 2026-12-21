@@ -251,16 +251,16 @@ export function buildMirrorShrine(f){
 // Lakeside uses the farmhouse's carpentry primitives and colors, with a roof
 // and frontage shaped for each use. All four facades can share one draw call.
 const lakeProfiles=Object.freeze({
- mill:{roof:[0x685f48,0x827559,0x928063],wall:0xbaaa83,board:0x886b4d,kind:'board',awning:.35,lean:.06},
- inn:{roof:[0x4c5655,0x64665c,0x747468],wall:0xd6c495,board:0x96724e,kind:'shoji',awning:.42,lean:.01},
- tea:{roof:[0x655848,0x796a54,0x8c795d],wall:0xd9c596,board:0xa2815b,kind:'shoji',awning:.46,lean:.04},
- fisher:{roof:[0x55615b,0x6b7461,0x7f8268],wall:0xb7ad89,board:0x7e6851,kind:'board',awning:.26,lean:.09}
+ mill:{roof:[0x685f48,0x827559,0x928063],wall:0xbaaa83,board:0x886b4d,kind:'board',awning:.35,lean:.06,pitch:.334,depth:.36,sweep:.15},
+ inn:{roof:[0x4c5655,0x64665c,0x747468],wall:0xd6c495,board:0x96724e,kind:'shoji',awning:.42,lean:.01,pitch:.37,depth:.49,sweep:.26},
+ tea:{roof:[0x655848,0x796a54,0x8c795d],wall:0xd9c596,board:0xa2815b,kind:'shoji',awning:.46,lean:.04,pitch:.276,depth:.43,sweep:.18},
+ fisher:{roof:[0x55615b,0x6b7461,0x7f8268],wall:0xb7ad89,board:0x7e6851,kind:'board',awning:.26,lean:.09,pitch:.243,depth:.34,sweep:.12}
 });
 
-export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill'}){
+export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false}){
  if(id==='home')id='fisher';
  const p=lakeProfiles[id]??lakeProfiles.mill,L=x-w/2,R=x+w/2,F=z+d/2,B=z-d/2,E=y+h;
- const entry=x+w*.20, dw=.76, LH=entry-dw/2,RH=entry+dw/2, crown=E+w*.31;
+ const entry=x+w*.20, dw=.76, LH=entry-dw/2,RH=entry+dw/2, rise=w*(detailed?p.pitch:.31),crown=E+rise;
  const head=y+Math.min(h-.10,1.62), wL=L+.22,wR=LH-.20, wBottom=y+h*.42,wTop=y+h*.79;
  const wall=(a,b,c,f)=>cube(m,(a+b)/2,(c+f)/2,F-.075,b-a,f-c,.13,p.wall);
  const boards=(a,b,z,levels,offset=0)=>{
@@ -304,8 +304,8 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill'}){
  for(const xx of [L+.03,x,R-.03])cube(m,xx,y+h/2,B,.136,h,.145,wood.deep);
 
  // Actual roof shell, underside, overlapping courses, rake timbers and tie beam.
- const D=d/2+.39,W=w/2+.30;
- const q=(s,t,u,dy=0)=>[x+s*W*t,crown-(crown-E+.13)*t+.17*t**5+.052*t*u**6+.022*u*p.lean*t+dy,z+D*u];
+ const D=d/2+(detailed?p.depth:.39),W=w/2+.30;
+ const q=(s,t,u,dy=0)=>[x+s*W*t,crown-(crown-E+.13)*t+(detailed?p.sweep:.17)*t**5+.052*t*u**6+.022*u*p.lean*t+dy,z+D*u];
  const roof=(index,variation=1)=>C(p.roof[index]).multiplyScalar(variation);
  for(const s of [-1,1]){
   for(let k=0;k<7;k++){
@@ -326,7 +326,7 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill'}){
   }
   for(const tilt of [-1,1]){
    const uu=tilt*.997, wallZ=tilt>0?F:B;
-   face(m,[x,E,wallZ],[x,E+w*.31-.10,wallZ],[x+s*w/2,E,wallZ],p.wall);
+   face(m,[x,E,wallZ],[x,crown-.10,wallZ],[x+s*w/2,E,wallZ],p.wall);
    for(let k=0;k<3;k++){
     const a=k/3,b=(k+1)/3,pa=q(s,a,uu,-.063),pb=q(s,b,uu,-.063);
     beam(m,pa,pb,.127,.112,k<2?wood.rail:wood.old);
@@ -339,6 +339,58 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill'}){
  beam(m,[x,crown+.065,z-D-.04],[x,crown+.065,z+D+.04],.161,.134,p.roof[0]);
  beam(m,[x,crown+.123,z-D+.04],[x,crown+.123,z+D-.035],.071,.063,p.roof[2]);
  for(const s of [-1,1])cube(m,x,crown+.058,z+s*(D-.026),.189,.137,.109,wood.rail);
+ if(detailed){
+  // Express the type of roof at its exposed end: individual tile rolls on
+  // the inn, worn split-board ends and ridge bindings on the waterside homes.
+  for(const s of [-1,1]){
+   for(let i=0;i<9;i++){
+    const u=2*(i+.5)/9-1,a=q(s,1,u,-.005);
+    if(id==='inn'){
+     beam(m,[a[0]-s*.105,a[1]+.033,a[2]],[a[0]+s*.033,a[1]+.012,a[2]],.082,.075,p.roof[2]);
+     const z0=a[2]-.043,z1=a[2]+.043,xx=a[0]+s*.043;
+     quad(m,[xx,a[1]-.05,z0],[xx,a[1]-.05,z1],[xx,a[1]-.006,z1],[xx,a[1]-.006,z0],p.roof[0]);
+    }else{
+     const b=q(s,.96,u,-.027);
+     beam(m,b,[a[0]+s*(.021+.012*(i%3)),a[1]-.033,a[2]+.008*(i%2)],.101,.065,p.roof[i%3]);
+    }
+   }
+  }
+  if(id==='inn'){
+   for(const s of [-1,1]){
+    const zz=z+s*(D+.018);
+    drum(m,[x,crown+.066,zz],[[-.043,.087,p.roof[0]],[.014,.107,p.roof[1]],[.064,.076,p.roof[2]]],9,true,'z');
+   }
+  }else{
+   for(const u of [-.86,-.55,.42,.80]){
+    const zz=z+D*u;
+    beam(m,[x-.11,crown+.022,zz],[x+.10,crown+.114,zz+.022],.044,.052,wood.old);
+   }
+  }
+  // Post tenons and lintel end grain, individually located at real joins.
+  for(const xx of [L+.036,LH,RH,R-.036]){
+   cube(m,xx,E-.129,F+.112,.091,.088,.060,wood.lit);
+   cube(m,xx,E-.130,F+.147,.033,.034,.010,wood.deep);
+  }
+  for(const side of [-1,1]){
+   const xx=x+side*(w*.5+.014);
+   for(const zz of [z-d*.33,z+d*.26]){
+    const y0=y+h*(id==='mill'?.76:.69);
+    const sw=d*(id==='mill'?.245:.212);
+    cube(m,xx,y0,zz,.101,.35,sw,wood.deep);
+    cube(m,xx+side*.066,y0-.18,zz,.189,.066,sw+.088,wood.mid);
+    cube(m,xx+side*.066,y0+.189,zz,.166,.077,sw+.097,wood.rail);
+    for(const i of [-1.5,-.5,.5,1.5])cube(m,xx+side*.040,y0,zz+i*sw/4,.117,.283,.033,wood.old);
+    if(id==='mill')break;
+   }
+  }
+  if(id==='mill'||id==='fisher'){
+   const dx=id==='mill'?.20:.17, vy=E+rise*.40;
+   cube(m,x,vy,F+.021,dx*2+.12,.265,.10,wood.deep);
+   for(let k=-2;k<=2;k++)cube(m,x+k*dx*.37,vy,F+.078,.034,.199,.057,wood.lit);
+   cube(m,x,vy-.139,F+.067,dx*2+.18,.068,.154,wood.old);
+  }
+ }
+
  // Narrow frontage awning is supported, not taped to the door;
  // its projection ends before the standing/interaction point.
  const awningW=id==='mill'?1.28:id==='fisher'?1.08:1.52;
@@ -350,6 +402,51 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill'}){
  }
  beam(m,[a0,awningY-.14,F+p.awning],[b0,awningY-.14,F+p.awning],.074,.075,wood.old);
  for(const xx of [a0+.08,b0-.08])beam(m,[xx,head-.22,F+.026],[xx,awningY-.154,F+p.awning-.05],.056,.063,wood.mid);
+ if(detailed){
+  if(id==='tea'||id==='inn'){
+   // The tea counter has a broad single lean-to; the inn has a step and a
+   // shutter below its window. Neither projects into the doorway.
+   const left=L+.09,right=LH-.16;
+   const length=right-left;
+   const front=F+(id==='tea'?.385:.255);
+   for(let j=0;j<6;j++){
+    const a=left+length*j/6,b=left+length*(j+1)/6;
+    if(id==='tea'){
+     const top=E-.155;
+     quad(m,[a,top,F+.033],[b,top,F+.033],[b,top-.15,front],[a,top-.15,front],p.roof[(j+1)%3]);
+     beam(m,[a,top-.049,F+.058],[a,top-.17,front+.028],.057,.094,wood.rail);
+    }else{
+     cube(m,(a+b)/2,y+.25,F+.120,b-a+.014,.093,.216,wood.mid);
+     cube(m,a+.035,y+.117,F+.090,.072,.17,.126,wood.deep);
+    }
+   }
+   if(id==='tea'){
+    beam(m,[left,E-.319,front],[right,E-.319,front],.083,.092,wood.old);
+    cube(m,(left+right)*.5,wBottom-.039,F+.137,length,.082,.29,wood.mid);
+    for(const [u,dish] of [[.29,0x84916a],[.49,0xc0aa78],[.62,0xad9163]]){
+     drum(m,[left+length*u,wBottom+.010,F+.207],[[0,.044,dish],[.045,.068,dish],[.078,.069,0xd4c39a]],7,true);
+    }
+   }else{
+    for(const xx of [left+.12,right-.08])beam(m,[xx,wBottom-.08,F+.107],[xx+.035,wBottom+.32,F+.082],.052,.078,wood.lit);
+   }
+  }
+  if(id==='mill'){
+   // The wheel side has a braced loading hatch instead of another house window.
+   const xx=R+.031,zz=z-.38,yy=y+h*.51;
+   cube(m,xx,yy,zz,.144,.93,.68,wood.deep);
+   for(let i=-2;i<=2;i++)cube(m,xx+.07,yy,zz+i*.114,.044,.85,.104,0x81664a);
+   beam(m,[xx+.105,yy-.37,zz-.257],[xx+.105,yy+.37,zz+.257],.071,.065,wood.lit);
+   cube(m,xx+.08,yy-.43,zz,.23,.075,.82,wood.old);
+  }
+  if(id==='fisher'){
+   // Floats hang from the wall-side rack, leaving the lane clear.
+   for(let i=0;i<5;i++){
+    const u=L+.20+i*.114,v=y+.49-.024*(i%2);
+    beam(m,[u,v+.22,F+.087],[u+.014,v,F+.163],.017,.017,0xa99461);
+    drum(m,[u+.014,v,F+.163],[[0,.026,wood.lit],[.043,.050,0xbc8753],[.078,.028,wood.old]],6,true);
+   }
+  }
+ }
  if(id==='inn'||id==='tea'){
   const cloth=id==='inn'?0x4a6e61:0x9c5541;
   beam(m,[entry-.48,head-.07,F+.082],[entry+.48,head-.07,F+.082],.045,.047,wood.deep);
