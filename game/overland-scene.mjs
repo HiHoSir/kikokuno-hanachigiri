@@ -1,5 +1,5 @@
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=sawaneRegions1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=canopyFade1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';

@@ -1,32 +1,66 @@
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=sawaneStyle1';
 
+const CANOPY_OPACITY=.46;
 function regionalClearance(mesh,surfaces){
- const focus={value:new T.Vector3(1e5,1e5,1e5)},trees=[];
+ const focus={value:new T.Vector3(1e5,1e5,1e5)},active={value:0},trees=[];
  for(const q of surfaces){
   for(let i=0;i<q.p.length;i+=3)trees.push(...q.anchor);
  }
  mesh.geometry.setAttribute('treeAnchor',new T.Float32BufferAttribute(trees,4));
+ const shade=(material,pass)=>{
+  material.customProgramCacheKey=()=>'sawane-regional-foreground-alpha-'+pass;
+  material.onBeforeCompile=s=>{
+   s.uniforms.regionalFocus=focus;s.uniforms.regionalFadeActive=active;
+   s.vertexShader='attribute vec4 treeAnchor; varying vec4 linkTree; varying vec3 linkWood;\n'+s.vertexShader.replace(
+    '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;linkWood=position;');
+   s.fragmentShader='uniform vec3 regionalFocus; uniform float regionalFadeActive; varying vec4 linkTree; varying vec3 linkWood;\n'+s.fragmentShader.replace(
+    '#include <alphatest_fragment>',`#include <alphatest_fragment>
+    float fade=0.;
+    if(regionalFadeActive>.5){
+     vec2 ray=regionalFocus.xz-cameraPosition.xz;
+     float t=dot(linkTree.xz-cameraPosition.xz,ray)/max(dot(ray,ray),.0001);
+     vec2 nearest=cameraPosition.xz+ray*clamp(t,0.,1.);
+     float yy=mix(cameraPosition.y,regionalFocus.y,clamp(t,0.,1.));
+     float cover=(1.-smoothstep(.23,max(.82,linkTree.w*.29),distance(nearest,linkTree.xz)))
+      *smoothstep(-.075,.17,t)*(1.-smoothstep(.91,1.04,t))
+      *smoothstep(linkTree.y-.20,linkTree.y+.30,yy)
+      *(1.-smoothstep(linkTree.y+linkTree.w*.72,linkTree.y+linkTree.w+.22,yy));
+     fade=max(smoothstep(.34,.66,cover),1.-smoothstep(.58,1.06,distance(cameraPosition,linkWood)));
+    }
+    ${pass==='solid'?'if(fade>.001)discard;':`if(fade<=.001)discard;
+    ${pass==='color'?`diffuseColor.a=mix(1.,${CANOPY_OPACITY},fade);`:''}`}
+    `);
+  };
+ };
+ shade(mesh.material,'solid');
  mesh.material.userData.regionalFocus=focus.value;
- mesh.material.customProgramCacheKey=()=>'sawane-regional-branch-clearance-2';
- mesh.material.onBeforeCompile=s=>{
-  s.uniforms.regionalFocus=focus;
-  s.vertexShader='attribute vec4 treeAnchor; varying vec4 linkTree; varying vec3 linkWood;\n'+s.vertexShader.replace(
-   '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;linkWood=position;');
-  s.fragmentShader='uniform vec3 regionalFocus; varying vec4 linkTree; varying vec3 linkWood;\n'+s.fragmentShader.replace(
-   '#include <alphatest_fragment>',`#include <alphatest_fragment>
-   vec2 ray=regionalFocus.xz-cameraPosition.xz;
-   float t=dot(linkTree.xz-cameraPosition.xz,ray)/max(dot(ray,ray),.0001);
-   vec2 nearest=cameraPosition.xz+ray*clamp(t,0.,1.);
-   float yy=mix(cameraPosition.y,regionalFocus.y,clamp(t,0.,1.));
-   float cover=(1.-smoothstep(.23,max(.82,linkTree.w*.29),distance(nearest,linkTree.xz)))
-    *smoothstep(-.075,.17,t)*(1.-smoothstep(.91,1.04,t))
-    *smoothstep(linkTree.y-.20,linkTree.y+.30,yy)
-    *(1.-smoothstep(linkTree.y+linkTree.w*.72,linkTree.y+linkTree.w+.22,yy));
-   // Hide the specimen only when it crosses the sight corridor or its branches
-   // touch the lens. No patterned veil is left on the character or landscape.
-   if(cover>.34 || distance(cameraPosition,linkWood)<1.06)discard;
-   `);
+ const depthMat=mesh.material.clone(),colorMat=mesh.material.clone();
+ for(const m of [depthMat,colorMat]){m.transparent=true;m.forceSinglePass=true;delete m.userData.regionalFocus;}
+ depthMat.colorWrite=false;
+ colorMat.depthWrite=false;colorMat.depthFunc=T.EqualDepth;colorMat.userData.foregroundOpacity=CANOPY_OPACITY;
+ // RGB uses normal alpha. Mark blended pixels in the ink render target's
+ // alpha channel so its depth-outline pass will not draw an opaque leaf edge.
+ colorMat.blending=T.CustomBlending;colorMat.blendSrc=T.SrcAlphaFactor;colorMat.blendDst=T.OneMinusSrcAlphaFactor;
+ colorMat.blendEquationAlpha=T.AddEquation;colorMat.blendSrcAlpha=T.ZeroFactor;colorMat.blendDstAlpha=T.OneMinusSrcAlphaFactor;
+ shade(depthMat,'depth');shade(colorMat,'color');
+ const depth=new T.Mesh(mesh.geometry,depthMat),color=new T.Mesh(mesh.geometry,colorMat);
+ depth.name=mesh.name+'-fade-depth';color.name=mesh.name+'-fade-color';
+ // All foliage writes its nearest depth before blending. Crossed cards do not
+ // compound their alpha, so a thick crown leaves the character equally visible.
+ depth.renderOrder=24;color.renderOrder=25;
+ depth.visible=color.visible=false;mesh.add(depth,color);
+ mesh.userData.updateOccludingCanopy=(hero,cam)=>{
+  if(!hero){active.value=0;depth.visible=color.visible=false;return;}
+  focus.value.copy(hero);
+  const rx=hero.x-cam.x,rz=hero.z-cam.z,len=Math.max(.0001,rx*rx+rz*rz);
+  const needed=surfaces.some(({anchor:[x,y,z,h]})=>{
+   const bx=x-cam.x,bz=z-cam.z,t=(bx*rx+bz*rz)/len;
+   // Broad-phase only; the GPU uses the narrower feature and distance mask.
+   return ((t>-.076&&t<1.041)&&Math.hypot(bx-rx*Math.max(0,Math.min(1,t)),bz-rz*Math.max(0,Math.min(1,t)))<Math.max(.83,h*.30))
+    || (Math.hypot(bx,bz)<1.18+h*.62&&cam.y>y-1.08&&cam.y<y+h+1.15);
+  });
+  active.value=needed?1:0;depth.visible=color.visible=needed;
  };
 }
 export function regionalWoodland(placements,atlas,name,{height}={}){

@@ -4,7 +4,7 @@ import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=valley28';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=sawaneRegions1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=sawaneRegions1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=canopyFade1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
 import {embedDryStone} from './sawane-harmony.mjs?v=sawaneHarmony1';

@@ -29,11 +29,11 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
 import {loadForestCards} from './tree-cards.mjs?v=cedarform1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakeJoinery1';
+import {buildLakeside} from './lakeside-scene.mjs?v=canopyFade1';
 import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,lakeAction,stepLake} from './lakeside.mjs?v=lakeFade1';
-import {buildOverland} from './overland-scene.mjs?v=sawaneRegions1';
+import {buildOverland} from './overland-scene.mjs?v=canopyFade1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=sawaneRegions1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=canopyFade1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=rockpass1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
@@ -129,9 +129,9 @@ function sceneFor(area,style){
   polishNature(world,area,soft);
   if(world.userData.sawaneRegional){
    finishRegionalGround(world,area);
-   const anchors=[];
-   world.traverse(o=>{if(o.material?.userData.regionalFocus)anchors.push(o.material.userData.regionalFocus);});
-   world.userData.regionalFoliageFocus=anchors;
+   const foliage=[];
+   world.traverse(o=>{if(o.userData.updateOccludingCanopy)foliage.push(o.userData.updateOccludingCanopy);});
+   world.userData.regionalFoliageFocus=foliage;
   }
   scenes.set(key,{scene:world,stage:region});
  }
@@ -510,6 +510,7 @@ function renderTitle(now,dt){
  titleFrame=now;
  const shot=sampleTitleDemo(titleClock,cam.aspect,reduce);
  const demo=sceneFor(shot.zone,variant);
+ for(const update of demo.scene.userData.regionalFoliageFocus??[])update(null);
  actor.visible=shadow.visible=false;if(hero3d)hero3d.root.visible=false;
  for(const flag of [flags,fieldFlags,lakeFlags,worldFlags])flag.root.visible=false;
  transfer?.update(0,0,reduce);
@@ -921,7 +922,10 @@ function frame(now){
   game.dataset.portraitLens=lensShift.toFixed(3);
   game.dataset.portraitHeroNdc=walkAnchor.set(display.x,floor+.7,display.z).project(cam).x.toFixed(3);
  }
- for(const f of scene.userData.regionalFoliageFocus??[])f.set(display.x,floor+.72,display.z);
+ if(scene.userData.regionalFoliageFocus){
+  walkAnchor.set(display.x,floor+.72,display.z);
+  for(const update of scene.userData.regionalFoliageFocus)update(walkAnchor,cam.position);
+ }
  const sceneClock=(now-start)/1000;
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
  stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea);

@@ -2,7 +2,7 @@ import {placeShopSigns} from './shop-signs.mjs?v=shopSigns1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeJoinery1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=sawaneRegions1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=canopyFade1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';
