@@ -42,7 +42,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneStyle1';
+import {build} from './scene.mjs?v=sawaneGround1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -72,7 +72,8 @@ game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
 const natureMode=new URLSearchParams(location.search).get('nature');
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
-const sawaneStyle=natureMode==='sawane-style';
+const sawaneGround=natureMode==='sawane-ground';
+const sawaneStyle=natureMode==='sawane-style'||sawaneGround;
 const sawaneHarmony=natureMode==='sawane-harmony'||sawaneStyle;
 const sawaneComposed=(natureMode==='sawane-composed'||sawaneHarmony)&&!renderer.isSoftware;
 const sawanePaint=(natureMode==='sawane-painted'||sawaneComposed)&&!renderer.isSoftware;
@@ -97,6 +98,7 @@ function sceneFor(area,style){
   world.userData.sawaneUprightCedar=world.userData.sawaneComposed?uprightCedar:null;
   world.userData.sawaneHarmony=Boolean(sawaneHarmony&&world.userData.sawaneComposed&&world.userData.sawaneUprightCedar);
   world.userData.sawaneStyle=world.userData.sawaneHarmony?styleAtlas:null;
+  world.userData.sawaneGround=Boolean(sawaneGround&&world.userData.sawaneStyle);
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);

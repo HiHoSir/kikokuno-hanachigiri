@@ -1,3 +1,4 @@
+import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=sawaneCedar4';
@@ -29,7 +30,7 @@ const pts=()=>({p:[],c:[]});
 const C=s=>new T.Color(s);
 function tri(b,a,c,d,color){if(typeof color==="number")color=C(color);b.p.push(...a,...c,...d);for(let i=0;i<3;i++)b.c.push(color.r,color.g,color.b);}
 const quad=(b,a,c,d,e,col)=>{tri(b,a,c,d,col);tri(b,a,d,e,col);};
-function mesh(b,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));g.computeVertexNormals();return new T.Mesh(g,mat);}
+function mesh(b,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(b.mix)g.setAttribute('soilPaint',new T.Float32BufferAttribute(b.mix,1));g.computeVertexNormals();return new T.Mesh(g,mat);}
 const flat=celMaterial({vertexColors:true,side:T.DoubleSide});
 const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 const basePalette={path:0xc4a578,bank:0x857350,paddy:0x587155,stream:0x4b7069,berm:0x7b8651,garden:0x846049,grass:0x839655,hillside:0x667e57};
@@ -133,6 +134,12 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  if(!soft){sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-22,right:22,top:23,bottom:-23,near:2,far:62});sun.shadow.bias=-.0006;sun.shadow.normalBias=.055;}
  scene.add(sun);
  const land=pts(), surf=pts(), tufts=pts(), dirt=pts(),dx=cell;
+ const finish=scene.userData.sawaneGround?createValleyFinish({
+  terrain,pathDistance,shore:(x,z)=>Math.abs(x-streamX(z))-streamWidth(z),
+  rootShade:(x,z)=>composedRootShade(x,z,Boolean(scene.userData.sawaneUprightCedar))
+ }):null;
+ const groundMat=finish?groundFinishMaterial():null;
+ if(finish){land.mix=[];dirt.mix=[];}
  for(let z=-24;z<25;z+=dx)for(let x=-27;x<23;x+=dx){
    const center=terrain(x+dx/2,z+dx/2), p=[x,z,x+dx,z+dx], vs=[[p[0],p[1]],[p[2],p[1]],[p[2],p[3]],[p[0],p[3]]];
    const kind=center.type;
@@ -144,6 +151,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    col.multiplyScalar(n*tone(kind==='path'||kind==='garden'?'pathmat':'grassmat',x*.42,z*.42,.76));
    const v=vs.map(([a,b])=>[a,terrain(a,b).y,b]);
    const drawGround=(a,b,d)=>{
+    if(finish){paintPatch(kind==='path'?dirt:land,[a,b,d],finish);return;}
     const x0=(a[0]+b[0]+d[0])/3,z0=(a[2]+b[2]+d[2])/3;
     const lane=1-Math.max(0,Math.min(1,(pathDistance(x0,z0)-.82)/.45));
     const cp=col.clone();
@@ -186,9 +194,11 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   const hue=C(i===0||i===5?0x568b77:0x387e89).multiplyScalar(.97+.09*rnd());
   quad(brookSurface,waterPt(z,q0),waterPt(z,q1),waterPt(z+.26,q1),waterPt(z+.26,q0),hue);
  }
- const groundMesh=mesh(land,ink?flat:surface('grassmat',.42,.8));groundMesh.userData.surface=true;groundMesh.receiveShadow=true;scene.add(groundMesh);
- const trail=mesh(dirt,ink?flat:surface('pathmat',.62,.83));trail.userData.surface=true;trail.receiveShadow=true;scene.add(trail);
+ const groundMesh=mesh(land,groundMat??(ink?flat:surface('grassmat',.42,.8)));groundMesh.userData.surface=true;groundMesh.receiveShadow=true;scene.add(groundMesh);
+ const trail=mesh(dirt,groundMat??(ink?flat:surface('pathmat',.62,.83)));trail.userData.surface=true;trail.receiveShadow=true;scene.add(trail);
  const surround=pts(),edge=FRINGE_EDGES;
+ const farFinish=finish?createFringeFinish(fringe,(x,z)=>Math.max(edge.w-x,x-edge.e,edge.n-z,z-edge.s,0)):null;
+ if(farFinish)surround.mix=[];
  // Four strips share their exact inside edge with the playable mesh.
  const axis=(a,b,s)=>{const k=Math.ceil((b-a)/s);return Array.from({length:k+1},(_,i)=>a+(b-a)*i/k);};
  const size=FRINGE_SIZE;
@@ -198,10 +208,12 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    const x=xs[i],z=zs[j],a=xs[i+1],b=zs[j+1],d=Math.max(edge.w-x,x-edge.e,edge.n-z,z-edge.s,0),y=fringe(x,z);
    const light=.89+.08*Math.sin(x*.17-z*.18)+.085*Math.sin(x*.078+z*.142);
    const col=C(d<11?0x70894a:d<29?0x597e57:0x648878).multiplyScalar(light-(y>11?.07:0));
-   quad(surround,[x,y-.028,z],[a,fringe(a,z)-.028,z],[a,fringe(a,b)-.028,b],[x,fringe(x,b)-.028,b],col);
+   const corners=[[x,y-.028,z],[a,fringe(a,z)-.028,z],[a,fringe(a,b)-.028,b],[x,fringe(x,b)-.028,b]];
+   if(farFinish){paintPatch(surround,[corners[0],corners[1],corners[2]],farFinish);paintPatch(surround,[corners[0],corners[2],corners[3]],farFinish);}
+   else quad(surround,...corners,col);
   }
  }
- const mountainFrame=mesh(surround,celMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(mountainFrame);
+ const mountainFrame=mesh(surround,groundMat??celMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(mountainFrame);
  const water=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{clock:{value:0},gate:{value:0},brook:{value:0},reflection:{value:atmosphere?1:0},lightDir:{value:sun.position.clone().normalize()}},vertexShader:`
  varying vec3 p; varying vec3 col;void main(){p=position;col=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
  `,fragmentShader:`

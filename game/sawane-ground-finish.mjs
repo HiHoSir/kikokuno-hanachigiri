@@ -1,0 +1,90 @@
+import * as T from './assets/three.mjs';
+import {maps} from './materials.mjs?v=terrace3';
+
+const ramp=(lo,hi,x)=>{const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));return t*t*(3-2*t);};
+const colors={
+ grass:0x84994d,grassWarm:0x9da45c,hillside:0x697e50,high:0x60765a,path:0xbc995d,pathLight:0xd6b77d,
+ wet:0x8d8051,bank:0x9b8660,garden:0x906e46,paddy:0x596c4e,berm:0x76874f,fringe:0x708457,ridge:0x647b65,far:0x688476
+};
+const C=Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,new T.Color(v)]));
+function brush(x,z){
+ const ix=Math.floor(x),iz=Math.floor(z),u=ramp(0,1,x-ix),v=ramp(0,1,z-iz);
+ const mark=(i,j)=>{const n=Math.sin(i*127.14+j*77.31)*43758.5453;return n-Math.floor(n);};
+ const a=mark(ix,iz),b=mark(ix+1,iz),c=mark(ix,iz+1),d=mark(ix+1,iz+1);
+ return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
+}
+const broad=(x,z)=>.64*brush(x*.72+z*.29,z*.64-x*.13)+.36*brush(x*1.97,z*1.83);
+const grain=(x,z)=>brush(x*3.36+z*.72,z*3.45);
+
+const terrainShade=(dx,dz)=>.98+.12*Math.tanh((dx*.58-dz*.76)*.80)-.05*ramp(.6,2.6,Math.hypot(dx,dz));
+const rectangular=(x,z)=>ramp(-.48,.89,4.66-Math.abs(x-7.85))*ramp(-.45,.74,z+13.64)*(1-ramp(-6.01,-4.99,z));
+function cache(fn){
+ const samples=new Map();
+ return (x,z)=>{
+  const key=Math.round(x*10000)+','+Math.round(z*10000);
+  let paint=samples.get(key);if(paint===undefined){paint=fn(x,z);samples.set(key,paint);if(samples.size>2400)samples.delete(samples.keys().next().value);}
+  return paint;
+ };
+}
+export function createValleyFinish({terrain,pathDistance,shore,rootShade}){
+ const t=cache((x,z)=>terrain(x,z)), w=.32;
+ return cache((x,z)=>{
+  const center=t(x,z),a=t(x-w,z),b=t(x+w,z),c=t(x,z-w),d=t(x,z+w);
+  const [dx,dz]=[(b.y-a.y)/(2*w),(d.y-c.y)/(2*w)];
+  const softBroad=broad(x,z), fine=grain(x,z), shoreDistance=shore(x,z);
+  const dryGrass=C.grass.clone().lerp(C.grassWarm,ramp(.18,.84,softBroad)*.63);
+  const hillside=ramp(.31,1.72,(center.rise??0)+.30*Math.hypot(dx,dz));
+  const slope=C.hillside.clone().lerp(C.high,ramp(2,12,center.y)*.62);
+  dryGrass.lerp(slope,hillside*.81);
+  const garden=([center,a,b,c,d].map(k=>k.type==='garden'?1:0).reduce((n,b)=>n+b,0))/5;
+  const paddy=([center,a,b,c,d].map(k=>k.type==='paddy'?1:0).reduce((n,b)=>n+b,0))/5;
+  const berm=([center,a,b,c,d].map(k=>k.type==='berm'?1:0).reduce((n,b)=>n+b,0))/5;
+  const sandyShore=1-ramp(.07,.74,shoreDistance);
+  const grassBoundary=(softBroad-.5)*.22+(fine-.5)*.08;
+  let path=Math.max(1-ramp(.76,1.24,pathDistance(x,z)+grassBoundary),rectangular(x,z)*.95);
+  path*=1-Math.max(garden,paddy,sandyShore*.88);
+  const brown=C.path.clone().lerp(C.pathLight,ramp(.12,.89,softBroad)*.76);
+  const base=dryGrass.lerp(C.berm,berm*.7).lerp(brown,path).lerp(C.bank,sandyShore*.68).lerp(C.wet,sandyShore*.36);
+  base.lerp(C.garden,garden*.89).lerp(C.paddy,paddy*.91);
+  base.multiplyScalar((.95+.16*(softBroad-.5)+.074*(fine-.5))*terrainShade(dx,dz)*rootShade(x,z));
+  return {rgb:[base.r,base.g,base.b],mix:Math.max(path,Math.min(.85,sandyShore*.65+garden*.85))};
+ });
+}
+export function createFringeFinish(height,distance){
+ const h=cache(height);
+ return cache((x,z)=>{
+  const y=h(x,z),w=.85,b=broad(x*.44,z*.44),d=distance(x,z);
+  const dx=(h(x+w,z)-h(x-w,z))/(2*w),dz=(h(x,z+w)-h(x,z-w))/(2*w);
+  const color=C.fringe.clone().lerp(C.hillside,ramp(0,9,y)*.70)
+   .lerp(C.ridge,ramp(7,25,d)*.84).lerp(C.far,ramp(23,43,d)*.64);
+  color.multiplyScalar((.94+(b-.5)*.19)*terrainShade(dx,dz));
+  return {rgb:[color.r,color.g,color.b],mix:0};
+ });
+}
+export function paintPatch(buffer,points,sample){
+ for(const p of points){
+  const f=sample(p[0],p[2]);buffer.p.push(...p);buffer.c.push(...f.rgb);buffer.mix.push(f.mix);
+ }
+}
+export function groundFinishMaterial(){
+ const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+ const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx;
+ m.name='sawane-continuous-ground';
+ if(!grass||!dirt)return m;
+ m.customProgramCacheKey=()=> 'sawane-terrain-paper-1';
+ m.onBeforeCompile=s=>{
+  s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};
+  s.vertexShader='attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;');
+  s.fragmentShader='uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 k=vec2(vTerrainPaper.x,vTerrainPaper.z+vTerrainPaper.y*.47);
+   vec3 g=texture2D(valleyGrass,k*.58).rgb;
+   vec3 d=texture2D(valleyDirt,vec2(k.x*.68,k.y*.81)).rgb;
+   float grassDetail=dot(g,vec3(.28,.56,.16));
+   float dirtDetail=dot(d,vec3(.31,.52,.17));
+   float fine=mix((grassDetail-.29)*.43,(dirtDetail-.29)*.43,clamp(vSoilPaint,0.,1.));
+   diffuseColor.rgb*=clamp(1.+fine,.83,1.14);
+  `);
+ };
+ return m;
+}
