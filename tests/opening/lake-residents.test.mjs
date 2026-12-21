@@ -8,24 +8,32 @@ import {lakesidePose,lakesideSceneryPose} from '../../game/lakeside-view.mjs';
 import {applyWalkingLens,portraitCenterShift} from '../../game/walking-camera.mjs';
 import {readFile} from 'node:fs/promises';
 
-test('the three spots have distinct roles and approachable talk spots without masking doors or waterwheel',()=>{
- assert.equal(new Set(LAKE_RESIDENTS.map(n=>n.asset)).size,3);
+test('the five spots have distinct roles and approachable talk spots without masking doors or waterwheel',()=>{
+ assert.equal(new Set(LAKE_RESIDENTS.map(n=>n.asset)).size,5);
  for(const n of LAKE_RESIDENTS){
   assert.equal(lakeAction(n.approach,true)?.id,n.id);
   assert.ok(residentTalk(n.id)?.lines.length||n.id==='hamlet');
  }
  assert.equal(lakeAction(OBSERVE,true)?.id,'upstream');
+ for(const id of ['shore-boy','errand-girl']){
+  const n=LAKE_RESIDENTS.find(r=>r.id===id);
+  assert.ok(n);
+  assert.equal(lakeAction(n.approach,'previous'),undefined);
+  assert.equal(lakeAction(n.approach,false),undefined);
+ }
  for(const plot of LAKE_PLOTS)assert.equal(lakeAction(plot.door,true)?.room,plot.id);
  assert.equal(lakeAction({x:16,z:1},true),undefined);
 });
 
 test('published bodies are distinct indexed character meshes with grounded feet',async()=>{
- const bodies=await Promise.all(LAKE_RESIDENTS.map(async ({asset})=>{
+ const bodies=await Promise.all(LAKE_RESIDENTS.map(async ({asset,id})=>{
   const b=await readFile(new URL('../../game/assets/lake-'+asset+'.bin',import.meta.url));
   assert.ok(b.byteLength<400000);
   const g=decodeLakeResident(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
   assert.ok(g.index.count>2000);
-  assert.ok(g.boundingBox.min.y>=-.025&&g.boundingBox.min.y<.03&&g.boundingBox.max.y>1.30&&g.boundingBox.max.y<1.85);
+  assert.ok(g.boundingBox.min.y>=-.025&&g.boundingBox.min.y<.03&&g.boundingBox.max.y>1.06&&g.boundingBox.max.y<1.85);
+  if(id==='shore-boy'||id==='errand-girl')assert.ok(g.boundingBox.max.y<1.23);
+  else assert.ok(g.boundingBox.max.y>1.30);
   return b;
  }));
  for(let i=0;i<bodies.length;i++)for(let j=0;j<i;j++)assert.equal(bodies[i].equals(bodies[j]),false);
@@ -42,7 +50,7 @@ test('the scenery leaves the new residents visible and the village lane permits 
     const p=n.approach,shot=make(p,stage.height,aspect,aspect<1?62.18:52);
     const cam=new T.PerspectiveCamera(shot.fov,aspect,.09,160);cam.position.fromArray(shot.eye);cam.lookAt(...shot.focus);cam.updateMatrixWorld();
     applyWalkingLens(cam,portraitCenterShift(cam,shot,p,stage.height(p.x,p.z)+.7,true));
-    const q=new T.Vector3(n.x,stage.height(n.x,n.z)+.98,n.z),screen=q.clone().project(cam);
+    const q=new T.Vector3(n.x,stage.height(n.x,n.z)+(n.id==='shore-boy'||n.id==='errand-girl'?.78:.98),n.z),screen=q.clone().project(cam);
     assert.ok(Math.abs(screen.x)<.97,n.id+' cropped on '+aspect);
     const ray=new T.Raycaster(cam.position,q.clone().sub(cam.position).normalize(),.10,q.distanceTo(cam.position)-.06);
     assert.equal(ray.intersectObjects(world.children,true).length,0,n.id+' hidden on '+aspect);

@@ -3,20 +3,32 @@ import {celActor} from './character-cel.mjs?v=valley16';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
 const roles=[
- {...FISHER_POS,id:'hamlet',asset:'fisherman',yaw:.49,approach:{x:-.97,z:-28.65}},
- {x:.19,z:-32.20,r:1.15,id:'tea-dyer',asset:'tea-dyer',yaw:-.81,approach:{x:-.71,z:-31.85}},
- {x:-2.45,z:-21.38,r:1.15,id:'mill-hand',asset:'mill-hand',yaw:-.97,approach:{x:-3.55,z:-21.57}}
+ {...FISHER_POS,id:'hamlet',asset:'fisher-indigo',previousAsset:'fisherman',yaw:.49,approach:{x:-.97,z:-28.65}},
+ {x:.19,z:-32.20,r:1.15,id:'tea-dyer',asset:'dyer-rust',previousAsset:'tea-dyer',yaw:-.81,approach:{x:-.71,z:-31.85}},
+ {x:-2.45,z:-21.38,r:1.15,id:'mill-hand',asset:'mill-hand',yaw:-.97,approach:{x:-3.55,z:-21.57}},
+ {x:-2.54,z:-24.80,r:1.08,id:'shore-boy',asset:'shore-boy',yaw:.56,child:true,approach:{x:-1.63,z:-24.53}},
+ {x:-2.14,z:-27.26,r:1.08,id:'errand-girl',asset:'errand-girl',yaw:.62,child:true,approach:{x:-1.23,z:-27.01}}
 ];
 export const LAKE_RESIDENTS=Object.freeze(roles.map(n=>Object.freeze({...n,approach:Object.freeze(n.approach)})));
+const previousResidents=Object.freeze(LAKE_RESIDENTS.filter(n=>!n.child).map(n=>Object.freeze({...n,asset:n.previousAsset??n.asset})));
+export const lakeResidentsFor=mode=>mode==='previous'?previousResidents:mode?LAKE_RESIDENTS:[LAKE_RESIDENTS[0]];
 export function residentTarget(p,expanded=false){
  let best=null,d=Infinity;
- for(const n of expanded?LAKE_RESIDENTS:[LAKE_RESIDENTS[0]]){
+ for(const n of lakeResidentsFor(expanded)){
   const k=Math.hypot(p.x-n.x,p.z-n.z);
   if(k<n.r&&k<d){best=n;d=k;}
  }
  return best;
 }
 const casual=Object.freeze({
+ 'shore-boy':Object.freeze({who:'湖辺の男の子',lines:Object.freeze([
+  'いつもなら、桟橋から小魚の背中まで見えるんだ。',
+  '今日は水が遠くてさ。下りるなって言われた。'
+ ])}),
+ 'errand-girl':Object.freeze({who:'おつかいの女の子',lines:Object.freeze([
+  'お茶屋さんに布を届けるの。藍のしみがついてるほうじゃなくて、きれいなほう。',
+  'おだんごは、帰りにひとつだけだって。'
+ ])}),
  'tea-dyer':Object.freeze({who:'布染めの里人',lines:Object.freeze([
   '洗った布は、いつも桟橋の杭にかけて干すんだ。今日は、ずいぶん下まで杭がむき出しだねえ。',
   '漁の舟も出ないから、茶店は朝から静かなもんさ。'
@@ -53,25 +65,30 @@ export function decodeLakeResident(buffer){
  g.setIndex(new T.BufferAttribute(indices,1));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
  return g;
 }
-let request;
-function loadModels(){
- return request??=Promise.all(LAKE_RESIDENTS.map(async n=>{
-  const r=await fetch(new URL('./assets/lake-'+n.asset+'.bin?v=lakeResidents1',import.meta.url));
-  if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
-  return decodeLakeResident(await r.arrayBuffer());
- })).catch(e=>{request=null;throw e;});
+const requests=new Map();
+function loadModels(mode){
+ const people=lakeResidentsFor(mode);
+ if(!requests.has(mode)){
+  requests.set(mode,Promise.all(people.map(async n=>{
+   const r=await fetch(new URL('./assets/lake-'+n.asset+'.bin?v=lakeVariants1',import.meta.url));
+   if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
+   return decodeLakeResident(await r.arrayBuffer());
+  })).catch(e=>{requests.delete(mode);throw e;}));
+ }
+ return requests.get(mode);
 }
 // Load the meshes only when the village scene is made. No title load waits on them.
 const shadowShape=new T.CircleGeometry(1,16);
 const shadowMaterial=new T.MeshBasicMaterial({color:0x303521,transparent:true,opacity:.22,depthWrite:false});
 export function mountLakeResidents(world,height,soft,read=loadModels){
  const people=[];
- const ready=read().then(meshes=>{
-  for(const [i,n] of LAKE_RESIDENTS.entries()){
+ const mode=world.userData.lakeResidentMode??true;
+ const ready=read(mode).then(meshes=>{
+  for(const [i,n] of lakeResidentsFor(mode).entries()){
    const o=celActor(meshes[i],3,soft);
    o.name='lake-resident-'+n.asset;o.position.set(n.x,height(n.x,n.z),n.z);o.rotation.y=n.yaw;
    const shadow=new T.Mesh(shadowShape,shadowMaterial);
-   shadow.rotation.x=-Math.PI/2;shadow.scale.set(.255,.17,1);
+   shadow.rotation.x=-Math.PI/2;shadow.scale.set(n.child?.196:.255,n.child?.132:.17,1);
    shadow.position.set(n.x,o.position.y+.013,n.z);
    world.add(shadow,o);people.push({o,n,i});
   }

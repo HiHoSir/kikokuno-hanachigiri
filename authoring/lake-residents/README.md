@@ -8,3 +8,21 @@ blender -b <male-wardrobe.blend> -P authoring/lake-residents/export-residents.py
 ```
 
 Blender 4.3。衣装と素体を評価して傾向を保ったまま削減し、髪や仕事着の差分を加え、テクスチャ色を頂点に焼く。LNC1 は頂点位置・色とインデックスだけ。三体で約 400 KB。ゲームでは湖畔だけで一度読み込む。室内の店員や沢音の家の老夫婦は変更しない。屋外の姿勢は待機と会話距離での振り向き。歩行は未実装。
+
+## 採用版：湖畔の村人4体（歩行骨格付き素体から）
+
+- 元は提供された男女・子供の4体。編集可能な完成版は「花契り-湖畔の村人-成人2体.zip」「花契り-湖畔の村人-子供2体.zip」。歩行アクション・骨格・寸法は維持。髪を補正し、髭と染め分け、仕事着の差で役割を分けた。
+- 下記の順で Blender 4.3 のエクスポーターへ渡す。旧方式と同じ LNC1、頂点色とインデックス。新規4体合計約 660 KiB、水車番は既存の約 125 KiB。フィールド全域ではなく村だけで読む。本編ではその場で会話し、歩行アクションは Blender 版にだけ収録。
+- 旧版比較は `?lakeResidents=previous`（従来の3人）。`?lakeResidents=legacy`（初期の1人）も維持。沢音の家・店内・セーブや既存の会話進行は変更しない。
+
+| Blenderファイル | 出力（game/assets） |
+|---|---|
+| 01-漁師.blend | lake-fisher-indigo.bin |
+| 02-布染めの里人.blend | lake-dyer-rust.bin |
+| 03-湖辺の男の子.blend | lake-shore-boy.bin |
+| 04-おつかいの女の子.blend | lake-errand-girl.bin |
+
+```sh
+blender -b <variant.blend> -P authoring/lake-residents/export-variants.py -- game/assets/<output-name>.bin
+node --test tests/opening/lake-residents.test.mjs
+```
