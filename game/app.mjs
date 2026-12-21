@@ -27,7 +27,7 @@ import {statusValues} from './status-panel.mjs?v=statuspanel1';
 import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=sawaneGarden1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
-import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeshore2';
+import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
 import {buildLakeside} from './lakeside-scene.mjs?v=lakeInnShore1';
@@ -84,6 +84,7 @@ const lakeCarpentryPreview=natureMode==='lake-carpentry'||lakeJoineryPreview;
 const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
 const canopyMode=new URLSearchParams(location.search).get('trees');
 const lakeInnDetail=showLakeInnDetail(natureMode,new URLSearchParams(location.search).get('lakeDetail'));
+const wideLakeCamera=new URLSearchParams(location.search).get('lakeCamera')==='wide';
 const readableCloseups=regionalPreview||new URLSearchParams(location.search).get('shots')==='clear';
 const chooseCloseup=createSceneCloseups();
 const cameraFacingTrees=canopyMode==='camera'||(regionalPreview&&canopyMode!=='fixed');
@@ -783,7 +784,7 @@ function frame(now){
   pose={eye:[x,y,z],focus:[x+fx*9,y-1.44,z+fz*9]};
  }
  if(zone==='world')pose=lookOverland(hero,ground,cam.aspect);
- if(zone==='lake')pose=(natureScenery?lakesideSceneryPose:lakesidePose)(hero,stage.height,cam.aspect,playLens());
+ if(zone==='lake')pose=(natureScenery?lakesideSceneryPose:lakesidePose)(hero,stage.height,cam.aspect,playLens(),wideLakeCamera);
  if(skirmish&&foe){
   const state=skirmish.state,p=phaseLab(state,skirmish.t),m=state.mode;
   const {fx,fz,foeY}=skirmish;
