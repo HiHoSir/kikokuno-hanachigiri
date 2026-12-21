@@ -38,3 +38,29 @@ test('rice, dry furrows and leafy crops are distinct reusable render groups',()=
  assert.ok(scene.getObjectByName('sawane-leafy-vegetables').isInstancedMesh);
  animate(8);
 });
+test('the bund trial frames each wet plot with a raised earth crest and deepens only the garden beds',()=>{
+ const before=new Scene(),after=new Scene();
+ sawaneFarmScene(before,{ground:t,height});
+ sawaneFarmScene(after,{ground:t,height,bunds:true});
+ assert.equal(before.getObjectByName('sawane-paddy-bunds'),undefined);
+ const bunds=after.getObjectByName('sawane-paddy-bunds');
+ assert.ok(bunds?.isMesh,'the comparison adds one earthen bund mesh');
+ assert.equal(bunds.userData.plotRanges.length,5);
+ assert.ok(bunds.geometry.attributes.position.count/3<5000);
+ const positions=bunds.geometry.attributes.position;
+ for(const group of bunds.userData.plotRanges){
+  let highest=-Infinity,lowest=Infinity;
+  for(let n=group.start;n<group.start+group.count;n++){
+   const x=positions.getX(n),y=positions.getY(n),z=positions.getZ(n);
+   assert.ok(!['path','stream','garden'].includes(t(x,z).type));
+   const protrusion=y-height(x,z);
+   highest=Math.max(highest,protrusion);lowest=Math.min(lowest,protrusion);
+  }
+  assert.ok(highest>.15&&lowest<.02);
+ }
+ function bedHeight(scene){
+  const p=scene.getObjectByName('sawane-garden-ridges').geometry.attributes.position;
+  return Math.max(...Array.from({length:p.count},(_,i)=>p.getY(i)-height(p.getX(i),p.getZ(i))));
+ }
+ assert.ok(bedHeight(after)>.17&&bedHeight(after)>bedHeight(before)*1.7);
+});

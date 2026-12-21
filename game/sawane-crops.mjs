@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {bands,paddyLip} from './world.mjs';
 
 const TAU=Math.PI*2;
 const seed=(a,b)=>{const x=Math.sin(a*73.031+b*41.833)*43758.5453;return x-Math.floor(x);};
@@ -36,7 +37,7 @@ export function farmPaddyRows(ground,allow=()=>true){
  while(plants.length>farmBudget.riceClumps){step*=1.085;plants=sample(step);}
  return plants;
 }
-export function leafyBedPositions(ground,height){
+export function leafyBedPositions(ground,height,bunds=false){
  const beds=[];
  for(let row=0;row<8;row++){
   const x=-5.64+row*.97,back=-13.98+(row%2)*.08,front=-9.25-(row%3===0?.34:0);
@@ -45,7 +46,7 @@ export function leafyBedPositions(ground,height){
   for(let z=back+.32,col=0;z<front-.26;z+=.56,col++){
    if(row===7&&col>4)break; // the last row is only partly planted
    const xx=x+.019*(seed(row,col)-.5),zz=z+.035*(seed(col,row)-.5);
-   items.push({x:xx,z:zz,y:height(xx,zz)+.087,scale:1.03+.24*seed(row,col+2),angle:TAU*seed(col,row+3),color:.84+.15*seed(row+17,col)});
+   items.push({x:xx,z:zz,y:height(xx,zz)+(bunds?.198:.087),scale:1.03+.24*seed(row,col+2),angle:TAU*seed(col,row+3),color:.84+.15*seed(row+17,col)});
   }
   beds.push({x,back,front,items});
  }
@@ -106,6 +107,76 @@ function bokChoy(){
  }
  return g;
 }
+// A dry ridge has a rounded crown and exposed soil on either side of it.
+const ridgeProfile=[[-.345,-.006],[-.27,.032],[-.18,.115],[-.082,.188],[0,.207],[.08,.192],[.18,.12],[.27,.035],[.345,-.006]];
+const ridgeTones=[0x886b4c,0x8c6c4e,0xa07952,0xb48b61,0xb99265,0xae875a,0x8c6848,0x76583e,0x886b4c].map(c=>new T.Color(c));
+function gradientTri(g,a,b,c,ca,cb,cc){
+ g.p.push(...a,...b,...c);
+ for(const k of [ca,cb,cc])g.color.push(k.r,k.g,k.b);
+}
+function gardenRidges(beds,height){
+ const g=mesh();
+ for(const b of beds){
+  const n=Math.ceil((b.front-b.back)/.25);
+  const slices=Array.from({length:n+1},(_,j)=>{
+   const z=b.back+(b.front-b.back)*j/n;
+   const fade=clamp(Math.min(j,n-j)/2,0,1);
+   const w=(.38+.62*fade)*(.98+.045*Math.sin(j*.58+b.x));
+   return ridgeProfile.map(([dx,dy],k)=>{
+    const x=b.x+dx*w+(seed(b.x,j)-.5)*.026;
+    return [[x,height(x,z)+dy*(.21+.79*fade),z],ridgeTones[k].clone().multiplyScalar(.96+.08*seed(j*.44,b.x+k*.17))];
+   });
+  });
+  for(let j=0;j<n;j++)for(let k=0;k<ridgeProfile.length-1;k++){
+   const [a,A]=slices[j][k],[b,B]=slices[j][k+1],[c,C]=slices[j+1][k],[d,D]=slices[j+1][k+1];
+   gradientTri(g,a,b,c,A,B,C);gradientTri(g,b,d,c,B,D,C);
+  }
+ }
+ const o=new T.Mesh(surface(g),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+ o.name='sawane-garden-ridges';return o;
+}
+const corners=[[-.74,-1],[.74,-1],[1,-.74],[1,.74],[.74,1],[-.74,1],[-1,.74],[-1,-.74]];
+const bundProfile=[[.873,-.007,0x65643e],[.907,.058,0x7b6946],[.936,.184,0x92764c],
+ [.956,.208,0x889458],[.982,.168,0x919958],[1.005,.072,0x758049],[1.024,-.008,0x77844f]];
+const bundTones=bundProfile.map(v=>new T.Color(v[2]));
+function paddyBunds(ground,height){
+ const g=mesh(),ranges=[];
+ for(const b of bands){
+  const start=g.p.length/3,ring=[];
+  for(let i=0;i<corners.length;i++){
+   const [u,v]=corners[i],[U,V]=corners[(i+1)%corners.length];
+   const n=Math.ceil(Math.hypot((U-u)*b.w,(V-v)*b.h)/.46);
+   for(let j=0;j<n;j++){
+    const t=j/n,a=u+(U-u)*t,d=v+(V-v)*t;
+    const points=bundProfile.map(([r,dy],k)=>{
+     const [x,lip]=paddyLip(b,a,r);
+     const z=lip+(d-Math.min(1,1.74-Math.abs(a)))*b.h*r;
+     const y=height(x,z),groundType=ground(x,z).type;
+     const target=k>1&&k<5?Math.max(y+dy,b.y+.12):y+dy;
+     return {p:[x,y,z],rise:target-y,ok:!['path','stream','bank','garden'].includes(groundType)};
+    });
+    ring.push(points);
+   }
+  }
+  const ok=ring.map(row=>row.every(p=>p.ok));
+  const slices=ring.map((row,i)=>row.map(({p,rise},k)=>{
+   const adj=[-2,-1,1,2].map(d=>ok[(i+d+ring.length)%ring.length]);
+   const fade=adj[1]&&adj[2]?(adj[0]&&adj[3]?1:.7):.18;
+   const tint=bundTones[k].clone().multiplyScalar(.96+.075*seed(i*.31,b.x));
+   return [[p[0],p[1]+rise*fade,p[2]],tint];
+  }));
+  for(let j=0;j<slices.length;j++){
+   const q=(j+1)%slices.length;if(!ok[j]||!ok[q])continue;
+   for(let k=0;k<bundProfile.length-1;k++){
+    const [a,A]=slices[j][k],[b,B]=slices[j][k+1],[c,C]=slices[q][k],[d,D]=slices[q][k+1];
+    gradientTri(g,a,b,c,A,B,C);gradientTri(g,b,d,c,B,D,C);
+   }
+  }
+  ranges.push({start,count:g.p.length/3-start});
+ }
+ const o=new T.Mesh(surface(g),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+ o.userData.plotRanges=ranges;o.name='sawane-paddy-bunds';return o;
+}
 function farmRows(beds,height){
  const g=mesh();
  for(const b of beds){
@@ -144,16 +215,17 @@ function instance(g,plants,name,wind=null){
  }
  obj.instanceMatrix.needsUpdate=true;obj.computeBoundingSphere();obj.name=name;return obj;
 }
-export function sawaneFarmScene(scene,{ground,height,allow}){
- const rice=farmPaddyRows(ground,allow),beds=leafyBedPositions(ground,height);
+export function sawaneFarmScene(scene,{ground,height,allow,bunds=false}){
+ const rice=farmPaddyRows(ground,allow),beds=leafyBedPositions(ground,height,bunds);
  const riceClock={value:0};
  if(rice.length){
   scene.add(instance(ricePrototype(),rice,'sawane-rice-clumps',riceClock));
   const heading=rice.filter(p=>seed(p.row+4,p.col+39)>.59).slice(0,185);
   if(heading.length)scene.add(instance(youngEars(),heading,'sawane-young-rice-ears',riceClock));
  }
+ if(bunds&&rice.length)scene.add(paddyBunds(ground,height));
  if(beds.length){
-  scene.add(farmRows(beds,height));
+  scene.add(bunds?gardenRidges(beds,height):farmRows(beds,height));
   scene.add(instance(bokChoy(),beds.flatMap(b=>b.items),'sawane-leafy-vegetables'));
  }
  return t=>{riceClock.value=t;};

@@ -1,4 +1,4 @@
-import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneFarm1';
+import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneAze1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
@@ -348,7 +348,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  if(tufts.p.length)scene.add(mesh(tufts,flat));
  const farmWind=scene.userData.sawaneFarm?sawaneFarmScene(scene,{
-  ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell),
+  ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell),bunds:Boolean(scene.userData.sawaneBunds),
   allow:(x,z)=>pathDistance(x,z)>.99&&!onSluiceDeck(x,z)
  }):null;
  const rocks=pts(), stonePlacement=[], rr=new T.IcosahedronGeometry(1,0).attributes.position;

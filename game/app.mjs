@@ -42,7 +42,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneFarm1';
+import {build} from './scene.mjs?v=sawaneAze1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -72,7 +72,8 @@ game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
 const natureMode=new URLSearchParams(location.search).get('nature');
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
-const sawaneFarm=natureMode==='sawane-farm';
+const sawaneBunds=natureMode==='sawane-bunds';
+const sawaneFarm=natureMode==='sawane-farm'||sawaneBunds;
 const sawaneGround=natureMode==='sawane-ground'||sawaneFarm;
 const sawaneStyle=natureMode==='sawane-style'||sawaneGround;
 const sawaneHarmony=natureMode==='sawane-harmony'||sawaneStyle;
@@ -101,6 +102,7 @@ function sceneFor(area,style){
   world.userData.sawaneStyle=world.userData.sawaneHarmony?styleAtlas:null;
   world.userData.sawaneGround=Boolean(sawaneGround&&world.userData.sawaneStyle);
   world.userData.sawaneFarm=Boolean(sawaneFarm&&world.userData.sawaneGround);
+  world.userData.sawaneBunds=Boolean(sawaneBunds&&world.userData.sawaneFarm);
   const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);
