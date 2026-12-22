@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {LAKE_PATROL,loadResidentWalk,startPatrol,createPatrolPacer,walkDeformer} from './lake-resident-walk.mjs?v=lakeLivedIn1';
+import {LAKE_PATROL,loadResidentWalk,loadResidentIdle,applyResidentIdle,startPatrol,createPatrolPacer,walkDeformer} from './lake-resident-walk.mjs?v=lakeIdle1';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
@@ -157,14 +157,17 @@ export function prepareLakeResidentGeometry(geometry,asset,mode){
 export async function loadLakeResidentModel(n,mode=true){
  const textured=mode!=='previous';
  const asset=n.geometryAsset??n.asset, root='./assets/lake-'+asset;
- const [r,texture]=await Promise.all([
+ const [r,texture,idleOffsets]=await Promise.all([
   fetch(new URL(root+(textured?'-uv.bin?v=lakeSurface1':'.bin?v=lakeVariants1'),import.meta.url)),
-  textured?new T.TextureLoader().loadAsync(new URL('./assets/lake-'+n.asset+'.webp?v='+(n.geometryAsset?'lakeWalk1':'lakeSurface1'),import.meta.url).href):null
+  textured?new T.TextureLoader().loadAsync(new URL('./assets/lake-'+n.asset+'.webp?v='+(n.geometryAsset?'lakeWalk1':'lakeSurface1'),import.meta.url).href):null,
+  mode===true?loadResidentIdle(asset):null
  ]);
  if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
  const geometry=decodeLakeResident(await r.arrayBuffer());
  if(texture)texture.colorSpace=T.SRGBColorSpace;
- return {geometry:prepareLakeResidentGeometry(geometry,asset,mode),texture};
+ prepareLakeResidentGeometry(geometry,asset,mode);
+ if(idleOffsets){applyResidentIdle(geometry,idleOffsets);residentNormals(geometry);}
+ return {geometry,texture,idleOffsets};
 }
 const requests=new Map();
 function loadModels(mode){
@@ -185,14 +188,16 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
  const ready=read(mode).then(meshes=>{
   for(const [i,n] of lakeResidentsFor(mode).entries()){
    if(!meshes[i])continue;
-   const {geometry,texture}=meshes[i];
+   const {geometry:base,texture,idleOffsets}=meshes[i];
+   // The cached model is neutral; animation must not mutate it for the next visit.
+   const geometry=base.clone();
    const o=celActor(geometry,3,soft,null,texture);
    o.name='lake-resident-'+n.asset;o.position.set(n.x,height(n.x,n.z),n.z);o.rotation.y=n.yaw;
    const shadow=new T.Mesh(shadowShape,shadowMaterial);
    shadow.rotation.x=-Math.PI/2;shadow.scale.set(n.child?.196:.255,n.child?.132:.17,1);
    shadow.position.set(n.x,o.position.y+.013,n.z);
    const patrol=mode===true?startPatrol(n):null;
-   world.add(shadow,o);people.push({o,n,i,shadow,patrol,geometry,deform:null,loading:false,weight:0,elapsed:0});
+   world.add(shadow,o);people.push({o,n,i,shadow,patrol,geometry,idleOffsets,deform:null,loading:false,weight:0,elapsed:0});
    positions.set(n.id,patrol??n);
   }
   return people.length;
@@ -207,7 +212,7 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
    let x=patrol?.x??n.x,z=patrol?.z??n.z,range=Math.hypot(hero.x-x,hero.z-z);
    if(patrol&&active&&range<12&&!a.loading){
     a.loading=true;
-    loadResidentWalk(n.geometryAsset??n.asset).then(clip=>{a.deform=walkDeformer(geometry,clip);}).catch(e=>console.warn(e));
+    loadResidentWalk(n.geometryAsset??n.asset).then(clip=>{a.deform=walkDeformer(geometry,clip,a.idleOffsets);}).catch(e=>console.warn(e));
    }
    if(patrol&&a.deform&&active&&range<12){
     pacer.step(patrol,dt,hero,canStep,paused);

@@ -1,5 +1,5 @@
 import {celActor} from '../../../../game/character-cel.mjs?v=lakeSurface1';
-import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=lakeLivedIn1';
+import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=lakeIdle1';
 import {toWorld} from './plans.mjs?v=lakeCottages1';
 
 // The established village cast can also be met going about their day indoors.

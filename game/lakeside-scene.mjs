@@ -1,5 +1,5 @@
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
-import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeLivedIn1';
+import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeIdle1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=lakePier1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeExteriors1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeSpread1';

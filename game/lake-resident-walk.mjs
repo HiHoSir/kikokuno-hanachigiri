@@ -47,12 +47,12 @@ export function createPatrolPacer(){
  };
 }
 
-export function decodeResidentWalk(input){
+function decodePoseOffsets(input,standing=false){
  const raw=input instanceof Uint8Array?input:new Uint8Array(input);
  if(raw.length<16)throw new Error('Missing village walk clip');
  const h=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
  const vertices=h.getUint32(4,true),frames=h.getUint32(8,true),scale=h.getUint32(12,true),size=vertices*frames*3;
- if(h.getUint32(0)!==0x4c574b31||vertices<1||vertices>16000||frames<2||frames>24||scale!==2048||raw.length!==16+size*2)
+ if(h.getUint32(0)!==0x4c574b31||vertices<1||vertices>16000||(standing?frames!==1:frames<2||frames>24)||scale!==2048||raw.length!==16+size*2)
   throw new Error('Invalid village walk clip');
  const offsets=new Float32Array(size);
  for(let i=0;i<size;i++){
@@ -60,6 +60,29 @@ export function decodeResidentWalk(input){
   offsets[i]=signed/scale;
  }
  return {vertices,frames,offsets};
+}
+
+export const decodeResidentWalk=input=>decodePoseOffsets(input);
+export const decodeResidentIdle=input=>decodePoseOffsets(input,true).offsets;
+
+// A real neutral pose sampled from the same rig, rather than walk frame 1.
+const idleClips=new Map();
+export function loadResidentIdle(asset){
+ if(!idleClips.has(asset))idleClips.set(asset,(async()=>{
+  const request=await fetch(new URL('./assets/lake-'+asset+'-idle.bin.z?v=lakeIdle1',import.meta.url));
+  if(!request.ok||!request.body)throw new Error('Village standing data missing for '+asset);
+  const stream=request.body.pipeThrough(new DecompressionStream('deflate'));
+  return decodeResidentIdle(await new Response(stream).arrayBuffer());
+ })());
+ return idleClips.get(asset);
+}
+export function applyResidentIdle(geometry,offsets){
+ const position=geometry.getAttribute('position');
+ if(position.array.length!==offsets.length)throw new Error('Standing must use its original UV vertex order');
+ for(let i=0;i<offsets.length;i++)position.array[i]+=offsets[i];
+ position.needsUpdate=true;
+ geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ return geometry;
 }
 
 const clips=new Map();
@@ -73,9 +96,9 @@ export function loadResidentWalk(asset){
  return clips.get(asset);
 }
 
-export function walkDeformer(geometry,clip){
+export function walkDeformer(geometry,clip,idleOffsets){
  const position=geometry.getAttribute('position'),rest=position.array.slice(),n=position.count;
- if(n!==clip.vertices)throw new Error('Walk must use its original UV vertex order');
+ if(n!==clip.vertices||idleOffsets&&idleOffsets.length!==rest.length)throw new Error('Walk must use its original UV vertex order');
  const keys=new Map(),group=new Uint16Array(n);
  for(let i=0;i<n;i++){
   const key=[rest[3*i],rest[3*i+1],rest[3*i+2]].join('/');
@@ -88,7 +111,7 @@ export function walkDeformer(geometry,clip){
  return (phase,blend)=>{
   const fraction=phase*clip.frames,a=Math.floor(fraction)%clip.frames,b=(a+1)%clip.frames,m=fraction-Math.floor(fraction);
   const from=a*width,to=b*width, offsets=clip.offsets;
-  for(let i=0;i<width;i++)out[i]=rest[i]+blend*(offsets[from+i]+m*(offsets[to+i]-offsets[from+i]));
+  for(let i=0;i<width;i++)out[i]=rest[i]+blend*(offsets[from+i]+m*(offsets[to+i]-offsets[from+i])-(idleOffsets?.[i]??0));
   position.needsUpdate=true;
   geometry.computeVertexNormals();sum.fill(0);
   const normal=geometry.getAttribute('normal').array;
