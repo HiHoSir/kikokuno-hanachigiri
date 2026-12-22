@@ -27,3 +27,21 @@ test('room NPCs block passing through but never trap resumed player state',()=>{
   assert.equal(blocksResident(plan,residents,npc,npc.approach),false,id);
  }
 });
+test('tap-walk routes from the door to established room points do not intersect new NPCs',()=>{
+ for(const [id,p] of Object.entries(plans)){
+  const residents=roomResidents(id);
+  for(const [title,x,z] of p.targets){
+   let from=p.spawn;
+   const route=p.path(...from,x,z);
+   assert.ok(route.length,id+' '+title);
+   for(const end of route){
+    const start=from,n=Math.max(1,Math.ceil(Math.hypot(end[0]-start[0],end[1]-start[1])/2));
+    for(let i=1;i<=n;i++){
+     const to=start.map((value,k)=>value+(end[k]-value)*i/n);
+     assert.equal(blocksResident(p,residents,{x:from[0],z:from[1]},{x:to[0],z:to[1]}),false,id+' '+title);
+     from=to;
+    }
+   }
+  }
+ }
+});

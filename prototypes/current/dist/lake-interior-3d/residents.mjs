@@ -5,7 +5,7 @@ import {toWorld} from './plans.mjs?v=lakeExit1';
 // The established village cast can also be met going about their day indoors.
 const CAST=Object.freeze(Object.fromEntries(Object.entries({
  home:{asset:'shore-boy',x:133,z:118,yaw:.75,r:.15,approach:{x:161,z:118},name:'湖辺の男の子',line:'網は毎朝広げて干すんだ。今日は舟を出せなかったから、まだ乾いたままだよ。'},
- tea:{asset:'dyer-rust',x:235,z:174,yaw:-.82,r:.21,approach:{x:207,z:177},name:'布染めの里人',line:'染めた布を届けてきたところさ。団子を焼く匂いがすると、つい寄り道しちゃうね。'},
+ tea:{asset:'dyer-rust',x:247,z:130,yaw:-.82,r:.21,approach:{x:223,z:130},name:'布染めの里人',line:'染めた布を届けてきたところさ。団子を焼く匂いがすると、つい寄り道しちゃうね。'},
  inn:{asset:'errand-girl',x:229,z:324,yaw:-.76,r:.15,approach:{x:214,z:338},name:'おつかいの女の子',line:'宿のお客さんに、きれいに染まった手ぬぐいを届けたの。喜んでくれたよ。'}
 }).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,approach:Object.freeze(npc.approach)})])])));
 export const roomResidents=id=>CAST[id]??[];
