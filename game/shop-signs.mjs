@@ -1,3 +1,4 @@
+import {furiganaEnabled} from './furigana.mjs?v=ruby1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';
@@ -66,7 +67,7 @@ function solid(m,x,y,z,w,h,d,k){
 }
 
 export function placeShopSigns(scene,frontages){
- const result=meshData(), specs=[];
+ const result=meshData(), specs=[],rubyOverlays=[];
  for(const {kind,x,eaves,wallFront,mount=.094} of frontages){
   const style=signs[kind];if(!style)continue;
   const w=style.label.length>1?1.14:1.00,h=.49,y=eaves+.31,z=wallFront+mount;
@@ -87,9 +88,17 @@ export function placeShopSigns(scene,frontages){
    painted(result,x-.236,y,front,.292,kind,ink,.012);
    painted(result,x+.145,y,front,.382,'宿',ink,.0135);
   }
+  if(typeof document!=='undefined'){
+   const canvas=document.createElement('canvas');canvas.width=192;canvas.height=48;
+   const c=canvas.getContext('2d');c.fillStyle='#ffebbf';c.font='bold 35px serif';c.textAlign='center';c.textBaseline='middle';
+   c.fillText({tea:'ちゃみせ',inn:'やど',gear:'へいぐ'}[kind],96,24);
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   const ruby=new T.Mesh(new T.PlaneGeometry(kind==='inn'?.38:.69,.095),new T.MeshBasicMaterial({map,alphaTest:.35,side:T.DoubleSide}));
+   ruby.position.set(x+(kind==='inn'?.145:.079),y+.185,front+.003);ruby.name='shop-sign-ruby-'+kind;ruby.visible=furiganaEnabled();scene.add(ruby);rubyOverlays.push(ruby);
+  }
   for(const s of [-1,1])solid(result,x+s*(w/2-.063),y+h*.32,z+.046,.030,.030,.025,C(0xcba265));
  }
- if(!specs.length)return;
+ if(!specs.length)return ()=>{};
  const m=new T.Mesh(geometryFor(result),celMaterial({vertexColors:true,side:T.DoubleSide}));
- m.name='shop-signs';m.userData.shopSigns=specs;scene.add(m);
+ m.name='shop-signs';m.userData.shopSigns=specs;scene.add(m);return ()=>{for(const ruby of rubyOverlays)ruby.visible=furiganaEnabled();};
 }

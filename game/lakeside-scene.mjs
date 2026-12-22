@@ -5,7 +5,7 @@ import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=lakeDoorSpace1';
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeDoorSpace1';
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=lakeDoorSpace1';
-import {placeShopSigns} from './shop-signs.mjs?v=lakeArmory1';
+import {placeShopSigns} from './shop-signs.mjs?v=ruby1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
@@ -392,7 +392,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const architecture=mesh(carpentry);architecture.name='lakeside-carpentry';scene.add(architecture);
   const homes=mesh(cottages);homes.name='lakeside-cottages';scene.add(homes);
  }
- placeShopSigns(scene,shopFrontages);
+ const updateSignRuby=placeShopSigns(scene,shopFrontages);
  const structures=mesh(built);structures.name='lakeside-structures';
  const planting=scenery?wetlandCards(trees,(x,z)=>{const t=terrain(x,z);return t.rise<2.2&&(t.edge<2.2||t.stream<t.width+1.4);}):trees;
  const grove=(polish?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'lakeside-grove',{height:h}):null)
@@ -450,6 +450,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  }};
  let last=-1,waterVisualState=false;
  function update(t,_opened,cam,actor,_story,_poseClock,_tea,partyClock,partyPaused,restored=false){
+  updateSignRuby();
   updateLakeLevel(restored);
   town?.update(partyClock??t,actor,canPatrol,partyClock!==undefined,partyPaused);
   if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);

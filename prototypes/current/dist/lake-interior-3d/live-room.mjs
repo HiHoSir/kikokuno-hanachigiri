@@ -1,3 +1,4 @@
+import {furiganaPrompt} from '../../../../game/furigana.mjs?v=ruby1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=lakeArmory1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
@@ -23,7 +24,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   record.hidden=false;
   record.onclick=()=>{
    if(!dialog.open||staying)return;
-   if(bridge.hasRecord?.()&&!dialog.ownerDocument.defaultView.confirm('前の記録を上書きしますか？'))return;
+   if(bridge.hasRecord?.()&&!dialog.ownerDocument.defaultView.confirm(furiganaPrompt('前の記録を上書きしますか？',dialog.ownerDocument.documentElement.dataset.furigana!=='off')))return;
    result.textContent=bridge.record(snapshot());
   };
  }

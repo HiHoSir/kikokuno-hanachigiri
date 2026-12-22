@@ -1,3 +1,4 @@
+import {furiganaEnabled} from './furigana.mjs?v=ruby1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=shirotae3d1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=shirotaeVisit1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=shirotaeVisit1';
@@ -77,7 +78,18 @@ function torii(scene,g,solids){
   const c=canvas.getContext('2d');c.fillStyle='#35483d';c.fillRect(0,0,96,160);c.strokeStyle='#ceb077';c.lineWidth=5;c.strokeRect(5,5,86,150);c.fillStyle='#f2dca9';c.font='bold 37px serif';c.textAlign='center';
   (g.id==='water'?['水','上','門']:['天','妖','社']).forEach((v,i)=>c.fillText(v,48,46+i*43));
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-  for(const sign of [-1,1]){const plaque=new T.Mesh(new T.PlaneGeometry(.37*s,.53*s),new T.MeshBasicMaterial({map,side:T.DoubleSide}));plaque.position.set(0,top-.618*s,z+sign*.164*s);if(sign<0)plaque.rotation.y=Math.PI;scene.add(plaque);}
+  const readingCanvas=document.createElement('canvas');readingCanvas.width=48;readingCanvas.height=160;
+  const rc=readingCanvas.getContext('2d');rc.fillStyle='#f2dca9';rc.font='bold 13px serif';rc.textAlign='center';
+  const readings=g.id==='water'?['すい','じょう','もん']:['てん','よう','やしろ'];
+  readings.forEach((reading,i)=>Array.from(reading).forEach((ch,j)=>rc.fillText(ch,24,[28,65,110][i]+j*12)));
+  const readingMap=new T.CanvasTexture(readingCanvas);readingMap.colorSpace=T.SRGBColorSpace;
+  for(const sign of [-1,1]){
+   const plaque=new T.Mesh(new T.PlaneGeometry(.37*s,.53*s),new T.MeshBasicMaterial({map,side:T.DoubleSide}));
+   plaque.position.set(0,top-.618*s,z+sign*.164*s);if(sign<0)plaque.rotation.y=Math.PI;scene.add(plaque);
+   const ruby=new T.Mesh(new T.PlaneGeometry(.142*s,.53*s),new T.MeshBasicMaterial({map:readingMap,alphaTest:.35,side:T.DoubleSide}));
+   ruby.position.set(sign*.105*s,top-.618*s,z+sign*.166*s);if(sign<0)ruby.rotation.y=Math.PI;
+   ruby.userData.signRuby=true;ruby.visible=furiganaEnabled();scene.add(ruby);
+  }
  }
  const object=mesh(m,'tenyo-torii-'+g.id);scene.add(object);
 }
@@ -275,7 +287,7 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  const trees=forestData.trees.filter(t=>!ancients.some(a=>Math.hypot(t.x-a.x,t.z-a.z)<2.5)),rocks=forestData.rocks;
  placeRavineRocks(rocks);
  buildGround(scene,[...trees,...ancients],sun);const wave=buildWater(scene);
- const ropes=[],gateFades=[];for(const g of SHRINE_GATES){const group=new T.Group();group.name='tenyo-gate-assembly-'+g.id;scene.add(group);torii(group,g,solids);ropes.push(mountGateRope(group,g));gateFades.push(makeToriiVisibility(group,g));}
+ const ropes=[],gateFades=[],signRuby=[];for(const g of SHRINE_GATES){const group=new T.Group();group.name='tenyo-gate-assembly-'+g.id;scene.add(group);torii(group,g,solids);group.traverse(o=>{if(o.userData.signRuby)signRuby.push(o);});ropes.push(mountGateRope(group,g));gateFades.push(makeToriiVisibility(group,g));}
  const lamps=meshData(),glow=meshData();for(const [i,l] of SHRINE_LIGHTS.entries()){lantern(lamps,l,solids,glow);if(Math.abs(l.x)>1.8){const x=l.x+Math.sign(l.x)*.30,z=l.z+.16;rocks.push({kind:'moss',x,z,y:shrineHeight(x,z)-.07,sx:.18*l.k,sy:.16*l.k,sz:.22*l.k,angle:rnd(i,13)*6.28,tone:.98});}}scene.add(mesh(lamps,'tenyo-stone-lanterns'),mesh(glow,'tenyo-warm-lantern-light',flat));paving(scene);makeSubmergedPebbles(scene,soft);
  const falls=buildFalls(scene,soft,rocks),sideFalls=addSideCascades(scene,soft),haze=addSacredHaze(scene,soft),ripples=mountShallowRipples(scene);
  addSpringBedrock(scene);addSacredIwakura(scene,soft);addSacredCedars(scene,soft,ancients);addSacredLight(scene);
@@ -287,7 +299,7 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  addRegionalUnderstory(scene,pockets,(x,z)=>Math.abs(x)>2.8&&shrineHeight(x,z)>.21?shrineHeight(x,z):null,soft);
  addRegionalForestDepth(scene,[[13,5,2.6,12,40,4.5],[-13,5,2.6,12,40,4.5]],shrineHeight,trees,soft,38);
  let last=-1;
- function update(t,_opened,cam,hero){shirotae.update(hero,t);haze(t,cam);ripples(t,hero);for(const f of gateFades)f(cam,hero);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
+ function update(t,_opened,cam,hero){shirotae.update(hero,t);for(const ruby of signRuby)ruby.visible=furiganaEnabled();haze(t,cam);ripples(t,hero);for(const f of gateFades)f(cam,hero);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
  update(0);
  return {height:shrineHeight,obstacles:buildObstacleIndex(solids),castPositions:[],shirotae,update};
 }

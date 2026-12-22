@@ -1,6 +1,7 @@
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=ruby1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=shirotaeVisit1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=shirotaeVisit1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=shirotae3d1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=ruby1';
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=lakeArmory1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=mizuchiBoss1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=tenyoReturn1';
@@ -16,7 +17,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=mizuchiBoss1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeDoorSpace1';
-import {createLakeRooms} from './lake-rooms.mjs?v=lakeDoorSpace1';
+import {createLakeRooms} from './lake-rooms.mjs?v=ruby1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=mizuchiBoss1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=mizuchiBoss1';
@@ -40,7 +41,7 @@ import {fieldNatureAction} from './overland-nature.mjs?v=lakeDoorSpace1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeDoorSpace1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=mizuchiPool1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakeDoorSpace1';
+import {buildLakeside} from './lakeside-scene.mjs?v=ruby1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeDoorSpace1';
 import {residentTalk} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiBoss1';
@@ -75,6 +76,10 @@ import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=rigleap4';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
+installFurigana(document);
+const rubyButton=$('furigana');
+function showRubySetting(){const on=furiganaEnabled();rubyButton.setAttribute('aria-pressed',String(on));setRubyText(rubyButton,on?'ルビ 表示':'ルビ 非表示');}
+rubyButton.onclick=()=>{let storage=null;try{storage=window.localStorage;}catch{}setFuriganaEnabled(!furiganaEnabled(),storage);showRubySetting();};showRubySetting();
 const encounterIntro=createEncounterIntro(game);
 const leapBrush=createLeapBrush($('leap-brush'));
 const beamTip=new T.Vector3(),walkAnchor=new T.Vector3();
@@ -215,7 +220,7 @@ function showCombat(){
  combatPanel.toggleAttribute('data-critical',state.mode==='attack'&&state.acted&&state.critical===true);
  if(call)combatPanel.dataset.call=call.side;
  else delete combatPanel.dataset.call;
- $('skirmish-name').textContent=ready?'緋月':ENEMIES[event.enemy].name;
+ setRubyText($('skirmish-name'),ready?'緋月':ENEMIES[event.enemy].name);
  const spent={hp:state.hizuki,mp:state.mp,items:state.items};
  const preview=state.mode==='win'?settleBattleGrowth(heart,event.enemy,'win',spent):null;
  const reward=preview?.reward;
@@ -226,16 +231,16 @@ function showCombat(){
  const loot=[reward?.gain?'心 '+reward.gain:'',proceeds?proceeds+' 両':''].filter(Boolean).join('と');
  const heartLine=(loot?'　'+loot+'を得た。':'')+(reward?.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':'');
  const line=$('skirmish-line'),message=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(call?.text??state.log)+heartLine+defeatLine;
- if(line.textContent!==message)line.textContent=message;
+ setRubyText(line,message);
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
- $('skirmish-vitals').textContent=heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp;
+ setRubyText($('skirmish-vitals'),heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp);
  for(const e of commands.querySelectorAll('button')){
   const move=e.dataset.move,group=commandGroup[move];
   e.hidden=move==='close'?!result:!ready||move==='flee'&&state.boss||!(group===menu||group==='child'&&menu!=='root');
   e.disabled=move==='close'?false:!commandEnabled(state,move);
-  if(move==='close')e.textContent=state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':'探索に戻る');
-  if(move==='heal')e.textContent=SPELL_NAME+'　技5';
-  if(move==='dumpling')e.textContent=ITEM_NAME+' ×'+state.items;
+  if(move==='close')setRubyText(e,state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':'探索に戻る'));
+  if(move==='heal')setRubyText(e,SPELL_NAME+'　技5');
+  if(move==='dumpling')setRubyText(e,ITEM_NAME+' ×'+state.items);
  }
  commands.dataset.menu=menu;
  game.dataset.encounter=event.id;game.dataset.encounterState=state.mode;
@@ -411,7 +416,7 @@ function loadRegion(){
  if(zone==='tenyo')shrineFlags.root.children[1].position.y=stage.height(SHIROTAE_POSITION.x,SHIROTAE_POSITION.z)+1.65;
  if(zone==='island')for(const marker of islandFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+.85;
  const region=zone==='tenyo'?'天妖の社':zone==='island'?'花霞野・フィールド':zone==='world'?'北東の大陸・フィールド':zone==='lake'?'湖畔の村':zone==='field'?'北東の大陸・山裾':'鏡の祠';
- $('region-name').firstChild.nodeValue=region+' ';
+ setRubyText($('region-name'),region+' ');
  screen.setAttribute('aria-label',region+'の3Dマップ');
  first=true;game.dataset.zone=zone;
 }
@@ -567,7 +572,7 @@ function saveRecord(interior){
 }
 recordButton.onclick=()=>{
  if(!canWriteFieldRecord())return;
- if(loadRecord(browserStorage())&&!window.confirm('前の記録を上書きしますか？'))return;
+ if(loadRecord(browserStorage())&&!window.confirm(furiganaPrompt('前の記録を上書きしますか？',furiganaEnabled())))return;
  menuNotice.textContent=saveRecord();
 };
 function suspendJourney(interior){
@@ -668,7 +673,7 @@ function dialogue(pages,onEnd=null,locked=false){clear();talk={pages,i:0,onEnd,l
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
 function closeDialog(){const after=talk?.onEnd;lookMill=false;lookMizuchi=false;talk=null;bondSince=0;$('story').hidden=true;clear();after?.();}
 function show(){
- const [who,line,tag]=talk.pages[talk.i];if(tag==='flower-bond')bondSince=performance.now();$('speaker').textContent=who;$('line').textContent=line;$('next').textContent=talk.i===talk.pages.length-1?'閉じる':'次へ';
+ const [who,line,tag]=talk.pages[talk.i];if(tag==='flower-bond')bondSince=performance.now();setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),talk.i===talk.pages.length-1?'閉じる':'次へ');
 }
 async function startTea(beat){
  const shot={from:{...hero},t:0,ready:false,beat,was3D:use3D};teaAction=shot;
@@ -826,8 +831,7 @@ function frame(now){
  routeLabel.hidden=now>=zoneCaptionUntil;
  if(zone==='lake'){
   const label=hero.x<-24?'蛟の淵':hero.x<-16.4&&hero.z<4&&hero.z>-13?'沢の古道':'湖畔の村';
-  const name=$('region-name').firstChild;
-  if(name.nodeValue!==label+' ')name.nodeValue=label+' ';
+  setRubyText($('region-name'),label+' ');
  }
  suspendButton.disabled=!canUseMenu();statusButton.disabled=!canInspect();
  if(frameProbe){
@@ -1020,7 +1024,7 @@ function frame(now){
    actor.visible=!use3D&&shot.showHero;if(hero3d)hero3d.root.visible=use3D&&shot.showHero;
    transfer.update(cinemaClock,shot.portal,reduce);
    $('opening-fade').style.opacity=reduce?0:shot.fade;
-   $('opening-line').textContent=shot.line;
+   setRubyText($('opening-line'),shot.line);
    $('opening-title').hidden=!shot.title;
    if(frameProbe){game.dataset.shot=shot.id;game.dataset.transfer=shot.portal.toFixed(2);game.dataset.reveal=(shot.arrival?.reveal??0).toFixed(2);}
   }

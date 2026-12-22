@@ -1,3 +1,4 @@
+import {installFurigana} from './furigana.mjs?v=ruby1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=lakeDoorSpace1';
@@ -9,12 +10,12 @@ export function createLakeRooms(host,{readShop,buyDumpling,readGear,transactGear
  style.textContent=styles;dlg.className='lake-room';dlg.setAttribute('aria-label','湖畔の村の建物');bar.className='lake-room__bar';exit.type='button';exit.textContent='村へ戻る';menu.type='button';menu.textContent='メニュー';menu.setAttribute('aria-haspopup','dialog');menu.setAttribute('aria-controls','hero-status-panel');bar.append(title,exit,menu);dlg.append(bar);host.append(style,dlg);
  const night=doc.createElement('div');night.className='lake-room__night';night.setAttribute('aria-hidden','true');
  dlg.append(night);
- let id=null,frame=null,prior=null,veil=null;
+ let id=null,frame=null,prior=null,veil=null,disposeRuby=null;
  const duration=()=>doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches?0:170;
  const finish=()=>{
   if(!id)return;
   const left=id,previous=prior,ms=duration();id=null;prior=null;
-  frame?.remove();frame=null;
+  disposeRuby?.();disposeRuby=null;frame?.remove();frame=null;
   veil?.remove();
   const cover=doc.createElement('div');cover.className='lake-room__veil';cover.setAttribute('aria-hidden','true');
   host.append(cover);veil=cover;
@@ -71,10 +72,10 @@ export function createLakeRooms(host,{readShop,buyDumpling,readGear,transactGear
   Object.defineProperty(f,'lakeRoomBridge',{value:Object.freeze(bridge)});
   f.addEventListener('load',()=>{
    if(!stillOpen())return;const inner=f.contentDocument;if(!inner)return;
-   inner.title=label;
+   inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','lakeArmory1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','ruby1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

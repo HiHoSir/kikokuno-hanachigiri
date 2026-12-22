@@ -5,7 +5,7 @@ import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeArmory1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeArmory1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=lakeArmory1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeArmory1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=ruby1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeArmory1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
