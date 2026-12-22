@@ -31,7 +31,9 @@ test('patrols stay on dry walkable ground in the ordinary maps, finish a crossin
   const world=new T.Scene();Object.assign(world.userData,{lakeFrontEntry:true,lakeCarpentry:true,lakeExteriors:true,lakeJoinery:true,lakeInnDetail:true,sawaneRegional:true});
   const s=buildLakeside(world,soft,true,false);
   for(const actor of lakeResidentsFor(true)){
-   const to=motion.LAKE_PATROL[actor.id].end;
+   const to=motion.LAKE_PATROL[actor.id]?.end;
+   if(actor.id==='waterwheel-worker'){assert.equal(to,undefined);assert.equal(motion.startPatrol(actor),null);continue;}
+   assert.ok(to,actor.id+' still walks');
    let d=0,p=motion.startPatrol(actor);
    for(let i=0;i<200;i++){
     const old={...p};

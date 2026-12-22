@@ -6,6 +6,7 @@ import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-inp
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeExit1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=innMorning1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=indoorNeighbors1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -83,8 +84,7 @@ async function boot(){
  wideButton.onclick=()=>{wide=!wide;snap=true;syncCameraMode();};
  function target(){
   if(current==='outside'){const t=lakeAction(p);return t?.room?{room:t.room,label:'入る'}:null;}
-  const plan=plans[current],nearest=plan.targets.map(t=>({t,d:Math.hypot(t[1]-p.x,t[2]-p.z)*plan.scale})).sort((x,y)=>x.d-y.d)[0];
-  return nearest?.d<.86?{title:nearest.t[0],label:current==='home'?'調べる':'話す'}:null;
+  return roomTarget(plans[current],p,rooms.get(current).residents.cast);
  }
  const snapshot=()=>({x:p.x,z:p.z,heading});
  live?.bridge.connectMenu?.(()=>{
@@ -110,7 +110,7 @@ async function boot(){
  act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
-  speech.textContent=notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
+  speech.textContent=t.resident?t.title+'「'+t.resident.line+'」':notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
   speechUntil=performance.now()+4200;speech.hidden=false;
  };
  canvas.addEventListener('pointerup',e=>{
@@ -129,7 +129,16 @@ async function boot(){
   exitPending=true;pressed.clear();resetPad();route=[];
   if(live){live.bridge.leave();}else go('outside');
  }
- function walkRoom(plan,dx,dz){const q={x:p.x,y:p.z};plan.move(q,dx,dz);p.x=q.x;p.z=q.y;}
+ function walkRoom(plan,dx,dz){
+  const cast=rooms.get(current).residents.cast,from={...p};
+  for(const [mx,mz] of [[dx,dz],[dx,0],[0,dz]]){
+   const q={x:from.x,y:from.z};plan.move(q,mx,mz);
+   if((q.x!==from.x||q.y!==from.z)&&!blocksResident(plan,cast,from,{x:q.x,z:q.y})){
+    p.x=q.x;p.z=q.y;return true;
+   }
+  }
+  return false;
+ }
  function camera(X,Z,Y,dt){
   const ar=Math.max(.25,canvas.clientWidth/canvas.clientHeight),P=plans[current],inRoom=!!P;
   const [a,b,w,d]=P?.bounds??[-11,-38,11,17],cx=inRoom?(a+w/2-P.origin[0])*P.scale:-4.25,cz=inRoom?(b+d/2-P.origin[1])*P.scale:-29.9;
@@ -150,8 +159,8 @@ async function boot(){
    if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
   }else if(P&&route.length&&!morning&&!menuPaused&&!serviceDialog.open){
    const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz),d=Math.min(len,dt*1.35/P.scale);
-   if(len>.005)walkRoom(P,dx*d/len,dz*d/len);
-   if(len<.8)route.shift();
+   if(len>.005&&!walkRoom(P,dx*d/len,dz*d/len))route=[];
+   else if(len<.8)route.shift();
   }
   if(P&&crossedRoomExit(P,from,p)){leaveRoom();requestAnimationFrame(tick);return;}
   const dx=p.x-from.x,dz=p.z-from.z,moved=Math.hypot(dx,dz)*(P?.scale??1);
@@ -167,7 +176,8 @@ async function boot(){
   if(now>speechUntil)speech.hidden=true;
   let staffPose=null;
   if(P){
-   const {room,staff}=rooms.get(current);room.update(now/1000);
+   const {room,staff,residents}=rooms.get(current);room.update(now/1000);
+   residents.update(p,dt,t);
    staffPose=staff.update(p,now/1000,dt,atService(t));
   }else stage.update(now/1000,false,cam,p);
   if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose)});
@@ -177,8 +187,9 @@ async function boot(){
  }
  await Promise.all((live?[plans[live.room]]:Object.values(plans)).map(async plan=>{
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
-  const room=buildInterior(scene,plan),staff=await addStaff(scene,plan,yaw,elevation);
-  rooms.set(plan.id,{scene,room,staff});
+  const room=buildInterior(scene,plan);
+  const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow)]);
+  rooms.set(plan.id,{scene,room,staff,residents});
  }));
  go(live?.room??'outside');
  if(live?.rescued){

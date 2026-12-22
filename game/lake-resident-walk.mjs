@@ -4,12 +4,12 @@ export const LAKE_PATROL=Object.freeze(Object.fromEntries([
  ['hamlet',-1.88,-27.48,.61,.73,.36],
  ['tea-dyer',.23,-30.55,.55,.66,.87],
  ['shore-boy',-8.56,-5.54,.73,.61,.17],
- ['errand-girl',-7.43,-24.70,.67,.60,.58],
- ['waterwheel-worker',-2.00,-22.05,.54,.72,.68]
+ ['errand-girl',-7.43,-24.70,.67,.60,.58]
 ].map(([id,x,z,speed,stride,wait])=>[id,Object.freeze({end:Object.freeze({x,z}),speed,stride,wait})])));
 
 export function startPatrol(actor){
  const {x,z,yaw,id}=actor,config=LAKE_PATROL[id];
+ if(!config)return null;
  return {x,z,yaw,route:[{x,z},config.end],config,goal:1,phase:0,wait:config.wait,travel:0};
 }
 const limit=(x,a,b)=>Math.max(a,Math.min(b,x));

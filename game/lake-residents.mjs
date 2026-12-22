@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {LAKE_PATROL,loadResidentWalk,startPatrol,stepPatrol,walkDeformer} from './lake-resident-walk.mjs?v=lakeWalk1';
+import {LAKE_PATROL,loadResidentWalk,startPatrol,stepPatrol,walkDeformer} from './lake-resident-walk.mjs?v=indoorNeighbors1';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
@@ -154,21 +154,24 @@ export function prepareLakeResidentGeometry(geometry,asset,mode){
  if(mode===true&&asset==='fisher-indigo')return fitFisherFace(geometry);
  return mode===true||mode==='prior-face'?fitLakeHead(geometry,asset):geometry;
 }
+export async function loadLakeResidentModel(n,mode=true){
+ const textured=mode!=='previous';
+ const asset=n.geometryAsset??n.asset, root='./assets/lake-'+asset;
+ const [r,texture]=await Promise.all([
+  fetch(new URL(root+(textured?'-uv.bin?v=lakeSurface1':'.bin?v=lakeVariants1'),import.meta.url)),
+  textured?new T.TextureLoader().loadAsync(new URL('./assets/lake-'+n.asset+'.webp?v='+(n.geometryAsset?'lakeWalk1':'lakeSurface1'),import.meta.url).href):null
+ ]);
+ if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
+ const geometry=decodeLakeResident(await r.arrayBuffer());
+ if(texture)texture.colorSpace=T.SRGBColorSpace;
+ return {geometry:prepareLakeResidentGeometry(geometry,asset,mode),texture};
+}
 const requests=new Map();
 function loadModels(mode){
  const people=lakeResidentsFor(mode);
  if(!requests.has(mode)){
   requests.set(mode,Promise.allSettled(people.map(async n=>{
-   const textured=mode!=='previous';
-   const asset=n.geometryAsset??n.asset, root='./assets/lake-'+asset;
-   const [r,texture]=await Promise.all([
-    fetch(new URL(root+(textured?'-uv.bin?v=lakeSurface1':'.bin?v=lakeVariants1'),import.meta.url)),
-    textured?new T.TextureLoader().loadAsync(new URL('./assets/lake-'+n.asset+'.webp?v='+(n.geometryAsset?'lakeWalk1':'lakeSurface1'),import.meta.url).href):null
-   ]);
-   if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
-   const geometry=decodeLakeResident(await r.arrayBuffer());
-   if(texture)texture.colorSpace=T.SRGBColorSpace;
-   return {geometry:prepareLakeResidentGeometry(geometry,asset,mode),texture};
+   return loadLakeResidentModel(n,mode);
   })).then(results=>results.map(r=>{if(r.status==='fulfilled')return r.value;console.warn(r.reason);return null;})));
  }
  return requests.get(mode);
