@@ -1,4 +1,4 @@
-import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=shirotaeVisit1';
+import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
 // Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
 // Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
 import {ISLAND_GATE} from './hanagasumino-return.mjs?v=tenyoReturn1';

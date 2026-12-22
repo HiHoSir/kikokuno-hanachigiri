@@ -1,4 +1,4 @@
-import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeDoorSpace1';
+import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeVoyage1';
 import {initialYaw} from './view.mjs';
 
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -6,7 +6,21 @@ function smooth(lo,hi,v){
  const t=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
  return t*t*(3-2*t);
 }
+// The new shore is below wooded slopes. Follow at the established yaw but
+// stay on the cleared landing side; keep the entire sightline above terrain.
+export function farBankPose(hero,height,aspect,fov){
+ const ground=height(hero.x,hero.z),d=aspect<.8?4.55:4.3;
+ const ex=hero.x-Math.sin(initialYaw)*d,ez=hero.z+Math.cos(initialYaw)*d;
+ let ey=Math.max(ground+3.42,height(ex,ez)+1.12);
+ const anchor=ground+.79;
+ for(let i=1;i<=8;i++){
+  const t=i/10,x=ex+(hero.x-ex)*t,z=ez+(hero.z-ez)*t;
+  ey=Math.max(ey,(height(x,z)+.35-anchor*t)/(1-t));
+ }
+ return {eye:[ex,ey,ez],focus:[hero.x+.12,ground+.85,hero.z-.20],fov};
+}
 export function lakesidePose(hero, height, aspect, fov, wide=false) {
+ if(hero.x>17)return farBankPose(hero,height,aspect,fov);
  const ground=height(hero.x,hero.z),fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
  const ridge=Math.max(0,1-Math.hypot(hero.x-RIDGE.x,hero.z-RIDGE.z)/6.3);
  const followDistance=(aspect<.75?5.24:4.62)+ridge*.94+(wide?0:.25);
@@ -25,6 +39,7 @@ export function lakesidePose(hero, height, aspect, fov, wide=false) {
 
 // Alternate low lens keeps the bridge arrival setup and the same fixed walking scale.
 export function lakesideSceneryPose(hero,height,aspect,fov,wide=false){
+ if(hero.x>17)return farBankPose(hero,height,aspect,fov);
  const ground=height(hero.x,hero.z),fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
  const narrow=1-smooth(.46,1.00,aspect);
  const village=wide?smooth(19.2,26.4,-hero.z):0;

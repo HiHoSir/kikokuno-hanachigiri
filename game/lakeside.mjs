@@ -1,3 +1,5 @@
+import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,onFarPier,farPath} from './lake-voyage.mjs';
+export {PIER,LAKE_BOAT,PIER_LOOK} from './lake-voyage.mjs';
 import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeDoorSpace1';
 
 // Meters; X east, Z south. The creek detour rejoins the hamlet road.
@@ -55,11 +57,8 @@ export const VILLAGER=FISHER_POS;
 export const lakeReturn={x:-17.22,z:9.22},enterLake={x:18.70,z:-9.91},returnFromLake={x:17.64,z:-8.37};
 export const WATER=.29,RESTORED_WATER=1.04;
 export const lakeWaterLevel=restored=>restored?RESTORED_WATER:WATER;
-export const bounds={w:-34.0,e:17,n:-39,s:12};
+export const bounds={w:-34.0,e:34,n:-39,s:12};
 // The flooded lake remains; a dry stripe below the timbers marks its usual level.
-export const PIER=Object.freeze({start:.42,end:4.72,z:-34.86,width:1.44,top:1.29,waterline:1.04});
-export const LAKE_BOAT=Object.freeze({x:5.75,z:-35.48,yaw:1.22,length:2.76,width:.94,freeboard:.19});
-export const PIER_LOOK=Object.freeze({x:PIER.end-.48,z:PIER.z,r:.83});
 export const pierHeight=x=>PIER.top-.052*Math.max(0,1.24-x);
 export const onPier=(x,z,r=0)=>x>=PIER.start&&x<=PIER.end-r&&Math.abs(z-PIER.z)<=PIER.width/2-r;
 export const pierClearing=(x,z,gap=0)=>x>=PIER.start-.95-gap&&x<=PIER.end+gap&&Math.abs(z-PIER.z)<PIER.width/2+gap;
@@ -126,21 +125,29 @@ export function terrain(x,z){
   const bottom=(1-pool)*(-.48+.16*stream)+pool*(-depth+(depth+.06)*n*n);
   y=y*k+(streamY(x)+bottom)*(1-k);
  }
+ // The east landing is a small cut in the steep bank, with a gradual
+ // trail rising inland. Preserve the existing basin and western village.
+ const farD=Math.abs(z-FAR_PIER.z);
+ const farBlend=(1-ease(2.3,7.2,farD))*ease(25.95,27.20,x)*(1-ease(33.3,37.4,x));
+ const farY=1.29+.18*Math.max(0,x-FAR_PIER.end)+.055*Math.max(0,farD-1.6)**2;
+ y+=(farY-y)*farBlend;
  const springX=MIZUCHI_POOL.x-2.15,springBank=streamZ(springX)-streamWidth(springX);
  const springRock=bell(x,z,springX+.12,springBank-.62,.67,1.55)*.87;
  const poolRock=Math.max(springRock,z<streamZ(x)?poolInfluence(x)*ease(width+.12,width+.98,stream)*(1-ease(width+2.7,width+4.7,stream))*.92:0);
- return {y,edge,stream,width,road:a.d,detour:b.d,oldTrail:up.d,access:access.d,rise,poolRock};
+ return {y,edge,stream,width,road:x>26.9&&x<34.0?Math.min(a.d,farD):a.d,detour:b.d,oldTrail:up.d,access:access.d,rise,poolRock};
 }
 export const deckHeight=(b,z)=>b.h+(z-b.z)*b.slope;
 export function floorAt(x,z,cell){
  const d=deckAt(x,z);if(d)return deckHeight(d,z);
  if(onPier(x,z))return pierHeight(x);
+ if(onFarPier(x,z))return farDockHeight(x);
  const [ox,oz]=origin,a=ox+Math.floor((x-ox)/cell)*cell,b=oz+Math.floor((z-oz)/cell)*cell;
  const u=(x-a)/cell,v=(z-b)/cell,A=terrain(a,b).y,C=terrain(a+cell,b+cell).y;
  return u>=v?A*(1-u)+terrain(a+cell,b).y*(u-v)+C*v:A*(1-v)+terrain(a,b+cell).y*(v-u)+C*u;
 }
 export function walkable(x,z,r=.16,restored=false){
  if(x<bounds.w+r||x>bounds.e-r||z<bounds.n+r||z>bounds.s-r)return false;
+ if(x>17){return restored&&(onFarPier(x,z,r)||farPath(x,z,r));}
  if(deckAt(x,z,r)||onPier(x,z,r))return true;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const p=terrain(x+a,z+b);
@@ -176,11 +183,13 @@ export function crossedLakeRoom(from,to){
   return Math.abs(x-door.x)<=.38;
  });
 }
-export function lakeAction(p,expanded=false,positions){
+export function lakeAction(p,expanded=false,positions,restored=false){
+ if(restored&&onFarPier(p.x,p.z)&&at(p,FAR_LOOK))return {id:'boat-return',label:'舟に乗る'};
+ if(restored&&at(p,FAR_STONE))return {id:'far-trace',label:'石を調べる'};
  if(at(p,MIZUCHI_LOOK))return {id:'mizuchi-pool',label:'淵を調べる'};
  if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
  const person=residentTarget(p,expanded,positions);
  if(person)return {id:person.id,label:'話す'};
- if(at(p,PIER_LOOK)&&onPier(p.x,p.z))return {id:'pier-boat',label:'舟を見下ろす'};
+ if(at(p,PIER_LOOK)&&onPier(p.x,p.z))return restored?{id:'boat-cross',label:'舟に乗る'}:{id:'pier-boat',label:'舟を見下ろす'};
  if(at(p,STONE))return {id:'petal-stone',label:'石を調べる'};
 }

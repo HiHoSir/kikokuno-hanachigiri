@@ -1,11 +1,12 @@
+import {FAR_STONE,farClear} from './lake-voyage.mjs';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=sawaneWater1';
 import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=lakeDoorSpace1';
-import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeDoorSpace1';
+import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=lakeVoyage1';
+import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeVoyage1';
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeDoorSpace1';
-import {addLakesidePier} from './lakeside-pier.mjs?v=lakeDoorSpace1';
-import {placeShopSigns} from './shop-signs.mjs?v=ruby1';
+import {addLakesidePier} from './lakeside-pier.mjs?v=lakeVoyage1';
+import {placeShopSigns} from './shop-signs.mjs?v=lakeVoyage1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
@@ -19,7 +20,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=lakeDoorSpace1';
+import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=lakeVoyage1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -325,7 +326,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   rim.position.set(creelX,y+.241,creelZ);rim.rotation.x=-Math.PI/2;scene.add(rim);
   cube(built,creelX,y+.234,creelZ,.18,.013,.15,0x604b34);
  }
- const clear=(x,z,r)=>!(x<-23&&near(x,z,MIZUCHI_LOOK.x,MIZUCHI_LOOK.z,Math.max(1.8,r+1.65)))&&(!residentMode||villageCast.every(p=>!near(x,z,p.x,p.z,Math.max(.46,r+.45))))&&!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_ROOM_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
+ const clear=(x,z,r)=>!farClear(x,z,r)&&!(x<-23&&near(x,z,MIZUCHI_LOOK.x,MIZUCHI_LOOK.z,Math.max(1.8,r+1.65)))&&(!residentMode||villageCast.every(p=>!near(x,z,p.x,p.z,Math.max(.46,r+.45))))&&!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_ROOM_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){
   // Keep the tall maple out of the entrance-to-villager sightline.
   const [x,z]=i===237?[-6.72,-23.55]:[-32+rnd(i,12)*64,-56+rnd(i,8)*71];
@@ -338,6 +339,14 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const kind=['cedar','cedar-lean','pine','maple','cedar','amber'][i%6];
   trees.push({kind:far?(kind==='cedar-lean'?'cedar':kind)+'-far':kind,x,z,y:h(x,z)-.07,angle:rnd(i,6)*6.28,sx:height*(.85+.22*rnd(i,7)),sy:height,sz:height,tone:.88+.22*rnd(i,5)});
   if(!far)bodies.push({x,z,rx:height*.073,rz:height*.074});
+ }
+ // Frame the new landing with the same regional tree cards and mossy rocks.
+ for(const [x,z,height,kind] of [[29.6,-34.4,4.9,'cedar'],[32.4,-34.8,4.3,'pine'],[29.8,-26.4,3.8,'maple'],[33.2,-26.9,4.6,'cedar']]){
+  if(trees.some(t=>near(x,z,t.x,t.z,1.45)))continue;
+  trees.push({kind,x,z,y:h(x,z)-.07,angle:.4+x*.27,sx:height*.98,sy:height,sz:height,tone:.97});
+ }
+ for(const [x,z,s] of [[28.3,-32.4,.59],[29.8,-32.2,.46],[31.1,-28.6,.61],[32.3,-28.4,.42],[33,-32.2,.73]]){
+  stones.push({kind:'moss',x,z,y:h(x,z)-.04,sx:s,sy:s*.59,sz:s*.78,angle:x*.41,tone:.96});
  }
  for(let i=0;i<114;i++){
   const x=-24+rnd(i,21)*44,z=-42+rnd(i,22)*52,g=terrain(x,z);
@@ -402,6 +411,25 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
  if(innDetail)addLakeInnDetail(scene,h,soft);
  const updateBoat=addLakesidePier(scene,(x,z)=>terrain(x,z).y);
+ // A weathered roadside stele, two incised petals on the front. Keep
+ // the narrow lane clear; the point of interest is at its south edge.
+ const trace=new T.Group();trace.name='far-bank-two-petals';
+ const stoneMaterial=celMaterial({color:0x858879}), mossMaterial=celMaterial({color:0x657c48}), engrave=new T.MeshBasicMaterial({color:0x555b52});
+ const slab=new T.Mesh(new T.DodecahedronGeometry(.49,0),stoneMaterial);slab.scale.set(.88,1.22,.48);slab.position.y=.51;trace.add(slab);
+ const foot=new T.Mesh(new T.DodecahedronGeometry(.50,0),mossMaterial);foot.scale.set(1,.31,.79);foot.position.y=.07;trace.add(foot);
+ for(const side of [-1,1]){
+  const shape=new T.Shape();shape.moveTo(0,-.092);
+  shape.bezierCurveTo(-.065,-.012,-.059,.059,-.027,.068);
+  shape.quadraticCurveTo(-.009,.084,0,.052);
+  shape.quadraticCurveTo(.017,.084,.037,.060);
+  shape.bezierCurveTo(.061,.027,.046,-.029,0,-.092);
+  const petal=new T.Mesh(new T.ShapeGeometry(shape,7),engrave);petal.rotation.z=side*.42;petal.position.set(side*.085,.58,.248);trace.add(petal);
+ }
+ trace.position.set(FAR_STONE.x,h(FAR_STONE.x,FAR_STONE.z),FAR_STONE.z);scene.add(trace);
+ // Keep its foot out of the central walking lane.
+ bodies.push({x:FAR_STONE.x,z:FAR_STONE.z,rx:.34,rz:.22});
+
+
  // Readable specimens in front of the backdrop, rooted on already impassable
  // banks. No interaction collider or walking surface is added.
  const willowArt=polish?(scene.userData.regionalWillowCards??scene.userData.natureCards):scene.userData.natureCards;
@@ -419,11 +447,16 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const t=terrain(x,z);
   return clear(x,z,2.2)&&t.rise>4.8&&t.edge>3&&t.stream>t.width+2&&Math.min(t.road,t.detour,t.access)>4.1?h(x,z):null;
  },trees,soft);
- addRegionalUnderstory(scene,[[-5.2,-12.9,4.6,3.4,53,'reed'],[-12.9,-11,3.8,4.0,48,'reed'],[4.7,-17,4.8,5.2,36,'reed'],[-9.2,-16.0,4,4.1,39,'fern'],[-6,-8.4,4.7,4.4,25,'flower']],(x,z,kind)=>{
+ addRegionalUnderstory(scene,[[-5.2,-12.9,4.6,3.4,53,'reed'],[-12.9,-11,3.8,4.0,48,'reed'],[4.7,-17,4.8,5.2,36,'reed'],[-9.2,-16.0,4,4.1,39,'fern'],[-6,-8.4,4.7,4.4,25,'flower'],[29.7,-34.0,5,3.6,22,'fern'],[31.7,-27.2,5,2.7,20,'flower']],(x,z,kind)=>{
   const p=terrain(x,z);
   if(!clear(x,z,-.3)||p.edge<.69||p.stream<p.width+.50||Math.min(p.road,p.detour,p.access)<1.28)return null;
   if(kind==='reed'&&Math.min(p.edge,p.stream-p.width)>2.35)return null;
   return h(x,z);
+ },soft);
+ addRegionalUnderstory(scene,[[28.5,-32.65,1.5,.63,20,'fern'],[31.8,-32.65,1.55,.65,18,'flower'],
+ [29.0,-28.05,1.7,.65,18,'flower'],[32.0,-28.05,1.44,.62,16,'fern']],(x,z)=>{
+  const d=Math.abs(z+30.4),t=terrain(x,z);
+  return d>1.65&&d<3.7&&t.edge>.45&&Math.hypot(x-FAR_STONE.x,z-FAR_STONE.z)>.62?h(x,z):null;
  },soft);
  const strips=meshData(),strokes=[];
  function streak(x,z,s,k,n,stream,gold,anchor=false){
@@ -449,13 +482,13 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   return staticObstacles.blocks(ax,az,x,z,r)||Boolean(town?.blocks(ax,az,x,z,r));
  }};
  let last=-1,waterVisualState=false;
- function update(t,_opened,cam,actor,_story,_poseClock,_tea,partyClock,partyPaused,restored=false){
+ function update(t,_opened,cam,actor,_story,_poseClock,_tea,partyClock,partyPaused,restored=false,voyage=null){
   updateSignRuby();
-  updateLakeLevel(restored);
+  updateLakeLevel(restored);updateBoat(t,restored,actor,voyage);
   town?.update(partyClock??t,actor,canPatrol,partyClock!==undefined,partyPaused);
   if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
   if(last>=0&&Math.abs(t-last)<.055&&restored===waterVisualState)return;
-  last=t;waterVisualState=restored;updateRegionalWater(lakeMesh.material,t,restored);for(const [o] of streamMeshes)updateRegionalWater(o.material,t,restored);wheel.rotation.z=(restored?1:-1)*t*.52;updateBoat(t,restored);
+  last=t;waterVisualState=restored;updateRegionalWater(lakeMesh.material,t,restored);for(const [o] of streamMeshes)updateRegionalWater(o.material,t,restored);wheel.rotation.z=(restored?1:-1)*t*.52;
   for(let i=0;i<20;i++){
    const k=((t*(.79+.31*rnd(i,1))+rnd(i,12))%1),x=spindle.x+(rnd(i,17)-.53)*.73-k*.67;
    const z=spindle.z+(rnd(i,4)-.43)*.52-k*rnd(i,11)*.46,y=streamY(x,restored)+.028+Math.sin(k*Math.PI)*(.08+.37*rnd(i,11));

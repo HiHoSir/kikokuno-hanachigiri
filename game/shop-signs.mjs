@@ -1,4 +1,4 @@
-import {furiganaEnabled} from './furigana.mjs?v=ruby1';
+import {furiganaEnabled} from './furigana.mjs?v=lakeVoyage1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';

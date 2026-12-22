@@ -1,5 +1,5 @@
-import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=shirotaeVisit1';
-import {shrineWalkable} from './tenyo-sanctum.mjs?v=shirotaeVisit1';
+import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
+import {shrineWalkable} from './tenyo-sanctum.mjs?v=lakeVoyage1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
 import {equipmentValid,equipmentCopy} from './equipment.mjs?v=lakeArmory1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=mizuchiBoss1';
@@ -7,12 +7,12 @@ import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
 import {MAX_MONEY} from './lake-economy.mjs?v=mizuchiBoss1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=mizuchiBoss1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
-import {fieldWalkable} from './northeast-field.mjs?v=lakeDoorSpace1';
-import {overlandWalkable} from './overland.mjs?v=lakeDoorSpace1';
-import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeDoorSpace1';
+import {fieldWalkable} from './northeast-field.mjs?v=lakeVoyage1';
+import {overlandWalkable} from './overland.mjs?v=lakeVoyage1';
+import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeVoyage1';
 
-import {validLakeClues} from './lake-clues.mjs?v=mizuchiBoss1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeDoorSpace1';
+import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeVoyage1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -24,7 +24,7 @@ const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overla
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
  const walkable=zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
@@ -77,7 +77,9 @@ function validate(record,restore=false,garden=false){
  if(mizuchiResolved&&(!mizuchiSeen||!handled?.includes('mizuchi-boss')))return null;
  if(handled?.includes('mizuchi-boss')&&!mizuchiResolved)return null;
  if((zone==='island'||zone==='tenyo')&&!mizuchiResolved)return null;
- if(shirotaeFlags!==undefined&&(!validShirotaeFlags(shirotaeFlags)||shirotaeFlags&&!mizuchiResolved||(shirotaeFlags&SHIROTAE_FLAGS.petal)&&!stoneSeen))return null;
+ if(lakeCrossed!==undefined&&typeof lakeCrossed!=='boolean'||farStoneSeen!==undefined&&typeof farStoneSeen!=='boolean')return null;
+ if(lakeCrossed&&!mizuchiResolved||farStoneSeen&&!lakeCrossed||zone==='lake'&&x>17&&!lakeCrossed)return null;
+ if(shirotaeFlags!==undefined&&(!validShirotaeFlags(shirotaeFlags)||shirotaeFlags&&!mizuchiResolved||(shirotaeFlags&SHIROTAE_FLAGS.petal)&&!stoneSeen||(shirotaeFlags&SHIROTAE_FLAGS.farTrace)&&!farStoneSeen))return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(heart!==undefined&&(!Number.isSafeInteger(heart)||heart<0||heart>MAX_HEART))return null;
  if(money!==undefined&&(!Number.isSafeInteger(money)||money<0||money>MAX_MONEY))return null;
@@ -95,7 +97,7 @@ function validate(record,restore=false,garden=false){
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 function read(storage,key,garden=false){
  try{

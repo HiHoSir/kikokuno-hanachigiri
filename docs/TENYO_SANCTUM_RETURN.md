@@ -35,3 +35,6 @@
 - 利用者指定により、上記のアトラス表示を差し替え。以前の承認済み `Shirotae-Motion-v4.glb`（旧Library保存版、SHA-256: `a1ae9d9d403cb4124911ad148e6bbef13dc17e6a8fd458fa92914d56bec0b3a9`）を正本とする。白妙を新規造形したり他のNPC素体で代用したりしない。
 - 本編の `game/assets/shirotae-motion-v4-field.glb` はその同一モデルの軽量化版。glTF Transform 4.5.1 の optimize（meshopt、WebP最大1024、simplify-ratio 0.38 / error 0.003、instance/palette/flatten/join false）で12.87MBから約0.93MBに縮小。既存のリグ、着物・結髪と `Shirotae_Idle`・`Shirotae_Bow`・`Shirotae_Walk` を保持。本編は動く立体メッシュを直接描画し、待機中はIdle、初回再会時はBowを再生。Walkは後の同行時用に残す。
 - 白妙の足元を浅瀬の地面へ合わせ、緋月に近い頭身・身長に調整。カメラ向きの画像差し替えは廃止。対話できる距離・位置・進捗会話・中断保存・正式加入の時期は変更しない。
+
+## 対岸の痕跡（lakeVoyage1）
+湖の対岸で新しい二枚花の印を調べると、白妙が再会・最初の石の会話に続いてその話を聞く。新しい会話済みフラグは保存する。白妙は引き続き天妖の社に留まり、仲間にはならない。

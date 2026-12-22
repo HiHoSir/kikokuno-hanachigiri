@@ -1,7 +1,8 @@
+import {FAR_PIER,FAR_BOAT,farDockHalfWidth,farDockHeight} from './lake-voyage.mjs';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';
-import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=lakeDoorSpace1';
+import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=lakeVoyage1';
 
 const timber=celMaterial({vertexColors:true,side:T.DoubleSide});
 const tau=2*Math.PI;
@@ -21,7 +22,7 @@ function mesh(name,g){
  const o=new T.Mesh(geometryFor(g),timber);o.name=name;return o;
 }
 const ropeMaterial=new T.MeshLambertMaterial({color:0x978165});
-export function addLakesidePier(scene,height){
+function makeDock(height){
  const g=meshData(),{start,end,z,width,waterline}=PIER, w=width/2;
  const n=23,space=(end-start)/n;
  const hues=[0x8a6745,0x9a7650,0x9a7956,0x886c4e,0xa07d57];
@@ -47,7 +48,26 @@ export function addLakesidePier(scene,height){
  }
  // A short stop beam reads as the end without fencing off the view of the hull.
  box(g,end-.055,pierHeight(end),z,.09,.11,width,0x785a3c);
- const dock=mesh('lake-pier',g);scene.add(dock);
+ return mesh('lake-pier',g);
+}
+export function addLakesidePier(scene,height){
+ const {z,width}=PIER,w=width/2,mirror=FAR_PIER.end+PIER.start,offset=FAR_PIER.z-z;
+ const dock=makeDock(height);scene.add(dock);
+ const farDock=makeDock((x,z)=>height(mirror-x,z+offset));
+ farDock.name='lake-far-pier';farDock.scale.x=-1;farDock.position.set(mirror,0,offset);scene.add(farDock);
+ const flare=meshData(),planks=13,step=(FAR_PIER.end-25)/planks;
+ for(let i=0;i<planks;i++){
+  const x=25+(i+.5)*step,half=farDockHalfWidth(x-step/2),extension=half-w;
+  for(const sign of [-1,1]){
+   const z=FAR_PIER.z+sign*(w+extension/2);
+   box(flare,x,-.086,z,step+.002,.087,extension+.008,[0x8a6745,0x9a7650,0x9a7956][i%3],farDockHeight);
+  }
+ }
+ for(const x of [25.9,26.65,27.25])for(const sign of [-1,1]){
+  const z=FAR_PIER.z+sign*(farDockHalfWidth(x)-.19),top=farDockHeight(x)-.07,bottom=Math.min(height(x,z)-.08,.50);
+  box(flare,x,bottom,z,.14,top-bottom,.14,0x72573d);
+ }
+ scene.add(mesh('lake-far-pier-flare',flare));
 
  // Open double-ended wooden hull, with flared strakes, gunwales and two seats.
  const boat=meshData(),{x:bx,z:bz,yaw,length,width:bw,freeboard}=LAKE_BOAT;
@@ -84,6 +104,7 @@ export function addLakesidePier(scene,height){
   new T.Vector3(endX,level+freeboard+.06,endZ)
  ]);
  const rope=new T.Mesh(new T.TubeGeometry(ropeCurve(WATER),12,.025,6),ropeMaterial);rope.name='lake-boat-rope';scene.add(rope);
+ const farRope=rope.clone();farRope.name='lake-far-rope';farRope.scale.x=-1;farRope.position.set(mirror,0,offset);farRope.visible=false;scene.add(farRope);
  const marks=meshData(),foam=new T.Color(0xbdd4b1);
  for(const side of [-1,1])for(let i=0;i<5;i++){
   const a=(i*.38-.78), zz=side*(.22+.31*Math.cos(a*1.12));
@@ -91,14 +112,27 @@ export function addLakesidePier(scene,height){
  }
  const ripple=new T.Mesh(geometryFor(marks),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.36,depthWrite:false}));
  ripple.name='lake-boat-ripples';ripple.position.set(bx,WATER+.011,bz);ripple.rotation.y=yaw;scene.add(ripple);
+ const wakeData=meshData();
+ for(const side of [-1,1])for(let i=0;i<6;i++){
+  const a=1.20+i*.39,b=a+.30,wa=.19+i*.17,wb=wa+.13;
+  quad(wakeData,[-a,0,side*wa],[-b,0,side*wb],[-b-.07,0,side*(wb+.035)],[-a-.04,0,side*(wa+.075)],foam.clone().multiplyScalar(1-i*.07));
+ }
+ const wake=new T.Mesh(geometryFor(wakeData),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.38,depthWrite:false}));
+ wake.name='lake-boat-wake';wake.visible=false;scene.add(wake);
  const sway=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
  let priorLevel=WATER;
- return (t,restored=false)=>{
+ return (t,restored=false,hero=null,voyage=null)=>{
   const level=lakeWaterLevel(restored);
-  if(level!==priorLevel){rope.geometry.dispose();rope.geometry=new T.TubeGeometry(ropeCurve(level),12,.025,6);priorLevel=level;}
-  hull.position.y=level+(sway?.009*Math.sin(t*tau/3.75):0);
-  hull.rotation.x=sway?.018*Math.sin(t*tau/4.22):0;
-  ripple.position.y=level+.011;
+  if(level!==priorLevel){rope.geometry.dispose();rope.geometry=new T.TubeGeometry(ropeCurve(level),12,.025,6);farRope.geometry=rope.geometry;priorLevel=level;}
+  const far=restored&&hero?.x>17, p=voyage??(far?FAR_BOAT:LAKE_BOAT);
+  rope.visible=!voyage&&!far;farRope.visible=!voyage&&far;
+  hull.position.set(p.x,level+(!voyage&&sway?.009*Math.sin(t*tau/3.75):0),p.z);
+  hull.rotation.y=p.yaw;
+  hull.rotation.x=!voyage&&sway?.018*Math.sin(t*tau/4.22):0;
+  ripple.position.set(p.x,level+.011,p.z);ripple.rotation.y=p.yaw;
+  wake.visible=Boolean(voyage?.moving);wake.position.set(p.x,level+.025,p.z);wake.rotation.y=p.yaw;
+  wake.material.opacity=.30+.063*Math.sin(t*4.2);
+  ripple.scale.set(voyage?.moving?1.35:1,1,voyage?.moving?1.35:1);
   ripple.material.opacity=.29+.085*Math.sin(t*tau/3.75);
  };
 }

@@ -1,5 +1,5 @@
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake} from './lakeside.mjs?v=lakeDoorSpace1';
+import {enterLake,returnFromLake} from './lakeside.mjs?v=lakeVoyage1';
 export const FOOTHILL_PASS=mountainPass(enterLake,returnFromLake);
 export const FIELD_BOUNDS=Object.freeze({w:-17,e:24,n:-16,s:16});
 export const FIELD_ROAD=Object.freeze([[-17,4],[-14,3.4],[-10,2.0],[-5,.8],[-1,2.1],[4,1.5],[8,-1.6],[13,-4.4],[17,-6.7],[18.8,-10.1]].map(Object.freeze));

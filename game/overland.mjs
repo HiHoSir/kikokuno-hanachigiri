@@ -1,5 +1,6 @@
+import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=lakeDoorSpace1';
+import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=lakeVoyage1';
 // Regional excerpt of world-study: (95.45,18.05) is 海風の高台,
 // (93.6,11.62) is the forest lake. Approximately five game meters per study unit.
 export const OVERLAND_START={x:7.25,z:15.25},PASS_GATE={x:8.46,z:17.15};
@@ -12,6 +13,7 @@ export {LOCAL_START,LOCAL_GATE};
 export const OVERLAND_YAW=-.39,SEA=-.3,LAKE=.82;
 export const OVERLAND_ROAD=[[8.93,18.14],[7.25,15.25],[6.5,5.5],[3.25,.11],[2.4,-4.5],[.34,-10.47],[-2.2,-16.15],[-3.5,-19.0]];
 export const PROMONTORY=[[4.9,2.75],[-2.18,2.6],[-7.9,4.15],[-12.4,3.08]];
+export const FAR_ROAD=[[14.5,-13],[FAR_WORLD.x,FAR_WORLD.z],[FAR_WORLD_START.x,FAR_WORLD_START.z],[17.1,-7.02]];
 export const EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8.06]];
 export const RETURN_FARM={
  house:{x:11.04,z:18.18,w:1.32,d:.99,y:2.61},
@@ -45,7 +47,7 @@ export function deepLake(x,z){
  return (Math.hypot(a,b)-1-.09*Math.sin(k*3+1.1)-.05*Math.cos(k*6))*7.1;
 }
 export function geography(x,z){
- const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=lane(x,z,EAST_ROAD);
+ const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,EAST_ROAD),lane(x,z,FAR_ROAD));
  const hills=8.8*bell(x,z,-15,-31,11,16)+10.4*bell(x,z,25,-29,13,18)+11.5*bell(x,z,44,-44,19,22)+6.6*bell(x,z,-30,-17,14,16)+6.8*bell(x,z,35,13,14,13);
  const knoll=1.86*bell(x,z,6,12,10,8)+1.35*bell(x,z,-9,4,13,9);
  const low=1.21+.15*Math.sin(x*.38+z*.22)+.16*Math.cos(z*.41-x*.23)+knoll;

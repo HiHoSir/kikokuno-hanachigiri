@@ -4,7 +4,7 @@ const both=LAKE_CLUE.heard|LAKE_CLUE.mill;
 export const validLakeClues=state=>Number.isInteger(state)&&state>=0&&state<=both;
 export function lakeClueBeat(id,state,{shared=false,stoneSeen=false,restored=false}={}){
  if(restored&&id==='upstream')return {next:state|LAKE_CLUE.mill,who:'緋月',lines:['葉が沢を下っていく。水車も元の向きに回ってる。']};
- if(restored&&id==='hamlet')return {next:state|LAKE_CLUE.heard,who:'湖畔の漁師',lines:[...(shared?['うちの粥でよければ、ひと椀どうぞ。']:[]),'湖の水が戻ったぞ！ これなら舟も出せるなあ。','淵の主に水を分けてもらっていたこと、忘れちゃいけないな。']};
+ if(restored&&id==='hamlet')return {next:state|LAKE_CLUE.heard,who:'湖畔の漁師',lines:[...(shared?['うちの粥でよければ、ひと椀どうぞ。']:[]),'湖の水が戻ったぞ！ これなら舟も出せるなあ。','桟橋の舟を使っていきな。対岸にも古い道がある。あの二人連れも、舟で渡っていったよ。','淵の主に水を分けてもらっていたこと、忘れちゃいけないな。']};
  if(id==='upstream'){
   const next=state|LAKE_CLUE.mill,first=!(state&LAKE_CLUE.mill),heard=Boolean(state&LAKE_CLUE.heard);
   return {next,who:'緋月',lines:[

@@ -5,7 +5,7 @@ import {face,geometryFor,meshData,placeLibrary,inkRockLibrary} from './ink-props
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {makeFieldVolume} from './field-tree-volume.mjs?v=fieldVolume1';
 import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=sawaneWater1';
-import {SHRINE_SIDE_SPRINGS,SHRINE_SACRED_TREES,shrineHeight} from './tenyo-sanctum.mjs?v=shirotaeVisit1';
+import {SHRINE_SIDE_SPRINGS,SHRINE_SACRED_TREES,shrineHeight} from './tenyo-sanctum.mjs?v=lakeVoyage1';
 
 const C=n=>new T.Color(n),rnd=(i,j)=>{const p=Math.sin(i*61.7+j*53.87)*43758.545;return p-Math.floor(p);};
 const mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;

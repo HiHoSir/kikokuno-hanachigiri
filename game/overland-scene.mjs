@@ -1,18 +1,19 @@
+import {FAR_WORLD} from './lake-voyage.mjs';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=lakeDoorSpace1';
-import {buildOverlandNature} from './overland-nature.mjs?v=lakeDoorSpace1';
+import {addHanagasumino} from './hanagasumino.mjs?v=lakeVoyage1';
+import {buildOverlandNature} from './overland-nature.mjs?v=lakeVoyage1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM} from './overland.mjs?v=lakeDoorSpace1';
+import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM} from './overland.mjs?v=lakeVoyage1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const hash=(i,j)=>{const f=Math.sin(71.169*i+37.411*j)*43758.545;return f-Math.floor(f);};
 const Q=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
@@ -134,6 +135,18 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  scene.add(mesh(islands,flat));
  // Readable, small landmark models on the zoomed-out world, not building interiors.
  littleGate(objects,VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
+ // A small lakeshore landing marks the new approach at the same scale
+ // as the village icon, connected by the short dirt spur.
+ const bankDock=meshData(),dz=-13;
+ for(let i=0;i<8;i++){
+  const x=12.76+i*.245;
+  box(bankDock,x,1.22,dz,.227,.085,.64,[0x88704e,0xa0835f,0x927150][i%3]);
+ }
+ for(const x of [12.85,13.67,14.45])for(const z of [dz-.24,dz+.24]){
+  box(bankDock,x,Math.min(h(x,z),.70),z,.10,1.45-Math.min(h(x,z),.70),.10,0x69533b);
+ }
+ for(const sign of [-1,1]){const x=FAR_WORLD.x+sign*.85,z=FAR_WORLD.z;box(bankDock,x,h(x,z)-.03,z,.13,.54,.13,0x806747);}
+ const landing=mesh(bankDock);landing.name='far-bank-field-landing';scene.add(landing);
  const roofs=[[-3.9,-19.64,1.53,1.12,1.03,0xccb58c,0x785747],[-5.49,-18.43,1.29,1.16,1.06,0xd6bd94,0x8a6954],[-.92,-20.14,1.34,1.13,.84,0xd3bb94,0x7a5c4e],[-4.6,-21.31,1.77,1.23,1.11,0xc9b092,0x855e4b]];
  for(const [x,z,w,d,H,k,t] of roofs){
   let y=h(x,z)+.02,foot=.36;

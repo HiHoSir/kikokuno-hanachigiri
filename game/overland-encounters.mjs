@@ -1,6 +1,6 @@
-import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=lakeDoorSpace1';
-import {NATURE_HINT} from './overland-nature.mjs?v=lakeDoorSpace1';
-import {createFoothillPace} from './random-foothill.mjs?v=lakeDoorSpace1';
+import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=lakeVoyage1';
+import {NATURE_HINT} from './overland-nature.mjs?v=lakeVoyage1';
+import {createFoothillPace} from './random-foothill.mjs?v=lakeVoyage1';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
 const safeSites=[...safeGates,{...NATURE_HINT,r:NATURE_HINT.r+1.25}];

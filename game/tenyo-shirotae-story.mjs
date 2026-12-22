@@ -6,13 +6,14 @@ const original=castLayout.find(p=>p.id==='shirotae');
 // Same place in the shallows as the trial, with a small side offset so the
 // single central lane never becomes blocked by an NPC.
 export const SHIROTAE_POSITION=Object.freeze({x:original.x-.21,z:original.z*1.6,r:.23,talkRadius:TALK_RADIUS});
-export const SHIROTAE_FLAGS=Object.freeze({met:1,petal:2});
-export function validShirotaeFlags(value){return Number.isInteger(value)&&[0,1,3].includes(value);}
+export const SHIROTAE_FLAGS=Object.freeze({met:1,petal:2,farTrace:4});
+export function validShirotaeFlags(value){return Number.isInteger(value)&&[0,1,3,5,7].includes(value);}
 export function shirotaeStage(progress){
  if(!progress?.mizuchiResolved)return 'unavailable';
  const flags=progress.shirotaeFlags??0;
  if(!(flags&SHIROTAE_FLAGS.met))return 'reunion';
  if(progress.stoneSeen&&!(flags&SHIROTAE_FLAGS.petal))return 'petal';
+ if(progress.farStoneSeen&&!(flags&SHIROTAE_FLAGS.farTrace))return 'far-trace';
  return 'waiting';
 }
 export function shirotaeBeat(progress){
@@ -29,6 +30,11 @@ export function shirotaeBeat(progress){
   ['緋月','そういえば、向こうで花びらが二枚刻まれた石を見つけたんだ。何か心当たりはない？'],
   ['白妙','ふたひらの花びら……。今はまだ、何の印なのか分かりません。'],
   ['白妙','ですが、気に留めておきます。緋月さま、何か分かりましたらまた教えてくださいませ。']
+ ]};
+ if(stage==='far-trace')return {stage,flags:old|SHIROTAE_FLAGS.farTrace,join:false,pages:[
+  ['緋月','湖の向こうでも同じ花の印を見つけたよ。山の向こうへ旅を続けたみたい。'],
+  ['白妙','ひとりではなく、ふたりで……。その方々は、同じ印を道しるべとして残していったのでしょうね。'],
+  ['白妙','どうか、先の土地でもその印を探してみてくださいませ。']
  ]};
  return {stage,flags:old,join:false,pages:[
   ['白妙','緋月さま。水上門の向こうでの旅は順調でございますか。'],

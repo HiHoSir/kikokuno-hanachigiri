@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
-import {geography} from './overland.mjs?v=lakeDoorSpace1';
+import {geography} from './overland.mjs?v=lakeVoyage1';
 
 export const NATURE_HINT=Object.freeze({x:-10.62,z:2.68,r:1.24});
 export const fieldNatureAction=p=>Math.hypot(p.x-NATURE_HINT.x,p.z-NATURE_HINT.z)<=NATURE_HINT.r?
