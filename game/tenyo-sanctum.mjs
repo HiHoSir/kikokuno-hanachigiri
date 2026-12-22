@@ -1,3 +1,4 @@
+import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=shirotaeVisit1';
 // Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
 // Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
 import {ISLAND_GATE} from './hanagasumino-return.mjs?v=tenyoReturn1';
@@ -76,6 +77,7 @@ export function shrineWalkable(x,z,r=.16){
  if(![x,z,r].every(Number.isFinite)||z < -8.54+r||z>12.75-r)return false;
  const width=z<shrineShore(x)-.2?shrineShallowWidth(z):2.12;
  if(Math.abs(x)>width-r)return false;
+ if(Math.hypot(x-SHIROTAE_POSITION.x,z-SHIROTAE_POSITION.z)<SHIROTAE_POSITION.r+r)return false;
  for(const g of SHRINE_GATES)for(const side of [-1,1]){
   if(Math.hypot(x-side*g.post,z-g.z)<g.r+.14+r)return false;
  }
@@ -102,6 +104,7 @@ export function shrinePose(p,ground,aspect,fov=44){
  return {eye:[x,y,z],focus:[x*.68,ground+.48,p.z+3.45],fov:narrow?Math.max(fov,49):fov};
 }
 export function shrineAction(p){
+ if(Math.hypot(p.x-SHIROTAE_POSITION.x,p.z-SHIROTAE_POSITION.z)<=SHIROTAE_POSITION.talkRadius)return {id:'tenyo-shirotae',label:'白妙と話す',title:'白妙'};
  if(Math.hypot(p.x,p.z-SHRINE_GATES[0].z)<1.65)return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
  return null;
 }

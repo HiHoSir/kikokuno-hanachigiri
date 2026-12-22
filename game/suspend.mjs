@@ -1,4 +1,5 @@
-import {shrineWalkable} from './tenyo-sanctum.mjs?v=tenyoStay1';
+import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=shirotaeVisit1';
+import {shrineWalkable} from './tenyo-sanctum.mjs?v=shirotaeVisit1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
 import {equipmentValid,equipmentCopy} from './equipment.mjs?v=lakeArmory1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=mizuchiBoss1';
@@ -23,7 +24,7 @@ const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overla
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
  const walkable=zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
@@ -49,6 +50,13 @@ function validate(record,restore=false,garden=false){
   }
  }
  if(restore&&zone==='valley'&&!garden&&!walkable(x,z)&&canWalk(x,z,.16,true)){z=-8.42;if(!walkable(x,z)){x=1;z=-8.10;}}
+ if(restore&&zone==='tenyo'&&!walkable(x,z)&&Math.hypot(x-SHIROTAE_POSITION.x,z-SHIROTAE_POSITION.z)<SHIROTAE_POSITION.r+.17){
+  const oldX=x,oldZ=z;
+  for(let d=.08;d<=.85&&!walkable(x,z);d+=.08)for(let i=0;i<20;i++){
+   const a=i*Math.PI/10,xx=oldX+d*Math.cos(a),zz=oldZ+d*Math.sin(a);
+   if(walkable(xx,zz)){x=xx;z=zz;break;}
+  }
+ }
  if(!walkable(x,z)){
   if(!restore||zone!=='field'||combatVitals!==undefined||!fieldWalkable(x,z,.16,false))return null;
   const oldX=x,oldZ=z;
@@ -69,6 +77,7 @@ function validate(record,restore=false,garden=false){
  if(mizuchiResolved&&(!mizuchiSeen||!handled?.includes('mizuchi-boss')))return null;
  if(handled?.includes('mizuchi-boss')&&!mizuchiResolved)return null;
  if((zone==='island'||zone==='tenyo')&&!mizuchiResolved)return null;
+ if(shirotaeFlags!==undefined&&(!validShirotaeFlags(shirotaeFlags)||shirotaeFlags&&!mizuchiResolved||(shirotaeFlags&SHIROTAE_FLAGS.petal)&&!stoneSeen))return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(heart!==undefined&&(!Number.isSafeInteger(heart)||heart<0||heart>MAX_HEART))return null;
  if(money!==undefined&&(!Number.isSafeInteger(money)||money<0||money>MAX_MONEY))return null;
@@ -86,7 +95,7 @@ function validate(record,restore=false,garden=false){
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 function read(storage,key,garden=false){
  try{

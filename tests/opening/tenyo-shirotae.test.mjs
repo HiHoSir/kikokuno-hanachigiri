@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {SHIROTAE_POSITION,shirotaeBeat,shirotaeStage,validShirotaeFlags,SHIROTAE_FLAGS} from '../../game/tenyo-shirotae-story.mjs';
+import {shrineAction,shrineWalkable,stepShrine,SHRINE_START,SHRINE_EXIT,SHRINE_YAW} from '../../game/tenyo-sanctum.mjs';
+import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
+import {compassDir} from '../../game/view.mjs';
+test('shrine reunion is local and does not block central travel',()=>{
+ const n=SHIROTAE_POSITION,p={x:n.x+.65,z:n.z};
+ assert.equal(shrineAction(p)?.id,'tenyo-shirotae');
+ assert.notEqual(shrineAction({x:0,z:10})?.id,'tenyo-shirotae');
+ assert(shrineWalkable(p.x,p.z));assert(!shrineWalkable(n.x,n.z));
+ assert.equal(shrineAction(SHRINE_START)?.id,'tenyo-mirror');
+ const stage={...SHRINE_START};for(let i=0;i<240;i++)stepShrine(stage,0,1,.08);
+ assert(stage.z>=SHRINE_EXIT.z);
+});
+test('reunion, discovered petal clue and later waiting dialogue are distinct and never recruit yet',()=>{
+ const old={mizuchiResolved:true,stoneSeen:false,shirotaeFlags:0};
+ assert.equal(shirotaeStage(old),'reunion');
+ const first=shirotaeBeat(old);assert(first.pages.some(p=>p[0]==='白妙'));assert.equal(first.flags,SHIROTAE_FLAGS.met);
+ assert.equal(first.join,false);
+ assert.equal(shirotaeStage({...old,shirotaeFlags:first.flags}),'waiting');
+ const clue=shirotaeBeat({...old,stoneSeen:true,shirotaeFlags:first.flags});
+ assert.equal(clue.stage,'petal');assert.equal(clue.flags,SHIROTAE_FLAGS.met|SHIROTAE_FLAGS.petal);
+ assert.notDeepEqual(first.pages,clue.pages);
+ const waiting=shirotaeBeat({...old,stoneSeen:true,shirotaeFlags:clue.flags});
+ assert.equal(waiting.stage,'waiting');assert.equal(waiting.join,false);
+ assert.equal(shirotaeBeat({}),null);
+ assert(!validShirotaeFlags(2));
+});
+test('reunion flags round-trip without adding a party member and old saved positions beside her recover',()=>{
+ const data=new Map(),disk={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const base={zone:'tenyo',x:0,z:-6.32,face:[0,1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss']};
+ assert(writeSuspend(disk,base));assert.deepEqual(loadSuspend(disk),base);
+ const state={...base,shirotaeFlags:3};assert(writeSuspend(disk,state));assert.deepEqual(loadSuspend(disk),state);
+ assert(!writeSuspend(disk,{...base,shirotaeFlags:2}));
+ assert(!writeSuspend(disk,{...base,stoneSeen:false,shirotaeFlags:3}));
+ disk.setItem('hanachigiri:story:suspend',JSON.stringify({...state,version:1,x:SHIROTAE_POSITION.x,z:SHIROTAE_POSITION.z}));
+ const restored=loadSuspend(disk);assert(restored);assert(shrineWalkable(restored.x,restored.z));assert.equal(restored.shirotaeFlags,3);
+});
+test('shrine actor uses the existing independent directional atlas, no new model or reversal',async()=>{
+ const {SHIROTAE_ATLAS,shirotaeFrame}=await import('../../game/tenyo-shirotae.mjs');
+ assert.equal(SHIROTAE_ATLAS.file,'shirotae-v1.png');
+ const png=fs.readFileSync(new URL('../../prototypes/current/dist/shrine-study/assets/shirotae-v1.png',import.meta.url));
+ assert.equal(png.readUInt32BE(16),96*4);assert.equal(png.readUInt32BE(20),144*16);
+ assert.equal(shirotaeFrame(compassDir(0,-1,SHRINE_YAW)).row,0);
+ assert.equal(shirotaeFrame(compassDir(0,1,SHRINE_YAW)).row,4);
+ const T=await import('../../game/assets/three.mjs'),{buildTenyoSanctum}=await import('../../game/tenyo-sanctum-scene.mjs');
+ const scene=new T.Scene();const stage=buildTenyoSanctum(scene,true,true);
+ assert(scene.getObjectByName('tenyo-shirotae'));
+ assert.equal(stage.shirotae.x,SHIROTAE_POSITION.x);
+});
