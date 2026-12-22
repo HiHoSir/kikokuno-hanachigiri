@@ -15,7 +15,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=indoorNeighbors1';
+import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakeCottages1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -303,7 +303,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   rim.position.set(creelX,y+.241,creelZ);rim.rotation.x=-Math.PI/2;scene.add(rim);
   cube(built,creelX,y+.234,creelZ,.18,.013,.15,0x604b34);
  }
- const clear=(x,z,r)=>(!residentMode||villageCast.every(p=>!near(x,z,p.x,p.z,Math.max(.46,r+.45))))&&!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
+ const clear=(x,z,r)=>(!residentMode||villageCast.every(p=>!near(x,z,p.x,p.z,Math.max(.46,r+.45))))&&!pierClearing(x,z,Math.max(.24,r+.34))&&(!front||!near(x,z,gate.x,gate.z,2.4))&&!near(x,z,LOCAL_GATE.x,LOCAL_GATE.z,2.4)&&LAKE_ROOM_PLOTS.every(p=>!near(x,z,p.door.x,p.door.z,1.52))&&houses.every(p=>!near(x,z,p.x,p.z,r+1.55))&&!near(x,z,RIDGE.x,RIDGE.z,2.4)&&![STONE,OBSERVE,HAMLET].some(p=>near(x,z,p.x,p.z,1.68));
  for(let i=0;i<(soft?235:327);i++){
   // Keep the tall maple out of the entrance-to-villager sightline.
   const [x,z]=i===237?[-6.72,-23.55]:[-32+rnd(i,12)*64,-56+rnd(i,8)*71];

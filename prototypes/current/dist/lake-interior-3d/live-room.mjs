@@ -1,4 +1,6 @@
-const known=new Set(['inn','tea','home']);
+import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=lakeCottages1';
+
+const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
 export function roomSession(search,bridge){
  if(new URLSearchParams(search).get('live')!=='lake'||!known.has(bridge?.room))return null;
  const rescued=bridge.room==='inn'&&Number.isSafeInteger(bridge.rescueLoss)&&bridge.rescueLoss>=0;

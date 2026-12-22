@@ -5,7 +5,7 @@ import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=growthtrial2';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=ford1';
 import {overlandWalkable} from './overland.mjs?v=valley26';
-import {LAKE_PLOTS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeFade1';
+import {LAKE_ROOM_PLOTS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeCottages1';
 
 import {validLakeClues} from './lake-clues.mjs?v=mizuchiClue1';
 import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeFade1';
@@ -15,9 +15,9 @@ export const RECORD_KEY='hanachigiri:story:record';
 export function canRecordAt(zone,room=null){
  return (zone==='world'&&room===null)||(zone==='lake'&&room==='inn');
 }
-const rooms=new Set(['inn','tea','home']);
+const rooms=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable]]);
-const fisherHouse=LAKE_PLOTS.find(p=>p.id==='home');
+const fisherHouse=LAKE_ROOM_PLOTS.find(p=>p.id==='home');
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,combatVitals,handled,heart,money,lastInn,rescueLoss,interior}=record;

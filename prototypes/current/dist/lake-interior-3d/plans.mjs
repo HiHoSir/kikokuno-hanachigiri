@@ -2,6 +2,7 @@ import * as inn from '../inn-study/layout.mjs';
 import {heightAt,slab,treads} from '../inn-study/space.mjs';
 import * as tea from '../tea-study/layout.mjs';
 import {compile} from '../home-study/plan.mjs';
+import {LAKE_COTTAGES} from '../../../../game/lakeside.mjs?v=lakeCottages1';
 
 // The last 19 cm of each actual entrance slab are the outward threshold.
 const exitLine=([x,z,w,depth],scale)=>[x+.13/scale,x+w-.13/scale,z+depth-.19/scale];
@@ -19,7 +20,19 @@ const shoreWalls=({room:[x,z,w,d],door:[a,b],porch})=>[
  [x,z,x+w,z,'window-wall'],[x,z,x,z+d,'side'],[x,z+d,a,z+d,'low'],[b,z+d,x+w,z+d,'low'],
  ...(porch?[[x+w,z,x+w,porch[1],'side'],[x+w,porch[1]+porch[3],x+w,z+d,'cutside']]:[[x+w,z,x+w,z+d,'side']]),
 ];
-export function makePlans(fish){
+function cottagePlan(id,layout,scale){
+ const f=compile(id,layout),[x,z,w,d]=f.room;
+ const [,entryZ,,entryD]=f.entry;
+ const title=LAKE_COTTAGES.find(plot=>plot.id===id).title;
+ return {...f,title,scale,origin:[x+w/2,z+d/2],bounds:[x,z,w,entryZ+entryD-z],
+  exit:exitLine(f.entry,scale),
+  walls:[...shoreWalls(f),...(f.partitions??[]).map(([a,b,width,depth])=>[a+width/2,b,a+width/2,b+depth,'side'])],
+  floors:[stamp('base',f.room),stamp('stone',f.entry),...f.floors,...f.treads.map(r=>stamp('wood',r.slice(0,4),r[4]))],
+  windows:[{x:f.window[0],w:f.window[1],y:48,h:52,cols:4,rows:3,kind:'paper'}],
+  props:f.fixtures,staff:[],targets:f.stops
+ };
+}
+export function makePlans(fish,homes={}){
  const f=compile('fish',fish);
  return {
   inn:{id:'inn',exit:exitLine(inn.entry,.017),title:'湖畔の宿',scale:.017,origin:[419,411],spawn:[inn.spawn.x,inn.spawn.y],bounds:[95,232,648,361],clear:inn.clear,move:inn.move,path:inn.route,level:heightAt,
@@ -36,6 +49,8 @@ export function makePlans(fish){
    props:[stamp('counter',tea.counter),stamp('shelf',tea.cabinet),stamp('grill',tea.grill),...tea.tables.map((r,i)=>stamp('tea-table',r,i?0:tea.riser)),stamp('stove',tea.stove),stamp('pot',tea.pot),...tea.benches.map(r=>stamp('bench',r)),stamp('lantern',tea.lanternFoot)],
    staff:[{x:tea.clerk.x,z:tea.clerk.y,atlas:'../tea-study/assets/tea-hostess-c2',name:'茶店の店員'},{x:tea.grillCook.x,z:tea.grillCook.y,single:'../tea-study/assets/dango-cook.png',name:'焼き場の店員'}],
    targets:[['注文台',tea.service.x,tea.service.y],['小上がり',305,150]]},
+  ...(homes.farm?{'cedar-home':cottagePlan('cedar-home',homes.farm,.019)}:{}),
+  ...(homes.weave?{'plaster-home':cottagePlan('plaster-home',homes.weave,.018)}:{}),
   home:{...f,id:'home',exit:exitLine(f.entry,.021),title:'漁師の家',scale:.021,origin:[218,148],bounds:[28,28,384,259],walls:shoreWalls(f),
    floors:[stamp('base',f.room),stamp('stone',f.entry),...f.floors.map(([k,...r])=>[k,...r]),...f.treads.map(r=>stamp('wood',r.slice(0,4),r[4]))],
    windows:[{x:f.window[0],w:f.window[1],y:43,h:29,cols:4,rows:2,kind:'water'}],

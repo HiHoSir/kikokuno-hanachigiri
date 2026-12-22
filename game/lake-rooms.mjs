@@ -1,6 +1,8 @@
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
-const ROOMS=Object.freeze({home:'漁師の家',tea:'湖畔の茶店',inn:'湖畔の宿'});
+import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=lakeCottages1';
+
+const ROOMS=Object.freeze(Object.fromEntries(LAKE_ROOM_PLOTS.map(({id,title})=>[id,title])));
 const styles='.lake-room__night{position:absolute;inset:0;z-index:2;background:#000;visibility:hidden;opacity:0;pointer-events:none}.lake-room__night[data-stage]{visibility:visible;pointer-events:auto;transition:opacity '+INN_MORNING.fade+'ms linear}.lake-room__night[data-stage=out]{opacity:1}@media(prefers-reduced-motion:reduce){.lake-room__night[data-stage]{transition:none}}.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#080b09;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room::backdrop{background:#080b09}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#111713}.lake-room__bar button{min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#080b09;visibility:hidden;opacity:0;transition:opacity 170ms ease-out}.lake-room[data-transition=ready] .lake-room__frame{visibility:visible;opacity:1}.lake-room[data-transition=leaving] .lake-room__frame{visibility:visible;opacity:0}.lake-room__veil{position:fixed;inset:0;background:#080b09;z-index:59;pointer-events:none}.lake-room__veil[data-fade]{animation:lake-uncover 170ms ease-out both}@keyframes lake-uncover{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.lake-room__frame{transition:none}.lake-room__veil[data-fade]{animation:none}}';
 export function createLakeRooms(host,{readShop,buyDumpling,innPrice,rest,crow,hasRecord,record,openMenu,onClose}){
  const doc=host.ownerDocument,dlg=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('b'),exit=doc.createElement('button'),menu=doc.createElement('button'),style=doc.createElement('style');
@@ -71,7 +73,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,innPrice,rest,crow,ha
    inner.title=label;
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','indoorNeighbors1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','lakeCottages1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

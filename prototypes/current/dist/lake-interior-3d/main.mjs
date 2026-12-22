@@ -1,11 +1,11 @@
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
-import {LAKE_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeFade1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeFade1';
+import {LAKE_ROOM_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeCottages1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeCottages1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeExit1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorGreeting1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=innMorning1';
+import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeCottages1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=lakeCottages1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeCottages1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=indoorNeighbors1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
@@ -18,7 +18,7 @@ async function boot(){
  r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.outputColorSpace=T.SRGBColorSpace;
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.06;
  const data=await fetch(seed).then(r=>{if(!r.ok)throw Error('間取りを読み込めませんでした');return r.json();});
- const plans=makePlans(data.fish),rooms=new Map(),outside=live?null:new T.Scene();
+ const plans=makePlans(data.fish,data),rooms=new Map(),outside=live?null:new T.Scene();
  if(outside)outside.background=new T.Color(0x55664c);
  const stage=outside?buildLakeside(outside,true,true,true):null;
  const player=await loadHizuki3D(false,false),shadow=contactShadow();shadow.scale.set(.86,.65,1);
@@ -28,7 +28,7 @@ async function boot(){
  let current='outside',wide=false,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
- const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側'};
+ const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
   tea:'注文台と茶席。店員は茶店試作と同じです。',
@@ -41,7 +41,7 @@ async function boot(){
   if(id!=='outside'&&!rooms.has(id))return;
   const prevId=current;
   if(id==='outside'){
-   const door=LAKE_PLOTS.find(x=>x.id===prevId)?.door;
+   const door=LAKE_ROOM_PLOTS.find(x=>x.id===prevId)?.door;
    p=returnPos?{...returnPos}:door?{x:door.x,z:door.z+.075}:{x:-1.65,z:-28.1};
    state=outside;heading=0;returnPos=null;
   }else{
@@ -51,7 +51,7 @@ async function boot(){
   }
   current=id;exitPending=false;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
-  for(const e of document.querySelectorAll('[data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
+  for(const e of document.querySelectorAll('nav [data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
   $('#exit').hidden=!!live||id==='outside';
  };
  function resize(){const b=view.getBoundingClientRect();r.setSize(Math.round(b.width),Math.round(b.height),false);}
@@ -72,7 +72,7 @@ async function boot(){
   if((e.code==='Space'||(live&&e.code==='KeyE'))&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat&&!act.disabled)act.click();}
  });
  window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()));
- for(const e of document.querySelectorAll('[data-place]'))e.onclick=()=>go(e.dataset.place);
+ for(const e of document.querySelectorAll('nav [data-place]'))e.onclick=()=>go(e.dataset.place);
  $('#exit').onclick=()=>go('outside');
  const wideButton=$('#wide');
  function syncCameraMode(){
@@ -105,19 +105,19 @@ async function boot(){
    });
   }finally{morning=false;}
  }
- const service=live&&live.room!=='home'?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
+ const service=live&&(live.room==='tea'||live.room==='inn')?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
  act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
-  speech.textContent=t.resident?t.title+'「'+t.resident.line+'」':notes[t.title]??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
+  speech.textContent=t.resident?t.title+'「'+t.resident.line+'」':notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
   speechUntil=performance.now()+4200;speech.hidden=false;
  };
  canvas.addEventListener('pointerup',e=>{
   if(current==='outside'||pid!==null||morning||menuPaused||serviceDialog.open)return;
   const b=canvas.getBoundingClientRect();mouse.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   ray.setFromCamera(mouse,cam);const plan=plans[current];let dest=null;
-  for(const h of [plan.id==='inn'?14:plan.id==='tea'?12:9,0]){
+  for(const h of plan.pickLevels){
    ground.constant=-h*plan.scale;if(!ray.ray.intersectPlane(ground,hit))continue;
    const [x,z]=toPlan(plan,hit.x,hit.z);
    if(plan.clear(x,z)&&Math.abs(plan.level(x,z)-h)<1.2){dest=[x,z];break;}
@@ -186,6 +186,7 @@ async function boot(){
   requestAnimationFrame(tick);
  }
  await Promise.all((live?[plans[live.room]]:Object.values(plans)).map(async plan=>{
+  plan.pickLevels=[...new Set(plan.floors.map(row=>Math.floor(row[5])))].sort((a,b)=>b-a);
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const room=buildInterior(scene,plan);
   const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow)]);

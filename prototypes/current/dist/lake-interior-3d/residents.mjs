@@ -1,6 +1,6 @@
 import {celActor} from '../../../../game/character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=indoorNeighbors1';
-import {toWorld} from './plans.mjs?v=lakeExit1';
+import {toWorld} from './plans.mjs?v=lakeCottages1';
 
 // The established village cast can also be met going about their day indoors.
 const CAST=Object.freeze(Object.fromEntries(Object.entries({
@@ -28,9 +28,9 @@ function inSight(plan,from,n){
 }
 export function roomTarget(plan,p,residents){
  let best=null,range=.86;
- for(const [title,x,z] of plan.targets){
+ for(const [title,x,z,detail] of plan.targets){
   const d=meters(plan,p,{x,z});
-  if(d<range){range=d;best={title,label:'調べる'};}
+  if(d<range){range=d;best={title,label:'調べる',detail};}
  }
  for(const resident of residents){
   const d=meters(plan,p,resident);

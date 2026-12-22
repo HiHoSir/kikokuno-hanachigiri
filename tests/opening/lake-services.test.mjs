@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import * as T from '../../game/assets/three.mjs';
-import {LAKE_PLOTS,LOCAL_START,LOCAL_GATE,BRIDGES,OBSERVE,stepLake,lakeAction} from '../../game/lakeside.mjs';
+import {LAKE_ROOM_PLOTS,LOCAL_START,LOCAL_GATE,BRIDGES,OBSERVE,stepLake,lakeAction} from '../../game/lakeside.mjs';
 import {VILLAGE_GATE,VILLAGE_OUT,VILLAGE_RETURN,travelAt} from '../../game/overland.mjs';
 import {buildLakeside} from '../../game/lakeside-scene.mjs';
 import {buyLakeDumpling,restAtLakeInn,villagerRelief,INN_PRICE,travelProceeds,DUMPLING_PRICE,MAX_MONEY} from '../../game/lake-economy.mjs';
@@ -22,7 +22,7 @@ test('the bridge and every room threshold are reachable with actual props, not t
  for(const soft of [false,true]){
   const stage=buildLakeside(new T.Scene(),soft,true,true);
   const found=new Set(), markers=new Set(), queue=[{...LOCAL_START}],d=.35;
-  for(let i=0;i<queue.length&&found.size<LAKE_PLOTS.length;i++){
+  for(let i=0;i<queue.length&&found.size<LAKE_ROOM_PLOTS.length;i++){
    const p=queue[i], action=lakeAction(p);
    if(action?.room)found.add(action.room);
    for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){
@@ -34,8 +34,8 @@ test('the bridge and every room threshold are reachable with actual props, not t
     }
    }
   }
-  assert.deepEqual([...found].sort(),['home','inn','tea']);
-  for(const p of LAKE_PLOTS){
+  assert.deepEqual([...found].sort(),LAKE_ROOM_PLOTS.map(p=>p.id).sort());
+  for(const p of LAKE_ROOM_PLOTS){
    assert.equal(lakeAction({x:p.door.x,z:p.door.front-.15})?.room,undefined);
    assert.ok(Math.abs(stage.height(p.door.x,p.door.front)-stage.height(p.door.x,p.door.z))<.25);
   }

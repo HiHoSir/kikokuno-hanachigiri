@@ -19,12 +19,12 @@ export const LAKE_PLOTS=Object.freeze([
  {id:'inn',title:'湖畔の宿',x:-6.85,z:-27.75,w:3.8,d:2.6,h:1.97,y:1.66,from:[-1.85,-24.25,1.37]},
  {id:'home',title:'漁師の家',x:0.75,z:-37.45,w:2.7,d:2.25,h:1.74,y:1.49,from:[-1,-33.85,1.34]},
 ].map(lakePlot));
-// Two ordinary homes reuse the village carpentry, without adding locked rooms.
+// The cottages reuse village carpentry and the existing home-study floor plans.
 export const LAKE_COTTAGES=Object.freeze([
- {id:'cedar-home',x:-9.58,z:-8.40,w:2.62,d:1.89,h:1.63,y:2.64,from:[-7.46,-6.00,2.78]},
- {id:'plaster-home',x:-8.48,z:-22.90,w:2.95,d:2.02,h:1.70,y:1.75,from:[-5.01,-22.00,1.69]},
+ {id:'cedar-home',title:'里の農家',x:-9.58,z:-8.40,w:2.62,d:1.89,h:1.63,y:2.64,from:[-7.46,-6.00,2.78]},
+ {id:'plaster-home',title:'機織りの家',x:-8.48,z:-22.90,w:2.95,d:2.02,h:1.70,y:1.75,from:[-5.01,-22.00,1.69]},
 ].map(lakePlot));
-const housePlots=[...LAKE_PLOTS,...LAKE_COTTAGES];
+export const LAKE_ROOM_PLOTS=Object.freeze([...LAKE_PLOTS,...LAKE_COTTAGES]);
 function lakePlot(p){
  const x=p.x+p.w*.2,front=p.z+p.d*.5+.075,z=front+.63;
  return Object.freeze({...p,door:Object.freeze({x,z,front}),path:[p.from,[x,z+.35,p.y-.075],[x,front,p.y-.045]]});
@@ -69,7 +69,7 @@ export const deckAt=(x,z,r=0)=>BRIDGES.find(b=>Math.abs(x-b.x)<b.width/2-r&&Math
 export function terrain(x,z){
  const a=nearest(x,z,ROAD),b=nearest(x,z,SIDE),road=a.d<b.d?a:b;
  let access={d:Infinity,y:0},terrace=null;
- if(x>-12&&x<2&&z<-4&&z>-39)for(const plot of housePlots){
+ if(x>-12&&x<2&&z<-4&&z>-39)for(const plot of LAKE_ROOM_PLOTS){
   const path=nearest(x,z,plot.path);if(path.d<access.d)access=path;
   const gap=Math.max(Math.abs(x-plot.x)-plot.w*.5,Math.abs(z-plot.z)-plot.d*.5);
   if(gap<1.02&&(!terrace||gap<terrace.gap))terrace={gap,y:plot.y};
@@ -122,7 +122,7 @@ export function lakeCrossing(zone,p){
 }
 const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
 export function lakeAction(p,expanded=false,positions){
- const room=LAKE_PLOTS.find(preset=>p.z>preset.door.front+.13&&at(p,preset.door,.86));
+ const room=LAKE_ROOM_PLOTS.find(preset=>p.z>preset.door.front+.13&&at(p,preset.door,.86));
  if(room)return {id:'room-'+room.id,room:room.id,label:room.title+'に入る'};
  if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
  const person=residentTarget(p,expanded,positions);

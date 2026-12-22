@@ -1,5 +1,5 @@
 import * as T from '../../../../game/assets/three.mjs';
-import {toWorld} from './plans.mjs';
+import {toWorld} from './plans.mjs?v=lakeCottages1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
@@ -58,7 +58,7 @@ export function buildInterior(s,plan){
  const ground=(kind,x,y,z,w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),groundMat(kind,w,d));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;g.add(m);};
  plan.floors.forEach(([kind,x,z,w,d,y],i)=>{
   const [X,Z]=toWorld(plan,x+w/2,z+d/2),h=y*f;
-  if(['base','garden','stone','wharf','wood'].includes(kind)){
+  if(['base','garden','stone','wharf','wood','boards'].includes(kind)){
    box(X,h-.143,Z,w*f,.26,d*f,kind==='garden'?stone:beam);
    if((kind==='base'||kind==='wharf')&&w*f>1&&d*f>1){
     box(X,h-.055,Z+d*f*.5-.035,w*f,.105,.075,join);
@@ -175,6 +175,27 @@ export function buildInterior(s,plan){
    else{apron(X,Y,Z,W,D,h);box(X,Y+h,Z,W,.069,D,rim);box(X,Y+h-.034,Z,W*.98,.025,D*.97,join);}
    if(type==='net'){for(let i=0;i<9;i++){box(X+W*(i/9-.45),Y+h+.046,Z,.012,.014,D*.86,0xc6aa80);if(i<6)box(X,Y+h+.05,Z+D*(i/6-.42),W*.86,.014,.012,0xb49d78);}}
    else if(type!=='bench'){dish(X,Y+h+.06,Z);cup(X+W*.24,Y+h+.06,Z,.85);}
+  }else if(type==='kitchen'||type==='hearth'){
+   const high=type==='kitchen'?.44:.16;
+   box(X,Y+high*.5,Z,W,high,D,0x6e6555);
+   box(X,Y+high+.018,Z,W*.71,.044,D*.73,0x4c473c);
+   for(let i=0;i<7;i++)oval(X+W*(rnd(i)-.5)*.45,Y+high+.037,Z+D*(rnd(i+29)-.5)*.45,.045,.027,.055,[0x544238,0x725643,0xa06542][i%3]);
+   const rx=Math.min(W,D)*.18;
+   round(X-W*.07,Y+high+.12,Z,rx,.16,rx,ink);oval(X-W*.07,Y+high+.204,Z,rx*.81,.045,rx*.81,0x716f60);
+   box(X-W*.07,Y+high+.245,Z,.042,.041,.045,ink);
+  }else if(type==='loom'){
+   const timber=0x634b36,cloth=0xa79d80;
+   for(const a of [-1,1]){
+    for(const b of [-1,1])box(X+a*W*.43,Y+.65,Z+b*D*.37,.088,1.30,.081,timber);
+    box(X+a*W*.43,Y+.82,Z,.079,.082,D*.84,join);
+   }
+   for(const b of [-1,1])box(X,Y+1.23,Z+b*D*.37,W*.92,.092,.067,timber);
+   box(X,Y+.72,Z,W*.77,.045,D*.66,cloth);
+   for(let i=0;i<19;i++)box(X+W*(i/24-.375),Y+.749,Z,.009,.009,D*.73,i%4?0xc2af88:0x5b6872);
+   round(X,Y+.715,Z+D*.32,W*.39,.065,.071,join);
+  }else if(type==='cloth'||type==='thread'||type==='spools'){
+   box(X,Y+.21,Z,W,.42,D,lacquer);
+   for(let i=0;i<3;i++)box(X+W*(i-1)*.27,Y+.47,Z,D*.10+W*.19,.095,D*.67,[0x69747d,0xa1907e,0xbeb393][i]);
   }else if(type==='screen'){
    for(let i=0;i<3;i++){const a=i%2?.26:-.23;box(X+W*(i/3-.33),Y+.58,Z,W/3,1.16,.044,0xbda785,a);box(X+W*(i/3-.33),Y+1.16,Z,W/3,.045,.065,beam,a);}
   }else if(type==='oars'||type==='gearRack'){
@@ -194,7 +215,7 @@ export function buildInterior(s,plan){
  if(plan.edgeWater){const [X,Z]=toWorld(plan,386,150);box(X,-.09,Z,3.7,.089,5.05,water);
   for(let i=0;i<22;i++){const m=box(X+(.5-rnd(i))*.57,-.032,Z+(.5-rnd(i+71))*4.12,.13+rnd(i+90)*.15,.004,.012,0xa1b3a2);ripples.push([m,m.position.x,m.position.z,i]);}}
  const thresholds={inn:[119,194,566],tea:[72,172,268],home:[plan.door?.[0],plan.door?.[1],244]};
- const [x0,x1,z0]=thresholds[plan.id];
+ const [x0,x1,z0]=thresholds[plan.id]??[...plan.door,plan.entry[1]];
  for(const x of [x0,x1]){
   const [X,Z]=toWorld(plan,x,z0);box(X,.43,Z,.146,.86,.163,beam);
   box(X,.068,Z,.195,.136,.207,stone);

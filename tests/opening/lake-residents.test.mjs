@@ -65,7 +65,7 @@ test('the four villagers leave room for the lane and populate both sides of the 
  assert.ok(LAKE_RESIDENTS.find(n=>n.id==='shore-boy').z>-10);
 });
 
-test('ordinary houses are grounded beside existing routes, not new room transitions or blocks on the lane',async()=>{
+test('ordinary houses are grounded beside existing routes, with working doors and no blocks on the lane',async()=>{
  const {LAKE_COTTAGES,ROAD,walkable}=await import('../../game/lakeside.mjs');
  assert.equal(LAKE_COTTAGES.length,2);
  const world=new T.Scene();Object.assign(world.userData,{lakeFrontEntry:true,lakeCarpentry:true,lakeJoinery:true,lakeExteriors:true,lakeInnDetail:true});
@@ -73,7 +73,7 @@ test('ordinary houses are grounded beside existing routes, not new room transiti
  assert.ok(world.getObjectByName('lakeside-cottages').geometry.attributes.position.count/3<8000);
  for(const p of LAKE_COTTAGES){
   assert.ok(walkable(p.door.x,p.door.z));
-  assert.equal(lakeAction(p.door,true),undefined);
+  assert.equal(lakeAction(p.door,true)?.room,p.id);
   assert.ok(stage.obstacles.blocks(p.x,p.z+p.d*.85,p.x,p.z));
  }
  for(const [i,[x,z]] of ROAD.slice(2,-1).entries()){

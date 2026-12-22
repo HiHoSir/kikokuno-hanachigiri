@@ -6,7 +6,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=indoorNeighbors1';
+import {createLakeRooms} from './lake-rooms.mjs?v=lakeCottages1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
@@ -24,17 +24,17 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=mizuchiClue1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=lakeCottages1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=indoorNeighbors1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeCottages1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {residentTalk} from './lake-residents.mjs?v=indoorNeighbors1';
 import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiClue1';
-import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=indoorNeighbors1';
+import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakeCottages1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -173,7 +173,7 @@ const lakeFlags=interactionFlags(cellSize,[
  ['pass',visibleLakeGate.x,0,visibleLakeGate.z,'village-exit'],
  ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
  ['pier-boat',PIER_LOOK.x,0,PIER_LOOK.z,'pier-boat'],
- ...LAKE_PLOTS.map(p=>['room-'+p.id,p.door.x,0,p.door.front,'room-'+p.id]),
+ ...LAKE_ROOM_PLOTS.map(p=>['room-'+p.id,p.door.x,0,p.door.front,'room-'+p.id]),
  ]);
 const worldFlags=interactionFlags(cellSize,[
  ['field-village',VILLAGE_GATE.x,0,VILLAGE_GATE.z,'village-enter'],
@@ -476,7 +476,7 @@ function checkpointState(extra={}){
  return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,lakeClues,combatVitals,handled,heart,money,lastInn,...extra};
 }
 function indoorCheckpoint(interior){
- const door=LAKE_PLOTS.find(plot=>plot.id===interior.id)?.door;
+ const door=LAKE_ROOM_PLOTS.find(plot=>plot.id===interior.id)?.door;
  return door?{x:door.x,z:door.z+.075,face:[0,-1],interior}:null;
 }
 function saveRecord(interior){
@@ -974,7 +974,7 @@ function frame(now){
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
- lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],...LAKE_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
+ lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],...LAKE_ROOM_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?(nearby(VILLAGE_GATE,7.8)?['field-village']:[]):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
