@@ -1,9 +1,10 @@
+import {EARTH_WORLD_GATE} from './earth-journey.mjs?v=earthChapter1';
 import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=lakeDivide1';
 import {NATURE_HINT} from './overland-nature.mjs?v=lakeDivide1';
 import {createFoothillPace} from './random-foothill.mjs?v=lakeVoyage1';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
-const safeSites=[...safeGates,{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
+const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
 const safe=p=>safeSites.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<s.r);
 export const createOverlandPace=random=>createFoothillPace(random,12,19);
 export const isOverlandEncounterSafe=p=>safe(p)||!overlandWalkable(p.x,p.z,.24);

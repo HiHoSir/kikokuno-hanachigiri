@@ -1,3 +1,4 @@
+import {EARTH_WORLD_GATE} from './earth-journey.mjs?v=earthChapter1';
 import {FAR_WORLD} from './lake-voyage.mjs';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
@@ -149,6 +150,13 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  }
  for(const sign of [-1,1]){const x=FAR_WORLD.x+sign*.85,z=FAR_WORLD.z;box(bankDock,x,h(x,z)-.03,z,.13,.54,.13,0x806747);}
  const landing=mesh(bankDock);landing.name='far-bank-field-landing';scene.add(landing);
+ // A small pottery settlement marks the eastern road's actual destination.
+ for(const [dx,dz,w,d,H] of [[-1.35,-2.15,1.45,1.0,.73],[.40,-2.90,1.12,.94,.72],[1.7,.95,1.30,.96,.75]]){
+  const x=EARTH_WORLD_GATE.x+dx,z=EARTH_WORLD_GATE.z+dz,y=h(x,z);
+  hamletHouse(objects,x,y,z,w,d,H,0xc0a47b,0x82614a,.34,regional);solids.push({x,z,rx:w*.61,rz:d*.63});
+ }
+ const kx=EARTH_WORLD_GATE.x+2.1,kz=EARTH_WORLD_GATE.z-2.1,ky=h(kx,kz);
+ box(objects,kx,ky,kz,.52,.94,.55,0xa66d4b);box(objects,kx,ky+.90,kz,.38,.48,.38,0x80513e);
  const roofs=[[-3.9,-19.64,1.53,1.12,1.03,0xccb58c,0x785747],[-5.49,-18.43,1.29,1.16,1.06,0xd6bd94,0x8a6954],[-.92,-20.14,1.34,1.13,.84,0xd3bb94,0x7a5c4e],[-4.6,-21.31,1.77,1.23,1.11,0xc9b092,0x855e4b]];
  for(const [x,z,w,d,H,k,t] of roofs){
   let y=h(x,z)+.02,foot=.36;

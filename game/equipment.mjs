@@ -1,6 +1,6 @@
 import {gear,transact} from '../prototypes/current/dist/gear-study/shop.mjs';
 import {slots} from '../prototypes/current/dist/equipment-menu-study/equipment.mjs';
-import {heroGrowth} from './hero-growth.mjs?v=growthtrial2';
+import {heroGrowth} from './hero-growth.mjs?v=earthChapter1';
 
 // First village stock: retain the approved study's identities/bonuses, price
 // for the early journey economy (6–9 ryo per ordinary encounter).

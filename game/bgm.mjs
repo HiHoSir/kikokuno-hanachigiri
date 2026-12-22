@@ -9,7 +9,7 @@ export function sceneMusic(cinema, battling, zone) {
   if (cinema === 'playing') return 'opening';
   if (battling === 'enter') return 'encounter';
   if (battling) return 'battle';
-  if (zone === 'lake') return 'lake';
+  if (zone === 'lake'||zone==='earth') return 'lake';
   return zone === 'valley' ? 'home' : 'field';
 }
 

@@ -1,6 +1,6 @@
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
-import {PHRASES,WORDS} from './furigana-data.mjs?v=lakeVoyage1';
+import {PHRASES,WORDS} from './furigana-data.mjs?v=earthChapter1';
 const HAN=/[\p{Script=Han}々〆]/u;
 const trie={children:new Map()};
 function insert(text,segments){

@@ -2,6 +2,7 @@
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
 import * as T from './assets/three.mjs';
 import {celSprite} from './character-cel.mjs';
+import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=mizuchiBoss1';
 
 const specs=Object.freeze({
@@ -14,7 +15,7 @@ export const enemySpriteSpec=id=>specs[id];
 const assets=new Map();
 let loader;
 export function prepareEncounterActor(kind){
- if(kind==='mizuchi')return Promise.resolve(null);
+ if(kind==='mizuchi'||kind==='guardian')return Promise.resolve(null);
  if(!assets.has(kind)){
   const {file,asset}=enemySpriteSpec(kind);
   loader??=new T.TextureLoader();
@@ -25,6 +26,7 @@ export function prepareEncounterActor(kind){
 }
 const scaleFor=(tex,h)=>h*tex.image.width/tex.image.height;
 export function createEncounterActor(kind,tex,soft=false){
+ if(kind==='guardian')return createEarthGuardian({scale:.92,soft});
  if(kind==='mizuchi'){const model=createMizuchiModel({scale:.92,soft,formId:3});return {...model,framingBounds:new T.Box3().setFromObject(model.root),update:params=>model.update({...params,mode:'battle'})};}
  const {height,anchor,shadow:[sx,sz]}=enemySpriteSpec(kind);
  const material=celSprite(tex);

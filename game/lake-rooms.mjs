@@ -1,4 +1,4 @@
-import {installFurigana} from './furigana.mjs?v=lakeVoyage1';
+import {installFurigana} from './furigana.mjs?v=earthChapter1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=lakeVoyage1';
@@ -32,11 +32,11 @@ export function createLakeRooms(host,{readShop,buyDumpling,readGear,transactGear
   setTimeout(finish,duration());
  };
  exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();if(!exit.hidden)close();});dlg.addEventListener('close',()=>{if(!dlg.open)finish();});
- function open(room,{rescueLoss=null,interior=null}={}){
+ function open(room,{rescueLoss=null,interior=null,label:overrideLabel=null}={}){
   if(id||!Object.hasOwn(ROOMS,room))return false;
   veil?.remove();veil=null;
   prior=doc.activeElement;id=room;dlg.dataset.transition='loading';exit.hidden=false;menu.hidden=true;menu.onclick=null;
-  const label=ROOMS[room];title.textContent=label;
+  const label=overrideLabel??ROOMS[room];title.textContent=label;
   const f=doc.createElement('iframe');frame=f;f.className='lake-room__frame';f.title=label;
   const stillOpen=()=>frame===f&&id===room;
   const ready=()=>stillOpen()&&dlg.dataset.transition==='ready';
