@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=lakeVoyage1';
-import {geography,SEA} from './overland.mjs?v=lakeVoyage1';
+import {geography,SEA} from './overland.mjs?v=lakeDivide1';
 import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=lakeVoyage1';
 
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -27,7 +27,7 @@ function weights(area,p,noise){
  };
  if(area==='world')return {
   path:Math.max((1-p.pass.taper)*mask(p.road,.87,1.94,noise),mask(p.east,.49,1.43,noise)*.84,mask(p.side,.41,1.11,noise)*.72,p.pass.dust*.82),
-  wet:mask(Math.min(p.s,p.l),.16,2.26,noise*.45),brook:0,rock:ramp(.06,2.6,p.pass.lift)*.77
+  wet:mask(Math.min(p.s,p.l),.16,2.26,noise*.45),brook:0,rock:Math.max(ramp(.06,2.6,p.pass.lift)*.77,ramp(1.5,4.9,p.ridge+noise*1.6)*.89*(1-mask(p.l,.6,2.6,noise)))
  };
  return {
   path:Math.max(mask(p.road,.63,1.36,noise),mask(p.access,.30,.82,noise)*.88,mask(p.detour,.39,1.07,noise)*.79,mask(p.oldTrail,.72,1.53,noise)*.98),

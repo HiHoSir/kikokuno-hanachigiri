@@ -14,7 +14,20 @@ export const OVERLAND_YAW=-.39,SEA=-.3,LAKE=.82;
 export const OVERLAND_ROAD=[[8.93,18.14],[7.25,15.25],[6.5,5.5],[3.25,.11],[2.4,-4.5],[.34,-10.47],[-2.2,-16.15],[-3.5,-19.0]];
 export const PROMONTORY=[[4.9,2.75],[-2.18,2.6],[-7.9,4.15],[-12.4,3.08]];
 export const FAR_ROAD=[[14.5,-13],[FAR_WORLD.x,FAR_WORLD.z],[FAR_WORLD_START.x,FAR_WORLD_START.z],[17.1,-7.02]];
-export const EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8.06]];
+// The eastern valley has no land route from the original side of the lake.
+const PREVIOUS_EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8.06]];
+export const EAST_ROAD=[[17.1,-7.02],[21,-8.4],[28.2,-8.06]];
+// The crest joins the lake at both shores, then continues to the northern
+// mountains and southern coastline. It is actual elevated terrain.
+const LAKE_DIVIDE=[[-68,2.5],[-35,4.6],[-26,5.9],[-17,7.9],[-11,9.6],[-6,11.65],[0,13.25],[6,16.0],[12,18.8],[18,21.6],[28,24.5],[45,31]];
+export function divideX(z){
+ for(let i=1;i<LAKE_DIVIDE.length;i++){
+  const [a,x]=LAKE_DIVIDE[i-1],[b,y]=LAKE_DIVIDE[i];
+  if(z<=b)return x+(y-x)*Math.max(0,(z-a)/(b-a))+.28*Math.sin(z*.37+.6)+.10*Math.sin(z*.94);
+ }
+ return LAKE_DIVIDE.at(-1)[1];
+}
+export const isFarRegion=(x,z)=>x>divideX(z);
 export const RETURN_FARM={
  house:{x:11.04,z:18.18,w:1.32,d:.99,y:2.61},
  paddies:[
@@ -46,8 +59,8 @@ export function deepLake(x,z){
  const a=(x-7.2)/7.1,b=(z+17.2)/9.4,k=Math.atan2(b,a);
  return (Math.hypot(a,b)-1-.09*Math.sin(k*3+1.1)-.05*Math.cos(k*6))*7.1;
 }
-export function geography(x,z){
- const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,EAST_ROAD),lane(x,z,FAR_ROAD));
+export function geography(x,z,legacy=false){
+ const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,legacy?PREVIOUS_EAST_ROAD:EAST_ROAD),lane(x,z,FAR_ROAD));
  const hills=8.8*bell(x,z,-15,-31,11,16)+10.4*bell(x,z,25,-29,13,18)+11.5*bell(x,z,44,-44,19,22)+6.6*bell(x,z,-30,-17,14,16)+6.8*bell(x,z,35,13,14,13);
  const knoll=1.86*bell(x,z,6,12,10,8)+1.35*bell(x,z,-9,4,13,9);
  const low=1.21+.15*Math.sin(x*.38+z*.22)+.16*Math.cos(z*.41-x*.23)+knoll;
@@ -55,7 +68,10 @@ export function geography(x,z){
  // profile and the coast, lifting only the shoulders that frame its mouth.
  const foothill=(4.9*bell(x,z,4.8,17.4,2.25,3.65)+3.85*bell(x,z,14.65,16.4,2.65,4.35)
   +1.45*bell(x,z,16.1,19.2,3.20,2.55))*ease(1.0,3.45,road);
- const y0=low+foothill+hills*(.16+.84*ease(.8,6,Math.min(road,side,east))),coastBlend=ease(-1.25,4.5,s),lakeBlend=ease(-.85,2.6,l);
+ const ridgeDistance=x-divideX(z),ridgeWidth=2.10+.22*Math.sin(z*.29+1);
+ const ridge=legacy?0:(5.9+.65*Math.sin(z*.51)+.38*Math.cos(z*.86))*Math.exp(-((ridgeDistance/ridgeWidth)**2));
+ const ridgeShoulder=legacy?0:(.75+.55*Math.sin(z*.20+.7)**2)*Math.exp(-((ridgeDistance/4.0)**2));
+ const y0=low+foothill+ridge+ridgeShoulder+hills*(.16+.84*ease(.8,6,Math.min(road,side,east))),coastBlend=ease(-1.25,4.5,s),lakeBlend=ease(-.85,2.6,l);
  const y1=y0*lakeBlend+(LAKE-.25+.16*l)*(1-lakeBlend);
  const pass=OVERLAND_PASS.sample(x,z);
  let y=y1*coastBlend+(SEA-.22+.11*s)*(1-coastBlend)+pass.lift*ease(.1,2.15,s);
@@ -68,7 +84,7 @@ export function geography(x,z){
   if(f>strongest){strongest=f;level=b.y;}
  }
  y+=(level-y)*strongest;
- return {s,l,road,side,east,hills,foothill,pass,y};
+ return {s,l,road,side,east,hills,foothill,ridge,pass,y};
 }
 export const overlandGrid=soft=>soft?.89:.66, overlandOrigin=[-61,-68];
 export function overlandFloor(x,z,d){
@@ -76,13 +92,26 @@ export function overlandFloor(x,z,d){
  const u=(x-a)/d,v=(z-b)/d,A=geography(a,b).y,C=geography(a+d,b+d).y;
  return u>=v?A*(1-u)+geography(a+d,b).y*(u-v)+C*v:A*(1-v)+geography(a,b+d).y*(v-u)+C*u;
 }
-export function overlandWalkable(x,z,r=.16){
+export function overlandWalkable(x,z,r=.16,legacy=false){
  if(x<-25+r||x>31-r||z<-29+r||z>21-r)return false;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
-  const t=geography(x+a,z+b);
-  if(t.s<1.8||t.l<.6||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
+  const t=geography(x+a,z+b,legacy);
+  if(t.s<1.8||t.l<.6||t.ridge>2.35||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
  }
  return true;
+}
+// Both journey record and suspend data written before the mountain divide
+// may point to old paths. Preserve progress and return to safe reachable land.
+export function restoreOverlandPosition(x,z,crossed){
+ const far=isFarRegion(x,z);
+ if(overlandWalkable(x,z)&&(!far||crossed))return {x,z};
+ if(!overlandWalkable(x,z,.16,true))return null;
+ if(far&&!crossed)return {...VILLAGE_RETURN};
+ for(let d=.12;d<=5;d+=.12)for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,xx=x+d*Math.cos(a),zz=z+d*Math.sin(a);
+  if(isFarRegion(xx,zz)===far&&overlandWalkable(xx,zz))return {x:xx,z:zz};
+ }
+ return far?{...FAR_WORLD_START}:{...VILLAGE_RETURN};
 }
 export function walkOverland(p,dx,dz,len,obstacles){
  const n=Math.max(1,Math.ceil(len/.095)),u=dx*len/n,v=dz*len/n,ok=(x,z)=>overlandWalkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z);

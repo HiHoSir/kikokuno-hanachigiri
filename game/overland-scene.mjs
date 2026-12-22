@@ -5,15 +5,15 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=lakeVoyage1';
-import {buildOverlandNature} from './overland-nature.mjs?v=lakeVoyage1';
+import {addHanagasumino} from './hanagasumino.mjs?v=lakeDivide1';
+import {buildOverlandNature} from './overland-nature.mjs?v=lakeDivide1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM} from './overland.mjs?v=lakeVoyage1';
+import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX} from './overland.mjs?v=lakeDivide1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const hash=(i,j)=>{const f=Math.sin(71.169*i+37.411*j)*43758.545;return f-Math.floor(f);};
 const Q=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
@@ -97,6 +97,8 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
    const m=.5+.28*Math.sin(x*.24+z*.26)+.22*Math.cos(z*.48-x*.22);
    const g=col(ink?0x728956:0x789259).lerp(col(0xa6a96a),m);
    g.lerp(col(0x5d7555),C(t.foothill/3.6)*.77);
+   // Expose stone on the crest and retain green foothills at its base.
+   g.lerp(col(0x778071),C((t.ridge-1.2)/4.2)*.82);
    if(t.hills>3.8)g.lerp(col(0x5b7769),C((t.hills-3.5)/6.8));
    if(Math.min(t.s,t.l)<2)g.lerp(col(0xb6a985),C(.3+(2-Math.min(t.s,t.l))*.23));
    if(!rich){
@@ -213,6 +215,17 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
   if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
  }
+ // Add individual outcrops and native woodland on the impassable divide.
+ // Every prop uses the same sampled terrain as the walkable field.
+ for(let i=0;i<24;i++){
+  const z=-29+i*2.18+.54*hash(i,90),x=divideX(z)+(hash(i,91)-.5)*3.8,t=geography(x,z);
+  if(t.l<2||t.s<3||t.ridge<2.8||Math.min(t.road,t.east,t.side)<2.3)continue;
+  const size=.68+hash(i,92)*.84;
+  rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-size*.28,angle:hash(i,93)*6.28,sx:size*1.28,sy:size*.93,sz:size*.86,tone:.89});
+  const xx=x+(i%2?-.85:.85),zz=z+.87,b=geography(xx,zz),H=2.0+hash(i,94)*1.25;
+  if(b.ridge>2.8&&b.l>2.2&&b.s>3&&trees.every(p=>Math.hypot(p.x-xx,p.z-zz)>1.65))
+   trees.push({kind:i%3?'cedar':'pine',x:xx,z:zz,y:h(xx,zz)-.055,sx:H*.83,sy:H,sz:H*.92,angle:hash(i,95)*6.28,tone:.85});
+ }
  const forest=(regional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'overland-forest',{height:h,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>{const p=geography(x,z);return Math.min(p.road,p.side,p.east);}):undefined}):null)
   ??makeForestCards(trees,scene.userData.natureCards,'overland-forest')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'overland-forest');
  forest.userData.natureCanopies=trees;
@@ -224,7 +237,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
 
  addRegionalForestDepth(scene,[[-15,-28,13,10,128,3.4],[22,-25,13,12,141,3.8],[29,9,12,11,91,3.33],[-17,10,9,10,81,3.0]],(x,z)=>{
   const t=geography(x,z);
-  return t.hills>4.1&&t.s>4&&t.l>2.3&&Math.min(t.road,t.side,t.east)>4.4?h(x,z):null;
+  return Math.max(t.hills,t.ridge)>4.1&&t.s>4&&t.l>2.3&&Math.min(t.road,t.side,t.east)>4.4?h(x,z):null;
  },trees,soft);
  addRegionalUnderstory(scene,[[-3,-13,5.3,3.3,24,'flower'],[10,-11,3.1,4.1,24,'reed'],[8,10,4.7,4,24,'fern'],[-12,0,5,4,20,'fern']],(x,z,kind)=>{
   const t=geography(x,z);

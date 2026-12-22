@@ -8,7 +8,7 @@ import {MAX_MONEY} from './lake-economy.mjs?v=mizuchiBoss1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=mizuchiBoss1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeVoyage1';
-import {overlandWalkable} from './overland.mjs?v=lakeVoyage1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=lakeDivide1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeVoyage1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
@@ -28,6 +28,13 @@ function validate(record,restore=false,garden=false){
  let {x,z}=record;
  const walkable=zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
+ if(zone==='world'){
+  if(restore){
+   const safe=restoreOverlandPosition(x,z,lakeCrossed===true);
+   if(!safe)return null;
+   ({x,z}=safe);
+  }else if(isFarRegion(x,z)&&!lakeCrossed)return null;
+ }
  // Older saves can occupy ground that now belongs to the moved house.
  if(restore&&zone==='lake'){
   const savedRoom=interior&&changedHouses.find(p=>p.id===interior.id);
