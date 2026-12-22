@@ -1,7 +1,9 @@
-import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=mizuchiPool1';
+import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
+import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
+import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=mizuchiBoss1';
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
-import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeIdle1';
-import {addLakesidePier} from './lakeside-pier.mjs?v=lakePier1';
+import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=mizuchiBoss1';
+import {addLakesidePier} from './lakeside-pier.mjs?v=mizuchiBoss1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeArmory1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
@@ -16,7 +18,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=mizuchiPool1';
+import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=mizuchiBoss1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -130,14 +132,14 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  if(innDetail)scene.userData.regionalGroundAccent=tintLakeInnGround;
  const carpentry=scene.userData.lakeCarpentry?meshData():null, cottages=carpentry?meshData():null, shopFrontages=[];
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
- const ground=meshData(),built=meshData(),water=meshData(),waterRun=meshData(),poolWater=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
+ const ground=meshData(),built=meshData(),lakeSurface=meshData(),water=meshData(),waterRun=meshData(),poolWater=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
  scene.add(new T.HemisphereLight(scenery?0xf6f2d7:0xfff5d9,scenery?0x566f62:0x596a54,scenery?1.19:1.29));
  const sun=new T.DirectionalLight(scenery?0xffedc2:0xffe5af,scenery?1.55:1.42);sun.position.set(-22,28,14);scene.add(sun);
  if(scenery)layeredLakeRidges(scene,soft);else horizon(scene);
  const rich=scene.userData.natureCraft,pathHue=col(scenery?0xc2a773:0xc6ae7b);
  const [gridX,oz]=origin,ox=gridX-Math.ceil(12/cell)*cell,W=Math.ceil((40-ox)/cell)+1,D=Math.ceil((22-oz)/cell)+1;
- const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.35,.68)*.82,x>-1.66&&x<PIER.start+.22?pathPaint(Math.abs(z-PIER.z),.19,.54)*.60:0);return v;}));
+ const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.39,.82)*.86,pathPaint(p.oldTrail,.72,1.52)*.96,x>-1.66&&x<PIER.start+.22?pathPaint(Math.abs(z-PIER.z),.19,.54)*.60:0);return v;}));
  for(let j=0;j<D-1;j++)for(let i=0;i<W-1;i++){
   const a=groundGrid[j][i],b=groundGrid[j][i+1],c=groundGrid[j+1][i+1],d=groundGrid[j+1][i];
   for(const [A,B,C] of [[a,c,b],[a,d,c]]){
@@ -150,17 +152,17 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
     const wet=Math.max(0,Math.min(1,(1.95-rim)/1.75));
     color.lerp(col(0x918967),wet*.83).lerp(col(0x69775d),Math.max(0,Math.min(1,(.53-rim)*1.20))*.56);
    }else if(t.edge<1.25||t.stream<t.width+.5)color.lerp(col(0x91866a),.68);
-   if(!rich)color.lerp(col(0xc4a875),Math.max(clamp((1.38-t.road)/.76)*.9,clamp((.79-t.access)/.52)*.87)).lerp(col(0xad9a66),clamp((.92-t.detour)/.6)*.82).multiplyScalar(.94+.118*rnd(i,j));
+   if(!rich)color.lerp(col(0xc4a875),Math.max(clamp((1.38-t.road)/.76)*.9,clamp((.79-t.access)/.52)*.87)).lerp(col(0xad9a66),Math.max(clamp((.92-t.detour)/.6)*.82,clamp((1.52-t.oldTrail)/.8)*.96)).multiplyScalar(.94+.118*rnd(i,j));
    if(rich)roadFace(ground,[A,B,C],color.multiplyScalar(.95+.092*rnd(i,j)),pathHue,p=>p.dirt);else face(ground,A,B,C,color);
   }
  }
  const earth=mesh(ground);earth.userData.surface=true;scene.add(earth);
  for(let j=0;j<32;j++)for(let i=0;i<36;i++){
   const x=-4+i*.95,z=-42+j*.98,e=lakeEdge(x+.475,z+.49);
-  if(e>.60)continue;
+  if(e>2.55)continue;
   const c=col(0x789c88).lerp(col(0x4e8587),clamp(-e/7)).multiplyScalar(.91+rnd(i,j)*.115);
   const q=[[x,WATER,z],[x,WATER,z+.98],[x+.95,WATER,z+.98],[x+.95,WATER,z]];
-  if(polish)regionalWaterQuad(water,q,'lake',(x,z)=>-lakeEdge(x,z));else quad(water,...q,c);
+  if(polish)regionalWaterQuad(lakeSurface,q,'lake',(x,z)=>-lakeEdge(x,z));else quad(lakeSurface,...q,c);
  }
  for(let i=-43;i<141;i++){
   const x=-33+i*.28,u=x+.28,Q=(q,s)=>[q,streamY(q)+.012,streamZ(q)+s*streamWidth(q)];
@@ -178,9 +180,21 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const clear=[...LAKE_PLOTS,...LAKE_COTTAGES,MILL_HOUSE].every(p=>Math.abs(x-p.x)>p.w*.55+.55||Math.abs(z-p.z)>p.d*.55+.55);
   return onLand&&clear?h(x,z):null;
  });
- scene.add(waterFinish(mesh(water,basic),'lake',(x,z)=>-lakeEdge(x,z)));
- if(waterRun.p.length)scene.add(waterFinish(mesh(waterRun,basic),'brook',(x,z)=>1.05*(1-Math.abs(z-streamZ(x))/streamWidth(x))));
- if(poolWater.p.length)scene.add(waterFinish(mesh(poolWater,basic),'pool',(x,z)=>(1.05+poolInfluence(x)*2.4)*(1-Math.abs(z-streamZ(x))/streamWidth(x))));
+ const lakeMesh=waterFinish(mesh(lakeSurface,basic),'lake',(x,z)=>-lakeEdge(x,z));lakeMesh.name='lake-water-level';scene.add(lakeMesh);
+ const streamMeshes=[];
+ for(const [data,kind] of [[water,'brook'],[waterRun,'brook'],[poolWater,'pool']])if(data.p.length){
+  const o=waterFinish(mesh(data,basic),kind,(x,z)=>(1.05+(kind==='pool'?poolInfluence(x)*2.4:0))*(1-Math.abs(z-streamZ(x))/streamWidth(x)));
+  const attr=o.geometry.getAttribute('position');attr.setUsage(T.DynamicDrawUsage);
+  streamMeshes.push([o,Float32Array.from(attr.array)]);scene.add(o);
+ }
+ let waterRestored=false;
+ function updateLakeLevel(restored){
+  if(restored===waterRestored)return;
+  waterRestored=restored;lakeMesh.position.y=lakeWaterLevel(restored)-WATER;
+  for(const [o,base] of streamMeshes){const pos=o.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){
+   const k=i*3,x=base[k];pos.setY(i,base[k+1]+streamY(x,restored)-streamY(x));
+  }pos.needsUpdate=true;o.geometry.computeBoundingSphere();}
+ }
  const houses=[...LAKE_PLOTS,...LAKE_COTTAGES,MILL_HOUSE];
  houses.forEach(({id,x,z,w,d,h:t},i)=>{
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
@@ -427,18 +441,19 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const splash=mesh(sprayFacets,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.72,depthWrite:false}));
  splash.frustumCulled=false;const drops=splash.geometry.getAttribute('position');drops.setUsage(T.DynamicDrawUsage);scene.add(splash);
  const verts=glint.geometry.getAttribute('position');verts.setUsage(T.DynamicDrawUsage);glint.frustumCulled=false;scene.add(glint);
- const pool=mountMizuchiPool(scene,h);
+ const waterStrike=mountMizuchiWaterStrike(scene),pool=mountMizuchiPool(scene,h,soft),bond=mountFlowerBond(scene,streamY(MIZUCHI_POOL.x),MIZUCHI_POOL);
  const staticObstacles=buildObstacleIndex(bodies);
  const canPatrol=(a,b)=>walkable(b.x,b.z,.21)&&!staticObstacles.blocks(a.x,a.z,b.x,b.z,.21);
  const obstacles={size:staticObstacles.size,blocks(ax,az,x,z,r){
   return staticObstacles.blocks(ax,az,x,z,r)||Boolean(town?.blocks(ax,az,x,z,r));
  }};
- let last=-1;
- function update(t,_opened,cam,actor,_story,_poseClock,_tea,partyClock,partyPaused){
+ let last=-1,waterVisualState=false;
+ function update(t,_opened,cam,actor,_story,_poseClock,_tea,partyClock,partyPaused,restored=false){
+  updateLakeLevel(restored);
   town?.update(partyClock??t,actor,canPatrol,partyClock!==undefined,partyPaused);
   if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
-  if(last>=0&&Math.abs(t-last)<.055)return;
-  last=t;wheel.rotation.z=-t*.52;updateBoat(t);
+  if(last>=0&&Math.abs(t-last)<.055&&restored===waterVisualState)return;
+  last=t;waterVisualState=restored;wheel.rotation.z=(restored?1:-1)*t*.52;updateBoat(t,restored);
   for(let i=0;i<20;i++){
    const k=((t*(.79+.31*rnd(i,1))+rnd(i,12))%1),x=spindle.x+(rnd(i,17)-.53)*.73-k*.67;
    const z=spindle.z+(rnd(i,4)-.43)*.52-k*rnd(i,11)*.46,y=streamY(x)+.028+Math.sin(k*Math.PI)*(.08+.37*rnd(i,11));
@@ -448,14 +463,14 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   drops.needsUpdate=true;
   strokes.forEach(({stream,x,z,s,k,n,gold,anchor},i)=>{
    const period=anchor?2.04:1.6,l=((t*(anchor?.48:.40)+k*period)%period)/period;
-   const d=stream?(l-.5)*period*flow(x):.47*Math.sin(t*.31+k*6.28),u=x+d,fade=Math.sin(Math.PI*l);
+   const d=stream?(l-.5)*period*flow(x,restored):.47*Math.sin(t*.31+k*6.28),u=x+d,fade=Math.sin(Math.PI*l);
    const a=stream?streamZ(u)+(n-.5)*streamWidth(u)*1.7:z+.19*Math.sin(t*.49+k*7);
-   const y=stream?streamY(u)+.037:WATER+.018,len=s*(gold?.78:.5+.5*fade);
+   const y=stream?streamY(u,restored)+.037:lakeWaterLevel(restored)+.018,len=s*(gold?.78:.5+.5*fade);
    verts.setXYZ(i*3,u,y,a);verts.setXYZ(i*3+1,u+len,y,a-(stream?len*.38:.027));
    verts.setXYZ(i*3+2,u+len*.48,y+.002,a+(gold?.067:.045)*fade);
   });
   verts.needsUpdate=true;
  }
  update(0);
- return {castPositions:[],residentReady:town?.ready,residentPositions:town?.positions,obstacles,height:h,update,millCenter:wheel.position,updateMizuchi:pool.update};
+ return {castPositions:[],residentReady:town?.ready,residentPositions:town?.positions,obstacles,height:h,update,millCenter:wheel.position,updateWaterStrike:waterStrike,updateMizuchi:(t,hero,reveal,reduce,bondAge)=>{pool.update(t,hero,reveal,reduce);bond.update(bondAge,hero,reduce);}};
 }

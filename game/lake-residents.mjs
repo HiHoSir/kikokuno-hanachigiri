@@ -46,7 +46,12 @@ const casual=Object.freeze({
  ])}),
 
 });
-export const residentTalk=id=>casual[id]??null;
+const restoredTalk=Object.freeze({
+ 'waterwheel-worker':{who:'水車番',lines:['ようやく、いつもの向きに水車が回りだしたよ。','沢の水を受け取るばかりじゃなく、これからは淵にも流れを通すことにする。']},
+ 'shore-boy':{who:'湖辺の男の子',lines:['見て！ 小魚がまた橋の下に戻ってきたよ。']},
+ 'tea-dyer':{who:'布染めの里人',lines:['桟橋もいつもの高さまで水が戻ったね。','今日は漁の人たちも茶店に帰ってくるねえ。']}
+});
+export const residentTalk=(id,restored=false)=>(restored?restoredTalk[id]:null)??casual[id]??null;
 
 const srgb=Array.from({length:256},(_,i)=>{const f=i/255;return f<=.04045?f/12.92:((f+.055)/1.055)**2.4;});
 function residentNormals(g){

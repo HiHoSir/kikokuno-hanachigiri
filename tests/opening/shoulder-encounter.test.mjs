@@ -24,12 +24,13 @@ test('old bamboo ease preserves the exploration pose at the exact start/end',()=
  assert.ok(commandLensWeight('attack',.8,.05)<.8);
 });
 test('every opening ordinary enemy is a distinct front/three-quarter 2D sprite with a ground anchor',()=>{
- for(const id of Object.keys(ENEMIES)){
+ const ordinary=Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss);
+ for(const id of ordinary){
   const spec=enemySpriteSpec(id);
   assert.match(spec.file,/\.webp$/);
   assert.ok(spec.height>0&&spec.anchor[1]>.9);
  }
- assert.equal(new Set(Object.keys(ENEMIES).map(id=>enemySpriteSpec(id).file)).size,Object.keys(ENEMIES).length);
+ assert.equal(new Set(ordinary.map(id=>enemySpriteSpec(id).file)).size,ordinary.length);
 });
 test('a defeated foe does not reappear while returning to exploration',()=>{
  assert.equal(fieldFoeOpacity({mode:'leave',exitResult:'win'},0,0),0);

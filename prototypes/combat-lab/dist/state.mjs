@@ -69,7 +69,7 @@ export function dispatch(s,event,now){
  if(event.type==='encounter'&&s.mode==='field'){
   if(event.setup){
    const {setup}=event,enemy=setup.enemy;
-   return {...start(s.biome),setup,mode:'enter',phaseAt:now,log:enemy.approach,hizuki:setup.vitals.hp,mp:setup.vitals.mp,enemy:enemy.hp,white:0,items:setup.vitals.items??0};
+   return {...start(s.biome),setup,boss:enemy.boss===true,mode:'enter',phaseAt:now,log:enemy.approach,hizuki:setup.vitals.hp,mp:setup.vitals.mp,enemy:enemy.hp,white:0,items:setup.vitals.items??0};
   }
   if(event.bossIntroDone)return nextInput({...start(s.biome),rankTrial:s.rankTrial,position:s.position,boss:true},now,'石鈴の番人と対峙した。');
   const immediate=event.atPosition||s.position===8;

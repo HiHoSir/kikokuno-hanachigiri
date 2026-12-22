@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
-import {celSprite} from './character-cel.mjs?v=lakeSurface1';
-import {MIZUCHI_POOL,MIZUCHI_LOOK,streamY,streamZ,streamWidth} from './lakeside.mjs?v=mizuchiPool1';
+import {createMizuchiModel} from './mizuchi-3d.mjs?v=mizuchiBoss1';
+import {MIZUCHI_POOL,MIZUCHI_LOOK,streamY,streamZ,streamWidth} from './lakeside.mjs?v=mizuchiBoss1';
 
 export function mizuchiBeat(seen,heard){
  if(seen)return [['蛟','……淵に近づくな。今は、この水を返すことはできぬ。']];
@@ -19,6 +19,15 @@ export function mizuchiShot(hero,height,aspect,fov){
  return {eye:[ex,Math.max(y+(portrait?4.8:3.75),height(ex,ez)+.96),ez],focus:[x,y+1.05,z+1.15],fov:portrait?Math.max(fov,53):Math.max(fov,43)};
 }
 const ease=(v)=>{const x=Math.min(1,Math.max(0,v));return x*x*(3-2*x);};
+// The fight is still in the same pool, but a slightly oblique view makes
+// the sword's path readable. Interpolate the angle through each attack.
+export function mizuchiBattleShot(hero,height,aspect,fov,mode,progress){
+ const {x,z}=MIZUCHI_POOL,y=streamY(x),portrait=aspect<.8;
+ const beat=mode==='attack'?Math.sin(Math.PI*Math.max(0,Math.min(1,progress)))**2:0;
+ const ex=x+.78+beat*.28,ez=z+(portrait?10.9:8.8);
+ return {eye:[ex,Math.max(y+(portrait?4.65:3.60),height(ex,ez)+.96),ez],
+  focus:[x+.06,y+1.05,z+1.25],fov:portrait?Math.max(fov,54)-beat*1.2:Math.max(fov,45)-beat*2.4};
+}
 export function mizuchiReveal(seen,elapsedMs,reduced=false){
  return !seen?0:reduced?1:ease((elapsedMs-180)/1150);
 }
@@ -54,9 +63,8 @@ function poolSpring(group,height,water){
  };
 }
 
-// The first encounter uses the approved concept as a provisional, camera-facing
-// stand-in. The same anchor and event logic can receive the rigged boss later.
-export function mountMizuchiPool(scene,height){
+// The encounter and boss combat share the same articulated 3D asset.
+export function mountMizuchiPool(scene,height,soft=false){
  const {x,z}=MIZUCHI_POOL,y=streamY(x),group=new T.Group();group.name='mizuchi-pool-presence';scene.add(group);
  const spring=poolSpring(group,height,y);
  const shadowShape=new T.Shape();
@@ -68,16 +76,11 @@ export function mountMizuchiPool(scene,height){
   const ring=new T.Mesh(new T.RingGeometry(.96,1,48),new T.MeshBasicMaterial({color:0xc4e4d3,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:0}));
   ring.rotation.x=-Math.PI/2;ring.position.set(x-.16,y+.031+i*.002,z-.08);group.add(ring);return ring;
  });
- let sprite=null,requested=false;
+ let model=null;
  function prepare(){
-  if(requested||typeof document==='undefined')return;
-  requested=true;
-  new T.TextureLoader().loadAsync(new URL('./assets/mizuchi-first-appearance.webp?v=mizuchiPool1',import.meta.url).href).then(map=>{
-   map.colorSpace=T.SRGBColorSpace;
-   const material=celSprite(map);material.transparent=false;material.depthWrite=true;
-   sprite=new T.Sprite(material);sprite.name='mizuchi-first-appearance';sprite.userData.inkForm=3;
-   sprite.center.set(.5,.015);sprite.scale.set(4.55,4.55*575/840,1);sprite.visible=false;group.add(sprite);
-  }).catch(e=>console.warn('蛟の姿を読み込めませんでした',e));
+  if(model)return;
+  model=createMizuchiModel({scale:.92,soft,formId:3});
+  model.root.visible=false;group.add(model.root);
  }
  function update(t,hero,reveal=0,reduce=false){
   if(!hero)return;
@@ -94,9 +97,10 @@ export function mountMizuchiPool(scene,height){
    ring.scale.set(r,.69*r,1);
    ring.material.opacity=(1-p)*(.13+.15*Math.sin(Math.PI*p)+.22*(reveal>0&&reveal<1?1:0));
   });
-  if(sprite){
-   sprite.visible=reveal>.015;
-   sprite.position.set(x,y-.08-(1-reveal)*2.56+(reduce?0:Math.sin(time*1.35)*.036),z);
+  if(model){
+   const yaw=Math.atan2(hero.x-x,hero.z-z);
+   model.root.rotation.y=yaw;model.root.position.set(x-Math.cos(yaw)*.39,y-.08-(1-reveal)*2.56,z+Math.sin(yaw)*.39);
+   model.update({time,reveal,lift:0,mode:'idle'});
   }
  }
  group.visible=false;

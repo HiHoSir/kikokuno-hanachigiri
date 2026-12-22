@@ -2,6 +2,7 @@
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
 import * as T from './assets/three.mjs';
 import {celSprite} from './character-cel.mjs';
+import {createMizuchiModel} from './mizuchi-3d.mjs?v=mizuchiBoss1';
 
 const specs=Object.freeze({
  frog:{file:'mischief-frog-cel.webp',height:.62,anchor:[.5,.968],shadow:[.33,.23]},
@@ -13,6 +14,7 @@ export const enemySpriteSpec=id=>specs[id];
 const assets=new Map();
 let loader;
 export function prepareEncounterActor(kind){
+ if(kind==='mizuchi')return Promise.resolve(null);
  if(!assets.has(kind)){
   const {file,asset}=enemySpriteSpec(kind);
   loader??=new T.TextureLoader();
@@ -22,7 +24,8 @@ export function prepareEncounterActor(kind){
  return assets.get(kind);
 }
 const scaleFor=(tex,h)=>h*tex.image.width/tex.image.height;
-export function createEncounterActor(kind,tex){
+export function createEncounterActor(kind,tex,soft=false){
+ if(kind==='mizuchi'){const model=createMizuchiModel({scale:.92,soft,formId:3});return {...model,update:params=>model.update({...params,mode:'battle'})};}
  const {height,anchor,shadow:[sx,sz]}=enemySpriteSpec(kind);
  const material=celSprite(tex);
  material.transparent=false;

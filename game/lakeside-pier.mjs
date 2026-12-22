@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';
-import {LAKE_BOAT,PIER,WATER,pierHeight} from './lakeside.mjs?v=lakePier1';
+import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=mizuchiBoss1';
 
 const timber=celMaterial({vertexColors:true,side:T.DoubleSide});
 const tau=2*Math.PI;
@@ -77,13 +77,13 @@ export function addLakesidePier(scene,height){
  const hull=mesh('lake-moored-boat',boat);hull.position.set(bx,WATER,bz);hull.rotation.y=yaw;scene.add(hull);
 
  const endX=bx-1.35*Math.cos(yaw),endZ=bz+1.35*Math.sin(yaw);
- const c=new T.CatmullRomCurve3([
+ const ropeCurve=level=>new T.CatmullRomCurve3([
   new T.Vector3(4.42,pierHeight(4.42)+.115,z+w-.08),
-  new T.Vector3(4.78,.67,z+w-.06),
-  new T.Vector3(endX-.15,WATER+.13,endZ+.015),
-  new T.Vector3(endX,WATER+freeboard+.06,endZ)
+  new T.Vector3(4.78,.67+(level-WATER)*.70,z+w-.06),
+  new T.Vector3(endX-.15,level+.13,endZ+.015),
+  new T.Vector3(endX,level+freeboard+.06,endZ)
  ]);
- const rope=new T.Mesh(new T.TubeGeometry(c,12,.025,6),ropeMaterial);rope.name='lake-boat-rope';scene.add(rope);
+ const rope=new T.Mesh(new T.TubeGeometry(ropeCurve(WATER),12,.025,6),ropeMaterial);rope.name='lake-boat-rope';scene.add(rope);
  const marks=meshData(),foam=new T.Color(0xbdd4b1);
  for(const side of [-1,1])for(let i=0;i<5;i++){
   const a=(i*.38-.78), zz=side*(.22+.31*Math.cos(a*1.12));
@@ -92,10 +92,13 @@ export function addLakesidePier(scene,height){
  const ripple=new T.Mesh(geometryFor(marks),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.36,depthWrite:false}));
  ripple.name='lake-boat-ripples';ripple.position.set(bx,WATER+.011,bz);ripple.rotation.y=yaw;scene.add(ripple);
  const sway=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- return t=>{
-  if(!sway)return;
-  hull.position.y=WATER+.009*Math.sin(t*tau/3.75);
-  hull.rotation.x=.018*Math.sin(t*tau/4.22);
+ let priorLevel=WATER;
+ return (t,restored=false)=>{
+  const level=lakeWaterLevel(restored);
+  if(level!==priorLevel){rope.geometry.dispose();rope.geometry=new T.TubeGeometry(ropeCurve(level),12,.025,6);priorLevel=level;}
+  hull.position.y=level+(sway?.009*Math.sin(t*tau/3.75):0);
+  hull.rotation.x=sway?.018*Math.sin(t*tau/4.22):0;
+  ripple.position.y=level+.011;
   ripple.material.opacity=.29+.085*Math.sin(t*tau/3.75);
  };
 }

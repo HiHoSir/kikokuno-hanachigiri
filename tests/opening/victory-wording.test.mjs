@@ -14,8 +14,8 @@ test('every opening enemy is described as having repented on victory',()=>{
   assert.equal(win.mode,'win');
   assert.equal(win.log,enemy.name+'は改心した。');
   const fled=dispatch(ready,{type:'flee'},2000);
-  assert.equal(fled.exitResult,'flee');
-  assert.doesNotMatch(fled.returnLog,/改心/);
+  if(enemy.boss)assert.equal(fled,ready,'a boss cannot be fled from');
+  else{assert.equal(fled.exitResult,'flee');assert.doesNotMatch(fled.returnLog,/改心/);}
  }
 });
 test('the rank-up effect is a separate trial, and its victory text also returns to the same wording',()=>{

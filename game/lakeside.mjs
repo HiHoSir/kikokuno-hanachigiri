@@ -1,4 +1,4 @@
-import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeIdle1';
+import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=mizuchiBoss1';
 
 // Meters; X east, Z south. The creek detour rejoins the hamlet road.
 export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];
@@ -36,7 +36,9 @@ export const LANDING={x:-16,z:7.9},RIDGE={x:-11.4,z:2.6},HAMLET={x:-.9,z:-31.5,r
 // Lane shoulder before the house eaves; leave the center of the lane clear.
 export const VILLAGER=FISHER_POS;
 export const lakeReturn={x:-17.22,z:9.22},enterLake={x:18.70,z:-9.91},returnFromLake={x:17.64,z:-8.37};
-export const WATER=.29,bounds={w:-34.0,e:17,n:-39,s:12};
+export const WATER=.29,RESTORED_WATER=1.04;
+export const lakeWaterLevel=restored=>restored?RESTORED_WATER:WATER;
+export const bounds={w:-34.0,e:17,n:-39,s:12};
 // The flooded lake remains; a dry stripe below the timbers marks its usual level.
 export const PIER=Object.freeze({start:.42,end:4.72,z:-34.86,width:1.44,top:1.29,waterline:1.04});
 export const LAKE_BOAT=Object.freeze({x:5.75,z:-35.48,yaw:1.22,length:2.76,width:.94,freeboard:.19});
@@ -64,9 +66,9 @@ export const MIZUCHI_POOL=Object.freeze({x:-29.2,z:streamZ(-29.2),r:3.5});
 export const MIZUCHI_LOOK=Object.freeze({x:-29.2,z:1.85,r:1.12});
 export const MIZUCHI_TRAIL=Object.freeze([[-14,-8,2.65],[-16.5,-6.0,2.48],[-19.5,-3.25,2.62],[-22.4,-1.30,2.78],[-25.5,.38,2.98],[-28.2,1.85,3.12],[-29.2,1.85,3.14]].map(Object.freeze));
 export const poolInfluence=x=>Math.exp(-((x-MIZUCHI_POOL.x)**2/3.55**2))*(1-ease(-25.45,-24.10,x));
-export const streamY=x=>WATER+.060*Math.max(0,7-Math.max(x,-27.4));
+export const streamY=(x,restored=false)=>Math.max(lakeWaterLevel(restored),WATER+.060*Math.max(0,7-Math.max(x,-27.4)));
 export const streamWidth=x=>.79+.18*(.5+.5*Math.sin(.55*x))+2.48*poolInfluence(x);
-export const flow=x=>x>-2.2&&x<2.3?-.72:1-.77*poolInfluence(x);
+export const flow=(x,restored=false)=>!restored&&x>-2.2&&x<2.3?-.72:1-.77*poolInfluence(x);
 export function lakeEdge(x,z){
  const u=(x-13)/13.8,v=(z+27)/13,a=Math.atan2(v,u);
  return (Math.hypot(u,v)-(1+.077*Math.sin(3*a+.7)+.051*Math.cos(5*a)))*13;
@@ -96,8 +98,10 @@ export function terrain(x,z){
   const bottom=(1-pool)*(-.48+.16*stream)+pool*(-depth+(depth+.06)*n*n);
   y=y*k+(streamY(x)+bottom)*(1-k);
  }
- const poolRock=z<streamZ(x)?poolInfluence(x)*ease(width+.12,width+.98,stream)*(1-ease(width+2.7,width+4.7,stream))*.92:0;
- return {y,edge,stream,width,road:a.d,detour:b.d,access:access.d,rise,poolRock};
+ const springX=MIZUCHI_POOL.x-2.15,springBank=streamZ(springX)-streamWidth(springX);
+ const springRock=bell(x,z,springX+.12,springBank-.62,.67,1.55)*.87;
+ const poolRock=Math.max(springRock,z<streamZ(x)?poolInfluence(x)*ease(width+.12,width+.98,stream)*(1-ease(width+2.7,width+4.7,stream))*.92:0);
+ return {y,edge,stream,width,road:a.d,detour:b.d,oldTrail:up.d,access:access.d,rise,poolRock};
 }
 export const deckHeight=(b,z)=>b.h+(z-b.z)*b.slope;
 export function floorAt(x,z,cell){
@@ -107,17 +111,17 @@ export function floorAt(x,z,cell){
  const u=(x-a)/cell,v=(z-b)/cell,A=terrain(a,b).y,C=terrain(a+cell,b+cell).y;
  return u>=v?A*(1-u)+terrain(a+cell,b).y*(u-v)+C*v:A*(1-v)+terrain(a,b+cell).y*(v-u)+C*u;
 }
-export function walkable(x,z,r=.16){
+export function walkable(x,z,r=.16,restored=false){
  if(x<bounds.w+r||x>bounds.e-r||z<bounds.n+r||z>bounds.s-r)return false;
  if(deckAt(x,z,r)||onPier(x,z,r))return true;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const p=terrain(x+a,z+b);
-  if(p.edge<.28||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7||x<-24&&nearest(x+a,z+b,MIZUCHI_TRAIL).d>2.25)return false;
+  if(p.edge<.28||(restored&&p.edge<2.7&&p.y<RESTORED_WATER+.08)||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7||x<-24&&nearest(x+a,z+b,MIZUCHI_TRAIL).d>2.25)return false;
  }
  return true;
 }
-export function stepLake(p,dx,dz,len,obstacles){
- const n=Math.max(1,Math.ceil(len/.05)),u=dx*len/n,v=dz*len/n,valid=(x,z)=>walkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z);
+export function stepLake(p,dx,dz,len,obstacles,restored=false){
+ const n=Math.max(1,Math.ceil(len/.05)),u=dx*len/n,v=dz*len/n,valid=(x,z)=>walkable(x,z,.16,restored)&&!obstacles?.blocks(p.x,p.z,x,z);
  let actual=0;
  for(let i=0;i<n;i++){
   let x=p.x+u,z=p.z+v;

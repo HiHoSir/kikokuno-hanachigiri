@@ -1,42 +1,47 @@
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=lakeArmory1';
-import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=mizuchiPool1';
+import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=mizuchiBoss1';
+import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=mizuchiBoss1';
+import {mirrorJourney,restoredPass} from './mirror-journey.mjs?v=mizuchiBoss1';
+import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-story.mjs?v=mizuchiBoss1';
+import {BOND_SECONDS} from './flower-bond.mjs?v=mizuchiBoss1';
+import {mizuchiBeat,mizuchiShot,mizuchiBattleShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=mizuchiBoss1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
-import {finishRegionalGround} from './sawane-regional-art.mjs?v=mizuchiPool1';
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=mizuchiBoss1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeFacing1';
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
-import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
+import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=mizuchiBoss1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
 import {createLakeRooms} from './lake-rooms.mjs?v=lakeArmory1';
-import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
+import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=mizuchiBoss1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
-import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
-import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=fieldMenu1';
+import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=mizuchiBoss1';
+import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=mizuchiBoss1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
-import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs';
+import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=mizuchiBoss1';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=criticalSlash1';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
 import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=overlandBattle1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=mizuchiBoss1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=overlandBattle1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=random1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=overlandBattle1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=mizuchiBoss1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=mizuchiPool1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=mizuchiBoss1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=mizuchiPool1';
-import {buildLakeside} from './lakeside-scene.mjs?v=mizuchiPool1';
+import {buildLakeside} from './lakeside-scene.mjs?v=mizuchiBoss1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
-import {residentTalk} from './lake-residents.mjs?v=lakeIdle1';
-import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiClue1';
-import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=mizuchiPool1';
+import {residentTalk} from './lake-residents.mjs?v=mizuchiBoss1';
+import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiBoss1';
+import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=mizuchiBoss1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -146,7 +151,7 @@ function sceneFor(area,style){
    world.userData.regionalBoughAtlas=sawaneTexture?.trees;
    if(area==='lake')world.userData.regionalWillowCards=willowCards;
   }
-  const region=area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
+  const region=area==='island'?buildHanagasumino(world,soft,ink,atmosphere):area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   polishNature(world,area,soft);
   if(cameraFacingTrees&&!soft)world.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});
@@ -180,7 +185,8 @@ const lakeFlags=interactionFlags(cellSize,[
 const worldFlags=interactionFlags(cellSize,[
  ['field-village',VILLAGE_GATE.x,0,VILLAGE_GATE.z,'village-enter'],
 ]);
-scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root);
+const islandFlags=interactionFlags(cellSize,Object.values(ISLAND_LANDMARKS).map(p=>[p.id,p.at.x,0,p.at.z,p.id==='shrine'?'island-mirror':p.id.startsWith('tunnel')?'island-tunnel':'island-landmark']));
+scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,islandFlags.root);
 const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x263420,transparent:true,opacity:.28,depthWrite:false}));
 shadow.rotation.x=-Math.PI/2;shadow.scale.set(.31,.195,1);scene.add(shadow);
 const sound=ambience(atmosphere);
@@ -188,7 +194,7 @@ const inputs=new Set();let touch=NEUTRAL_STICK,pid=null,phase=0,face=[Math.sin(i
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
-let teaAction=null,islandShot=false,lookMill=false,lookMizuchi=false,mizuchiSeen=false,mizuchiSince=0,stoneSeen=false,lakeClues=0,connection=null,zoneCaptionUntil=0;
+let teaAction=null,islandShot=false,lookMill=false,lookMizuchi=false,mizuchiSeen=false,mizuchiSince=0,mizuchiResolved=false,bondSince=0,stoneSeen=false,lakeClues=0,connection=null,zoneCaptionUntil=0;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace(),overlandPace=createOverlandPace();
 const campaignBattleTiming=encounterTiming(addBattleBreathingRoom(jumpBattleTiming));
@@ -219,9 +225,9 @@ function showCombat(){
  $('skirmish-vitals').textContent=heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp;
  for(const e of commands.querySelectorAll('button')){
   const move=e.dataset.move,group=commandGroup[move];
-  e.hidden=move==='close'?!result:!ready||!(group===menu||group==='child'&&menu!=='root');
+  e.hidden=move==='close'?!result:!ready||move==='flee'&&state.boss||!(group===menu||group==='child'&&menu!=='root');
   e.disabled=move==='close'?false:!commandEnabled(state,move);
-  if(move==='close')e.textContent=state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):'探索に戻る';
+  if(move==='close')e.textContent=state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':'探索に戻る');
   if(move==='heal')e.textContent=SPELL_NAME+'　技5';
   if(move==='dumpling')e.textContent=ITEM_NAME+' ×'+state.items;
  }
@@ -246,10 +252,11 @@ function beginLoadedCombat(event,sprite){
  const enemy=ENEMIES[event.enemy];
  const dx=event.x-hero.x,dz=event.z-hero.z,d=Math.hypot(dx,dz)||1;
  const fx=d>.55?event.x:hero.x+face[0]*.82,fz=d>.55?event.z:hero.z+face[1]*.82;
- const y=battleFloor(fx,fz),gap=Math.hypot(fx-hero.x,fz-hero.z);
+ const boss=event.id===MIZUCHI_BOSS,y=boss?streamY(MIZUCHI_POOL.x):battleFloor(fx,fz),gap=Math.hypot(fx-hero.x,fz-hero.z);
  if(frameProbe)game.dataset.encounterGap=gap.toFixed(3);
- foe=createEncounterActor(event.enemy,sprite);
- foe.root.position.set(fx,y,fz);foe.root.visible=false;
+ foe=createEncounterActor(event.enemy,sprite,renderer.isSoftware);
+ foe.root.position.set(boss?MIZUCHI_POOL.x:fx,y,boss?MIZUCHI_POOL.z:fz);foe.root.visible=false;
+ if(boss)foe.root.rotation.y=Math.atan2(hero.x-MIZUCHI_POOL.x,hero.z-MIZUCHI_POOL.z);
  scene.add(foe.root);
  const beforeFace=face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1);clock(performance.now(),'field');
@@ -260,23 +267,25 @@ function beginLoadedCombat(event,sprite){
   const p={x:hero.x+face[0]*clearAdvance,z:hero.z+face[1]*clearAdvance},expected={x:p.x+face[0]*.05,z:p.z+face[1]*.05};
   if(zone==='world')walkOverland(p,...face,.05,stage.obstacles);
   else if(zone==='field')stepField(p,...face,.05,stage.obstacles);
+  else if(zone==='lake')stepLake(p,...face,.05,stage.obstacles,mizuchiResolved);
   else step(p,...face,.05,variant,stage.obstacles,stage.castPositions,gardenOpen);
   if(Math.hypot(p.x-expected.x,p.z-expected.z)>.002)break;
   clearAdvance+=.05;
  }
  let clearRecoil=0;
- for(let n=1;n<=15;n++){
+ for(let n=1;!boss&&n<=15;n++){
   const dist=n*.04,x=fx+face[0]*dist,z=fz+face[1]*dist;
   const floor=battleFloor(x,z);
   if(zone==='world'&&isOverlandEncounterSafe({x,z}))break;
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
   clearRecoil=dist;
  }
- skirmish={event,state,clock,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
+ skirmish={event,state,clock,boss,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
  encounterIntro.start();encounterIntro.update(0,reduce);
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
+ const redeemed=result.outcome==='win'&&skirmish.event.id===MIZUCHI_BOSS;
  const grown=settleBattleGrowth(heart,skirmish.event.enemy,result.outcome,{
   hp:result.hp,mp:result.mp,items:result.items??combatVitals.items
  });
@@ -290,13 +299,19 @@ function resolveCombat(result,now){
  actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;shadow.visible=true;
  delete game.dataset.encounter;delete game.dataset.encounterState;delete game.dataset.battleMotion;delete game.dataset.battleClip;delete game.dataset.battleShot;clear();
  if(result.outcome==='lose')returnAfterDefeat();
-
+ else if(redeemed){
+  lookMizuchi=true;
+  dialogue(bondPages(),()=>{
+   mizuchiResolved=true;game.dataset.mizuchiResolved='true';
+   bondSince=0;
+  },true);
+ }
 }
 function returnAfterDefeat(){
  const settled=settleDefeat(money,combatVitals,heroGrowth(heart));
  money=settled.money;combatVitals=settled.vitals;
  const inn=innCheckpoint(lastInn);
- const destination=inn??(zone==='world'?{...OVERLAND_START,zone:'world',face:[-.36,-.933]}:zone==='field'?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
+ const destination=inn??(zone==='world'?{...OVERLAND_START,zone:'world',face:[-.36,-.933]}:(zone==='field'||zone==='lake')?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
  zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
  loadRegion();
  writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost}:{}));
@@ -341,33 +356,34 @@ commands.addEventListener('click',e=>{
 });
 
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
-const actionTarget=()=>travelAt(zone,hero,false,undefined,lakeCarpentryPreview)??(zone==='lake'?lakeAction(hero,useLakeResidents,stage.residentPositions):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
+const actionTarget=()=>zone==='island'?islandAction(hero):restoredPass(zone,travelAt(zone,hero,false,undefined,lakeCarpentryPreview),mizuchiResolved)??(zone==='lake'?lakeAction(hero,useLakeResidents,stage.residentPositions):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
  resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState,garden:gardenOpen}));
-const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村'};
+const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村',island:'花霞野・フィールド'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
 function loadRegion(){
  if(zone==='field')foothillPace.reset();
  if(zone==='world')overlandPace.reset();
  ({scene,stage}=sceneFor(zone,variant));
- scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root);
+ scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,islandFlags.root);
  if(transfer&&zone==='valley')scene.add(transfer.group);
  if(hero3d)scene.add(hero3d.root);
  if(gardenFlag){scene.add(gardenFlag.root);gardenFlag.root.visible=zone==='valley';}
- flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';
+ flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';islandFlags.root.visible=zone==='island';
  if(zone==='field'){
   const [a,b]=fieldFlags.root.children;
   a.position.y=stage.height(FIELD_RETURN.x,FIELD_RETURN.z)+.78;
   b.position.y=stage.height(FIELD_OVERLOOK.x,FIELD_OVERLOOK.z)+.65;
  }
  if(zone==='lake'||zone==='world')for(const s of (zone==='lake'?lakeFlags:worldFlags).root.children)s.position.y=stage.height(s.position.x,s.position.z)+(zone==='world'?1.36:.68);
- const region=zone==='world'?'北東の大陸・フィールド':zone==='lake'?'湖畔の村':zone==='field'?'北東の大陸・山裾':'鏡の祠';
+ if(zone==='island')for(const marker of islandFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+.85;
+ const region=zone==='island'?'花霞野・フィールド':zone==='world'?'北東の大陸・フィールド':zone==='lake'?'湖畔の村':zone==='field'?'北東の大陸・山裾':'鏡の祠';
  $('region-name').firstChild.nodeValue=region+' ';
  screen.setAttribute('aria-label',region+'の3Dマップ');
  first=true;game.dataset.zone=zone;
 }
 function travelOldRoad(route=mapConnection(zone)){
  if(connection||cinema!=='off'||talk||teaAction)return;
- connection={route,elapsed:0,crossed:false};
+ connection={route:restoredPass(zone,route,mizuchiResolved),elapsed:0,crossed:false};
  clear();
 }
 function updateConnection(now,dt){
@@ -496,7 +512,7 @@ function applyCheckpoint(slot){
  gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
  heart=slot?.heart??0;money=slot?.money??0;equipment=equipmentCopy(slot?.equipment);lastInn=slot?.lastInn;
  combatVitals={...openingVitals(heroGrowth(heart)),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
- teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;lakeClues=slot?.lakeClues??0;mizuchiSeen=slot?.mizuchiSeen??false;lookMizuchi=false;mizuchiSince=0;
+ teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;lakeClues=slot?.lakeClues??0;mizuchiSeen=slot?.mizuchiSeen??false;mizuchiResolved=slot?.mizuchiResolved??false;lookMizuchi=false;mizuchiSince=bondSince=0;game.dataset.mizuchiResolved=String(mizuchiResolved);
  game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
  game.dataset.sluice=opened?'open':'closed';game.dataset.petal=stoneSeen?'found':'';
  phase=0;arrived=false;gateCutUntil=zoneCaptionUntil=0;routeLabel.hidden=true;
@@ -504,7 +520,7 @@ function applyCheckpoint(slot){
  loadRegion();
 }
 function checkpointState(extra={}){
- return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,combatVitals,handled,heart,money,equipment,lastInn,...extra};
+ return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,combatVitals,handled,heart,money,equipment,lastInn,...extra};
 }
 function indoorCheckpoint(interior){
  const door=LAKE_ROOM_PLOTS.find(plot=>plot.id===interior.id)?.door;
@@ -565,7 +581,7 @@ function renderTitle(now,dt){
  const demo=sceneFor(shot.zone,variant);
  for(const update of demo.scene.userData.regionalFoliageFocus??[])update(null);
  actor.visible=shadow.visible=false;if(hero3d)hero3d.root.visible=false;
- for(const flag of [flags,fieldFlags,lakeFlags,worldFlags])flag.root.visible=false;
+ for(const flag of [flags,fieldFlags,lakeFlags,worldFlags,islandFlags])flag.root.visible=false;
  transfer?.update(0,0,reduce);
  if(cam.fov!==shot.fov){cam.fov=shot.fov;cam.updateProjectionMatrix();}
  applyWalkingLens(cam,0);
@@ -610,15 +626,15 @@ window.addEventListener('keydown',e=>{
  if(k==='m'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();statusButton.click();return;}
  if(move.has(k)){e.preventDefault();inputs.add(k);}
  if((k==='e'||k==='enter'||k===' ')&&!e.repeat&&(k==='e'||talk||!e.target.closest('button'))){e.preventDefault();action();}
- if(k==='escape'&&talk)closeDialog();
+ if(k==='escape'&&talk&&!talk.locked)closeDialog();
 });
 window.addEventListener('keyup',e=>inputs.delete(e.key.toLowerCase()));
 $('next').onclick=action;$('action').onclick=action;
-function dialogue(pages){clear();talk={pages,i:0};$('story').hidden=false;show();}
+function dialogue(pages,onEnd=null,locked=false){clear();talk={pages,i:0,onEnd,locked};$('story').hidden=false;show();}
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
-function closeDialog(){lookMill=false;lookMizuchi=false;talk=null;$('story').hidden=true;clear();}
+function closeDialog(){const after=talk?.onEnd;lookMill=false;lookMizuchi=false;talk=null;bondSince=0;$('story').hidden=true;clear();after?.();}
 function show(){
- const [who,line]=talk.pages[talk.i];$('speaker').textContent=who;$('line').textContent=line;$('next').textContent=talk.i===talk.pages.length-1?'閉じる':'次へ';
+ const [who,line,tag]=talk.pages[talk.i];if(tag==='flower-bond')bondSince=performance.now();$('speaker').textContent=who;$('line').textContent=line;$('next').textContent=talk.i===talk.pages.length-1?'閉じる':'次へ';
 }
 async function startTea(beat){
  const shot={from:{...hero},t:0,ready:false,beat,was3D:use3D};teaAction=shot;
@@ -640,7 +656,7 @@ function finishTea(beat){teaState=beat.next;game.dataset.teaStory=teaState;dialo
 function action(){
  if(lakeRooms.active||battleLoading||statusPanel.open)return;
  if(teaAction||connection||skirmish)return;
- if(talk){if(lookMizuchi&&!mizuchiSeen&&talk.i===0){mizuchiSeen=true;mizuchiSince=performance.now();}if(++talk.i<talk.pages.length)show();else closeDialog();return;}
+ if(talk){if(talk.pages[talk.i]?.[2]==='flower-bond'&&performance.now()-bondSince<(reduce?650:BOND_SECONDS*1000))return;if(lookMizuchi&&!mizuchiSeen&&talk.i===0){mizuchiSeen=true;mizuchiSince=performance.now();}if(++talk.i<talk.pages.length)show();else closeDialog();return;}
  const s=actionTarget();
  if(cinema!=='off')return;
  const tea=openingStory&&gateStory==='helped'&&teaBeat(s?.id,teaState);
@@ -673,29 +689,39 @@ function action(){
   return;
  }
  if(s?.map){travelOldRoad(s);return;}
+ if(s?.id==='island-mirror'){
+  dialogue([['緋月','水鏡を通って、大陸に戻ろう。']],()=>travelOldRoad(mirrorJourney('island',mizuchiResolved)),true);return;
+ }
+ if(s?.id==='island-tunnel'){travelOldRoad({map:'island',position:s.destination,forward:s.face,caption:s.title});return;}
+ if(s?.id==='island-landmark'){dialog('緋月',[s.text]);return;}
+
  if(s?.id==='wind-stone'||s?.id==='overlook'){dialogue(hanagasuminoShot(zone));return;}
  if(s?.id==='petal-stone'){stoneSeen=true;game.dataset.petal='found';dialog('緋月',(teaState==='examined'?['花びらが二枚……谷で見た印と同じだ。','小さな方だけ、先が欠けてる。偶然じゃなさそう。']:['花びらが二枚……自然についた傷には見えない。','小さな方だけ、先が欠けてる。覚えておこう。']));return;}
- const resident=zone==='lake'?residentTalk(s?.id):null;
+ const resident=zone==='lake'?residentTalk(s?.id,mizuchiResolved):null;
  if(resident){dialog(resident.who,resident.lines);return;}
  if(s?.id==='hamlet'){
   const rested=villagerRelief(money,combatVitals,heroGrowth(heart));
   const shared=rested!==combatVitals;combatVitals=rested;
-  const beat=lakeClueBeat('hamlet',lakeClues,{shared,stoneSeen});lakeClues=beat.next;
+  const beat=lakeClueBeat('hamlet',lakeClues,{shared,stoneSeen,restored:mizuchiResolved});lakeClues=beat.next;
   dialog(beat.who,beat.lines);return;
  }
  if(s?.id==='mizuchi-pool'){
-  const pages=mizuchiBeat(mizuchiSeen,Boolean(lakeClues&1));
   lookMizuchi=true;
   const dx=MIZUCHI_POOL.x-hero.x,dz=MIZUCHI_POOL.z-hero.z,d=Math.hypot(dx,dz)||1;face=[dx/d,dz/d];
-  dialogue(pages);return;
+  if(mizuchiResolved){dialogue(afterBondPages());return;}
+  if(mizuchiSeen){
+   dialogue(challengePages(),()=>startCombat({id:MIZUCHI_BOSS,zone:'lake',enemy:'mizuchi',x:MIZUCHI_POOL.x-.2,z:MIZUCHI_POOL.z+1.85,repeatable:false}),true);
+  }else dialogue(mizuchiBeat(false,Boolean(lakeClues&1)));
+  return;
  }
- if(s?.id==='pier-boat'){dialog('緋月',['舟がずいぶん下にある。杭の濡れ跡は、もっと上なのに。','ここからは乗れそうにない。']);return;}
+ if(s?.id==='pier-boat'){dialog('緋月',mizuchiResolved?['水が戻って、舟が桟橋のそばに浮かんでる。']:['舟がずいぶん下にある。杭の濡れ跡は、もっと上なのに。','ここからは乗れそうにない。']);return;}
  if(s?.id==='upstream'){
-  const beat=lakeClueBeat('upstream',lakeClues);lakeClues=beat.next;
+  const beat=lakeClueBeat('upstream',lakeClues,{restored:mizuchiResolved});lakeClues=beat.next;
   lookMill=true;dialog(beat.who,beat.lines);return;
  }
  if(s?.id==='valley-exit'||s?.id==='return-valley'){travelOldRoad();return;}
  if(s?.id==='water'){dialog('緋月',['沢の水が、下の田へ流れていく。']);return;}
+ if(s?.id==='mirror'&&mizuchiResolved){dialogue([['緋月','水鏡に光が戻ってる。花霞野へ渡ろう。']],()=>travelOldRoad(mirrorJourney('valley',true)),true);return;}
  if(s?.id==='mirror')dialog('緋月',openingPick?['さっきの光は、もう消えてる。','……沢の方から水の音がする。']:['……ここは、どこ？','水の音がする。']);
  else if(s?.id==='host')dialog('おばあさん',opened?['水が通ったね。手伝ってくれたんかい。','ちょうどお茶を淹れたところだよ。そこの縁側にお掛け。'] : ['おや、見ない顔だね。沢の方にうちの人がいるはずだけど、会わなかったかい？']);
 }
@@ -773,10 +799,10 @@ function frame(now){
 
  const intent=movementIntent(touch,inputs),fast=intent?.fast??false;let speed=0;
  if(intent&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&cinema==='off'){
-   const yaw=zone==='world'?OVERLAND_YAW:initialYaw;
+   const yaw=zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw;
    const [wx,wz]=relativeMotion(intent.x,intent.z,yaw);
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
-   speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
+   speed=zone==='island'?stepIsland(hero,wx,wz,length,stage.obstacles):zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles,mizuchiResolved):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
    const crossed=zone==='lake'&&speed>0?crossedLakeRoom({x:prevX,z:prevZ},hero):null;
    if(crossed&&lakeRooms.open(crossed.id)){
     game.dataset.lakeRoom=crossed.id;clear();requestAnimationFrame(frame);return;
@@ -836,6 +862,7 @@ function frame(now){
   const y=Math.max(ground+2.47,stage.height(x,z)+.92);
   pose={eye:[x,y,z],focus:[x+fx*9,y-1.44,z+fz*9]};
  }
+ if(zone==='island')pose=islandPose(hero,ground,cam.aspect);
  if(zone==='world')pose=lookOverland(hero,ground,cam.aspect);
  if(zone==='lake')pose=(natureScenery?lakesideSceneryPose:lakesidePose)(hero,stage.height,cam.aspect,playLens(),wideLakeCamera);
  if(skirmish&&foe){
@@ -847,13 +874,14 @@ function frame(now){
   pose=fieldCombatShot({base:{...pose,fov:pose.fov??playLens()},hero:{...hero,y:ground},foe:{x:fx,y:foeY,z:fz},
    mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,leap:m==='attack'});
   const elapsed=skirmish.t-state.phaseAt,attackCue=jumpBattleTiming.attack.impact;
-  const cut=m==='ready'||m==='heroCast'||m==='useItem'||m==='win'?'hero':'wide';
+  const cut=!skirmish.boss&&(m==='ready'||m==='heroCast'||m==='useItem'||m==='win')?'hero':'wide';
   if(cut==='hero'){
    pose=fieldCommandShot({hero:{...hero,y:ground},foe:{x:fx,z:fz},wide:pose,aspect:cam.aspect,height,blocked,progress:elapsed/850,reduced:reduce});
   }else if(!reduce&&m==='attack'){
    const beat=Math.max(0,1-Math.abs(elapsed-attackCue)/290);
    pose={...pose,fov:pose.fov-(cam.aspect<.8?0:2.3)*beat*beat};
   }
+  if(skirmish.boss){pose=mizuchiBattleShot(hero,stage.height,cam.aspect,playLens(),m,reduce?0:p);if(m==='enemy'&&!reduce)pose.fov-=1.25*Math.sin(Math.PI*p);}
   if(cut!==skirmish.cut){hardLook=true;skirmish.cut=cut;}
   game.dataset.battleShot=cut==='hero'?(m==='ready'?'command':m==='win'?'victory':'technique'):'wide';
   const shellHold=state.setup.enemy.shell&&state.turn%3===0;
@@ -874,7 +902,7 @@ function frame(now){
      const [dx,dz]=face,wx=hero.x+dx*sample.distance,wz=hero.z+dz*sample.distance;
      return {x:wx+beamTip.x*dz+beamTip.z*dx,z:wz-beamTip.x*dx+beamTip.z*dz,y:height(wx,wz)+.026+sample.lift+beamTip.y};
     };
-    const target={x:fx,y:foeY,z:fz,height:enemySpriteSpec(skirmish.event.enemy).height};
+    const target={x:fx,y:foeY,z:fz,height:skirmish.boss?1.15:enemySpriteSpec(skirmish.event.enemy).height};
     const contact=hit?brushContact(tipAt(attackCue),target,face):null;
     const criticalCue=criticalBrushCue({age:criticalAge,hit,critical:state.critical,reduced:reduce});
     const cue=leapBrushCue({elapsed,impact:attackCue,hit,close:!!contact,reduced:reduce});
@@ -896,7 +924,8 @@ function frame(now){
   const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+recoilHop+Math.sin(Math.PI*retreat)*.10:0;
   const reaction=fieldEnemyReaction({mode:m,elapsed,acted:state.acted,hero,foe:{x:fx,z:fz},clearance:skirmish.clearRecoil,reduced:reduce,timing:jumpBattleTiming});
   const x=reaction.x-strike*.96*face[0],z=reaction.z-strike*.96*face[1];
-  foe.root.position.set(x,height(x,z),z);
+  if(skirmish.boss){const yaw=foe.root.rotation.y,drift=m==='enter'?.36*p:m==='leave'?.36*(1-p):.36;foe.root.position.set(MIZUCHI_POOL.x-Math.cos(yaw)*.39+Math.sin(yaw)*drift,streamY(MIZUCHI_POOL.x)-.08,MIZUCHI_POOL.z+Math.sin(yaw)*.39+Math.cos(yaw)*drift);}
+  else foe.root.position.set(x,height(x,z),z);
   if(frameProbe){
    game.dataset.foeSetback=reaction.offset.toFixed(3);
    game.dataset.foeLift=hop.toFixed(3);
@@ -904,8 +933,8 @@ function frame(now){
    game.dataset.foeGap=Math.hypot(x-hero.x,z-hero.z).toFixed(3);
    game.dataset.attackElapsed=Math.round(elapsed).toString();
   }
-  const opacity=fieldFoeOpacity(state,p,elapsed,reduce);
-  foe.update({reveal:opacity,lift:hop,squash:!reduce?(windup?Math.sin(Math.PI*elapsed/ENEMY_ANTICIPATION)*.055:m==='ready'?Math.sin(skirmish.t/360)*.019:impact*.10):0,flash:impact});
+  const opacity=skirmish.boss?1:fieldFoeOpacity(state,p,elapsed,reduce);
+  foe.update({time:skirmish.t/1000,mode:m,attack:skirmish.boss?strike:0,hit:impact,reveal:opacity,lift:skirmish.boss?0:hop,squash:!reduce?(windup?Math.sin(Math.PI*elapsed/ENEMY_ANTICIPATION)*.055:m==='ready'?Math.sin(skirmish.t/360)*.019:impact*.10):0,flash:impact});
   if(cut==='hero')foe.root.visible=false;
   actor.visible=false;hero3d.root.visible=true;
   const close=commands.querySelector('[data-move=close]');
@@ -962,7 +991,7 @@ function frame(now){
  const travel=transit?Math.max(0,transit.d-cinemaDistance):speed;
  if(transit)cinemaDistance=transit.d;
  const mode=selectMotion(transit?transit.walking:travel>.0001,fast&&!transit);
- const cell=sampleMotion(mode,compassDir(...(transit?[Math.sin(bearing),Math.cos(bearing)]:face),zone==='world'?OVERLAND_YAW:initialYaw),phase,travel);phase=cell.phase;
+ const cell=sampleMotion(mode,compassDir(...(transit?[Math.sin(bearing),Math.cos(bearing)]:face),zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw),phase,travel);phase=cell.phase;
  const tag=[mode,cell.row,cell.frame].join(':');
  if(!use3D&&data&&tag!==last){brush.clearRect(0,0,96,144);brush.drawImage(data[mode],cell.frame*96,cell.row*144,96,144,0,0,96,144);atlas.needsUpdate=true;last=tag;}
  game.dataset.motion=mode;game.dataset.motionFrame=String(cell.frame);
@@ -1004,8 +1033,10 @@ function frame(now){
  }
  const sceneClock=(now-start)/1000;
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
- stage.updateMizuchi?.(sceneClock,display,mizuchiReveal(mizuchiSeen,mizuchiSince?now-mizuchiSince:Infinity,reduce),reduce);
- stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||showIsland||millShot));
+ if(transfer&&zone==='valley'&&cinema==='off')transfer.update(13+sceneClock,mizuchiResolved?(connection?.route.mirror?.96:.16):0,reduce);
+ stage.updateWaterStrike?.(skirmish?.boss&&['enemy','guard'].includes(skirmish.state.mode)?skirmish.t-skirmish.state.phaseAt:-Infinity,skirmish?.boss?campaignBattleTiming[skirmish.state.mode]?.impact:0,{x:MIZUCHI_POOL.x,z:MIZUCHI_POOL.z+1.05},hero,streamY(MIZUCHI_POOL.x),ground,reduce);
+ stage.updateMizuchi?.(sceneClock,display,skirmish?.boss?0:mizuchiReveal(mizuchiSeen,mizuchiSince?now-mizuchiSince:Infinity,reduce),reduce,bondSince?(now-bondSince)/1000:Infinity);
+ stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||showIsland||millShot),mizuchiResolved);
  sound.update(listen,initialYaw,opened,sceneClock,zone);
  const s=teaAction||connection||skirmish?null:actionTarget();
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
@@ -1024,6 +1055,7 @@ function frame(now){
  fieldFlags.update(fieldIds,s?.id);
  lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],[MIZUCHI_LOOK,'mizuchi-pool']].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?(nearby(VILLAGE_GATE,7.8)?['field-village']:[]):[],s?.id);
+ islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>nearby(p.at,2.35)).map(p=>p.id):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
  const action=$('action');
@@ -1032,7 +1064,7 @@ function frame(now){
  action.disabled=!talk&&!s;
  if(frameProbe){game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
- game.dataset.yaw=(zone==='world'?OVERLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
+ game.dataset.yaw=(zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);
  const fxPainted=leapBrush.paint(brushFrame,cam);
  if(frameProbe){
