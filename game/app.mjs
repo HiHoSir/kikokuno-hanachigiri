@@ -4,7 +4,7 @@ import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsla
 import {mirrorJourney,restoredPass} from './mirror-journey.mjs?v=mizuchiBoss1';
 import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-story.mjs?v=mizuchiBoss1';
 import {BOND_SECONDS} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mizuchiBeat,mizuchiShot,mizuchiBattleShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=mizuchiBoss1';
+import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=battleShared1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=mizuchiBoss1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
@@ -21,13 +21,13 @@ import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} fr
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=mizuchiBoss1';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=criticalSlash1';
-import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=rigleap4';
-import {fieldCommandShot,fieldCombatShot,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=rigleap4';
+import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=battleShared1';
+import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleShared1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=ford1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=mizuchiBoss1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=overlandBattle1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=random1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=mizuchiBoss1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=battleShared1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
@@ -199,7 +199,7 @@ let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace(),overlandPace=createOverlandPace();
 const campaignBattleTiming=encounterTiming(addBattleBreathingRoom(jumpBattleTiming));
 const battleFloor=(x,z)=>zone==='valley'?surfaceHeight(x,z,cellSize):stage.height(x,z);
-let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,equipment=equipmentEmpty(),lastInn,encounterDelay=0;
+let battleLoading=false,battleSpacing=null,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,equipment=equipmentEmpty(),lastInn,encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
  const {event,state}=skirmish;
@@ -239,10 +239,27 @@ function warmBattle(){
  if(!battleWarm)battleWarm=hero3d.prepareCombat().catch(err=>{battleWarm=null;throw err});
  return battleWarm;
 }
+function walkCombatGround(p,u,v,len){
+ if(zone==='world')return walkOverland(p,u,v,len,stage.obstacles);
+ if(zone==='field')return stepField(p,u,v,len,stage.obstacles);
+ if(zone==='lake')return stepLake(p,u,v,len,stage.obstacles,mizuchiResolved);
+ if(zone==='island')return stepIsland(p,u,v,len,stage.obstacles);
+ return step(p,u,v,len,variant,stage.obstacles,stage.castPositions,gardenOpen);
+}
+function walkEncounterTo(target){
+ if(Math.hypot(hero.x-target.x,hero.z-target.z)<.035)return Promise.resolve();
+ return new Promise(resolve=>{battleSpacing={target,resolve};});
+}
+function stopEncounterWalk(){if(battleSpacing){const {resolve}=battleSpacing;battleSpacing=null;resolve();}}
 function startCombat(event){
  if(skirmish||battleLoading)return;
  clear();battleLoading=true;game.dataset.encounterLoading='true';
- Promise.all([warmBattle(),prepareEncounterActor(event.enemy)]).then(([,sprite])=>beginLoadedCombat(event,sprite)).catch(error=>{
+ const before={x:hero.x,z:hero.z,face:[...face]};
+ const target=event.minGap?encounterRetreat(hero,event.center??event,event.minGap,walkCombatGround):hero;
+ const moved=Math.hypot(target.x-hero.x,target.z-hero.z)>.035;
+ if(moved)event={...event,originalPosition:before};
+ Promise.all([warmBattle(),prepareEncounterActor(event.enemy),moved?walkEncounterTo(target):Promise.resolve()]).then(([,sprite])=>beginLoadedCombat(event,sprite)).catch(error=>{
+  stopEncounterWalk();
   console.warn(error);encounterDelay=performance.now()+3000;
   dialog('緋月',['戦闘データを読み込めなかった。少し離れてから、もう一度近づいてください。']);
  }).finally(()=>{battleLoading=false;delete game.dataset.encounterLoading;});
@@ -256,19 +273,22 @@ function beginLoadedCombat(event,sprite){
  if(frameProbe)game.dataset.encounterGap=gap.toFixed(3);
  foe=createEncounterActor(event.enemy,sprite,renderer.isSoftware);
  foe.root.position.set(boss?MIZUCHI_POOL.x:fx,y,boss?MIZUCHI_POOL.z:fz);foe.root.visible=false;
- if(boss)foe.root.rotation.y=Math.atan2(hero.x-MIZUCHI_POOL.x,hero.z-MIZUCHI_POOL.z);
+ if(boss){const yaw=Math.atan2(hero.x-MIZUCHI_POOL.x,hero.z-MIZUCHI_POOL.z);
+  foe.root.rotation.y=yaw;foe.root.position.set(MIZUCHI_POOL.x-Math.cos(yaw)*.39,y-.08,MIZUCHI_POOL.z+Math.sin(yaw)*.39);
+ }
+ const foeFraming=foe.framingBounds?(()=>{
+  const {min,max}=foe.framingBounds.clone().expandByScalar(.18),yaw=foe.root.rotation.y;
+  return [min.x,max.x].flatMap(x=>[min.y,max.y].flatMap(y=>[min.z,max.z].map(z=>[foe.root.position.x+x*Math.cos(yaw)+z*Math.sin(yaw),foe.root.position.y+y,foe.root.position.z-x*Math.sin(yaw)+z*Math.cos(yaw)])));
+ })():null;
  scene.add(foe.root);
- const beforeFace=face;
+ const beforeFace=event.originalPosition?.face??face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1);clock(performance.now(),'field');
  const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equippedHero(heart,equipment),enemy,vitals:combatVitals,timing:campaignBattleTiming,rollCritical:rollBattleCritical}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
- for(let n=0;n<46;n++){
+ for(let n=0;n<(gap>3.7?62:46);n++){
   const p={x:hero.x+face[0]*clearAdvance,z:hero.z+face[1]*clearAdvance},expected={x:p.x+face[0]*.05,z:p.z+face[1]*.05};
-  if(zone==='world')walkOverland(p,...face,.05,stage.obstacles);
-  else if(zone==='field')stepField(p,...face,.05,stage.obstacles);
-  else if(zone==='lake')stepLake(p,...face,.05,stage.obstacles,mizuchiResolved);
-  else step(p,...face,.05,variant,stage.obstacles,stage.castPositions,gardenOpen);
+  walkCombatGround(p,...face,.05);
   if(Math.hypot(p.x-expected.x,p.z-expected.z)>.002)break;
   clearAdvance+=.05;
  }
@@ -280,12 +300,12 @@ function beginLoadedCombat(event,sprite){
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
   clearRecoil=dist;
  }
- skirmish={event,state,clock,boss,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
+ skirmish={event,state,clock,boss,foeFraming,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
  encounterIntro.start();encounterIntro.update(0,reduce);
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
- const redeemed=result.outcome==='win'&&skirmish.event.id===MIZUCHI_BOSS;
+ const redeemed=result.outcome==='win'&&skirmish.event.id===MIZUCHI_BOSS,originalPosition=skirmish.event.originalPosition;
  const grown=settleBattleGrowth(heart,skirmish.event.enemy,result.outcome,{
   hp:result.hp,mp:result.mp,items:result.items??combatVitals.items
  });
@@ -300,11 +320,15 @@ function resolveCombat(result,now){
  delete game.dataset.encounter;delete game.dataset.encounterState;delete game.dataset.battleMotion;delete game.dataset.battleClip;delete game.dataset.battleShot;clear();
  if(result.outcome==='lose')returnAfterDefeat();
  else if(redeemed){
-  lookMizuchi=true;
-  dialogue(bondPages(),()=>{
-   mizuchiResolved=true;game.dataset.mizuchiResolved='true';
-   bondSince=0;
-  },true);
+  const ceremony=()=>{
+   lookMizuchi=true;face=[...originalPosition?.face??face];
+   dialogue(bondPages(),()=>{
+    mizuchiResolved=true;game.dataset.mizuchiResolved='true';
+    bondSince=0;
+   },true);
+  };
+  if(originalPosition){battleLoading=true;void walkEncounterTo(originalPosition).then(()=>{battleLoading=false;ceremony();});}
+  else ceremony();
  }
 }
 function returnAfterDefeat(){
@@ -710,7 +734,7 @@ function action(){
   const dx=MIZUCHI_POOL.x-hero.x,dz=MIZUCHI_POOL.z-hero.z,d=Math.hypot(dx,dz)||1;face=[dx/d,dz/d];
   if(mizuchiResolved){dialogue(afterBondPages());return;}
   if(mizuchiSeen){
-   dialogue(challengePages(),()=>startCombat({id:MIZUCHI_BOSS,zone:'lake',enemy:'mizuchi',x:MIZUCHI_POOL.x-.2,z:MIZUCHI_POOL.z+1.85,repeatable:false}),true);
+   dialogue(challengePages(),()=>startCombat({id:MIZUCHI_BOSS,zone:'lake',enemy:'mizuchi',x:MIZUCHI_POOL.x-.2,z:MIZUCHI_POOL.z+1.85,center:MIZUCHI_POOL,minGap:6.25,repeatable:false}),true);
   }else dialogue(mizuchiBeat(false,Boolean(lakeClues&1)));
   return;
  }
@@ -798,6 +822,15 @@ function frame(now){
  }
 
  const intent=movementIntent(touch,inputs),fast=intent?.fast??false;let speed=0;
+ if(battleSpacing){
+  const dx=battleSpacing.target.x-hero.x,dz=battleSpacing.target.z-hero.z,d=Math.hypot(dx,dz);
+  if(d<.035)stopEncounterWalk();
+  else{
+   const u=dx/d,v=dz/d;face=[u,v];
+   speed=walkCombatGround(hero,u,v,Math.min(d,dt*1.85));
+   if(speed<.0001&&dt>.001)stopEncounterWalk();
+  }
+ }
  if(intent&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&cinema==='off'){
    const yaw=zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw;
    const [wx,wz]=relativeMotion(intent.x,intent.z,yaw);
@@ -872,16 +905,15 @@ function frame(now){
   const blocked=(x,z)=>stage.obstacles.blocks(x,z,x,z,.06)||stage.architectureBounds?.some(b=>
    x>=b.min.x-.12&&x<=b.max.x+.12&&z>=b.min.z-.12&&z<=b.max.z+.12);
   pose=fieldCombatShot({base:{...pose,fov:pose.fov??playLens()},hero:{...hero,y:ground},foe:{x:fx,y:foeY,z:fz},
-   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,leap:m==='attack'});
+   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,leap:m==='attack',foeFraming:skirmish.foeFraming});
   const elapsed=skirmish.t-state.phaseAt,attackCue=jumpBattleTiming.attack.impact;
-  const cut=!skirmish.boss&&(m==='ready'||m==='heroCast'||m==='useItem'||m==='win')?'hero':'wide';
+  const cut=fieldBattleCut(m);
   if(cut==='hero'){
    pose=fieldCommandShot({hero:{...hero,y:ground},foe:{x:fx,z:fz},wide:pose,aspect:cam.aspect,height,blocked,progress:elapsed/850,reduced:reduce});
   }else if(!reduce&&m==='attack'){
    const beat=Math.max(0,1-Math.abs(elapsed-attackCue)/290);
    pose={...pose,fov:pose.fov-(cam.aspect<.8?0:2.3)*beat*beat};
   }
-  if(skirmish.boss){pose=mizuchiBattleShot(hero,stage.height,cam.aspect,playLens(),m,reduce?0:p);if(m==='enemy'&&!reduce)pose.fov-=1.25*Math.sin(Math.PI*p);}
   if(cut!==skirmish.cut){hardLook=true;skirmish.cut=cut;}
   game.dataset.battleShot=cut==='hero'?(m==='ready'?'command':m==='win'?'victory':'technique'):'wide';
   const shellHold=state.setup.enemy.shell&&state.turn%3===0;
@@ -924,7 +956,7 @@ function frame(now){
   const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+recoilHop+Math.sin(Math.PI*retreat)*.10:0;
   const reaction=fieldEnemyReaction({mode:m,elapsed,acted:state.acted,hero,foe:{x:fx,z:fz},clearance:skirmish.clearRecoil,reduced:reduce,timing:jumpBattleTiming});
   const x=reaction.x-strike*.96*face[0],z=reaction.z-strike*.96*face[1];
-  if(skirmish.boss){const yaw=foe.root.rotation.y,drift=m==='enter'?.36*p:m==='leave'?.36*(1-p):.36;foe.root.position.set(MIZUCHI_POOL.x-Math.cos(yaw)*.39+Math.sin(yaw)*drift,streamY(MIZUCHI_POOL.x)-.08,MIZUCHI_POOL.z+Math.sin(yaw)*.39+Math.cos(yaw)*drift);}
+  if(skirmish.boss){const yaw=foe.root.rotation.y;foe.root.position.set(MIZUCHI_POOL.x-Math.cos(yaw)*.39,streamY(MIZUCHI_POOL.x)-.08,MIZUCHI_POOL.z+Math.sin(yaw)*.39);}
   else foe.root.position.set(x,height(x,z),z);
   if(frameProbe){
    game.dataset.foeSetback=reaction.offset.toFixed(3);

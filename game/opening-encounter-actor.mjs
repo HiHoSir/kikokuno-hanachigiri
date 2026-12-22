@@ -25,7 +25,7 @@ export function prepareEncounterActor(kind){
 }
 const scaleFor=(tex,h)=>h*tex.image.width/tex.image.height;
 export function createEncounterActor(kind,tex,soft=false){
- if(kind==='mizuchi'){const model=createMizuchiModel({scale:.92,soft,formId:3});return {...model,update:params=>model.update({...params,mode:'battle'})};}
+ if(kind==='mizuchi'){const model=createMizuchiModel({scale:.92,soft,formId:3});return {...model,framingBounds:new T.Box3().setFromObject(model.root),update:params=>model.update({...params,mode:'battle'})};}
  const {height,anchor,shadow:[sx,sz]}=enemySpriteSpec(kind);
  const material=celSprite(tex);
  material.transparent=false;

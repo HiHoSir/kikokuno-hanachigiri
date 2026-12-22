@@ -19,15 +19,6 @@ export function mizuchiShot(hero,height,aspect,fov){
  return {eye:[ex,Math.max(y+(portrait?4.8:3.75),height(ex,ez)+.96),ez],focus:[x,y+1.05,z+1.15],fov:portrait?Math.max(fov,53):Math.max(fov,43)};
 }
 const ease=(v)=>{const x=Math.min(1,Math.max(0,v));return x*x*(3-2*x);};
-// The fight is still in the same pool, but a slightly oblique view makes
-// the sword's path readable. Interpolate the angle through each attack.
-export function mizuchiBattleShot(hero,height,aspect,fov,mode,progress){
- const {x,z}=MIZUCHI_POOL,y=streamY(x),portrait=aspect<.8;
- const beat=mode==='attack'?Math.sin(Math.PI*Math.max(0,Math.min(1,progress)))**2:0;
- const ex=x+.78+beat*.28,ez=z+(portrait?10.9:8.8);
- return {eye:[ex,Math.max(y+(portrait?4.65:3.60),height(ex,ez)+.96),ez],
-  focus:[x+.06,y+1.05,z+1.25],fov:portrait?Math.max(fov,54)-beat*1.2:Math.max(fov,45)-beat*2.4};
-}
 export function mizuchiReveal(seen,elapsedMs,reduced=false){
  return !seen?0:reduced?1:ease((elapsedMs-180)/1150);
 }

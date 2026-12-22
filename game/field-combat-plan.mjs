@@ -58,7 +58,70 @@ export const commandLensWeight=(mode,previous,dt,reduced=false)=>{
  return previous+Math.max(-dt/duration,Math.min(dt/duration,target-previous));
 };
 
-export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduced=false,command=0,leap=false,blocked=()=>false}){
+// One cut table for all combatants. A persistent boss still uses the same
+// command, technique, victory and wide action cuts as ordinary opponents.
+export const fieldBattleCut=mode=>['ready','heroCast','useItem','win'].includes(mode)?'hero':'wide';
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const mul=(a,s)=>a.map(v=>v*s);
+const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
+const norm=v=>mul(v,1/(Math.hypot(...v)||1));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// Fit the variable-sized silhouettes along the same shoulder-shot bearing.
+// Only an oversized 3D actor supplies world-space silhouette corners; small
+// enemies keep the reviewed shot without any adjustment.
+function fitCombatSubjects(frame,hero,corners,aspect,height,fov){
+ const all=[...corners,...[-.32,.32].flatMap(x=>[0,1.68].flatMap(y=>[-.32,.32].map(z=>[hero.x+x,hero.y+y,hero.z+z])))];
+ let focus=frame.target.slice(),eye=frame.eye.slice(),dir=norm(sub(eye,focus));
+ const originalDistance=Math.hypot(...sub(eye,focus));
+ const center=corners.reduce((p,q)=>add(p,mul(q,1/corners.length)),[0,0,0]);
+ const targets=[[hero.x,hero.y+.10,hero.z],[center[0],Math.min(...corners.map(p=>p[1]))+.30,center[2]]];
+ const tan=Math.tan(fov*Math.PI/360),tx=tan*Math.max(.35,aspect)*.88,ty=tan*.83;
+ for(let i=0;i<4;i++){
+  const right=norm([dir[2],0,-dir[0]]),up=cross(dir,right);
+  if(i===0){
+   const xy=all.map(pt=>{const v=sub(pt,focus);return [dot(v,right),dot(v,up)];});
+   const xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys);
+   const xlo=Math.min(...xs),xhi=Math.max(...xs),landscape=aspect>=.8;
+   // The landscape battle notification occupies the lower right. The same
+   // framing fit reserves that HUD space for both combatants.
+   focus=add(focus,add(mul(right,(xlo+xhi)*.5+(landscape?(xhi-xlo)*.19:0)),mul(up,(lo+hi)*.5-(hi-lo)*(landscape?.16:.05))));
+  }
+  let distance=Math.max(2.1,originalDistance);
+  for(const point of all){const p=sub(point,focus);distance=Math.max(distance,dot(p,dir)+Math.max(Math.abs(dot(p,right))/tx,Math.abs(dot(p,up))/ty)+.12);}
+  eye=add(focus,mul(dir,distance));
+  let floor=height(eye[0],eye[2])+1.04;
+  // A centered opponent can still have its feet hidden behind a foreground
+  // hill. Raise only enough to clear the actual near-ground sightlines.
+  for(const pt of targets)for(let j=1;j<16;j++){const a=j/17,x=mix(eye[0],pt[0],a),z=mix(eye[2],pt[2],a);
+   floor=Math.max(floor,(height(x,z)+.04-pt[1]*a)/(1-a));
+  }
+  if(eye[1]>=floor-.015)break;
+  eye[1]=floor;dir=norm(sub(eye,focus));
+ }
+ return {eye,focus,fov};
+}
+
+// Back up from a large encounter anchor using the same swept map movement as
+// exploration. Do not teleport or push a player off a narrow bank.
+export function encounterRetreat(hero,center,minGap,walk){
+ const start={x:hero.x,z:hero.z},dx=hero.x-center.x,dz=hero.z-center.z,dist=Math.hypot(dx,dz);
+ if(dist>=minGap||dist<.001)return start;
+ let best=start,bestGap=dist;
+ for(const angle of [0,-.23,.23,-.43,.43]){
+  const u=(dx*Math.cos(angle)-dz*Math.sin(angle))/dist,v=(dx*Math.sin(angle)+dz*Math.cos(angle))/dist;
+  const p={...start};
+  for(let i=0;i<48&&Math.hypot(p.x-center.x,p.z-center.z)<minGap-.025;i++){
+   if(walk(p,u,v,Math.min(.075,minGap-Math.hypot(p.x-center.x,p.z-center.z)))<.001)break;
+  }
+  const gap=Math.hypot(p.x-center.x,p.z-center.z);
+  if(gap>bestGap){best=p;bestGap=gap;}
+  if(gap>=minGap-.025)break;
+ }
+ return best;
+}
+const largeShotCache=new WeakMap();
+export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduced=false,command=0,leap=false,blocked=()=>false,foeFraming=null}){
  const share=fieldCombatWeight(mode,progress,reduced);
  if(share===0)return base;
  const portrait=aspect<.8,dx=foe.x-hero.x,dz=foe.z-hero.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
@@ -73,18 +136,49 @@ export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduc
     if(blocked(mix(x,point.x,a),mix(z,point.z,a)))n++;
    }
   }
-  return n+Number(blocked(x,z))*10;
+  return n+Number(Boolean(blocked(x,z)))*10;
  };
  const at=side=>[hero.x-ux*back+sideX*bias*side,hero.z-uz*back+sideZ*bias*side];
  const sides=[stableSide,-stableSide];
  const side=lineCost(...at(sides[1]))<lineCost(...at(sides[0]))?sides[1]:sides[0];
- const [ex,ez]=at(side),fov=leap&&portrait?61:portrait?54:43;
- const frame=bambooView({eye:base.eye,target:base.focus,focal:base.fov},{...hero,foot:hero.y},foe,share,{
-  back,side:bias*side,eyeY:Math.max(portrait?1.86:1.70,height(ex,ez)-hero.y+1.20),
-  aim:leap?d*(portrait?.425:.52):Math.max(.44,Math.min(d*.61,1.68)),aimSide:leap?0:(portrait?-.22:-.075)*side,aimY:leap?(portrait?.83:1.01):portrait?.49:.83,focal:fov
- });
+ const fov=leap&&portrait?61:portrait?54:43;
+ const frameFor=(direction,b,weight)=>{
+  const ex=hero.x-ux*back+sideX*b*direction,ez=hero.z-uz*back+sideZ*b*direction;
+  return bambooView({eye:base.eye,target:base.focus,focal:base.fov},{...hero,foot:hero.y},foe,weight,{
+   back,side:b*direction,eyeY:Math.max(portrait?1.86:1.70,height(ex,ez)-hero.y+1.20),
+   aim:leap?d*(portrait?.425:.52):Math.max(.44,Math.min(d*.61,1.68)),aimSide:leap?0:(portrait?-.22:-.075)*direction,aimY:leap?(portrait?.83:1.01):portrait?.49:.83,focal:fov
+  });
+ };
  const push=(portrait?3.2:5)*smooth(command);
- return {eye:frame.eye,focus:frame.target,fov:frame.focal-push};
+ if(!foeFraming?.length){const frame=frameFor(side,bias,share);return {eye:frame.eye,focus:frame.target,fov:frame.focal-push};}
+ // The actor and encounter anchors do not move during this cut. Cache its
+ // fitted wide shot; the normal enter/leave blend is still evaluated per frame.
+ let cache=largeShotCache.get(foeFraming);
+ if(!cache){cache=new Map();largeShotCache.set(foeFraming,cache);}
+ const key=[aspect,leap,base.fov,...base.eye,...base.focus,hero.x,hero.y,hero.z,foe.x,foe.z,push].join(',');
+ const cached=cache.get(key);
+ const blend=best=>({eye:base.eye.map((v,i)=>mix(v,best.eye[i],share)),focus:base.focus.map((v,i)=>mix(v,best.focus[i],share)),fov:mix(base.fov,best.fov,share)});
+ if(cached)return blend(cached);
+ const center=foeFraming.reduce((p,q)=>add(p,mul(q,1/foeFraming.length)),[0,0,0]);
+ const destinations=[[hero.x,hero.y+.12,hero.z],[hero.x,hero.y+1,hero.z],center,[center[0],Math.min(...foeFraming.map(p=>p[1]))+.30,center[2]]];
+ const obstruction=eye=>{
+  let cost=Number(Boolean(blocked(eye[0],eye[2])))*20;
+  for(const point of destinations)for(let i=1;i<12;i++){const a=i/12,x=mix(eye[0],point[0],a),y=mix(eye[1],point[1],a),z=mix(eye[2],point[2],a);
+   if(blocked(x,z))cost++;
+   if(height(x,z)>y-.12)cost+=3;
+  }return cost;
+ };
+ let best=null,bestScore=Infinity;
+ // Use both existing sides, checking the actual fitted camera position. A
+ // narrower shoulder offset is available for every large model in dense terrain.
+ for(const direction of [side,-side])for(const factor of [1,.54,.18,.06]){
+  const wideFov=portrait?Math.max(fov,64):fov;
+  const candidate=fitCombatSubjects(frameFor(direction,bias*factor,1),hero,foeFraming,aspect,height,wideFov-push);
+  const distance=Math.hypot(...sub(candidate.eye,candidate.focus));
+  const score=obstruction(candidate.eye)*3+distance*.90+(direction!==side?.15:0)+(1-factor)*.40;
+  if(score<bestScore){bestScore=score;best=candidate;}
+ }
+ cache.set(key,best);return blend(best);
 }
 
 export function fieldFoeOpacity(state,progress,elapsed,reduced=false){
@@ -168,8 +262,8 @@ export function fieldCommandShot({hero,foe,wide,aspect,height,blocked=()=>false,
  const sideX=-v,sideZ=u,prefer=(wide.eye[0]-hero.x)*sideX+(wide.eye[2]-hero.z)*sideZ>=0?1:-1;
  const camera=side=>[hero.x+u*distance+sideX*1.40*side,hero.z+v*distance+sideZ*1.40*side];
  const obstruction=([x,z])=>{
-  let cost=Number(blocked(x,z))*20;
-  for(let i=1;i<10;i++)cost+=Number(blocked(mix(x,hero.x,i/10),mix(z,hero.z,i/10)));
+  let cost=Number(Boolean(blocked(x,z)))*20;
+  for(let i=1;i<10;i++)cost+=Number(Boolean(blocked(mix(x,hero.x,i/10),mix(z,hero.z,i/10))));
   return cost;
  };
  const a=camera(prefer),b=camera(-prefer);
