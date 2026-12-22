@@ -1,12 +1,13 @@
+import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=lakeArmory1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
-import {finishRegionalGround} from './sawane-regional-art.mjs?v=lakeInnShore1';
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=lakeArmory1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeFacing1';
 import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=lakeUniqueCast1';
+import {createLakeRooms} from './lake-rooms.mjs?v=lakeArmory1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
@@ -24,17 +25,17 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=lakeCottages1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=lakeArmory1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=valley28';
 import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakeIdle1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeArmory1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {residentTalk} from './lake-residents.mjs?v=lakeIdle1';
 import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiClue1';
-import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=lakeDoorWalk1';
+import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=lakeArmory1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -190,7 +191,7 @@ let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace(),overlandPace=createOverlandPace();
 const campaignBattleTiming=encounterTiming(addBattleBreathingRoom(jumpBattleTiming));
 const battleFloor=(x,z)=>zone==='valley'?surfaceHeight(x,z,cellSize):stage.height(x,z);
-let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,lastInn,encounterDelay=0;
+let battleLoading=false,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,equipment=equipmentEmpty(),lastInn,encounterDelay=0;
 const combatPanel=$('dusk-skirmish'),commands=$('skirmish-commands');
 function showCombat(){
  const {event,state}=skirmish;
@@ -250,7 +251,7 @@ function beginLoadedCombat(event,sprite){
  scene.add(foe.root);
  const beforeFace=face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1);clock(performance.now(),'field');
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:heroGrowth(heart),enemy,vitals:combatVitals,timing:campaignBattleTiming,rollCritical:rollBattleCritical}},0);
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equippedHero(heart,equipment),enemy,vitals:combatVitals,timing:campaignBattleTiming,rollCritical:rollBattleCritical}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
  for(let n=0;n<46;n++){
@@ -382,6 +383,11 @@ const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
 const browserStorage=()=>{try{return window.localStorage;}catch{return null;}};
 const lakeRooms=createLakeRooms(game,{
+ readGear:()=>gearShopView(money,heart,equipment),
+ transactGear:(id,mode)=>{
+  const next=equipmentAction(money,equipment,id,mode);
+  money=next.money;equipment=next.equipment;return next.notice;
+ },
  readShop:()=>{const heroStats=heroGrowth(heart);return {
   money,hp:combatVitals.hp,maxHp:heroStats.hp,mp:combatVitals.mp,maxMp:heroStats.mp,
   items:combatVitals.items,itemName:ITEM_NAME,price:DUMPLING_PRICE,itemRecovery:itemHeal,maxItems:OPENING_ITEMS
@@ -423,13 +429,33 @@ function refreshFieldMenu(){
  recordButton.disabled=!allowed;
  suspendButton.disabled=false;
  $('record-help').textContent=roomMenu?.interior.id==='inn'?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
- const grown=heroGrowth(heart);
+ const grown=equippedHero(heart,equipment);
  const values={...statusValues(grown,combatVitals),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:ITEM_NAME+' ×'+combatVitals.items};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
  // The current story only has 緋月 in the active party. No preview members enter save data.
  renderMenuParty(menuParty,[{name:'緋月',portrait:'../prototypes/combat-lab/dist/assets/face-camera/hizuki.webp',
   level:grown.level,hp:combatVitals.hp,maxHp:grown.hp,mp:combatVitals.mp,maxMp:grown.mp}]);
  for(const [kind,button] of Object.entries(recoverButtons))button.disabled=!fieldRecovery(kind,grown,combatVitals);
+ renderEquipmentMenu();
+}
+function renderEquipmentMenu(){
+ const holder=statusPanel.querySelector('[data-equipment-slots]'),stat=statusPanel.querySelector('[data-equipment-stats]');
+ const current=equippedHero(heart,equipment);stat.textContent='攻 '+current.atk+'　守 '+current.def;
+ holder.replaceChildren();
+ for(const slot of EQUIPMENT_SLOTS){
+  const section=document.createElement('section'),label=document.createElement('h4');
+  const worn=equipment.equipped[slot.id],item=GEAR_GOODS.find(g=>g.id===worn);
+  label.textContent=slot.label+'：'+(item?.name??slot.original);section.append(label);
+  for(const choice of equipmentCandidates(equipment,slot.id)){
+   const button=document.createElement('button');button.type='button';
+   const next=selectEquipment(equipment,slot.id,choice.id),preview=equippedHero(heart,next);
+   button.textContent=choice.name+(choice.id===worn?'（装備中）':'　攻 '+preview.atk+'　守 '+preview.def);
+   button.disabled=choice.id===worn;
+   button.onclick=()=>{if(!canUseMenu())return;equipment=next;refreshFieldMenu();fieldMenu.focus();menuNotice.textContent=choice.name+'に変えた。';};
+   section.append(button);
+  }
+  holder.append(section);
+ }
 }
 for(const [kind,button] of Object.entries(recoverButtons)){
  button.onclick=()=>{
@@ -466,7 +492,7 @@ function applyCheckpoint(slot){
  hero.x=slot?.x??spawn.x;hero.z=slot?.z??spawn.z;
  face=slot?.face??[Math.sin(initialYaw),-Math.cos(initialYaw)];
  gateStory=slot?.gateStory??'unmet';opened=gateStory==='helped';thanked=slot?.thanked??false;
- heart=slot?.heart??0;money=slot?.money??0;lastInn=slot?.lastInn;
+ heart=slot?.heart??0;money=slot?.money??0;equipment=equipmentCopy(slot?.equipment);lastInn=slot?.lastInn;
  combatVitals={...openingVitals(heroGrowth(heart)),...slot?.combatVitals};handled=slot?.handled??[];encounterDelay=0;
  teaState=slot?.teaState??'ready';stoneSeen=slot?.stoneSeen??false;lakeClues=slot?.lakeClues??0;
  game.dataset.gateStory=gateStory;game.dataset.teaStory=teaState;
@@ -476,7 +502,7 @@ function applyCheckpoint(slot){
  loadRegion();
 }
 function checkpointState(extra={}){
- return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,lakeClues,combatVitals,handled,heart,money,lastInn,...extra};
+ return {zone,...hero,face,gateStory,thanked,teaState,stoneSeen,lakeClues,combatVitals,handled,heart,money,equipment,lastInn,...extra};
 }
 function indoorCheckpoint(interior){
  const door=LAKE_ROOM_PLOTS.find(plot=>plot.id===interior.id)?.door;

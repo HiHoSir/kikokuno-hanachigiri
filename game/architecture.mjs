@@ -255,6 +255,7 @@ const lakeProfiles=Object.freeze({
  'plaster-home':{roof:[0x555b46,0x6c7051,0x818064],wall:0xcaba91,board:0x987455,kind:'shoji',awning:.30,lean:.045,pitch:.28,depth:.37,sweep:.14},
  mill:{roof:[0x685f48,0x827559,0x928063],wall:0xbaaa83,board:0x886b4d,kind:'board',awning:.35,lean:.06,pitch:.334,depth:.36,sweep:.15},
  inn:{roof:[0x4c5655,0x64665c,0x747468],wall:0xd6c495,board:0x96724e,kind:'shoji',awning:.42,lean:.01,pitch:.37,depth:.49,sweep:.26},
+ gear:{roof:[0x50534e,0x68665b,0x787468],wall:0xc6b28b,board:0x80674f,kind:'board',awning:.36,lean:.04,pitch:.30,depth:.38,sweep:.15},
  tea:{roof:[0x655848,0x796a54,0x8c795d],wall:0xd9c596,board:0xa2815b,kind:'shoji',awning:.46,lean:.04,pitch:.276,depth:.43,sweep:.18},
  fisher:{roof:[0x55615b,0x6b7461,0x7f8268],wall:0xb7ad89,board:0x7e6851,kind:'board',awning:.26,lean:.09,pitch:.243,depth:.34,sweep:.12}
 });
@@ -310,7 +311,7 @@ function transverseRoof(m,{x,z,w,d,e,rise,hip,p}){
 
 export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false,exterior=false}){
  if(id==='home')id='fisher';
- const across=exterior&&(id==='tea'||id==='inn');
+ const across=exterior&&(id==='tea'||id==='inn'||id==='gear');
  const p=lakeProfiles[id]??lakeProfiles.mill,L=x-w/2,R=x+w/2,F=z+d/2,B=z-d/2,E=y+h;
  const entry=x+w*.20, dw=.76, LH=entry-dw/2,RH=entry+dw/2, rise=w*(detailed?p.pitch:.31),crown=E+rise;
  const head=y+Math.min(h-.10,1.62), wL=L+.22,wR=LH-.20, wBottom=y+h*.42,wTop=y+h*.79;
@@ -528,8 +529,8 @@ export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false,exterior=f
    }
   }
  }
- if(id==='inn'||id==='tea'){
-  const cloth=id==='inn'?0x4a6e61:0x9c5541;
+ if(id==='inn'||id==='tea'||id==='gear'){
+  const cloth=id==='inn'?0x4a6e61:id==='gear'?0x534d55:0x9c5541;
   beam(m,[entry-.48,head-.07,F+.082],[entry+.48,head-.07,F+.082],.045,.047,wood.deep);
   for(let i=-1;i<=1;i++){
    const u=entry+i*.292, bottom=head-.35+.018*i;

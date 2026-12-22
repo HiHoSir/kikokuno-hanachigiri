@@ -5,6 +5,13 @@ import {celMaterial} from './toon.mjs';
 // Hand-cut strokes in local 0–1 coordinates; they stay legible without
 // textures, web fonts, or browser-dependent rendering of Japanese glyphs.
 const strokes={
+ 兵:[
+ [[.22,.25],[.78,.16]],[[.26,.27],[.26,.64]],[[.28,.42],[.77,.42]],[[.68,.43],[.68,.65]],[[.12,.65],[.88,.65]],[[.39,.73],[.25,.90]],[[.62,.73],[.81,.90]]
+ ],
+ 具:[
+ [[.27,.16],[.74,.16],[.74,.66]],[[.27,.17],[.27,.66]],[[.28,.31],[.73,.31]],[[.28,.46],[.73,.46]],[[.12,.66],[.87,.66]],[[.38,.75],[.23,.91]],[[.62,.75],[.81,.91]]
+ ],
+ gear:[[[.23,.83],[.75,.20],[.85,.13],[.79,.33],[.36,.88],[.23,.83]],[[.13,.68],[.44,.90]],[[.16,.90],[.29,.74]]],
  茶:[
   [[.12,.24],[.88,.24]],[[.34,.12],[.36,.37]],[[.67,.12],[.65,.37]],
   [[.50,.38],[.37,.51],[.12,.63]],[[.52,.39],[.66,.51],[.90,.61]],
@@ -34,7 +41,8 @@ const strokes={
 };
 const signs=Object.freeze({
  tea:{label:'茶店',front:0x783f32,edge:0xa4764d,text:0xffebbf},
- inn:{label:'宿',front:0x3c5149,edge:0x9f8159,text:0xffebbf}
+ inn:{label:'宿',front:0x3c5149,edge:0x9f8159,text:0xffebbf},
+ gear:{label:'兵具',front:0x51404a,edge:0xa98054,text:0xffebbf}
 });
 const C=n=>new T.Color(n);
 function quad(m,a,b,c,d,k){face(m,a,b,c,k);face(m,a,c,d,k);}
@@ -67,7 +75,11 @@ export function placeShopSigns(scene,frontages){
   solid(result,x,y,z,w,h,.073,C(style.edge));
   solid(result,x,y,z+.041,w-.070,h-.060,.017,C(style.front));
   const ink=C(style.text),front=z+.052;
-  if(kind==='tea'){
+  if(kind==='gear'){
+   painted(result,x-.365,y,front,.260,'gear',ink,.011);
+   painted(result,x-.087,y,front,.322,'兵',ink,.0115);
+   painted(result,x+.245,y,front,.322,'具',ink,.0115);
+  }else if(kind==='tea'){
    painted(result,x-.365,y,front,.260,kind,ink,.011);
    painted(result,x-.087,y,front,.322,'茶',ink,.0115);
    painted(result,x+.245,y,front,.322,'店',ink,.0115);

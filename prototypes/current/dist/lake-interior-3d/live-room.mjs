@@ -1,4 +1,4 @@
-import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=lakeCottages1';
+import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=lakeArmory1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
 export function roomSession(search,bridge){
@@ -15,6 +15,7 @@ export function roomArrival(plan,session){
 
 export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const {room,bridge}=session;
+ if(room==='gear')return gearRoomService(dialog,bridge,beforeOpen);
  const q=s=>dialog.querySelector(s),title=q('h2'),details=q('[data-details]'),stats=q('[data-stats]'),result=q('[data-result]'),confirm=q('[data-confirm]');
  let staying=false;
  const record=q('[data-room-record]');
@@ -60,4 +61,23 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   result.textContent=room==='tea'?'いらっしゃいませ。お茶とお団子はいかがですか？':'いらっしゃいませ。お泊まりですか？';
   refresh();dialog.showModal();
  };
+}
+
+function gearRoomService(dialog,bridge,beforeOpen){
+ const q=s=>dialog.querySelector(s),title=q('h2'),details=q('[data-details]'),stats=q('[data-stats]'),result=q('[data-result]'),list=q('[data-gear-goods]'),confirm=q('[data-confirm]');
+ const doc=dialog.ownerDocument;
+ function refresh(){
+  const state=bridge.readGear?.();list.replaceChildren();
+  if(!state)return;
+  stats.textContent='所持金 '+state.money+'両　攻 '+state.atk+'　守 '+state.def;
+  for(const item of state.goods){
+   const row=doc.createElement('section'),desc=doc.createElement('div'),name=doc.createElement('strong'),info=doc.createElement('small'),button=doc.createElement('button');
+   name.textContent=item.name;info.textContent=item.description+'　'+(item.worn?'装備中':item.owned?'所持':item.price+'両');
+   desc.append(name,info);button.type='button';button.textContent=item.worn?'外す':item.owned?'装備':'買う';
+   button.disabled=!item.owned&&state.money<item.price;
+   button.onclick=()=>{if(!dialog.open||button.disabled)return;result.textContent=bridge.transactGear(item.id,item.owned?'use':'buy');refresh();};
+   row.append(desc,button);list.append(row);
+  }
+ }
+ return ()=>{if(dialog.open)return;beforeOpen();title.textContent='兵具屋の店主';details.textContent='旅の装備かい？　身を守る道具も揃えておくといいぞ。';result.textContent='';confirm.hidden=true;list.hidden=false;dialog.showModal();refresh();};
 }

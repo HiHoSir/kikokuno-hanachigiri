@@ -1,8 +1,8 @@
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeIdle1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=lakePier1';
-import {placeShopSigns} from './shop-signs.mjs?v=lakeExteriors1';
-import {lakeCarpentry} from './architecture.mjs?v=lakeSpread1';
+import {placeShopSigns} from './shop-signs.mjs?v=lakeArmory1';
+import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
@@ -15,7 +15,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakeCottages1';
+import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,MILL_HOUSE,PIER,pierClearing} from './lakeside.mjs?v=lakeArmory1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -186,7 +186,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   if(carpentry){
    const exterior=scene.userData.lakeExteriors;
    lakeCarpentry(isCottage?cottages:carpentry,{x,y:base,z,w,d,h:t,id,detailed:scene.userData.lakeJoinery,exterior});
-   if(id==='tea'||id==='inn')shopFrontages.push({kind:id,x:exterior?x-w*.20:x,eaves:base+t-(exterior?.54:0),wallFront:z+d*.5,mount:exterior?.43:undefined});
+   if(id==='tea'||id==='inn'||id==='gear')shopFrontages.push({kind:id,x:id==='gear'?x:exterior?x-w*.20:x,eaves:base+t-(exterior?.54:0),wallFront:z+d*.5,mount:exterior?.43:undefined});
   }
   else house(built,x,base,z,w,d,t,i,scenery,polish);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.

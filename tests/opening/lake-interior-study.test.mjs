@@ -7,7 +7,7 @@ const plans=makePlans(JSON.parse(readFileSync(new URL('../../prototypes/current/
 test('indoor floor area follows the same rank as the village exteriors',()=>{
  const outdoor=[...LAKE_PLOTS].sort((a,b)=>b.w*b.d-a.w*a.d).map(p=>p.id);
  const inside=Object.keys(plans).sort((a,b)=>relativeArea(plans[b])-relativeArea(plans[a]));
- assert.deepEqual(outdoor,['inn','tea','home']);assert.deepEqual(inside,outdoor);
+ assert.deepEqual(outdoor,['inn','tea','gear','home']);assert.deepEqual(inside,outdoor);
 });
 test('every original room function remains reachable from its portal',()=>{
  for(const plan of Object.values(plans)){

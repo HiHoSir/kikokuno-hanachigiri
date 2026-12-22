@@ -1,12 +1,12 @@
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
-import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=lakeDoorWalk1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeIdle1';
+import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=lakeArmory1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeArmory1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeCottages1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=lakeCottages1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeCottages1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeUniqueCast1';
+import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeArmory1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=lakeArmory1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeArmory1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeArmory1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -28,7 +28,7 @@ async function boot(){
  let current='outside',wide=false,p={x:-1.65,z:-28.1},heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
- const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
+ const compareTitle={gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
   tea:'注文台と茶席。店員は茶店試作と同じです。',
@@ -104,11 +104,11 @@ async function boot(){
    });
   }finally{morning=false;}
  }
- const service=live&&(live.room==='tea'||live.room==='inn')?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
- const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
+ const service=live&&(live.room==='tea'||live.room==='inn'||live.room==='gear')?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
+ const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':current==='gear'?'兵具の受付':null);
  act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
-  const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
+  const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。',兵具の受付:'旅の装備は揃えておくといいぞ。',胴の見本:'藍緒で綴じた胴が並んでいる。',刀の見本:'鞘に納めた太刀が並んでいる。',籠手の見本:'革を重ねた籠手が置かれている。'};
   speech.textContent=t.resident?t.title+'「'+t.resident.line+'」':notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
   speechUntil=performance.now()+4200;speech.hidden=false;
  };

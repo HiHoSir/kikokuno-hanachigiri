@@ -1,5 +1,6 @@
+import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../../../game/assets/three.mjs';
-import {toWorld} from './plans.mjs?v=lakeCottages1';
+import {toWorld} from './plans.mjs?v=lakeArmory1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
@@ -153,6 +154,46 @@ export function buildInterior(s,plan){
    if(type==='counter'&&plan.id==='tea'){for(let i=0;i<4;i++){const x=X+W*(.12*i-.28);dish(x,Y+h+.04,Z);for(let j=0;j<3;j++)oval(x+(j-1)*.067,Y+h+.11,Z,.041,.041,.041,[0xcab275,0xdebfa4,0xa8a67c][i%3]);}}
    if(type==='counter'&&plan.id==='inn'){box(X+W*.23,Y+h+.065,Z,.32,.08,.23,0xbdac8e);round(X-W*.27,Y+h+.13,Z,.105,.16,.105,0x907459);}
    if(type==='shelf')for(let i=0;i<5;i++)round(X+W*(i-2)*.17,Y+h*.68,Z+D*.26,.105,.14,.10,i%2?0xc7b291:0x847d63);
+  }else if(type==='armory-armor'||type==='armory-swords'){
+   // Same display arrangement as the accepted gear-study: the left bay has
+   // lacquered lamellar armor, the right bay holds sheathed swords.
+   const hi=type==='armory-armor'?1.58:1.47;
+   box(X,Y+hi*.46,Z-D*.42,W,hi*.90,.08,lacquer);
+   for(const a of [-1,1])box(X+a*W*.47,Y+hi*.50,Z,.095,hi,D,beam);
+   box(X,Y+.10,Z,W,.20,D,beam);box(X,Y+.23,Z,W*.98,.07,D,rim);
+   box(X,Y+hi,Z-D*.28,W*1.04,.088,D*.45,rim);
+   if(type==='armory-armor'){
+    box(X,Y+.28,Z,W*.96,.052,D*.86,0x56636b);
+    for(let i=0;i<3;i++){
+     const u=X+(i-1)*W*.30,k=[0x80583c,0x455e72,0x515f51][i],trim=[0xb39159,0x9eafb0,0x929879][i];
+     box(u,Y+.34,Z,.43,.10,.42,0x71523b);
+     box(u,Y+.66,Z,.29,.56,.22,k);
+     for(let j=0;j<5;j++){
+      const yy=Y+.44+j*.089;
+      box(u,yy,Z+.127,.30,.074,.025,k);
+      for(const side of [-1,1])box(u+side*.091,yy,Z+.143,.014,.067,.015,trim);
+     }
+     for(const side of [-1,1])for(let j=0;j<3;j++)box(u+side*(.19+j*.014),Y+.86-j*.08,Z+.004,.16,.079,.25,k,side*.045);
+     for(const side of [-1,1])box(u+side*.10,Y+.37,Z+.105,.15,.20,.13,k);
+     oval(u,Y+1.11,Z,.153,.14,.146,k);
+     box(u,Y+1.015,Z+.113,.24,.048,.11,trim);
+     for(const side of [-1,1])box(u+side*.139,Y+.999,Z,.035,.105,.19,k);
+    }
+   }else{
+    for(let j=0;j<3;j++){
+     const h=Y+.40+j*.37;
+     box(X,h-.084,Z,W*.92,.06,D*.83,0x5c676b);
+     for(const side of [-1,1])box(X+side*W*.25,h+.018,Z,.064,.14,D*.31,beam);
+     box(X-W*.09,h+.122,Z+.03,W*.70,.072,.08,[0x443e3a,0x926446,0x514d56][j],-.015);
+     box(X+W*.27,h+.122,Z+.03,.043,.103,.11,0xa48956);
+     box(X+W*.36,h+.122,Z+.03,W*.16,.06,.067,0x534234);
+     for(let k=0;k<4;k++)box(X+W*.29+k*W*.035,h+.122,Z+.064,.020,.057,.012,0xc2ad83);
+    }
+   }
+  }else if(type==='armory-fitting'){
+   for(const a of [-1,1])for(const b of [-1,1])box(X+a*W*.38,Y+.18,Z+b*D*.34,.073,.36,.071,beam);
+   box(X,Y+.40,Z,W,.073,D,rim);
+   for(let j=0;j<3;j++)for(let k=0;k<2;k++)box(X+(j-1)*W*.29+(k-.5)*.10,Y+.49,Z+.02,.11,.12,.25,[0x6a4e36,0x526776,0x6d7770][j]);
   }else if(type==='futon'){
    box(X,Y+.052,Z,W,.104,D,0xc4b9a0);
    box(X,Y+.113,Z+D*.055,W*.98,.069,D*.78,0x827c70);
@@ -214,7 +255,7 @@ export function buildInterior(s,plan){
  if(plan.tree){const [X,Z]=toWorld(plan,...plan.tree.slice(0,2));round(X,.6,Z,.083,1.2,.077,0x6b5040);for(let i=0;i<8;i++)oval(X+(.5-rnd(i))*.9,1.2+rnd(i+3)*.68,Z+(.5-rnd(i+9))*.84,.48,.29,.43,[0x737c54,0x8f9567,0x59674c][i%3]);}
  if(plan.edgeWater){const [X,Z]=toWorld(plan,386,150);box(X,-.09,Z,3.7,.089,5.05,water);
   for(let i=0;i<22;i++){const m=box(X+(.5-rnd(i))*.57,-.032,Z+(.5-rnd(i+71))*4.12,.13+rnd(i+90)*.15,.004,.012,0xa1b3a2);ripples.push([m,m.position.x,m.position.z,i]);}}
- const thresholds={inn:[119,194,566],tea:[72,172,268],home:[plan.door?.[0],plan.door?.[1],244]};
+ const thresholds={inn:[119,194,566],tea:[72,172,268],gear:[157,260,264],home:[plan.door?.[0],plan.door?.[1],244]};
  const [x0,x1,z0]=thresholds[plan.id]??[...plan.door,plan.entry[1]];
  for(const x of [x0,x1]){
   const [X,Z]=toWorld(plan,x,z0);box(X,.43,Z,.146,.86,.163,beam);
@@ -224,10 +265,16 @@ export function buildInterior(s,plan){
  return {update(t){for(const [m,x,z,i] of ripples){m.position.x=x+.06*Math.sin(t*.9+i);m.position.z=z+.018*Math.cos(t*1.25+i);m.scale.x=.17+.08*Math.sin(t*1.7+i);}}};
 }
 async function staffArt(ref,approachBow){
- const png=ref.single??ref.atlas+'.png';
+ const png=ref.counterAtlas??ref.single??ref.atlas+'.png';
  const image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(png,import.meta.url).href;});
  let map,motion,paint;
- if(ref.atlas){
+ if(ref.counterAtlas){
+  const c=document.createElement('canvas');c.width=96;c.height=144;const ctx=c.getContext('2d');map=new T.CanvasTexture(c);
+  let row=-1;
+  paint=pose=>{if(row===pose.row)return;row=pose.row;ctx.clearRect(0,0,96,144);ctx.drawImage(image,0,row*144,96,144,0,0,96,144);map.needsUpdate=true;};
+  motion={reset(){row=-1;},greet(){},update(guest){return {row:merchantPose({x:guest.x,y:guest.z}),col:0};}};
+  paint({row:0});
+ }else if(ref.atlas){
   const a=await fetch(new URL(ref.atlas+'.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('店員のモーションを読み込めませんでした');return r.json();});
   const c=document.createElement('canvas'),[w,h]=a.size;
   c.width=w;c.height=h;const g=c.getContext('2d');map=new T.CanvasTexture(c);

@@ -4,14 +4,14 @@ import * as T from '../../game/assets/three.mjs';
 import {buildLakeside} from '../../game/lakeside-scene.mjs';
 import {LAKE_PLOTS} from '../../game/lakeside.mjs';
 
-test('shop signs mark tea and lodging, but not the private home or mill',()=>{
+test('shop signs mark tea, lodging and armory, but not the private home or mill',()=>{
  const scene=new T.Scene();
  Object.assign(scene.userData,{sawaneRegional:true,lakeCarpentry:true});
  const stage=buildLakeside(scene,false,true,false);
  const signs=scene.getObjectByName('shop-signs');
  assert.ok(signs?.isMesh,'expected physical signs in the shop preview');
- assert.deepEqual(signs.userData.shopSigns.map(({kind,label})=>[kind,label]),[['tea','茶店'],['inn','宿']]);
- assert.ok(signs.geometry.attributes.position.count<1400);
+ assert.deepEqual(signs.userData.shopSigns.map(({kind,label})=>[kind,label]),[['tea','茶店'],['inn','宿'],['gear','兵具']]);
+ assert.ok(signs.geometry.attributes.position.count<2100);
  signs.updateMatrixWorld();
  for(const {kind,x,y,z,w,h} of signs.userData.shopSigns){
   const plot=LAKE_PLOTS.find(p=>p.id===kind);

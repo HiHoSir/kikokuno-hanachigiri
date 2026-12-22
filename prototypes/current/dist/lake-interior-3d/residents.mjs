@@ -40,7 +40,7 @@ export function roomTarget(plan,p,residents){
   const d=meters(plan,p,resident);
   if(d<range&&inSight(plan,p,resident)){range=d;best={title:resident.name,label:'話す',resident};}
  }
- if(best?.title==='受付'||best?.title==='注文台')best.label='話す';
+ if(best?.title==='受付'||best?.title==='注文台'||best?.title==='兵具の受付')best.label='話す';
  return best;
 }
 export async function mountRoomResidents(scene,plan,makeShadow){

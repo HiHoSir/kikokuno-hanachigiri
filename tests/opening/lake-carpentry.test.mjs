@@ -16,7 +16,7 @@ test('Lake carpentry is opt-in, batched, and gives each original doorway a physi
  assert.equal(normal.scene.getObjectByName(key),undefined);
  const art=preview.scene.getObjectByName(key);
  assert.ok(art?.isMesh,'expected one shared architecture mesh');
- assert.ok(art.geometry.attributes.position.count/3<9500);
+ assert.ok(art.geometry.attributes.position.count/3<12000);
  art.updateMatrixWorld();
  for(const {id,x,z,w,d} of [...LAKE_PLOTS,MILL_HOUSE]){
   const entry=x+w*.2,F=z+d*.5;

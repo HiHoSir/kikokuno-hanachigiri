@@ -1,8 +1,9 @@
 import * as inn from '../inn-study/layout.mjs';
 import {heightAt,slab,treads} from '../inn-study/space.mjs';
 import * as tea from '../tea-study/layout.mjs';
+import * as gear from '../gear-study/layout.mjs';
 import {compile} from '../home-study/plan.mjs';
-import {LAKE_COTTAGES} from '../../../../game/lakeside.mjs?v=lakeCottages1';
+import {LAKE_COTTAGES} from '../../../../game/lakeside.mjs?v=lakeArmory1';
 
 // The last 19 cm of each actual entrance slab are the outward threshold.
 const exitLine=([x,z,w,depth],scale)=>[x+.13/scale,x+w-.13/scale,z+depth-.19/scale];
@@ -49,6 +50,13 @@ export function makePlans(fish,homes={}){
    props:[stamp('counter',tea.counter),stamp('shelf',tea.cabinet),stamp('grill',tea.grill),...tea.tables.map((r,i)=>stamp('tea-table',r,i?0:tea.riser)),stamp('stove',tea.stove),stamp('pot',tea.pot),...tea.benches.map(r=>stamp('bench',r)),stamp('lantern',tea.lanternFoot)],
    staff:[{x:tea.clerk.x,z:tea.clerk.y,atlas:'../tea-study/assets/tea-hostess-c2',name:'茶店の店員'},{x:tea.grillCook.x,z:tea.grillCook.y,single:'../tea-study/assets/dango-cook.png',name:'焼き場の店員'}],
    targets:[['注文台',tea.service.x,tea.service.y],['小上がり',305,150]]},
+  gear:{id:'gear',exit:exitLine(gear.entry,.021),title:'鉄灯の兵具屋',scale:.021,origin:[208,170],spawn:[gear.spawn.x,gear.spawn.y],bounds:[24,23,368,283],clear:gear.clear,move:gear.move,path:gear.path,level:gear.elevation,
+   floors:[stamp('base',gear.room),stamp('stone',gear.entry)],
+   windows:[{x:164,w:96,y:37,h:54,cols:7,rows:3,kind:'paper'}],
+   walls:[[24,23,392,23,'window-wall'],[24,23,24,264,'side'],[392,23,392,264,'side'],[24,264,157,264,'low'],[260,264,392,264,'low']],
+   props:[stamp('counter',gear.counter),stamp('armory-armor',gear.armorBay),stamp('armory-swords',gear.swordBay),stamp('armory-fitting',gear.fitting),stamp('chest',gear.chest),stamp('lantern',gear.lamp)],
+   staff:[{x:gear.clerk.x,z:gear.clerk.y,counterAtlas:'../gear-study/assets/merchant-counter.png',name:'兵具屋の店主'}],
+   targets:[['兵具の受付',gear.service.x,gear.service.y],['胴の見本',...gear.exhibits.armor],['刀の見本',...gear.exhibits.sword],['籠手の見本',...gear.exhibits.fitting]]},
   ...(homes.farm?{'cedar-home':cottagePlan('cedar-home',homes.farm,.019)}:{}),
   ...(homes.weave?{'plaster-home':cottagePlan('plaster-home',homes.weave,.018)}:{}),
   home:{...f,id:'home',exit:exitLine(f.entry,.021),title:'漁師の家',scale:.021,origin:[218,148],bounds:[28,28,384,259],walls:shoreWalls(f),

@@ -18,6 +18,7 @@ export const LAKE_PLOTS=Object.freeze([
  {id:'tea',title:'湖畔の茶店',x:-3.82,z:-32.2,w:3.25,d:2.15,h:1.94,y:1.40,from:[-1,-30.3,1.31]},
  {id:'inn',title:'湖畔の宿',x:-6.85,z:-27.75,w:3.8,d:2.6,h:1.97,y:1.66,from:[-1.85,-24.25,1.37]},
  {id:'home',title:'漁師の家',x:0.75,z:-37.45,w:2.7,d:2.25,h:1.74,y:1.49,from:[-1,-33.85,1.34]},
+ {id:'gear',title:'鉄灯の兵具屋',x:-9.65,z:-17.35,w:3.08,d:2.16,h:1.91,y:2.31,from:[-6,-14.55,2.34]},
 ].map(lakePlot));
 // The cottages reuse village carpentry and the existing home-study floor plans.
 export const LAKE_COTTAGES=Object.freeze([

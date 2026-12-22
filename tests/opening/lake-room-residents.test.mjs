@@ -12,6 +12,7 @@ const plans=makePlans(homes.fish,homes);
 test('each room has one existing resident who can be approached and spoken to, without taking over existing actions',()=>{
  for(const [id,plan] of Object.entries(plans)){
   const residents=roomResidents(id);
+  if(id==='gear'){assert.equal(residents.length,0,'dedicated merchant only');continue;}
   assert.equal(residents.length,1,id);
   const [npc]=residents;
   assert.ok(LAKE_RESIDENTS.some(person=>person.asset===npc.asset),id);
@@ -28,6 +29,7 @@ test('each indoor placement represents a distinct person, not a copied outdoor v
  const ids=new Set(outdoor.map(n=>n.id));
  const names=new Set(['漁師',...outdoor.map(n=>residentTalk(n.id)?.who).filter(Boolean)]);
  for(const id of Object.keys(plans)){
+  if(id==='gear')continue;
   const [npc]=roomResidents(id);
   assert.ok(npc.id,'Resident identity is required in '+id);
   assert.ok(!ids.has(npc.id),'Same person appears in another location: '+npc.id);
@@ -62,6 +64,7 @@ test('traveller kasa overlaps the top of the actual head, has a wide brim, and a
 test('room NPCs block passing through but never trap resumed player state',()=>{
  for(const [id,plan] of Object.entries(plans)){
   const residents=roomResidents(id),[npc]=residents;
+  if(id==='gear')continue;
   assert.equal(blocksResident(plan,residents,npc.approach,npc),true,id);
   assert.equal(blocksResident(plan,residents,npc,npc.approach),false,id);
  }
@@ -70,7 +73,7 @@ test('tap-walk to resident, fixtures and exit stays clear in every room',()=>{
  for(const [id,p] of Object.entries(plans)){
   const residents=roomResidents(id);
   const [npc]=residents,[left,right,line]=p.exit;
-  const destinations=[...p.targets,['会話',npc.approach.x,npc.approach.z],['戸口',(left+right)/2,line+1]];
+  const destinations=[...p.targets,...(npc?[['会話',npc.approach.x,npc.approach.z]]:[]),['戸口',(left+right)/2,line+1]];
   for(const [title,x,z] of destinations){
    let from=p.spawn;
    const route=p.path(...from,x,z);
