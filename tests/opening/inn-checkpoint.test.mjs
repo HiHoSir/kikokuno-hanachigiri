@@ -4,7 +4,7 @@ import {settleDefeat,innCheckpoint,LAKE_INN} from '../../game/inn-checkpoint.mjs
 import {INN_PRICE,restAtLakeInn} from '../../game/lake-economy.mjs';
 import {heroGrowth} from '../../game/hero-growth.mjs';
 import {loadSuspend,writeSuspend} from '../../game/suspend.mjs';
-import {LOCAL_START,lakeAction,walkable} from '../../game/lakeside.mjs';
+import {LOCAL_START,walkable} from '../../game/lakeside.mjs';
 import {FIELD_SPAWN} from '../../game/northeast-field.mjs';
 const grown=heroGrowth(0), fresh={hp:42,mp:15,items:0};
 const slot={zone:'lake',...LOCAL_START,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,heart:0,money:31,combatVitals:fresh};
@@ -19,7 +19,7 @@ test('defeat loses the floor of 25% of money, heals, and uses a real door or exi
  assert.equal(settleDefeat(3,spent,grown).lost,0);
  const inn=innCheckpoint(LAKE_INN);
  assert.equal(inn.zone,'lake');assert.equal(inn.room,'inn');
- assert.ok(walkable(inn.x,inn.z));assert.equal(lakeAction(inn)?.room,'inn');
+ assert.ok(walkable(inn.x,inn.z));
  assert.equal(innCheckpoint('bogus'),null);
  assert.equal(innCheckpoint(null),null);
  assert.ok(Number.isFinite(FIELD_SPAWN.x));

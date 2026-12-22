@@ -1,6 +1,6 @@
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
-import {LAKE_ROOM_PLOTS,stepLake,lakeAction} from '../../../../game/lakeside.mjs?v=lakeCottages1';
+import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=lakeDoorWalk1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeCottages1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeCottages1';
@@ -25,7 +25,7 @@ async function boot(){
  const cam=new T.OrthographicCamera(-1,1,1,-1,.05,85),ray=new T.Raycaster();
  const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
  const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
- let current='outside',wide=false,p={x:-1.65,z:-28.1},returnPos=null,heading=Math.PI,phase=0;
+ let current='outside',wide=false,p={x:-1.65,z:-28.1},heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
  const compareTitle={inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
@@ -33,19 +33,18 @@ async function boot(){
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
   tea:'注文台と茶席。店員は茶店試作と同じです。',
   home:'漁具を置く土間から、上がり框を越えて板の間や縁側へ。',
-  outside:'戸口に近づいてAで入れます。上のボタンで三軒を直接比較できます。'
+  outside:'戸口まで歩くと入れます。上のボタンでも各室内を比較できます。'
  };
- const go=(id,{door=false}={})=>{
+ const go=id=>{
   if(live&&id!==live.room)return;
   if(id===current&&ready)return;
   if(id!=='outside'&&!rooms.has(id))return;
   const prevId=current;
   if(id==='outside'){
    const door=LAKE_ROOM_PLOTS.find(x=>x.id===prevId)?.door;
-   p=returnPos?{...returnPos}:door?{x:door.x,z:door.z+.075}:{x:-1.65,z:-28.1};
-   state=outside;heading=0;returnPos=null;
+   p=door?{x:door.x,z:door.z+.075}:{x:-1.65,z:-28.1};
+   state=outside;heading=0;
   }else{
-   returnPos=door&&prevId==='outside'?{...p}:null;
    const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;
    const saved=live?.bridge.interior;heading=saved?.id===id&&x===saved.x&&z===saved.z?saved.heading:Math.PI;
   }
@@ -83,7 +82,7 @@ async function boot(){
  syncCameraMode();
  wideButton.onclick=()=>{wide=!wide;snap=true;syncCameraMode();};
  function target(){
-  if(current==='outside'){const t=lakeAction(p);return t?.room?{room:t.room,label:'入る'}:null;}
+  if(current==='outside')return null;
   return roomTarget(plans[current],p,rooms.get(current).residents.cast);
  }
  const snapshot=()=>({x:p.x,z:p.z,heading});
@@ -107,7 +106,7 @@ async function boot(){
  }
  const service=live&&(live.room==='tea'||live.room==='inn')?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':null);
- act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;if(t.room){go(t.room,{door:true});return;}
+ act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。'};
   speech.textContent=t.resident?t.title+'「'+t.resident.line+'」':notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
@@ -162,6 +161,8 @@ async function boot(){
    if(len>.005&&!walkRoom(P,dx*d/len,dz*d/len))route=[];
    else if(len<.8)route.shift();
   }
+  const entry=!P&&crossedLakeRoom(from,p);
+  if(entry){go(entry.id);requestAnimationFrame(tick);return;}
   if(P&&crossedRoomExit(P,from,p)){leaveRoom();requestAnimationFrame(tick);return;}
   const dx=p.x-from.x,dz=p.z-from.z,moved=Math.hypot(dx,dz)*(P?.scale??1);
   if(moved>.0005)heading=Math.atan2(dx,dz);

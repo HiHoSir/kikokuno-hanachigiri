@@ -21,7 +21,7 @@ test('the four spots have distinct roles and approachable talk spots without mas
   assert.equal(lakeAction(n.approach,'previous'),undefined);
   assert.equal(lakeAction(n.approach,false),undefined);
  }
- for(const plot of LAKE_PLOTS)assert.equal(lakeAction(plot.door,true)?.room,plot.id);
+ for(const plot of LAKE_PLOTS)assert.equal(lakeAction(plot.door,true)?.room,undefined);
  assert.equal(lakeAction({x:16,z:1},true),undefined);
 });
 
@@ -73,7 +73,7 @@ test('ordinary houses are grounded beside existing routes, with working doors an
  assert.ok(world.getObjectByName('lakeside-cottages').geometry.attributes.position.count/3<8000);
  for(const p of LAKE_COTTAGES){
   assert.ok(walkable(p.door.x,p.door.z));
-  assert.equal(lakeAction(p.door,true)?.room,p.id);
+  assert.equal(lakeAction(p.door,true)?.room,undefined);
   assert.ok(stage.obstacles.blocks(p.x,p.z+p.d*.85,p.x,p.z));
  }
  for(const [i,[x,z]] of ROAD.slice(2,-1).entries()){

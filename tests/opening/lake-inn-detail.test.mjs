@@ -64,5 +64,5 @@ test('detail is rendered in batches, does not change the walkable approach or in
   assert.equal(live.stage.height(x,z),base.stage.height(x,z));
   assert.equal(live.stage.obstacles.blocks(x,z,x+.17,z+.09),base.stage.obstacles.blocks(x,z,x+.17,z+.09));
  }
- assert.equal(lakeAction(inn.door)?.room,'inn');
+ assert.equal(lakeAction(inn.door)?.room,undefined);
 });

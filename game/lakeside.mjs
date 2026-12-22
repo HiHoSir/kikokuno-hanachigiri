@@ -121,9 +121,17 @@ export function lakeCrossing(zone,p){
  return zone==='field'?Math.hypot(p.x-enterLake.x,p.z-enterLake.z)<.50:zone==='lake'&&Math.hypot(p.x-lakeReturn.x,p.z-lakeReturn.z)<.51;
 }
 const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
+// Cross the top of the front steps, not a proximity circle around the house.
+export function crossedLakeRoom(from,to){
+ if(to.z>=from.z)return;
+ return LAKE_ROOM_PLOTS.find(({door})=>{
+  const line=door.front+.43;
+  if(from.z<=line||to.z>line)return false;
+  const x=from.x+(to.x-from.x)*(from.z-line)/(from.z-to.z);
+  return Math.abs(x-door.x)<=.38;
+ });
+}
 export function lakeAction(p,expanded=false,positions){
- const room=LAKE_ROOM_PLOTS.find(preset=>p.z>preset.door.front+.13&&at(p,preset.door,.86));
- if(room)return {id:'room-'+room.id,room:room.id,label:room.title+'に入る'};
  if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
  const person=residentTarget(p,expanded,positions);
  if(person)return {id:person.id,label:'話す'};

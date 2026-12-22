@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import * as T from '../../game/assets/three.mjs';
-import {LAKE_ROOM_PLOTS,LOCAL_START,LOCAL_GATE,BRIDGES,OBSERVE,stepLake,lakeAction} from '../../game/lakeside.mjs';
+import {LAKE_ROOM_PLOTS,LOCAL_START,LOCAL_GATE,BRIDGES,OBSERVE,stepLake,crossedLakeRoom} from '../../game/lakeside.mjs';
 import {VILLAGE_GATE,VILLAGE_OUT,VILLAGE_RETURN,travelAt} from '../../game/overland.mjs';
 import {buildLakeside} from '../../game/lakeside-scene.mjs';
 import {buyLakeDumpling,restAtLakeInn,villagerRelief,INN_PRICE,travelProceeds,DUMPLING_PRICE,MAX_MONEY} from '../../game/lake-economy.mjs';
@@ -23,8 +23,18 @@ test('the bridge and every room threshold are reachable with actual props, not t
   const stage=buildLakeside(new T.Scene(),soft,true,true);
   const found=new Set(), markers=new Set(), queue=[{...LOCAL_START}],d=.35;
   for(let i=0;i<queue.length&&found.size<LAKE_ROOM_PLOTS.length;i++){
-   const p=queue[i], action=lakeAction(p);
-   if(action?.room)found.add(action.room);
+   const p=queue[i];
+   for(const {id,door} of LAKE_ROOM_PLOTS){
+    if(found.has(id))continue;
+    // Join the exact door approach from the coarse village navigation grid.
+    const dx=door.x-p.x,dz=door.z+.075-p.z,dist=Math.hypot(dx,dz);
+    if(dist>.62||p.z<=door.front+.43)continue;
+    const next={...p};
+    if(dist>.001&&stepLake(next,dx/dist,dz/dist,dist,stage.obstacles)<dist-.002)continue;
+    const before={...next};
+    stepLake(next,0,-1,.34,stage.obstacles);
+    if(crossedLakeRoom(before,next)?.id===id)found.add(id);
+   }
    for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){
     const key=[Math.round((p.x-LOCAL_START.x)/d)+x,Math.round((p.z-LOCAL_START.z)/d)+z].join(',');
     if(markers.has(key))continue;
@@ -36,7 +46,7 @@ test('the bridge and every room threshold are reachable with actual props, not t
   }
   assert.deepEqual([...found].sort(),LAKE_ROOM_PLOTS.map(p=>p.id).sort());
   for(const p of LAKE_ROOM_PLOTS){
-   assert.equal(lakeAction({x:p.door.x,z:p.door.front-.15})?.room,undefined);
+   assert.equal(crossedLakeRoom({x:p.door.x,z:p.door.front-.15},p.door),undefined);
    assert.ok(Math.abs(stage.height(p.door.x,p.door.front)-stage.height(p.door.x,p.door.z))<.25);
   }
  }

@@ -6,7 +6,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=fieldMenu1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleWindow1';
 import {LAKE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=lakeFade1';
-import {createLakeRooms} from './lake-rooms.mjs?v=lakeCottages1';
+import {createLakeRooms} from './lake-rooms.mjs?v=lakeDoorWalk1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=overlandBattle1';
 import {portraitCenterShift,applyWalkingLens} from './walking-camera.mjs?v=portraitcenter1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=overlandBattle1';
@@ -34,7 +34,7 @@ import {buildLakeside} from './lakeside-scene.mjs?v=lakeCottages1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {residentTalk} from './lake-residents.mjs?v=indoorNeighbors1';
 import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiClue1';
-import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakeCottages1';
+import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=lakeDoorWalk1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -173,7 +173,6 @@ const lakeFlags=interactionFlags(cellSize,[
  ['pass',visibleLakeGate.x,0,visibleLakeGate.z,'village-exit'],
  ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
  ['pier-boat',PIER_LOOK.x,0,PIER_LOOK.z,'pier-boat'],
- ...LAKE_ROOM_PLOTS.map(p=>['room-'+p.id,p.door.x,0,p.door.front,'room-'+p.id]),
  ]);
 const worldFlags=interactionFlags(cellSize,[
  ['field-village',VILLAGE_GATE.x,0,VILLAGE_GATE.z,'village-enter'],
@@ -405,7 +404,11 @@ const lakeRooms=createLakeRooms(game,{
   }
   return {stayed:rested.stayed,notice:rested.notice};
  },
- onClose:()=>{delete game.dataset.lakeRoom;clear();game.focus({preventScroll:true});}
+ onClose:id=>{
+  const door=LAKE_ROOM_PLOTS.find(plot=>plot.id===id)?.door;
+  if(zone==='lake'&&door){hero.x=door.x;hero.z=door.z+.075;face=[0,1];}
+  delete game.dataset.lakeRoom;clear();game.focus({preventScroll:true});
+ }
 });
 const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
 const canInspect=()=>!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;
@@ -642,7 +645,6 @@ function action(){
   return;
  }
  if(s?.map){travelOldRoad(s);return;}
- if(s?.room&&zone==='lake'){clear();if(lakeRooms.open(s.room))game.dataset.lakeRoom=s.room;return;}
  if(s?.id==='wind-stone'||s?.id==='overlook'){dialogue(hanagasuminoShot(zone));return;}
  if(s?.id==='petal-stone'){stoneSeen=true;game.dataset.petal='found';dialog('緋月',(teaState==='examined'?['花びらが二枚……谷で見た印と同じだ。','小さな方だけ、先が欠けてる。偶然じゃなさそう。']:['花びらが二枚……自然についた傷には見えない。','小さな方だけ、先が欠けてる。覚えておこう。']));return;}
  const resident=zone==='lake'?residentTalk(s?.id):null;
@@ -736,6 +738,10 @@ function frame(now){
    const [wx,wz]=relativeMotion(intent.x,intent.z,yaw);
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
    speed=zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
+   const crossed=zone==='lake'&&speed>0?crossedLakeRoom({x:prevX,z:prevZ},hero):null;
+   if(crossed&&lakeRooms.open(crossed.id)){
+    game.dataset.lakeRoom=crossed.id;clear();requestAnimationFrame(frame);return;
+   }
    if(openingStory&&speed>0){
     const travel=travelAt(zone,hero,true,[hero.x-prevX,hero.z-prevZ].map(v=>v/(speed||1)),lakeCarpentryPreview);
     if(travel)travelOldRoad(travel);
@@ -974,7 +980,7 @@ function frame(now){
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
- lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],...LAKE_ROOM_PLOTS.map(p=>[p.door,'room-'+p.id])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
+ lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],[PIER_LOOK,'pier-boat']].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?(nearby(VILLAGE_GATE,7.8)?['field-village']:[]):[],s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
