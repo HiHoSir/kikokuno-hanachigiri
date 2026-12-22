@@ -59,3 +59,11 @@ python -c 'from PIL import Image; im=Image.open("atlas.png").convert("RGB"); im.
 ```
 
 LNC2: 12バイトのヘッダに頂点数、インデックス数。各頂点は1/8192mの位置 i16×3、正規化UV u16×2。インデックスは u16。色テクスチャはsRGBのWebP。湖畔の村だけで読む。4体の転送量は約890KB。頭部は横への引き延ばしを抑え、縦横・奥行きの釣り合いを取り直した。未補正との比較は従来の `lakeResidents=unfit` で可能。
+
+### 採用済みの漁師の顔（2026-12-22）
+
+現行の漁師だけ、既存の `fisher-indigo` 素体・藍の鉢巻・ひげ・UVを維持しつつ、
+顎と鼻筋、頭部の奥行きを調整。緋月、布染めの里人、子供は変更しない。
+`game/lake-residents.mjs` の `fitFisherFace` が現在の静止メッシュに適用する採用値。
+漁師を歩かせる際は、この造形を共通骨格の漁師の派生データに移し、無加工の素体に戻さない。
+比較は `?lakeResidents=prior-face`（直前の漁師。住人の数や活動場所は同じ）。

@@ -107,6 +107,41 @@ export function fitLakeHead(geometry,asset){
  residentNormals(geometry);geometry.computeBoundingBox();geometry.computeBoundingSphere();
  return geometry;
 }
+
+// The fisher keeps his adopted mesh/UVs; this pose-space finish is specific
+// to lake-fisher-indigo-uv.bin, not a new male base or a walk-rig transform.
+const smoothRange=(lo,hi,value)=>{
+ const t=Math.min(1,Math.max(0,(value-lo)/(hi-lo)));
+ return t*t*(3-2*t);
+};
+const peak=(lo,mid,hi,value)=>smoothRange(lo,mid,value)*(1-smoothRange(mid,hi,value));
+function fitFisherFace(geometry){
+ const points=geometry.getAttribute('position');
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i),y=points.getY(i),z=points.getZ(i);
+  if(y<.975)continue;
+  const ax=Math.abs(x-.006);
+  const head=smoothRange(1.095,1.215,y),face=smoothRange(.024,.105,z);
+  const jaw=peak(1.135,1.183,1.248,y)*face;
+  const cheeks=peak(1.175,1.222,1.274,y)*face;
+  const middle=peak(1.181,1.238,1.313,y)*face;
+  const brow=peak(1.252,1.298,1.343,y)*face*peak(.017,.07,.125,ax);
+  const nose=peak(1.205,1.245,1.293,y)*face*(1-smoothRange(.012,.046,ax));
+  const cheekSide=smoothRange(.045,.108,ax);
+  const neckShoulder=peak(1.005,1.126,1.205,y);
+  points.setXYZ(i,
+   .006+(x-.006)*(1+.105*head+.18*jaw*(.58+.42*cheekSide)-.045*cheeks),
+   y-.026*neckShoulder-.038*jaw-.021*middle-.009*brow,
+   z*(1+.153*head)+.016*nose+.008*jaw*(1-cheekSide));
+ }
+ points.needsUpdate=true;
+ residentNormals(geometry);geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ return geometry;
+}
+export function prepareLakeResidentGeometry(geometry,asset,mode){
+ if(mode===true&&asset==='fisher-indigo')return fitFisherFace(geometry);
+ return mode===true||mode==='prior-face'?fitLakeHead(geometry,asset):geometry;
+}
 const requests=new Map();
 function loadModels(mode){
  const people=lakeResidentsFor(mode);
@@ -121,7 +156,7 @@ function loadModels(mode){
    if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
    const geometry=decodeLakeResident(await r.arrayBuffer());
    if(texture)texture.colorSpace=T.SRGBColorSpace;
-   return {geometry:mode===true?fitLakeHead(geometry,n.asset):geometry,texture};
+   return {geometry:prepareLakeResidentGeometry(geometry,n.asset,mode),texture};
   })).catch(e=>{requests.delete(mode);throw e;}));
  }
  return requests.get(mode);
