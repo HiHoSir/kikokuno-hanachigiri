@@ -78,7 +78,7 @@ export function ambience(withInsects=true){
   if(!enabled||!ctx||document.hidden)return;
   const shore=clamp(1-Math.abs(fieldShore(p.x)-p.z)/14,0,1);
   const water=zone==='lake'?clamp(1-Math.min(Math.abs(lakeEdge(p.x,p.z)),Math.abs(lakeStream(p.x)-p.z))/10,0,1):zone==='world'?clamp(1-Math.min(Math.abs(coastEdge(p.x,p.z)),Math.abs(deepLake(p.x,p.z)))/11,0,1):null;
-  const mix=water!==null?{water:.008+water**2*.078,insects:.026,cut:680+620*water,waterPan:.12,forestPan:-.15}:zone==='field'?{water:.008+shore*shore*.058,insects:.026,cut:610+450*shore,waterPan:.24,forestPan:-.14}:acousticMix(p,yaw),now=ctx.currentTime;
+  const mix=zone==='tenyo'?{water:.036+.077*clamp((4-p.z)/15,0,1),insects:.021,cut:1270,waterPan:0,forestPan:.15}:water!==null?{water:.008+water**2*.078,insects:.026,cut:680+620*water,waterPan:.12,forestPan:-.15}:zone==='field'?{water:.008+shore*shore*.058,insects:.026,cut:610+450*shore,waterPan:.24,forestPan:-.14}:acousticMix(p,yaw),now=ctx.currentTime;
   if(zone==='lake'){const spring=clamp(1-Math.hypot(p.x-MIZUCHI_POOL.x+2.15,p.z-MIZUCHI_POOL.z)/10,0,1);mix.water+=spring*.026;mix.cut+=spring*320;mix.insects*=1-.35*spring;}
   flow.gain.setTargetAtTime(mix.water*volume*(1+.08*Math.sin(t*.9)),now,.19);
   low.frequency.setTargetAtTime(mix.cut+(opened?100:0),now,.32);

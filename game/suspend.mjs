@@ -1,3 +1,4 @@
+import {shrineWalkable} from './tenyo-sanctum.mjs?v=tenyoReturn1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
 import {equipmentValid,equipmentCopy} from './equipment.mjs?v=lakeArmory1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=mizuchiBoss1';
@@ -18,7 +19,7 @@ export function canRecordAt(zone,room=null){
  return ((zone==='world'||zone==='island')&&room===null)||(zone==='lake'&&room==='inn');
 }
 const rooms=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
-const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable]]);
+const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable]]);
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
@@ -67,7 +68,7 @@ function validate(record,restore=false,garden=false){
  if(mizuchiResolved!==undefined&&typeof mizuchiResolved!=='boolean')return null;
  if(mizuchiResolved&&(!mizuchiSeen||!handled?.includes('mizuchi-boss')))return null;
  if(handled?.includes('mizuchi-boss')&&!mizuchiResolved)return null;
- if(zone==='island'&&!mizuchiResolved)return null;
+ if((zone==='island'||zone==='tenyo')&&!mizuchiResolved)return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(heart!==undefined&&(!Number.isSafeInteger(heart)||heart<0||heart>MAX_HEART))return null;
  if(money!==undefined&&(!Number.isSafeInteger(money)||money<0||money>MAX_MONEY))return null;

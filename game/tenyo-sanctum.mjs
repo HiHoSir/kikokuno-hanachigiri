@@ -1,0 +1,100 @@
+// Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
+// Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
+import {ISLAND_START,ISLAND_GATE} from './hanagasumino-return.mjs?v=tenyoReturn1';
+const freeze=Object.freeze;
+const mix=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+export const SHRINE_YAW=Math.PI;
+export const SHRINE_WATER=0;
+export const SHRINE_GATES=freeze([
+ freeze({id:'water',x:0,z:-4.71*1.6,post:1.57,r:.26,y:.43,height:4.13,span:2.8}),
+ freeze({id:'outer',x:0,z:5.27*1.6,post:1.16,r:.199,y:.25,height:2.84,span:2.08})
+]);
+export const SHRINE_START=freeze({x:0,z:-6.32,face:freeze([0,1])});
+export const SHRINE_ENTRY=freeze({x:0,z:11.27,face:freeze([0,-1])});
+export const SHRINE_EXIT=freeze({x:0,z:12.25});
+export const SHRINE_LIGHTS=freeze([
+ [-2.42,5.40,1.03],[2.44,5.35,1.04],[-1.93,1.39,.88],[1.95,1.43,.88],
+ [-1.81,-.75,.78],[1.83,-.72,.78],[-1.46,-4.12,.72],[1.46,-4.12,.72],
+ [-2.19,-5.01,.53],[2.18,-4.99,.53],[-3.94,-5.47,.82],[3.84,-5.64,.84],
+ [-6.22,-8.68,.79],[5.94,-9.31,.88],[-2.16,-.12,.89],[2.14,-.14,.89],
+ [-2.24,-2.38,.83],[2.23,-2.4,.83]
+].map(([x,z,k])=>freeze({x,z:z*1.6,k})));
+export const SHRINE_FALLS=freeze([
+ [-5.48,-6.52,3.38,.61],[-3.89,-9.91,5.1,.55],[.40,-13.24,5.35,1.26],
+ [5.41,-7.66,3.87,.66],[3.72,-11.68,4.62,.45]
+].map(([x,z,y,w])=>freeze({x,z:z*1.6,y,w})));
+const shoreWidth=z=>5.85+.52*Math.sin(z*.40)+.25*Math.cos(z*.69);
+export function shrineTerrain(x,z){
+ const side=Math.abs(x),shore=shoreWidth(z),south=smooth(3.3,5.9,z);
+ const noise=.105*Math.sin(x*1.23+z*.52)+.065*Math.cos(x*2.05-z*.51);
+ const bank=smooth(shore-.7,shore+1.6,side);
+ const ridge=bank*(1.15+1.35*smooth(shore+1,shore+5,side)+.55*Math.sin(z*.53+side*.8)**2);
+ // An irregular, shallow stone causeway, with a broad paved plaza at the inner gate.
+ const pathWidth=1.04+.12*Math.sin(z*.59)+.38*(1-smooth(2.0,4.7,Math.abs(z+5.2)));
+ const path=1-smooth(pathWidth,pathWidth+.58,side);
+ const bed=-.46+noise*.32-.65*smooth(1.65,4.6,side);
+ const ground=mix(bed,.44+noise*.48,south);
+ const stone=mix(.055,.42,south)+.027*Math.sin(z*.90);
+ let y=mix(ground,stone,path)+ridge;
+ // The visible forest continues past the field exit into a raised, irregular saddle.
+ const southRidge=smooth(13,26,z);
+ y+=southRidge*(2.25+2.5*Math.sin(x*.24+.65)**2+.85*Math.cos(x*.31-z*.18));
+ const north=smooth(-13,-20,z);
+ y+=north*(.44+1.9*smooth(4,9,side));
+ const wet=1-smooth(-.16,.32,y);
+ return {y,path,bank,wet,south};
+}
+// The bottom mesh is sampled on this exact grid. Contact matches visible triangles.
+export const SHRINE_GRID=.25,SHRINE_BOUNDS=freeze({x0:-18,x1:18,z0:-25,z1:31});
+export function shrineHeight(x,z){
+ const {x0,z0}=SHRINE_BOUNDS,s=SHRINE_GRID,i=Math.floor((x-x0)/s),j=Math.floor((z-z0)/s);
+ const a=x0+i*s,b=z0+j*s,u=(x-a)/s,v=(z-b)/s;
+ const A=shrineTerrain(a,b).y,C=shrineTerrain(a+s,b+s).y;
+ return u>=v?A*(1-u)+shrineTerrain(a+s,b).y*(u-v)+C*v:A*(1-v)+shrineTerrain(a,b+s).y*(v-u)+C*u;
+}
+export function shrineWalkable(x,z,r=.16){
+ if(![x,z,r].every(Number.isFinite)||z < -8.54+r||z>12.75-r)return false;
+ const width=z<4.4?1.02+.32*(1-smooth(2.0,4.7,Math.abs(z+5.2))):2.12;
+ if(Math.abs(x)>width-r)return false;
+ for(const g of SHRINE_GATES)for(const side of [-1,1]){
+  if(Math.hypot(x-side*g.post,z-g.z)<g.r+.14+r)return false;
+ }
+ for(const l of SHRINE_LIGHTS)if(Math.hypot(x-l.x,z-l.z)<.24*l.k+r)return false;
+ return true;
+}
+export function stepShrine(p,dx,dz,len,obstacles){
+ if(![p.x,p.z,dx,dz,len].every(Number.isFinite)||len<=0)return 0;
+ const n=Math.max(1,Math.ceil(len/.065)),u=dx*len/n,v=dz*len/n;
+ const ok=(x,z)=>shrineWalkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
+ let d=0;
+ for(let i=0;i<n;i++){
+  let x=p.x+u,z=p.z+v;
+  if(!ok(x,z)){if(u&&ok(x,p.z))z=p.z;else if(v&&ok(p.x,z))x=p.x;else break;}
+  d+=Math.hypot(x-p.x,z-p.z);p.x=x;p.z=z;
+ }
+ return d;
+}
+export function shrinePose(p,ground,aspect,fov=44){
+ const narrow=aspect<.75,d=narrow?5.9:5.15;
+ // South-facing follow, not a rotating or fixed overview camera. The center
+ // line gives the gate posts space on both sides and keeps the route ahead.
+ const x=p.x*.74-.24,z=p.z-d,y=ground+(narrow?3.45:3.12);
+ return {eye:[x,y,z],focus:[x*.68,ground+.48,p.z+3.45],fov};
+}
+export function shrineAction(p){
+ if(Math.hypot(p.x,p.z-SHRINE_GATES[0].z)<1.65)return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
+ return null;
+}
+export function shrineCrossing(a,b){
+ if(a.z<SHRINE_EXIT.z&&b.z>=SHRINE_EXIT.z&&Math.abs(b.x)<1.22)
+  return {map:'island',position:ISLAND_START,forward:ISLAND_START.face,caption:'花霞野・フィールド'};
+ return null;
+}
+
+export function islandShrineCrossing(a,b){
+ const dist=p=>Math.hypot(p.x-ISLAND_GATE.x,p.z-ISLAND_GATE.z);
+ if(dist(a)>=.43&&dist(b)<.43)
+  return {map:'tenyo',position:SHRINE_ENTRY,forward:SHRINE_ENTRY.face,caption:'天妖の社'};
+ return null;
+}

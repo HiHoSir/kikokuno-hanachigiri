@@ -147,7 +147,7 @@ export function islandAction(p){
  const candidates=Object.values(ISLAND_LANDMARKS).map(s=>[s,Math.min(...s.touch.map(dist),dist(s.at))])
  .filter(([s,d])=>d<(s.id==='shrine'?1.38:.72)).sort((a,b)=>a[1]-b[1]);
  const s=candidates[0]?.[0];if(!s)return null;
- if(s.id==='shrine')return {id:'island-mirror',label:'水鏡に触れる',title:s.name,at:s.at};
+ if(s.id==='shrine')return {id:'island-mirror',label:'天妖の社へ',title:s.name,at:s.at};
  if(s.id==='tunnelEast'||s.id==='tunnelWest'){
   const other=s.id==='tunnelEast'?'tunnelWest':'tunnelEast';
   return {id:'island-tunnel',label:'山越えの洞窟を通る',title:s.name,at:s.at,destination:ISLAND_LANDMARKS[other].at,face:s.id==='tunnelEast'?[-1,0]:[0,1]};

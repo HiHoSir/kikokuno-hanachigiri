@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SHRINE_GATES,SHRINE_START,SHRINE_EXIT,SHRINE_ENTRY,SHRINE_YAW,shrineHeight,shrineWalkable,shrinePose,shrineAction,shrineCrossing,islandShrineCrossing,stepShrine} from '../../game/tenyo-sanctum.mjs';
+import {mirrorJourney} from '../../game/mirror-journey.mjs';
+import {writeSuspend,loadSuspend,canRecordAt} from '../../game/suspend.mjs';
+import {ISLAND_START,ISLAND_GATE,islandWalkable} from '../../game/hanagasumino-return.mjs';
+import {relativeMotion} from '../../game/view.mjs';
+test('water gate arrival, shallow causeway, both torii and field exit are continuous in reverse view',()=>{
+ assert.ok(SHRINE_START.z<0 && SHRINE_EXIT.z>0);
+ const p={...SHRINE_START};
+ let total=0;for(let i=0;i<250;i++)total+=stepShrine(p,0,1,.08);
+ assert.ok(p.z>SHRINE_EXIT.z-.25);
+ assert.ok(total>17);
+ for(const g of SHRINE_GATES)assert(!shrineWalkable(g.post,g.z));
+ assert(!shrineWalkable(4,0));assert(shrineWalkable(0,0));
+ assert(shrineHeight(0,0)>=0);
+ for(const a of [.462,.75,2.16]){
+  const pose=shrinePose(SHRINE_START,shrineHeight(0,SHRINE_START.z),a,44);
+  assert(pose.eye[2]<SHRINE_START.z&&pose.focus[2]>SHRINE_START.z);
+ }
+ assert(relativeMotion(0,-1,SHRINE_YAW)[1]>.99);
+});
+test('walk through the outer approach to enter field; action at the restored gate returns to valley',()=>{
+ assert.equal(shrineCrossing({x:0,z:SHRINE_EXIT.z-.25},{x:0,z:SHRINE_EXIT.z+.10})?.map,'island');
+ assert.equal(shrineCrossing({x:2,z:SHRINE_EXIT.z-.25},{x:2,z:SHRINE_EXIT.z+.10}),null);
+ assert.equal(shrineAction(SHRINE_START)?.id,'tenyo-mirror');
+ assert.equal(shrineAction({x:0,z:3}),null);
+ assert(shrineWalkable(SHRINE_ENTRY.x,SHRINE_ENTRY.z));
+ assert(islandWalkable(ISLAND_START.x,ISLAND_START.z));
+ assert.equal(islandShrineCrossing(ISLAND_START,ISLAND_GATE)?.map,'tenyo');
+ assert.equal(islandShrineCrossing(ISLAND_START,ISLAND_START),null);
+ assert.equal(mirrorJourney('valley',false),null);
+ assert.equal(mirrorJourney('valley',true).map,'tenyo');
+ assert.equal(mirrorJourney('tenyo',true).map,'valley');
+});
+test('shrine suspend round trip requires restored water mirror; normal records remain field or inn only',()=>{
+ const data=new Map(),disk={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ const base={zone:'tenyo',x:SHRINE_START.x,z:SHRINE_START.z,face:[0,1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:false};
+ assert(!writeSuspend(disk,base));assert(!canRecordAt('tenyo'));
+ const state={...base,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss']};
+ assert(writeSuspend(disk,state));assert.deepEqual(loadSuspend(disk),state);
+});
+
+test('real scene uses shared water and finite grounded geometry; no central route obstacles', async()=>{
+ const T=await import('../../game/assets/three.mjs');
+ const {buildTenyoSanctum}=await import('../../game/tenyo-sanctum-scene.mjs');
+ const s=new T.Scene(),stage=buildTenyoSanctum(s,true,true);
+ const water=s.getObjectByName('tenyo-pool-sawane-water');
+ const falls=s.getObjectByName('tenyo-falls-shared-sawane-spring');
+ assert.equal(water.material.userData.waterFamily,'sawane');
+ assert.equal(falls.material.userData.waterFamily,'sawane');
+ s.traverse(o=>{const a=o.geometry?.getAttribute('position');if(a)assert(a.array.every(Number.isFinite),o.name);});
+ const p={...SHRINE_START};for(let i=0;i<240;i++)stepShrine(p,0,1,.08,stage.obstacles);
+ assert(p.z>=SHRINE_EXIT.z);
+ stage.update(2);assert.equal(water.material.uniforms.clock.value,2);
+});

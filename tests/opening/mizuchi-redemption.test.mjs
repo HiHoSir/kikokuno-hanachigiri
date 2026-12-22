@@ -65,8 +65,9 @@ test('return journey only unlocks after redemption and both portals reach a walk
  const {canWalk}=await import('../../game/world.mjs');
  assert.equal(mirrorJourney('valley',false),null);
  assert.equal(mirrorJourney('island',false),null);
- const out=mirrorJourney('valley',true),back=mirrorJourney('island',true);
- assert.equal(out.map,'island');assert.ok(islandWalkable(out.position.x,out.position.z));assert.equal(islandAction(ISLAND_GATE).id,'island-mirror');
+ const out=mirrorJourney('valley',true),back=mirrorJourney('tenyo',true);
+ const {shrineWalkable}=await import('../../game/tenyo-sanctum.mjs');
+ assert.equal(out.map,'tenyo');assert.ok(shrineWalkable(out.position.x,out.position.z));assert.equal(islandAction(ISLAND_GATE).id,'island-mirror');
  assert.equal(back.map,'valley');assert.ok(canWalk(back.position.x,back.position.z));
  assert.equal(restoredPass('world',{id:'overland-return',map:'field'},false).map,'field');
  assert.equal(restoredPass('world',{id:'overland-return',map:'field'},true).map,'valley');
