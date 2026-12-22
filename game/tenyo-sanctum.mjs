@@ -1,6 +1,6 @@
 // Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
 // Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
-import {ISLAND_START,ISLAND_GATE} from './hanagasumino-return.mjs?v=tenyoReturn1';
+import {ISLAND_GATE} from './hanagasumino-return.mjs?v=tenyoReturn1';
 const freeze=Object.freeze;
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -105,9 +105,12 @@ export function shrineAction(p){
  if(Math.hypot(p.x,p.z-SHRINE_GATES[0].z)<1.65)return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
  return null;
 }
+// The island is still authored for a later chapter. At this point of the
+// journey, returning to the mainland through the water gate is the only exit.
+export const SHRINE_TURN_BACK_LINE='……まだやることが残ってる。今は帰るわけにはいかない。';
 export function shrineCrossing(a,b){
- if(a.z<SHRINE_EXIT.z&&b.z>=SHRINE_EXIT.z&&Math.abs(b.x)<1.22)
-  return {map:'island',position:ISLAND_START,forward:ISLAND_START.face,caption:'花霞野・フィールド'};
+ if(b.z>=SHRINE_EXIT.z&&b.z>a.z&&Math.abs(b.x)<2.12)
+  return {id:'tenyo-turn-back',target:{x:Math.max(-1.12,Math.min(1.12,b.x)),z:SHRINE_EXIT.z-1.65},dialogue:[['緋月',SHRINE_TURN_BACK_LINE]]};
  return null;
 }
 

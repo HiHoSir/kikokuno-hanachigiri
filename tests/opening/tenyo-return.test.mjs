@@ -22,9 +22,27 @@ test('water gate arrival, shallow causeway, both torii and field exit are contin
  }
  assert(relativeMotion(0,-1,SHRINE_YAW)[1]>.99);
 });
-test('walk through the outer approach to enter field; action at the restored gate returns to valley',()=>{
- assert.equal(shrineCrossing({x:0,z:SHRINE_EXIT.z-.25},{x:0,z:SHRINE_EXIT.z+.10})?.map,'island');
- assert.equal(shrineCrossing({x:2,z:SHRINE_EXIT.z-.25},{x:2,z:SHRINE_EXIT.z+.10}),null);
+test('outer approach is locked for now at every walkable side; water gate still returns to valley',()=>{
+ for(const x of [-1.86,-1.1,0,1.1,1.86]){
+  const a={x,z:SHRINE_EXIT.z-.25},b={x,z:SHRINE_EXIT.z+.10};
+  assert(shrineWalkable(b.x,b.z));
+  const event=shrineCrossing(a,b);
+  assert.equal(event?.id,'tenyo-turn-back');
+  assert.equal(event.map,undefined);
+  assert.equal(event.dialogue[0][0],'緋月');
+  assert.match(event.dialogue[0][1],/まだやることが残ってる.*帰るわけにはいかない/);
+  assert(shrineWalkable(event.target.x,event.target.z));
+  assert(event.target.z<SHRINE_EXIT.z-1);
+  assert.equal(shrineCrossing(b,a),null);
+  const p={...b};
+  for(let i=0;i<100;i++){
+   const dx=event.target.x-p.x,dz=event.target.z-p.z,d=Math.hypot(dx,dz);
+   if(d<.01)break;
+   stepShrine(p,dx/d,dz/d,Math.min(.06,d));
+  }
+  assert(Math.hypot(p.x-event.target.x,p.z-event.target.z)<.04);
+ }
+ assert.equal(shrineCrossing({x:0,z:SHRINE_EXIT.z-2},{x:0,z:SHRINE_EXIT.z-1}),null);
  assert.equal(shrineAction(SHRINE_START)?.id,'tenyo-mirror');
  assert.equal(shrineAction({x:0,z:3}),null);
  assert(shrineWalkable(SHRINE_ENTRY.x,SHRINE_ENTRY.z));
@@ -90,4 +108,16 @@ test('the walkable shallow route is truly covered with clear water and submerged
  assert(rings.children.some(r=>r.visible),'wading emits a ripple');
  stage.update(2.2,false,null,{x:0,z:-4.65});
  assert(rings.children.every(r=>!r.visible),'ripples dissipate when standing');
+});
+
+test('the outer gate does not obscure the turn-back dialogue from the reverse camera',async()=>{
+ const T=await import('../../game/assets/three.mjs');
+ const {buildTenyoSanctum}=await import('../../game/tenyo-sanctum-scene.mjs');
+ const scene=new T.Scene(),stage=buildTenyoSanctum(scene,true,true);
+ const hero={x:0,z:SHRINE_EXIT.z+.28},pose=shrinePose(hero,shrineHeight(hero.x,hero.z),.462,44),cam=new T.PerspectiveCamera();
+ cam.position.fromArray(pose.eye);cam.lookAt(...pose.focus);scene.updateMatrixWorld(true);
+ stage.update(1,false,cam,hero);
+ const gate=scene.getObjectByName('tenyo-torii-outer');assert(gate.material.transparent);assert(gate.material.opacity<.5);
+ cam.position.set(0,3,13);for(let i=0;i<10;i++)stage.update(2+i*.1,false,cam,hero);
+ assert.equal(gate.material.opacity,1);assert(!gate.material.transparent);
 });

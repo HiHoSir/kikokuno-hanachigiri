@@ -1,4 +1,4 @@
-import {shrineWalkable} from './tenyo-sanctum.mjs?v=tenyoClearWater1';
+import {shrineWalkable} from './tenyo-sanctum.mjs?v=tenyoStay1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
 import {equipmentValid,equipmentCopy} from './equipment.mjs?v=lakeArmory1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=mizuchiBoss1';
