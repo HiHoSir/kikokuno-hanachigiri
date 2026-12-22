@@ -1,5 +1,5 @@
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=lakeVoyage1';
-import {deepLake,shore as coastEdge} from './overland.mjs?v=lakeDivide1';
+import {deepLake,shore as coastEdge} from './overland.mjs?v=earthDungeon2';
 import {fieldShore} from './northeast-field.mjs?v=lakeVoyage1';
 import {streamX} from './world.mjs';
 

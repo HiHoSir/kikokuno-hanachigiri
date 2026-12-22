@@ -16,7 +16,14 @@ export const PROMONTORY=[[4.9,2.75],[-2.18,2.6],[-7.9,4.15],[-12.4,3.08]];
 export const FAR_ROAD=[[14.5,-13],[FAR_WORLD.x,FAR_WORLD.z],[FAR_WORLD_START.x,FAR_WORLD_START.z],[17.1,-7.02]];
 // The eastern valley has no land route from the original side of the lake.
 const PREVIOUS_EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8.06]];
-export const EAST_ROAD=[[17.1,-7.02],[21,-8.4],[28.2,-8.06]];
+export const EAST_ROAD=[[17.1,-7.02],[21,-8.4],[28.2,-8.06],[31.6,-1.0],[36.7,1.5],[41.8,-1.45],[45,-3.2]];
+export const CLAY_ROAD=[[36.7,1.5],[35.4,-4.7],[36.1,-9.2],[38,-13.4],[38,-15.9]];
+export const NEXT_ROAD=[[41.8,-1.45],[46.4,-6.6],[48.5,-8.05],[52.8,-9.0],[56.7,-10.2],[61.5,-10],[64,-11]];
+export const NORTH_ROAD=[[46.4,-6.6],[47.1,-9.1],[47.7,-10.6],[47.65,-12.1]];
+export const WORLD_EAST_LIMIT=65;
+export const worldCrackCenter=z=>52.8+.42*(z+9)+.95*Math.sin(z*.21)+.46*Math.cos(z*.69);
+export const worldCrackHalf=z=>2.25+.35*Math.sin(z*.63)+.23*Math.cos(z*.26);
+export const worldCrackDist=(x,z)=>Math.abs(x-worldCrackCenter(z))-worldCrackHalf(z);
 // The crest joins the lake at both shores, then continues to the northern
 // mountains and southern coastline. It is actual elevated terrain.
 const LAKE_DIVIDE=[[-68,2.5],[-35,4.6],[-26,5.9],[-17,7.9],[-11,9.6],[-6,11.65],[0,13.25],[6,16.0],[12,18.8],[18,21.6],[28,24.5],[45,31]];
@@ -59,9 +66,9 @@ export function deepLake(x,z){
  const a=(x-7.2)/7.1,b=(z+17.2)/9.4,k=Math.atan2(b,a);
  return (Math.hypot(a,b)-1-.09*Math.sin(k*3+1.1)-.05*Math.cos(k*6))*7.1;
 }
-export function geography(x,z,legacy=false){
- const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,legacy?PREVIOUS_EAST_ROAD:EAST_ROAD),lane(x,z,FAR_ROAD));
- const hills=8.8*bell(x,z,-15,-31,11,16)+10.4*bell(x,z,25,-29,13,18)+11.5*bell(x,z,44,-44,19,22)+6.6*bell(x,z,-30,-17,14,16)+6.8*bell(x,z,35,13,14,13);
+export function geography(x,z,legacy=false,restored=false){
+ const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,legacy?PREVIOUS_EAST_ROAD:EAST_ROAD),lane(x,z,FAR_ROAD),...(legacy?[]:[lane(x,z,CLAY_ROAD),lane(x,z,NEXT_ROAD),lane(x,z,NORTH_ROAD)]));
+ const hills=8.8*bell(x,z,-15,-31,11,16)+10.4*bell(x,z,25,-29,13,18)+11.5*bell(x,z,44,-44,19,22)+6.6*bell(x,z,-30,-17,14,16)+6.8*bell(x,z,35,13,14,13)*(legacy?1:1-.20*ease(28,37,x))+(legacy?0:(5.5*bell(x,z,42,-20,8.3,9.3)+2.8*bell(x,z,48,8,7.3,8.7)+5.6*bell(x,z,61,-24,8,10)));
  const knoll=1.86*bell(x,z,6,12,10,8)+1.35*bell(x,z,-9,4,13,9);
  const low=1.21+.15*Math.sin(x*.38+z*.22)+.16*Math.cos(z*.41-x*.23)+knoll;
  // A local saddle continues the old road into the foothills. Keep the road
@@ -84,37 +91,44 @@ export function geography(x,z,legacy=false){
   if(f>strongest){strongest=f;level=b.y;}
  }
  y+=(level-y)*strongest;
- return {s,l,road,side,east,hills,foothill,ridge,pass,y};
+ // The excavated road terminates at the foot of a real clay-bearing hill.
+ const mineRise=legacy?0:6.5*bell(x,z,38,-20.3,5.5,6.5)*ease(0,3.2,-z-15.35);
+ y+=mineRise;
+ const crack=legacy||restored||s<0?0:1-ease(-.35,.48,worldCrackDist(x,z));
+ y-=crack*4.8;
+ return {s,l,road,side,east,hills,foothill,ridge,pass,y,crack,mineRise};
 }
 export const overlandGrid=soft=>soft?.89:.66, overlandOrigin=[-61,-68];
-export function overlandFloor(x,z,d){
+export function overlandFloor(x,z,d,restored=false){
  const [ox,oz]=overlandOrigin,a=ox+Math.floor((x-ox)/d)*d,b=oz+Math.floor((z-oz)/d)*d;
- const u=(x-a)/d,v=(z-b)/d,A=geography(a,b).y,C=geography(a+d,b+d).y;
- return u>=v?A*(1-u)+geography(a+d,b).y*(u-v)+C*v:A*(1-v)+geography(a,b+d).y*(v-u)+C*u;
+ const u=(x-a)/d,v=(z-b)/d,A=geography(a,b,false,restored).y,C=geography(a+d,b+d,false,restored).y;
+ return u>=v?A*(1-u)+geography(a+d,b,false,restored).y*(u-v)+C*v:A*(1-v)+geography(a,b+d,false,restored).y*(v-u)+C*u;
 }
-export function overlandWalkable(x,z,r=.16,legacy=false){
- if(x<-25+r||x>31-r||z<-29+r||z>21-r)return false;
+export function overlandWalkable(x,z,r=.16,legacy=false,restored=false){
+ if(x<-25+r||x>(legacy?31:WORLD_EAST_LIMIT)-r||z<-29+r||z>21-r)return false;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
-  const t=geography(x+a,z+b,legacy);
-  if(t.s<1.8||t.l<.6||t.ridge>2.35||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
+  const X=x+a,Z=z+b,t=geography(X,Z,legacy,restored);
+  if(!legacy&&!restored&&(X>worldCrackCenter(Z)||worldCrackDist(X,Z)<.65))return false;
+  if(t.s<1.8||t.l<.6||t.mineRise>1.6||t.ridge>2.35||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
  }
  return true;
 }
 // Both journey record and suspend data written before the mountain divide
 // may point to old paths. Preserve progress and return to safe reachable land.
-export function restoreOverlandPosition(x,z,crossed){
+export function restoreOverlandPosition(x,z,crossed,restored=false){
  const far=isFarRegion(x,z);
- if(overlandWalkable(x,z)&&(!far||crossed))return {x,z};
+ if(overlandWalkable(x,z,.16,false,restored)&&(!far||crossed))return {x,z};
+ if(crossed&&!restored&&x>worldCrackCenter(z)-worldCrackHalf(z)-.65&&x<WORLD_EAST_LIMIT&&z>=-29&&z<=21)return {x:48.5,z:-8.05};
  if(!overlandWalkable(x,z,.16,true))return null;
  if(far&&!crossed)return {...VILLAGE_RETURN};
  for(let d=.12;d<=5;d+=.12)for(let i=0;i<24;i++){
   const a=i*Math.PI/12,xx=x+d*Math.cos(a),zz=z+d*Math.sin(a);
-  if(isFarRegion(xx,zz)===far&&overlandWalkable(xx,zz))return {x:xx,z:zz};
+  if(isFarRegion(xx,zz)===far&&overlandWalkable(xx,zz,.16,false,restored))return {x:xx,z:zz};
  }
  return far?{...FAR_WORLD_START}:{...VILLAGE_RETURN};
 }
-export function walkOverland(p,dx,dz,len,obstacles){
- const n=Math.max(1,Math.ceil(len/.095)),u=dx*len/n,v=dz*len/n,ok=(x,z)=>overlandWalkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z);
+export function walkOverland(p,dx,dz,len,obstacles,restored=false){
+ const n=Math.max(1,Math.ceil(len/.095)),u=dx*len/n,v=dz*len/n,ok=(x,z)=>overlandWalkable(x,z,.16,false,restored)&&!obstacles?.blocks(p.x,p.z,x,z);
  let d=0;
  for(let i=0;i<n;i++){let x=p.x+u,z=p.z+v;if(!ok(x,z)){
    if(u&&ok(x,p.z))z=p.z;else if(v&&ok(p.x,z))x=p.x;else break;

@@ -1,4 +1,4 @@
-import {furiganaEnabled} from './furigana.mjs?v=earthChapter1';
+import {furiganaEnabled} from './furigana.mjs?v=earthDungeon2';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=lakeVoyage1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=lakeVoyage1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=lakeVoyage1';

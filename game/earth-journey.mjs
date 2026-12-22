@@ -1,13 +1,22 @@
 // The next mainland chapter uses the established world, village and cave
 // controls. Metres, X east / Z south, shared height and collision.
-export const EARTH_WORLD_GATE=Object.freeze({x:28.2,z:-8.06,r:.78});
-export const EARTH_WORLD_RETURN=Object.freeze({x:26.72,z:-8.19});
+export const EARTH_WORLD_GATE=Object.freeze({x:45,z:-3.2,r:.85});
+export const EARTH_WORLD_RETURN=Object.freeze({x:43.4,z:-2.33});
 export const EARTH_ENTRY=Object.freeze({x:0,z:13.6,r:.84});
 export const EARTH_START=Object.freeze({x:0,z:12.1});
+// World landmarks share coordinates with the actual field terrain.
+export const CLAY_WORLD_GATE=Object.freeze({x:38,z:-15,r:.90});
+export const CLAY_WORLD_RETURN=Object.freeze({x:38,z:-13.45});
+export const EARTH_WORLD_NORTH=Object.freeze({x:47.7,z:-10.6,r:.85});
+export const EARTH_WORLD_NORTH_RETURN=Object.freeze({x:47.65,z:-12.1});
+export const EARTH_WORLD_CRACK=Object.freeze({x:48.8,z:-8.15,r:1.4});
+export const EARTH_NEXT_GATE=Object.freeze({x:61.5,z:-10,r:.90});
+export const EARTH_NEXT_RETURN=Object.freeze({x:59.95,z:-10});
+// Old village mine coordinates retained only as a legacy save landmark.
 export const CLAY_GATE=Object.freeze({x:-9.45,z:-10.8,r:.85});
 export const CLAY_RETURN=Object.freeze({x:-9.45,z:-9.25});
-export const CLAY_ENTRY=Object.freeze({x:0,z:10.1,r:.82});
-export const CLAY_START=Object.freeze({x:0,z:8.55});
+export const CLAY_ENTRY=Object.freeze({x:0,z:24.5,r:.82});
+export const CLAY_START=Object.freeze({x:0,z:22.95});
 export const EARTH_EXIT=Object.freeze({x:3.5,z:-25.25,r:.82});
 export const EAST_START=Object.freeze({x:0,z:8.8});
 export const EAST_ENTRY=Object.freeze({x:0,z:10.3,r:.85});
@@ -18,6 +27,11 @@ export const EARTH_CRACK_LOOK=Object.freeze({x:3.5,z:-15.05,r:1.15});
 export const CLAY_SITE=Object.freeze({x:-4.65,z:-4.2,r:1.12});
 export const CLAY_TRACE=Object.freeze({x:5.4,z:-6.3,r:1.12});
 export const EARTH_BOSS='earth-guardian';
+// Two optional dead-end galleries: a miner's purse and an emergency ration.
+export const CLAY_CACHES=Object.freeze([
+ {id:'clay-money',x:5.65,z:13.2,r:1.14,kind:'money'},
+ {id:'clay-dumpling',x:-6.15,z:10.55,r:1.16,kind:'item'}
+].map(Object.freeze));
 export const EARTH_HOUSES=Object.freeze([
  {id:'inn',title:'土鈴の宿',x:-4.75,z:6.3,w:3.8,d:2.6,h:1.97},
  {id:'tea',title:'土鈴の茶店',x:4.8,z:5.55,w:3.25,d:2.15,h:1.94},
@@ -44,22 +58,36 @@ function distance(x,z,line){
  return best;
 }
 const ROAD=[[0,16],[0,11],[-.8,5.6],[.3,0],[1,-6],[3.5,-12],[3.5,-27]];
-const CAVE_ROAD=[[0,10.5],[-1.1,6],[-2.5,1],[0,-5],[0,-14]];
-const LEFT_TRAIL=[[1,-6],[-3,-7],[-9.45,-9],[-9.45,-12.8]];
+const CAVE_ROAD=[[0,26],[0,22],[-1.2,18],[-1.8,14],[-.8,10],[-1.1,6],[-2.5,1],[0,-5],[0,-14]];
+const LEFT_TRAIL=[[1,-6],[-3,-7],[-6.1,-8.2],[-6.5,-12.2]];
 const EAST_ROAD=[[0,11],[0,7],[1.8,2],[4,-6],[6,-11]];
 const paths=[...EARTH_HOUSES.map(p=>[[0,p.door.z+1.0],[p.door.x,p.door.z+1.0],[p.door.x,p.door.front]]),[[1,-6],[4.8,-3.9],[7.5,-3.1]]];
 export const crackCenter=x=>-19.25+.58*Math.sin(x*.59)+.38*Math.cos(x*1.18);
 export const crackHalf=x=>2.25+.30*Math.sin(x*.83+1)+.18*Math.cos(x*.37);
 export const crackDist=(x,z)=>Math.abs(z-crackCenter(x))-crackHalf(x);
 export const isEarthZone=zone=>['earth','clay','earthland'].includes(zone);
-export const earthBounds=zone=>zone==='clay'?{w:-10.6,e:10.6,n:-16.8,s:12.3}:zone==='earthland'?{w:-14,e:14,n:-13,s:12.8}:{w:-17,e:17,n:-27,s:16.2};
+export const earthBounds=zone=>zone==='clay'?{w:-10.6,e:10.6,n:-16.8,s:26.8}:zone==='earthland'?{w:-14,e:14,n:-13,s:12.8}:{w:-17,e:17,n:-27,s:16.2};
+export function caveProfile(z){
+ const approach=ease(7.2,13.0,z),center=-1.65*Math.exp(-(((z-15)/4.2)**2));
+ return {center,width:(7.45+.55*Math.sin(z*.41)+.38*Math.cos(z*.63))*(1-approach)+2.85*approach};
+}
+const MINE_BRANCHES=[
+ {points:[[-1.5,17],[1.1,15.8],[3.7,15.2],[5.65,13.2]],width:2.10},
+ {points:[[-1.8,14],[-4.2,13.3],[-6.15,10.55]],width:2.08}
+];
 export function earthTerrain(zone,x,z,restored=false){
  let path,y,wall=0,clay=0,crack=0;
  if(zone==='clay'){
   path=distance(x,z,CAVE_ROAD);
-  const width=7.7+.65*Math.sin(z*.4)+.45*Math.cos(z*.63),rim=Math.min(width-Math.abs(x),z+15.2);
-  wall=5.4*(1-ease(-.3,1.65,rim));
-  y=.12+.025*Math.sin(x*.65+z*.38)+.22*bell(x,z,6,-7,5,7)+wall;
+  const {center,width}=caveProfile(z);
+  const branch=Math.max(...MINE_BRANCHES.map(p=>p.width-distance(x,z,p.points)));
+  const rim=Math.min(Math.max(width-Math.abs(x-center),branch),z+15.2);
+  // Thick solid rock rises outward from the walkable excavation, not a thin wall.
+  wall=(7.8+.8*Math.sin(z*.36)+.55*Math.cos(x*.71))*(1-ease(-.55,1.45,rim));
+  // A natural unexcavated spine divides the lower chamber into two galleries.
+  const pillar=Math.hypot((x+.05)/2.38,(z-3.15)/4.35);
+  wall=Math.max(wall,5.9*(1-ease(.57,1.03,pillar)));
+  y=.12+.045*Math.sin(x*.65+z*.38)+.23*bell(x,z,6,-7,5,7)+.44*ease(11,25,z)+wall;
   clay=.80+.18*Math.sin(x*.91+z*.42);
  }else if(zone==='earthland'){
   path=distance(x,z,EAST_ROAD);
@@ -107,12 +135,15 @@ export function walkEarth(zone,p,u,v,len,obstacles,restored=false){
 const route=(id,at,map,position,through,forward,caption)=>({id,at,map,position,through,forward,caption,label:caption});
 export function earthTravelAt(zone,p,cross=false,heading=null,crossed=false,resolved=false){
  if(!crossed)return;
- const routes=zone==='world'?[route('earth-enter',EARTH_WORLD_GATE,'earth',EARTH_START,[1,0],[0,-1],'土鈴の里')]:
- zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-1,0],'北東の大陸・フィールド'),
- route('clay-enter',CLAY_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟'),
- ...(resolved?[route('earth-east',EARTH_EXIT,'earthland',EAST_START,[0,-1],[0,-1],'山の向こうの大地')]:[])]:
- zone==='clay'?[route('clay-return',CLAY_ENTRY,'earth',CLAY_RETURN,[0,1],[0,1],'土鈴の里')]:
- zone==='earthland'&&resolved?[route('earthland-return',EAST_ENTRY,'earth',EARTH_RETURN,[0,1],[0,1],'土鈴の里')]:[];
+ const routes=zone==='world'?[
+ route('earth-enter',EARTH_WORLD_GATE,'earth',EARTH_START,[.87,-.48],[0,-1],'土鈴の里'),
+ route('clay-enter',CLAY_WORLD_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟'),
+ ...(resolved?[route('earth-north-enter',EARTH_WORLD_NORTH,'earth',EARTH_RETURN,[0,1],[0,1],'土鈴の里'),
+ route('earth-next',EARTH_NEXT_GATE,'earthland',EAST_START,[1,0],[0,-1],'山の向こうの大地')]:[])]:
+ zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-.87,.48],'北東の大陸・フィールド'),
+ ...(resolved?[route('earth-east',EARTH_EXIT,'world',EARTH_WORLD_NORTH_RETURN,[0,-1],[0,-1],'北東の大陸・フィールド')]:[])]:
+ zone==='clay'?[route('clay-return',CLAY_ENTRY,'world',CLAY_WORLD_RETURN,[0,1],[0,1],'北東の大陸・フィールド')]:
+ zone==='earthland'&&resolved?[route('earthland-return',EAST_ENTRY,'world',EARTH_NEXT_RETURN,[0,1],[-1,0],'北東の大陸・フィールド')]:[];
  return routes.find(({at,through})=>Math.hypot(p.x-at.x,p.z-at.z)<at.r+(cross?0:.48)&&(!cross||!heading||through[0]*heading[0]+through[1]*heading[1]>.25));
 }
 export function crossedEarthRoom(from,to){
@@ -125,34 +156,34 @@ export function crossedEarthRoom(from,to){
  });
 }
 export function earthAction(zone,p,resolved=false){
- const targets=zone==='earth'?[...EARTH_RESIDENTS, {...EARTH_CRACK_LOOK,id:'earth-crack'}]:
- zone==='clay'?[{...GUARDIAN_LOOK,id:'earth-guardian'},{...CLAY_SITE,id:'clay-site'}, {...CLAY_TRACE,id:'clay-trace'}]:[];
+ const targets=zone==='world'?[{...EARTH_WORLD_CRACK,id:'earth-crack'}]:zone==='earth'?[...EARTH_RESIDENTS, {...EARTH_CRACK_LOOK,id:'earth-crack'}]:
+ zone==='clay'?[{...GUARDIAN_LOOK,id:'earth-guardian'},{...CLAY_SITE,id:'clay-site'}, {...CLAY_TRACE,id:'clay-trace'},...CLAY_CACHES]:[];
  const t=targets.filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<q.r).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  return t?{...t,label:zone==='earth'&&t.asset?'話す':'調べる'}:null;
 }
 export const EARTH_YAW=-.36;
 export function earthPose(zone,p,height,aspect){
- const port=aspect<.8,dist=zone==='clay'?(port?7.7:6.5):(port?11.4:7.2),yaw=EARTH_YAW;
+ const port=aspect<.8,dist=zone==='clay'?(port?4.8:4.2):(port?11.4:7.2),yaw=EARTH_YAW;
  const ground=height(p.x,p.z),x=p.x-Math.sin(yaw)*dist,z=p.z+Math.cos(yaw)*dist;
- const eye=[x,ground+(zone==='clay'?6.6:port?9.25:6.6),z];
+ const eye=[x,ground+(zone==='clay'?(port?9.4:8.3):port?9.25:6.6),z];
  // The cutaway cave walls and ridges cannot collide with the camera.
  eye[1]=Math.max(eye[1],height(x,z)+1.0);
  const focus=[p.x+.15,ground+.42,p.z-.65];
  if(zone==='clay'){
   // Smoothly widen the view as the guardian comes into sight, retaining
   // the established camera direction and visibility of the whole figure.
-  const a=ease(0,3.2,-p.z),d=port?9.6:8.8;
+  const a=ease(0,3.2,-p.z),d=port?6.9:6.45;
   eye[0]+=a*(p.x-Math.sin(yaw)*d-eye[0]);
   eye[2]+=a*(p.z+Math.cos(yaw)*d-eye[2]);
-  eye[1]+=a*(ground+5.8-eye[1]);eye[1]=Math.max(eye[1],height(eye[0],eye[2])+.8);
-  focus[2]-=a*2.10;focus[1]+=a*.64;
+  eye[1]+=a*(ground+(port?9.0:8.4)-eye[1]);eye[1]=Math.max(eye[1],height(eye[0],eye[2])+.8);
+  focus[2]-=a*1.65;focus[1]+=a*.64;
   return {eye,focus,fov:port?43+6*a:44};
  }
  return {eye,focus,fov:port?47:44};
 }
 export const earthPages=(id,resolved,seen=false)=>({
- potter:resolved?[['陶工','土が戻った！ また器を焼けるよ。ありがとう。']]:[['陶工','この里は山の粘土で器を焼いて暮らしてる。洞窟へ入る前には、いつも土鈴を鳴らして土に挨拶していたんだ。'],['陶工','先日、窯出しで急いでいて、鈴を落として割ってしまってね。次の日から洞窟の土が石のように固くなったんだ。'],['陶工','あの山の奥で、何かが怒っているような音がして……。']],
- 'clay-worker':resolved?[['土掘りの里人','また土が柔らかくなったよ。掘りすぎないよう大事に使うつもりさ。']]:[['土掘りの里人','洞窟の奥には昔から土を守る番人がいるという。土を借りる時は鈴を鳴らすのが習わしだった。'],['土掘りの里人','峠まで大きく裂けちまって、向こうの土地へも行けないんだ。']],
+ potter:resolved?[['陶工','土が戻った！ また器を焼けるよ。ありがとう。']]:[['陶工','この里は山の粘土で器を焼いて暮らしてる。洞窟へ入る前には、いつも土鈴を鳴らして土に挨拶していたんだ。'],['陶工','先日、窯出しで急いでいて、鈴を落として割ってしまってね。次の日から洞窟の土が石のように固くなったんだ。'],['陶工','里を出て西の分かれ道から北へ進むと、粘土の洞窟がある。あの山の奥で、何かが怒っているような音がして……。']],
+ 'clay-worker':resolved?[['土掘りの里人','また土が柔らかくなったよ。掘りすぎないよう大事に使うつもりさ。']]:[['土掘りの里人','洞窟の奥には昔から土を守る番人がいるという。土を借りる時は鈴を鳴らすのが習わしだった。'],['土掘りの里人','里の外、東の峠道まで大きく裂けちまって、向こうの土地へも行けないんだ。']],
  'potter-child':resolved?[['里の子供','また土のお人形を作れるね！']]:[['里の子供','新しい土鈴を作りたいのに、土が採れないんだ。']],
  'earth-crack':resolved?[['緋月','裂け目がすっかり消えてる。これなら先へ進めるね。']]:[['緋月','道が大きく裂けてる……。ここを通るのは無理そうだ。']],
  'clay-site':resolved?[['緋月','土が柔らかくなってる。これでまた、里で器を作れるね。']]:[['緋月','ここが粘土の採掘場所か。土が石みたいに固まってる。これじゃ掘れないね。']],

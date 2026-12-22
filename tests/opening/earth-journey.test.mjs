@@ -4,19 +4,19 @@ import * as E from '../../game/earth-journey.mjs';
 test('pottery settlement is reachable only after the lake crossing and cave entrance leads back out',()=>{
  assert(!E.earthTravelAt('world',E.EARTH_WORLD_GATE,true,[1,0],false));
  assert.equal(E.earthTravelAt('world',E.EARTH_WORLD_GATE,true,[1,0],true).map,'earth');
- assert.equal(E.earthTravelAt('earth',E.CLAY_GATE,true,[0,-1],true).map,'clay');
- assert.equal(E.earthTravelAt('clay',E.CLAY_ENTRY,true,[0,1],true).map,'earth');
+ assert.equal(E.earthTravelAt('world',E.CLAY_WORLD_GATE,true,[0,-1],true).map,'clay');
+ assert.equal(E.earthTravelAt('clay',E.CLAY_ENTRY,true,[0,1],true).map,'world');
  for(const [zone,p] of [['earth',E.EARTH_START],['earth',E.CLAY_RETURN],['clay',E.CLAY_START],['clay',E.GUARDIAN_LOOK]])
   assert(E.earthWalkable(zone,p.x,p.z));
 });
 test('the whole fissure physically divides both sides until restoration, then the same road continues',()=>{
  for(let x=-16;x<=16;x+=.25){assert(!E.earthWalkable('earth',x,-19.25,.18,false));assert(!E.earthWalkable('earth',x,-23,.18,false));}
  assert(!E.earthTravelAt('earth',E.EARTH_EXIT,true,[0,-1],true,false));
- assert.equal(E.earthTravelAt('earth',E.EARTH_EXIT,true,[0,-1],true,true).map,'earthland');
+ assert.equal(E.earthTravelAt('earth',E.EARTH_EXIT,true,[0,-1],true,true).map,'world');
  assert(E.earthWalkable('earth',3.5,-19.25,.18,true));
  assert(E.earthTerrain('earth',3.5,-19.25,true).y-E.earthTerrain('earth',3.5,-19.25,false).y>3);
  let p={...E.EARTH_CRACK_LOOK}; assert(E.walkEarth('earth',p,0,-1,9,undefined,true)>8.9);
- assert.equal(E.earthTravelAt('earthland',E.EAST_ENTRY,true,[0,1],true,true).map,'earth');
+ assert.equal(E.earthTravelAt('earthland',E.EAST_ENTRY,true,[0,1],true,true).map,'world');
 });
 test('shop entrances use walking contact and reusable plots',()=>{
  for(const p of E.EARTH_HOUSES){const d=p.door;assert.equal(E.crossedEarthRoom({x:d.x,z:d.z+.1},{x:d.x,z:d.front+.2}).id,p.id);assert(E.earthWalkable('earth',d.x,d.z));}
@@ -32,7 +32,7 @@ test('actual village and cave collision allow all required doorways and no fissu
     if(!E.earthWalkable(zone,x,z,.18,healed)||stage.obstacles.blocks(x,z,x,z,.18))continue;cells.add(k);for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])q.push([ix+dx,iz+dz]);}
    const near=p=>[...cells].some(k=>{const [x,z]=k.split(',').map(Number);return Math.hypot(x*step-p.x,z*step-p.z)<(p.r??.7);});
    if(zone==='earth'){
-    for(const p of [E.EARTH_ENTRY,E.CLAY_GATE,E.EARTH_CRACK_LOOK,...E.EARTH_HOUSES.map(p=>p.door),...E.EARTH_RESIDENTS])assert(near(p),JSON.stringify(p));
+    for(const p of [E.EARTH_ENTRY,E.EARTH_CRACK_LOOK,...E.EARTH_HOUSES.map(p=>p.door),...E.EARTH_RESIDENTS])assert(near(p),JSON.stringify(p));
     assert.equal(near(E.EARTH_EXIT),healed);
    }else if(zone==='clay')for(const p of [E.CLAY_ENTRY,E.GUARDIAN_LOOK,E.CLAY_TRACE])assert(near(p));
    else assert(near(E.EAST_ENTRY));

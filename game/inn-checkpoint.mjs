@@ -1,4 +1,4 @@
-import {EARTH_HOUSES} from './earth-journey.mjs?v=earthChapter1';
+import {EARTH_HOUSES} from './earth-journey.mjs?v=earthDungeon2';
 import {LAKE_PLOTS} from './lakeside.mjs?v=lakeVoyage1';
 
 export const LAKE_INN='lakeside';

@@ -12,7 +12,7 @@ export const ENCOUNTERS=Object.freeze([
 ]);
 // Prior versions stored wins on now-retired fixed mountain encounters.
 export const SAVED_ENCOUNTER_IDS=Object.freeze([
- ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian'
+ ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','clay-money','clay-dumpling'
 ]);
 export function findEncounter(zone,pos,travel,dx,dz,handled){
  if(travel<=.001)return null;

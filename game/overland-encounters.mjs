@@ -1,16 +1,17 @@
-import {EARTH_WORLD_GATE} from './earth-journey.mjs?v=earthChapter1';
-import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=lakeDivide1';
-import {NATURE_HINT} from './overland-nature.mjs?v=lakeDivide1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=earthDungeon2';
+import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=earthDungeon2';
+import {NATURE_HINT} from './overland-nature.mjs?v=earthDungeon2';
 import {createFoothillPace} from './random-foothill.mjs?v=lakeVoyage1';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
-const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
+const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...CLAY_WORLD_GATE,r:3.2},{...EARTH_WORLD_CRACK,r:3},{...EARTH_WORLD_NORTH,r:2.4},{...EARTH_NEXT_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
 const safe=p=>safeSites.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<s.r);
 export const createOverlandPace=random=>createFoothillPace(random,12,19);
-export const isOverlandEncounterSafe=p=>safe(p)||!overlandWalkable(p.x,p.z,.24);
+export const isOverlandEncounterSafe=(p,restored=false)=>safe(p)||!overlandWalkable(p.x,p.z,.24,false,restored);
 
-export function overlandEncounterSite(hero,heading,{height,obstacles}){
- if(isOverlandEncounterSafe(hero))return null;
+export function overlandEncounterSite(hero,heading,{height,obstacles,isResolved}){
+ const restored=isResolved?.()??false;
+ if(isOverlandEncounterSafe(hero,restored))return null;
  const len=Math.hypot(...heading);
  if(!(len>1e-6))return null;
  const ux=heading[0]/len,uz=heading[1]/len,y=height(hero.x,hero.z);
@@ -18,12 +19,12 @@ export function overlandEncounterSite(hero,heading,{height,obstacles}){
   const c=Math.cos(angle),s=Math.sin(angle),dx=ux*c-uz*s,dz=ux*s+uz*c;
   for(const gap of [3.7,3.45,3.2]){
    const x=hero.x+dx*gap,z=hero.z+dz*gap,p={x,z},h=height(x,z);
-   if(isOverlandEncounterSafe(p)||Math.abs(h-y)>.58||obstacles?.blocks(x,z,x,z,.40))continue;
+   if(isOverlandEncounterSafe(p,restored)||Math.abs(h-y)>.58||obstacles?.blocks(x,z,x,z,.40))continue;
    if([.25,.5,.75].some(t=>{
     const a=hero.x+dx*gap*t,b=hero.z+dz*gap*t;
     return safe({x:a,z:b})||Math.abs(height(a,b)-(y+(h-y)*t))>.30;
    }))continue;
-   const next={...hero},walked=walkOverland(next,dx,dz,gap,obstacles);
+   const next={...hero},walked=walkOverland(next,dx,dz,gap,obstacles,restored);
    if(walked<gap-.02||Math.hypot(next.x-x,next.z-z)>.02)continue;
    const here=geography(x,z),enemy=here.l<2.9?'crab':'susuki';
    return {id:'overland-random-'+enemy,enemy,zone:'world',x,z,repeatable:true};

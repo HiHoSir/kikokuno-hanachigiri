@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=lakeVoyage1';
-import {geography,SEA} from './overland.mjs?v=lakeDivide1';
+import {geography,SEA} from './overland.mjs?v=earthDungeon2';
 import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=lakeVoyage1';
 
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -14,7 +14,7 @@ function grain(x,z){
 }
 const profiles={
  field:{read:fieldTerrain,water:SHORE_LEVEL,colors:[0x84974e,0xa0a55a,0x6a8054,0x67827a,0xc4a46f,0xd1b180,0x8f835f,0x777969],width:1},
- world:{read:geography,water:SEA,colors:[0x82954f,0x9aa865,0x6a8156,0x678278,0xc4a66f,0xd2b47e,0x9b8b67,0x7a7d6d],width:2.1},
+ world:{read:(x,z)=>geography(x,z,false,true),water:SEA,colors:[0x82954f,0x9aa865,0x6a8156,0x678278,0xc4a66f,0xd2b47e,0x9b8b67,0x7a7d6d],width:2.1},
  lake:{read:villageTerrain,water:WATER,colors:[0x82924f,0x9ea75d,0x6a8055,0x698478,0xbf9e69,0xd4bb86,0x92835e,0x77816b],width:1.3}
 };
 for(const p of Object.values(profiles))p.colors=p.colors.map(c=>new T.Color(c));
@@ -27,7 +27,7 @@ function weights(area,p,noise){
  };
  if(area==='world')return {
   path:Math.max((1-p.pass.taper)*mask(p.road,.87,1.94,noise),mask(p.east,.49,1.43,noise)*.84,mask(p.side,.41,1.11,noise)*.72,p.pass.dust*.82),
-  wet:mask(Math.min(p.s,p.l),.16,2.26,noise*.45),brook:0,rock:Math.max(ramp(.06,2.6,p.pass.lift)*.77,ramp(1.5,4.9,p.ridge+noise*1.6)*.89*(1-mask(p.l,.6,2.6,noise)))
+  wet:mask(Math.min(p.s,p.l),.16,2.26,noise*.45),brook:0,rock:Math.max(ramp(.06,2.6,p.pass.lift)*.77,ramp(1.5,4.9,Math.max(p.ridge,p.mineRise??0)+noise*1.6)*.89*(1-mask(p.l,.6,2.6,noise)))
  };
  return {
   path:Math.max(mask(p.road,.63,1.36,noise),mask(p.access,.30,.82,noise)*.88,mask(p.detour,.39,1.07,noise)*.79,mask(p.oldTrail,.72,1.53,noise)*.98),
@@ -48,6 +48,7 @@ export function regionalGroundSample(area,x,z,shade=1){
   .lerp(shore,damp*.72).lerp(stone,damp*.26)
   .lerp(road.clone().lerp(pathLight,ramp(.16,.85,wash)*.57),path*(1-damp*.65))
   .lerp(stone,rock);
+ if(area==='world'&&t.mineRise>0)out.lerp(new T.Color(0xa68b6e),ramp(.45,3.8,t.mineRise)*.86);
  if(area==='lake'&&t.poolRock>0)out.lerp(new T.Color(0x626e72),t.poolRock*.74);
  const facing=.99+.15*Math.tanh(dx*.49-dz*.74);
  out.multiplyScalar(facing*(.96+.14*(wash-.5)+.055*(fine-.5))*mix(shade,1,path*.25));
@@ -89,7 +90,8 @@ export function finishRegionalGround(scene,area){
    const x=a.getX(i),z=a.getZ(i),key=x+';'+z;
    let t=cache.get(key);
    if(!t){t=regionalGroundSample(area,x,z,shade(x,z));if(accent)t=accent(x,z,t);cache.set(key,t);}
-   rgb.set(t.rgb,i*3);mix[i]=t.mix;
+   const sample=o.userData.regionalGroundAccent?.(x,z,t)??t;
+   rgb.set(sample.rgb,i*3);mix[i]=sample.mix;
   }
   g.setAttribute('color',new T.BufferAttribute(rgb,3));
   g.setAttribute('soilPaint',new T.BufferAttribute(mix,1));

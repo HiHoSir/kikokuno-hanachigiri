@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {overlandWalkable,geography,OVERLAND_START,VILLAGE_GATE,OVERLAND_ROAD,walkOverland,EAST_ROAD,lookOverland,overlandFloor,overlandGrid} from '../../game/overland.mjs';
+import {overlandWalkable,geography,OVERLAND_START,VILLAGE_GATE,OVERLAND_ROAD,walkOverland,EAST_ROAD,lookOverland,overlandFloor,overlandGrid,WORLD_EAST_LIMIT} from '../../game/overland.mjs';
 import {FAR_WORLD,FAR_WORLD_START} from '../../game/lake-voyage.mjs';
 import {loadSuspend,writeSuspend,SUSPEND_KEY,loadRecord,RECORD_KEY} from '../../game/suspend.mjs';
 
 // Over-approximate player movement: even point-sized, diagonal traversal
 // through any open field cell must not connect the two bank networks.
 function reachable(start,step=.35){
- const width=Math.ceil(56/step)+1,height=Math.ceil(50/step)+1;
+ const width=Math.ceil((WORLD_EAST_LIMIT+25)/step)+1,height=Math.ceil(50/step)+1;
  const index=(x,z)=>Math.round((x+25)/step)+width*Math.round((z+29)/step);
  const target=new Set(),seen=new Set(),queue=[index(start.x,start.z)];
  for(let n=0;n<queue.length;n++){

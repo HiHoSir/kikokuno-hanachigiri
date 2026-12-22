@@ -1,19 +1,19 @@
-import {EARTH_HOUSES,isEarthZone,earthWalkable} from './earth-journey.mjs?v=earthChapter1';
+import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=earthDungeon2';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=lakeVoyage1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
-import {equipmentValid,equipmentCopy} from './equipment.mjs?v=earthChapter1';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=earthChapter1';
+import {equipmentValid,equipmentCopy} from './equipment.mjs?v=earthDungeon2';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=earthDungeon2';
 import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
 import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=earthChapter1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=earthDungeon2';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeVoyage1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=lakeDivide1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=earthDungeon2';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeVoyage1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=earthChapter1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=earthDungeon2';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -27,11 +27,11 @@ function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
- const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):checks.get(zone);
+ const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>overlandWalkable(x,z,.16,false,earthResolved):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(zone==='world'){
   if(restore){
-   const safe=restoreOverlandPosition(x,z,lakeCrossed===true);
+   const safe=restoreOverlandPosition(x,z,lakeCrossed===true,earthResolved===true);
    if(!safe)return null;
    ({x,z}=safe);
   }else if(isFarRegion(x,z)&&!lakeCrossed)return null;
@@ -64,6 +64,16 @@ function validate(record,restore=false,garden=false){
    const a=i*Math.PI/10,xx=oldX+d*Math.cos(a),zz=oldZ+d*Math.sin(a);
    if(walkable(xx,zz)){x=xx;z=zz;break;}
   }
+ }
+ // Old cave saves were placed in a wider chamber. Restore the nearest
+ // walkable spot if a newly thickened wall now occupies that position.
+ if(restore&&zone==='clay'&&!walkable(x,z)&&x>=-10.6&&x<=10.6&&z>=-16.8&&z<=12.3){
+  const a=x,b=z;
+  for(let d=.10;d<=5&&!walkable(x,z);d+=.10)for(let i=0;i<24;i++){
+   const a0=i*Math.PI/12,xx=a+d*Math.cos(a0),zz=b+d*Math.sin(a0);
+   if(walkable(xx,zz)){x=xx;z=zz;break;}
+  }
+  if(!walkable(x,z)){x=CLAY_START.x;z=CLAY_START.z;}
  }
  if(!walkable(x,z)){
   if(!restore||zone!=='field'||combatVitals!==undefined||!fieldWalkable(x,z,.16,false))return null;
