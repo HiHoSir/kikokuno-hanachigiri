@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {LAKE_PATROL,loadResidentWalk,startPatrol,stepPatrol,walkDeformer} from './lake-resident-walk.mjs?v=lakeWalk1';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
@@ -10,16 +11,27 @@ const roles=[
 ];
 export const LAKE_RESIDENTS=Object.freeze(roles.map(n=>Object.freeze({...n,approach:Object.freeze(n.approach)})));
 const previousResidents=Object.freeze(LAKE_RESIDENTS.filter(n=>!n.child).map(n=>Object.freeze({...n,asset:n.previousAsset??n.asset})));
-export const lakeResidentsFor=mode=>mode==='previous'?previousResidents:mode?LAKE_RESIDENTS:[LAKE_RESIDENTS[0]];
-export function residentTarget(p,expanded=false){
+const millWorker=Object.freeze({x:-3,z:-20.70,r:1.15,id:'waterwheel-worker',asset:'mill-keeper',geometryAsset:'fisher-indigo',yaw:-.54,approach:Object.freeze({x:-3.86,z:-20.36})});
+const activeResidents=Object.freeze([...LAKE_RESIDENTS,millWorker]);
+export const lakeResidentsFor=mode=>mode===true?activeResidents:mode==='previous'?previousResidents:mode?LAKE_RESIDENTS:[LAKE_RESIDENTS[0]];
+export const residentPlantingAnchors=mode=>lakeResidentsFor(mode).flatMap(person=>{
+ const target=mode===true?LAKE_PATROL[person.id]?.end:null;
+ return target?[person,{x:(person.x+target.x)*.5,z:(person.z+target.z)*.5},target]:[person];
+});
+export function residentTarget(p,expanded=false,positions){
  let best=null,d=Infinity;
  for(const n of lakeResidentsFor(expanded)){
-  const k=Math.hypot(p.x-n.x,p.z-n.z);
+  const at=positions?positions.get(n.id):n;if(!at)continue;
+  const k=Math.hypot(p.x-at.x,p.z-at.z);
   if(k<n.r&&k<d){best=n;d=k;}
  }
  return best;
 }
 const casual=Object.freeze({
+ 'waterwheel-worker':Object.freeze({who:'水車番',lines:Object.freeze([
+  '軸は直したんだがなあ。水だけは、いくら手を入れても言うことをきかん。',
+  '水車の手前で、水面に浮かんだ葉を見てみな。何か変だと分かる。'
+ ])}),
  'shore-boy':Object.freeze({who:'湖辺の男の子',lines:Object.freeze([
   'ここの橋の下にも、いつもなら小魚がいるんだ。',
   '今日はみんな石の陰にかくれてる。流れの向きが変だからかな。'
@@ -146,18 +158,18 @@ const requests=new Map();
 function loadModels(mode){
  const people=lakeResidentsFor(mode);
  if(!requests.has(mode)){
-  requests.set(mode,Promise.all(people.map(async n=>{
+  requests.set(mode,Promise.allSettled(people.map(async n=>{
    const textured=mode!=='previous';
-   const root='./assets/lake-'+n.asset;
+   const asset=n.geometryAsset??n.asset, root='./assets/lake-'+asset;
    const [r,texture]=await Promise.all([
     fetch(new URL(root+(textured?'-uv.bin?v=lakeSurface1':'.bin?v=lakeVariants1'),import.meta.url)),
-    textured?new T.TextureLoader().loadAsync(new URL(root+'.webp?v=lakeSurface1',import.meta.url).href):null
+    textured?new T.TextureLoader().loadAsync(new URL('./assets/lake-'+n.asset+'.webp?v='+(n.geometryAsset?'lakeWalk1':'lakeSurface1'),import.meta.url).href):null
    ]);
    if(!r.ok)throw new Error('Could not load lake resident '+n.asset);
    const geometry=decodeLakeResident(await r.arrayBuffer());
    if(texture)texture.colorSpace=T.SRGBColorSpace;
-   return {geometry:prepareLakeResidentGeometry(geometry,n.asset,mode),texture};
-  })).catch(e=>{requests.delete(mode);throw e;}));
+   return {geometry:prepareLakeResidentGeometry(geometry,asset,mode),texture};
+  })).then(results=>results.map(r=>{if(r.status==='fulfilled')return r.value;console.warn(r.reason);return null;})));
  }
  return requests.get(mode);
 }
@@ -165,31 +177,65 @@ function loadModels(mode){
 const shadowShape=new T.CircleGeometry(1,16);
 const shadowMaterial=new T.MeshBasicMaterial({color:0x303521,transparent:true,opacity:.22,depthWrite:false});
 export function mountLakeResidents(world,height,soft,read=loadModels){
- const people=[];
+ const people=[],positions=new Map();
  const mode=world.userData.lakeResidentMode??true;
  const ready=read(mode).then(meshes=>{
   for(const [i,n] of lakeResidentsFor(mode).entries()){
+   if(!meshes[i])continue;
    const {geometry,texture}=meshes[i];
    const o=celActor(geometry,3,soft,null,texture);
    o.name='lake-resident-'+n.asset;o.position.set(n.x,height(n.x,n.z),n.z);o.rotation.y=n.yaw;
    const shadow=new T.Mesh(shadowShape,shadowMaterial);
    shadow.rotation.x=-Math.PI/2;shadow.scale.set(n.child?.196:.255,n.child?.132:.17,1);
    shadow.position.set(n.x,o.position.y+.013,n.z);
-   world.add(shadow,o);people.push({o,n,i});
+   const patrol=mode===true?startPatrol(n):null;
+   world.add(shadow,o);people.push({o,n,i,shadow,patrol,geometry,deform:null,loading:false,weight:0,elapsed:0});
+   positions.set(n.id,patrol??n);
   }
   return people.length;
  }).catch(e=>{console.error(e);return 0;});
- let prev=0;
- function update(t,hero){
+ let prev=null;
+ function update(t,hero,canStep,active=false,paused=false){
   if(!hero)return;
-  const blend=1-Math.exp(-6*Math.max(0,Math.min(t-prev,.08)));prev=t;
-  for(const {o,n,i} of people){
-   const dx=hero.x-n.x,dz=hero.z-n.z;
-   const towards=Math.atan2(dx,dz)-n.yaw,delta=Math.atan2(Math.sin(towards),Math.cos(towards));
-   const yaw=n.yaw+(Math.hypot(dx,dz)<2.0?Math.max(-.67,Math.min(.67,delta)):0);
+  const dt=Math.max(0,Math.min(prev===null?0:t-prev,.085));prev=t;
+  const blend=1-Math.exp(-7*dt);
+  for(const a of people){
+   const {o,n,i,patrol,shadow,geometry}=a;
+   let x=patrol?.x??n.x,z=patrol?.z??n.z,range=Math.hypot(hero.x-x,hero.z-z);
+   if(patrol&&active&&range<12&&!a.loading){
+    a.loading=true;
+    loadResidentWalk(n.geometryAsset??n.asset).then(clip=>{a.deform=walkDeformer(geometry,clip);}).catch(e=>console.warn(e));
+   }
+   if(patrol&&a.deform&&active&&range<12){
+    stepPatrol(patrol,dt,hero,canStep,paused);
+    x=patrol.x;z=patrol.z;
+   }else if(patrol)patrol.travel=0;
+   const wanted=patrol?.yaw??n.yaw;
+   range=Math.hypot(hero.x-x,hero.z-z);
+   const towards=Math.atan2(hero.x-x,hero.z-z)-wanted,delta=Math.atan2(Math.sin(towards),Math.cos(towards));
+   const yaw=wanted+(!patrol?.travel&&range<1.65?delta:0);
    o.rotation.y+=Math.atan2(Math.sin(yaw-o.rotation.y),Math.cos(yaw-o.rotation.y))*blend;
-   if(!soft)o.scale.y=1+.002*Math.sin(t*(2.1+i*.11)+i*2);
+   if(patrol){
+    if(x!==o.position.x||z!==o.position.z){
+     o.position.set(x,height(x,z),z);shadow.position.set(x,o.position.y+.013,z);
+    }
+    if(a.deform){
+     const old=a.weight,goal=patrol.travel>0?1:0;
+     a.weight=goal?Math.min(1,old+dt*6):Math.max(0,old-dt*6);
+     a.elapsed+=dt;
+     if((a.elapsed>=.051&&a.weight>0)||(old>0&&a.weight===0)){
+      a.deform(patrol.phase,a.weight);a.elapsed=0;
+     }
+    }
+   }else if(!soft)o.scale.y=1+.002*Math.sin(t*(2.1+i*.11)+i*2);
   }
  }
- return {ready,update};
+ const blocks=(ax,az,x,z,r=.16)=>{
+  for(const {x:px,z:pz} of positions.values()){
+   const d=(x-px)**2+(z-pz)**2;
+   if(d<(r+.22)**2&&d<=(ax-px)**2+(az-pz)**2)return true;
+  }
+  return false;
+ };
+ return {ready,positions,update,blocks};
 }

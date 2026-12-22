@@ -30,11 +30,11 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=nature1';
-import {buildLakeside} from './lakeside-scene.mjs?v=lakeFisherFace1';
+import {buildLakeside} from './lakeside-scene.mjs?v=lakeWalk1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
-import {residentTalk} from './lake-residents.mjs?v=lakeFisherFace1';
+import {residentTalk} from './lake-residents.mjs?v=lakeWalk1';
 import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiClue1';
-import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakeFisherFace1';
+import {HAMLET,STONE,OBSERVE,LAKE_PLOTS,PIER_LOOK,lakeAction,stepLake} from './lakeside.mjs?v=lakeWalk1';
 import {buildOverland} from './overland-scene.mjs?v=fieldVolume1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
 import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=frontEntry1';
@@ -339,7 +339,7 @@ commands.addEventListener('click',e=>{
 });
 
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
-const actionTarget=()=>travelAt(zone,hero,false,undefined,lakeCarpentryPreview)??(zone==='lake'?lakeAction(hero,useLakeResidents):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
+const actionTarget=()=>travelAt(zone,hero,false,undefined,lakeCarpentryPreview)??(zone==='lake'?lakeAction(hero,useLakeResidents,stage.residentPositions):zone==='world'?fieldNatureAction(hero):zone==='field'?fieldInteraction(hero):
  resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState,garden:gardenOpen}));
 const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
@@ -957,7 +957,7 @@ function frame(now){
  }
  const sceneClock=(now-start)/1000;
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
- stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea);
+ stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||showIsland||millShot));
  sound.update(listen,initialYaw,opened,sceneClock,zone);
  const s=teaAction||connection||skirmish?null:actionTarget();
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading;

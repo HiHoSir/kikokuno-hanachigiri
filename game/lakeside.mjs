@@ -1,4 +1,4 @@
-import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeFisherFace1';
+import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeWalk1';
 
 // Meters; X east, Z south. The creek detour rejoins the hamlet road.
 export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];
@@ -121,12 +121,12 @@ export function lakeCrossing(zone,p){
  return zone==='field'?Math.hypot(p.x-enterLake.x,p.z-enterLake.z)<.50:zone==='lake'&&Math.hypot(p.x-lakeReturn.x,p.z-lakeReturn.z)<.51;
 }
 const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
-export function lakeAction(p,expanded=false){
+export function lakeAction(p,expanded=false,positions){
  const room=LAKE_PLOTS.find(preset=>p.z>preset.door.front+.13&&at(p,preset.door,.86));
  if(room)return {id:'room-'+room.id,room:room.id,label:room.title+'に入る'};
- const person=residentTarget(p,expanded);
- if(person)return {id:person.id,label:'話す'};
  if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
+ const person=residentTarget(p,expanded,positions);
+ if(person)return {id:person.id,label:'話す'};
  if(at(p,PIER_LOOK)&&onPier(p.x,p.z))return {id:'pier-boat',label:'舟を見下ろす'};
  if(at(p,STONE))return {id:'petal-stone',label:'石を調べる'};
 }
