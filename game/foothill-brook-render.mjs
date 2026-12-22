@@ -1,7 +1,7 @@
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish} from './nature-polish.mjs?v=nature1';
 import * as T from './assets/three.mjs';
-import {fieldBrook,fieldShore} from './northeast-field.mjs?v=ford1';
+import {fieldBrook,fieldShore} from './northeast-field.mjs?v=lakeDoorSpace1';
 import {face,geometryFor} from './ink-props.mjs';
 
 export function addFieldBrook(scene,ink,soft,atmosphere){

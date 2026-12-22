@@ -4,7 +4,7 @@ export const LAKE_PATROL=Object.freeze(Object.fromEntries([
  ['hamlet',-1.88,-27.48,.61,.73,.85,3.6,2.35],
  ['tea-dyer',.23,-30.55,.55,.66,2.85,2.65,4.75],
  ['shore-boy',-8.56,-5.54,.73,.61,1.65,1.7,2.85],
- ['errand-girl',-7.43,-24.70,.67,.60,4.10,4.1,2.15]
+ ['errand-girl',-6.53,-24.70,.67,.60,4.10,4.1,2.15]
 ].map(([id,x,z,speed,stride,wait,far,home])=>[id,Object.freeze({end:Object.freeze({x,z}),speed,stride,wait,rest:Object.freeze([far,home])})])));
 
 export function startPatrol(actor){

@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {face,geometryFor,inkRockLibrary,meshData,placeLibrary,pose,putMesh,paletteMesh} from './ink-props.mjs';
-import {LAKE_PLOTS,ROAD,VILLAGER,WATER,terrain,walkable} from './lakeside.mjs?v=frontEntry1';
+import {LAKE_PLOTS,LAKE_ROOM_PLOTS,ROAD,VILLAGER,WATER,terrain,walkable} from './lakeside.mjs?v=lakeDoorSpace1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
 
 const inn=LAKE_PLOTS.find(p=>p.id==='inn');
@@ -16,8 +16,8 @@ const laneX=z=>{
  return -1;
 };
 const interval=(a,b,c,d,x)=>ease(a,b,x)*(1-ease(c,d,x));
-const outsideDoor=(x,z,gap)=>LAKE_PLOTS.every(({door})=>Math.hypot(x-door.x,z-door.z)>gap);
-const outsideWalls=(x,z,margin)=>LAKE_PLOTS.every(p=>
+const outsideDoor=(x,z,gap)=>LAKE_ROOM_PLOTS.every(({door})=>Math.hypot(x-door.x,z-door.z)>gap);
+const outsideWalls=(x,z,margin)=>LAKE_ROOM_PLOTS.every(p=>
  Math.abs(x-p.x)>p.w*.5+margin||Math.abs(z-p.z)>p.d*.5+margin);
 const outsideVillager=(x,z)=>Math.hypot(x-VILLAGER.x,z-VILLAGER.z)>.91;
 const groundHue=[0x9d8965,0xb39e74,0xb9a880,0x776e56,0x8b845d].map(c=>new T.Color(c));
@@ -25,7 +25,7 @@ const accentHue=[0xbd9b66,0xa6885d,0x78864c,0x81755b].map(c=>new T.Color(c));
 
 export const showLakeInnDetail=(nature,setting)=>nature==='lake-exteriors'&&setting!=='off';
 export function paintLakeInnGround(x,z){
- const strength=interval(-9.4,-7.6,.9,2.3,x)*interval(-33,-30.8,-22.7,-20.9,z);
+ const strength=interval(inn.x-2.4,inn.x-.4,.9,2.3,x)*interval(-33,-30.8,-22.7,-20.9,z);
  if(!strength)return {strength:0,dirt:0,wet:0,wash:0};
  const g=terrain(x,z), drift=Math.sin(x*1.73+z*.73)*.105+Math.sin(x*.54-z*1.83)*.096;
  const road=1-ease(.43,1.20,g.road+drift),access=1-ease(.20,.72,g.access+drift);
@@ -57,7 +57,8 @@ export function lakeInnGroundDetail({height,soft}){
    x=inn.door.x+(noise(i,37)-.5)*3.6;
    z=inn.door.z+.27+noise(i,9)*2.05;
   }else if(i%5<3){
-   x=-6.18+4.33*noise(i,7);z=-25.40+(x+6.09)*.269+side*(.12+noise(i,19)*.85);
+   const [ax,az]=inn.path[0],[bx,bz]=inn.path[1],t=noise(i,7);
+   x=ax+(bx-ax)*t;z=az+(bz-az)*t+side*(.12+noise(i,19)*.85);
   }else{
    z=-30.8+9.13*noise(i,9);
    x=laneX(z)+side*(.09+1.13*noise(i,18));

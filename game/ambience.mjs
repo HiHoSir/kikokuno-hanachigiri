@@ -1,6 +1,6 @@
-import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=mizuchiPool1';
-import {deepLake,shore as coastEdge} from './overland.mjs?v=valley26';
-import {fieldShore} from './northeast-field.mjs?v=valley24';
+import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=lakeDoorSpace1';
+import {deepLake,shore as coastEdge} from './overland.mjs?v=lakeDoorSpace1';
+import {fieldShore} from './northeast-field.mjs?v=lakeDoorSpace1';
 import {streamX} from './world.mjs';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

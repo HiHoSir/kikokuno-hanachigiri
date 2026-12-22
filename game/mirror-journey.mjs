@@ -1,4 +1,4 @@
-import {OVERLAND_START} from './overland.mjs';
+import {OVERLAND_START} from './overland.mjs?v=lakeDoorSpace1';
 import {ISLAND_START} from './hanagasumino-return.mjs?v=mizuchiBoss1';
 export const VALLEY_MIRROR_RETURN=Object.freeze({x:-9.3,z:16.77});
 export const mirrorJourney=(zone,restored)=>!restored?null:zone==='valley'?

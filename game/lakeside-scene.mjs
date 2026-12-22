@@ -1,10 +1,10 @@
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=sawaneWater1';
 import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=sawaneWater1';
-import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
-import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=mizuchiBoss1';
-import {addLakesidePier} from './lakeside-pier.mjs?v=mizuchiBoss1';
+import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=lakeDoorSpace1';
+import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeDoorSpace1';
+import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeDoorSpace1';
+import {addLakesidePier} from './lakeside-pier.mjs?v=lakeDoorSpace1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeArmory1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
@@ -19,7 +19,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=mizuchiBoss1';
+import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=lakeDoorSpace1';
 import {placeValleyElder} from './valley-cast.mjs?v=valley14';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -334,12 +334,9 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   if(x>-13&&x<10&&z>-23&&z<5&&rnd(i,9)<.67)continue;
   if(x>-7&&x<8&&z<-24&&z>-39&&rnd(i,3)<.91)continue;
   const far=x<-22&&Math.min(g.road,g.detour)>3.5||x>21||z<-40, height=(far?3.6:2.65)+rnd(i,3)*4;
-  if(trees.some(t=>near(x,z,t.x,t.z,1.67)))continue;
+  if(!lakeDoorViewClear(x,z,height*.31)||trees.some(t=>near(x,z,t.x,t.z,1.67)))continue;
   const kind=['cedar','cedar-lean','pine','maple','cedar','amber'][i%6];
-  // Prune canopy silhouettes along the sightline between the lane and each facade.
-  // Keep their existing trunks/obstacles and the wider landscape unchanged.
-  const nearFront=carpentry&&!far&&LAKE_PLOTS.some(p=>Math.abs(x-p.door.x)<2.9&&z>p.door.z&&z<p.door.z+5.0);
-  trees.push({kind:far?(kind==='cedar-lean'?'cedar':kind)+'-far':kind,x,z,y:h(x,z)-.07,angle:rnd(i,6)*6.28,sx:height*(.85+.22*rnd(i,7))*(nearFront?.72:1),sy:height*(nearFront?.82:1),sz:height*(nearFront?.72:1),tone:.88+.22*rnd(i,5)});
+  trees.push({kind:far?(kind==='cedar-lean'?'cedar':kind)+'-far':kind,x,z,y:h(x,z)-.07,angle:rnd(i,6)*6.28,sx:height*(.85+.22*rnd(i,7)),sy:height,sz:height,tone:.88+.22*rnd(i,5)});
   if(!far)bodies.push({x,z,rx:height*.073,rz:height*.074});
  }
  for(let i=0;i<114;i++){

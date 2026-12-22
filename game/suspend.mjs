@@ -5,12 +5,12 @@ import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
 import {MAX_MONEY} from './lake-economy.mjs?v=mizuchiBoss1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=mizuchiBoss1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
-import {fieldWalkable} from './northeast-field.mjs?v=ford1';
-import {overlandWalkable} from './overland.mjs?v=valley26';
-import {LAKE_ROOM_PLOTS,walkable as lakesideWalkable} from './lakeside.mjs?v=mizuchiBoss1';
+import {fieldWalkable} from './northeast-field.mjs?v=lakeDoorSpace1';
+import {overlandWalkable} from './overland.mjs?v=lakeDoorSpace1';
+import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeDoorSpace1';
 
 import {validLakeClues} from './lake-clues.mjs?v=mizuchiBoss1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeFade1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeDoorSpace1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -19,7 +19,7 @@ export function canRecordAt(zone,room=null){
 }
 const rooms=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable]]);
-const changedHouses=LAKE_ROOM_PLOTS.filter(p=>p.id==='home'||p.id==='gear');
+const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
@@ -27,8 +27,25 @@ function validate(record,restore=false,garden=false){
  const walkable=zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  // Older saves can occupy ground that now belongs to the moved house.
- if(restore&&zone==='lake'){const house=changedHouses.find(p=>Math.abs(x-p.x)<p.w/2+.12&&Math.abs(z-p.z)<p.d/2+.12);
-  if(house){x=house.door.x;z=house.door.z+.075;}
+ if(restore&&zone==='lake'){
+  const savedRoom=interior&&changedHouses.find(p=>p.id===interior.id);
+  const recovery=rescueLoss!==undefined&&innCheckpoint(lastInn);
+  const house=changedHouses.find(p=>Math.abs(x-p.x)<p.w/2+.12&&Math.abs(z-p.z)<p.d/2+.12);
+  const previous=savedRoom&&PREVIOUS_LAKE_DOORS[savedRoom.id];
+  const oldInn=PREVIOUS_LAKE_DOORS.inn;
+  if(recovery&&Math.hypot(x-oldInn.x,z-oldInn.z-.075)<.03){x=recovery.x;z=recovery.z;}
+  else if((savedRoom&&(!walkable(x,z)||(previous&&Math.hypot(x-previous.x,z-previous.z)<.9)))||house){
+   const d=(savedRoom||house).door;x=d.x;z=d.z+.075;
+  }
+  // A previously flattened approach may now be a slope. Restore the closest
+  // safe open point rather than invalidating an existing journey.
+  if(!walkable(x,z)){
+   const oldX=x,oldZ=z;
+   for(let d=.10;d<=5.0&&!walkable(x,z);d+=.10)for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,xx=oldX+d*Math.cos(a),zz=oldZ+d*Math.sin(a);
+    if(walkable(xx,zz)&&!changedHouses.some(p=>Math.abs(xx-p.x)<p.w*.58+.17&&Math.abs(zz-p.z)<p.d*.60+.17)){x=xx;z=zz;break;}
+   }
+  }
  }
  if(restore&&zone==='valley'&&!garden&&!walkable(x,z)&&canWalk(x,z,.16,true)){z=-8.42;if(!walkable(x,z)){x=1;z=-8.10;}}
  if(!walkable(x,z)){

@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {LAKE_PATROL,loadResidentWalk,loadResidentIdle,applyResidentIdle,startPatrol,createPatrolPacer,walkDeformer} from './lake-resident-walk.mjs?v=lakeIdle1';
+import {LAKE_PATROL,loadResidentWalk,loadResidentIdle,applyResidentIdle,startPatrol,createPatrolPacer,walkDeformer} from './lake-resident-walk.mjs?v=lakeDoorSpace1';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
@@ -7,7 +7,7 @@ const roles=[
  {...FISHER_POS,id:'hamlet',asset:'fisher-indigo',previousAsset:'fisherman',yaw:.49,approach:{x:-.97,z:-28.65}},
  {x:.19,z:-32.20,r:1.15,id:'tea-dyer',asset:'dyer-rust',previousAsset:'tea-dyer',yaw:-.81,approach:{x:-.71,z:-31.85}},
  {x:-7.38,z:-6.70,r:1.08,id:'shore-boy',asset:'shore-boy',yaw:.74,child:true,approach:{x:-6.48,z:-6.42}},
- {x:-6.04,z:-24.02,r:1.08,id:'errand-girl',asset:'errand-girl',yaw:.78,child:true,approach:{x:-5.13,z:-23.76}}
+ {x:-5.14,z:-24.02,r:1.08,id:'errand-girl',asset:'errand-girl',yaw:.78,child:true,approach:{x:-4.23,z:-23.76}}
 ];
 export const LAKE_RESIDENTS=Object.freeze(roles.map(n=>Object.freeze({...n,approach:Object.freeze(n.approach)})));
 const previousResidents=Object.freeze(LAKE_RESIDENTS.filter(n=>!n.child).map(n=>Object.freeze({...n,asset:n.previousAsset??n.asset})));

@@ -1,4 +1,4 @@
-import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeFade1';
+import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeDoorSpace1';
 import {initialYaw} from './view.mjs';
 
 const mix=(a,b,t)=>a+(b-a)*t;

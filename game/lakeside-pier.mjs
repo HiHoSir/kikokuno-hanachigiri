@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';
-import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=mizuchiBoss1';
+import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=lakeDoorSpace1';
 
 const timber=celMaterial({vertexColors:true,side:T.DoubleSide});
 const tau=2*Math.PI;
