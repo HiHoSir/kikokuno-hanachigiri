@@ -54,3 +54,19 @@ test('real scene uses shared water and finite grounded geometry; no central rout
  assert(p.z>=SHRINE_EXIT.z);
  stage.update(2);assert.equal(water.material.uniforms.clock.value,2);
 });
+test('sacred geography encloses the same walk corridor and decoration has real geometry',async()=>{
+ const {shrineTerrain,SHRINE_SACRED_TREES,SHRINE_SIDE_SPRINGS}=await import('../../game/tenyo-sanctum.mjs');
+ const T=await import('../../game/assets/three.mjs');
+ const {buildTenyoSanctum}=await import('../../game/tenyo-sanctum-scene.mjs');
+ assert.ok(shrineTerrain(9,0).y>3.8&&shrineTerrain(12,0).y>6);
+ assert.ok(shrineWalkable(0,0));
+ assert.ok(shrineWalkable(1.8,-1.52));assert.ok(shrineHeight(1.8,-1.52)<0);assert.ok(!shrineWalkable(2.3,-1.52));
+ assert.ok(SHRINE_SACRED_TREES.every(t=>Math.abs(t.x)>2.8));
+ assert.ok(SHRINE_SIDE_SPRINGS.every(t=>Math.abs(t.x)>3));
+ const s=new T.Scene(),stage=buildTenyoSanctum(s,true,true);
+ for(const name of ['tenyo-shimenawa-water','tenyo-shimenawa-outer','tenyo-sacred-iwakura','tenyo-side-cascades','tenyo-sacred-cedars'])assert(s.getObjectByName(name),name);
+ stage.update(3.1);
+ s.traverse(o=>{const a=o.geometry?.getAttribute('position');if(a)assert(a.array.every(Number.isFinite),o.name);});
+ const p={...SHRINE_START};for(let i=0;i<240;i++)stepShrine(p,0,1,.08,stage.obstacles);
+ assert(p.z>=SHRINE_EXIT.z);
+});

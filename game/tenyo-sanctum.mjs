@@ -24,16 +24,33 @@ export const SHRINE_FALLS=freeze([
  [-5.48,-6.52,3.38,.61],[-3.89,-9.91,5.1,.55],[.40,-13.24,5.35,1.26],
  [5.41,-7.66,3.87,.66],[3.72,-11.68,4.62,.45]
 ].map(([x,z,y,w])=>freeze({x,z:z*1.6,y,w})));
-const shoreWidth=z=>5.85+.52*Math.sin(z*.40)+.25*Math.cos(z*.69);
+// The five original waterfalls remain behind the water gate. Two smaller
+// side springs reveal the enclosing ravine from the reverse (southward) view.
+export const SHRINE_SIDE_SPRINGS=freeze([
+ freeze({x:-4.35,z:.2,y:3.64,w:.92,side:-1}),
+ freeze({x:4.48,z:2.75,y:4.25,w:1.12,side:1})
+]);
+export const SHRINE_SACRED_TREES=freeze([
+ freeze({x:-4.30,z:6.95,sy:10.8,angle:.28}),
+ freeze({x:4.50,z:9.6,sy:11.3,angle:2.92})
+]);
+// Restored original trial's wide shallow court (logical Z before 1.6x stretch).
+export function shrineShallowHalf(z){const q=z/1.6;return 1.22+.46*Math.exp(-((q-1.6)**2)*.095)+.24*smooth(3.45,5.2,q)-.24*smooth(2.0,3.65,-q)+.06*Math.sin(q*1.28)+.77*Math.exp(-((q+.95)**2)/.94);}
+export const shrinePathWidth=z=>1.04+.12*Math.sin(z*.59)+.31*(1-smooth(2.0,4.7,Math.abs(z+5.2)))+.36*Math.exp(-(((z+1.52)/1.65)**2));
+const shoreWidth=(x,z)=>5.3+.52*Math.sin(z*.40)+.25*Math.cos(z*.69)+.32*Math.sin(z*.29+(x<0?.3:2.4));
 export function shrineTerrain(x,z){
- const side=Math.abs(x),shore=shoreWidth(z),south=smooth(3.3,5.9,z);
+ const side=Math.abs(x),shore=shoreWidth(x,z),south=smooth(3.3,5.9,z);
  const noise=.105*Math.sin(x*1.23+z*.52)+.065*Math.cos(x*2.05-z*.51);
  const bank=smooth(shore-.7,shore+1.6,side);
- const ridge=bank*(1.15+1.35*smooth(shore+1,shore+5,side)+.55*Math.sin(z*.53+side*.8)**2);
+ const cliff=smooth(shore+.15,shore+2.7,side);
+ const rockBelt=(2.5+.85*Math.sin(z*.34+(x<0?.4:1.8))**2+.6*Math.cos(z*.64+side*.83)**2);
+ const ridge=bank*(1.15+1.35*smooth(shore+1,shore+5,side)+.55*Math.sin(z*.53+side*.8)**2)
+   +cliff*rockBelt+smooth(shore+3.0,shore+9,side)*(2.4+1.45*Math.cos(z*.17+x*.2)**2);
  // An irregular, shallow stone causeway, with a broad paved plaza at the inner gate.
- const pathWidth=1.04+.12*Math.sin(z*.59)+.38*(1-smooth(2.0,4.7,Math.abs(z+5.2)));
+ const pathWidth=shrinePathWidth(z);
  const path=1-smooth(pathWidth,pathWidth+.58,side);
- const bed=-.46+noise*.32-.65*smooth(1.65,4.6,side);
+ const deep=-.46+noise*.32-1.10*smooth(1.65,4.6,side);
+ const bed=mix(deep,-.055+noise*.08,1-smooth(shrineShallowHalf(z),shrineShallowHalf(z)+.46,side));
  const ground=mix(bed,.44+noise*.48,south);
  const stone=mix(.055,.42,south)+.027*Math.sin(z*.90);
  let y=mix(ground,stone,path)+ridge;
@@ -43,7 +60,7 @@ export function shrineTerrain(x,z){
  const north=smooth(-13,-20,z);
  y+=north*(.44+1.9*smooth(4,9,side));
  const wet=1-smooth(-.16,.32,y);
- return {y,path,bank,wet,south};
+ return {y,path,bank,cliff,wet,south};
 }
 // The bottom mesh is sampled on this exact grid. Contact matches visible triangles.
 export const SHRINE_GRID=.25,SHRINE_BOUNDS=freeze({x0:-18,x1:18,z0:-25,z1:31});
@@ -55,7 +72,7 @@ export function shrineHeight(x,z){
 }
 export function shrineWalkable(x,z,r=.16){
  if(![x,z,r].every(Number.isFinite)||z < -8.54+r||z>12.75-r)return false;
- const width=z<4.4?1.02+.32*(1-smooth(2.0,4.7,Math.abs(z+5.2))):2.12;
+ const width=z<4.4?Math.max(1.02+.32*(1-smooth(2.0,4.7,Math.abs(z+5.2))),shrineShallowHalf(z)):2.12;
  if(Math.abs(x)>width-r)return false;
  for(const g of SHRINE_GATES)for(const side of [-1,1]){
   if(Math.hypot(x-side*g.post,z-g.z)<g.r+.14+r)return false;
@@ -80,7 +97,7 @@ export function shrinePose(p,ground,aspect,fov=44){
  // South-facing follow, not a rotating or fixed overview camera. The center
  // line gives the gate posts space on both sides and keeps the route ahead.
  const x=p.x*.74-.24,z=p.z-d,y=ground+(narrow?3.45:3.12);
- return {eye:[x,y,z],focus:[x*.68,ground+.48,p.z+3.45],fov};
+ return {eye:[x,y,z],focus:[x*.68,ground+.48,p.z+3.45],fov:narrow?Math.max(fov,49):fov};
 }
 export function shrineAction(p){
  if(Math.hypot(p.x,p.z-SHRINE_GATES[0].z)<1.65)return {id:'tenyo-mirror',label:'水上門',title:'水上門'};

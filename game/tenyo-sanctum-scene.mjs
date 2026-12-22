@@ -1,3 +1,4 @@
+import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=tenyoSacred1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
@@ -9,7 +10,7 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
 import {canopyShade} from './nature-polish.mjs?v=mizuchiPool1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain} from './tenyo-sanctum.mjs?v=tenyoReturn1';
+import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=tenyoSacred1';
 
 const C=n=>new T.Color(n),clamp=v=>Math.max(0,Math.min(1,v));
 const rnd=(i,j)=>{const a=Math.sin(i*36.17+j*79.73)*43758.545;return a-Math.floor(a);};
@@ -48,7 +49,7 @@ function beam(m,x,y,z,w,h,d,color,curve=0){
  for(const i of [0,n])quad(m,sample(i,0,0),sample(i,0,1),sample(i,1,1),sample(i,1,0),t.clone().multiplyScalar(.8));
 }
 function torii(scene,g,solids){
- const m=meshData(),s=g.height/4.13,red=0xa44732,dark=0x41483e,gold=0xbda36f,z=g.z;
+ const m=meshData(),s=g.height/4.13,red=g.id==='water'?0x9b4935:0x865142,dark=0x293a36,gold=0xbda36f,z=g.z;
  const base=g.id==='water'?.15:.35,top=base+g.height;
  for(const sign of [-1,1]){
   const x=sign*g.post,bed=Math.min(-.3,shrineHeight(x,z));
@@ -62,7 +63,7 @@ function torii(scene,g,solids){
  }
  const w=g.post*2+1.26*s;
  beam(m,0,top-.96*s,z,w+.12*s,.19*s,.25*s,red);
- beam(m,0,top-.39*s,z,w+.22*s,.22*s,.50*s,0xa95038,.22*s);
+ beam(m,0,top-.39*s,z,w+.22*s,.22*s,.50*s,g.id==='water'?0xa6533c:0x945a43,.22*s);
  beam(m,0,top-.15*s,z,w+.56*s,.17*s,.64*s,dark,.25*s);
  beam(m,0,top+.02*s,z,w+.74*s,.095*s,.78*s,0x303f3b,.27*s);
  box(m,0,top-.93*s,z,.48*s,.59*s,.22*s,0x694b35);
@@ -78,9 +79,9 @@ function torii(scene,g,solids){
  }
  const object=mesh(m,'tenyo-torii-'+g.id);scene.add(object);
 }
-function lantern(m,l,solids){
+function lantern(m,l,solids,light){
  const {x,z,k}=l,y=Math.max(.06,shrineHeight(x,z)),foot=Math.min(-.1,shrineHeight(x,z));
- const grey=0x84897a,stone=0x6e7669;
+ const grey=0x828b80,stone=0x5d6a62;
  box(m,x,foot,z,.62*k,y-foot+.13*k,.59*k,stone);
  box(m,x,y+.11*k,z,.50*k,.11*k,.48*k,grey);
  post(m,x,y+.21*k,z,.155*k,.105*k,.46*k,stone,8);
@@ -88,7 +89,8 @@ function lantern(m,l,solids){
  box(m,x,y+.77*k,z,.42*k,.10*k,.40*k,stone);
  const bottom=y+.86*k,h=.36*k;
  for(const i of [-1,1])for(const j of [-1,1])box(m,x+i*.158*k,bottom,z+j*.15*k,.082*k,h,.082*k,grey);
- box(m,x,bottom+.04*k,z,.27*k,.24*k,.26*k,0xb9a270);
+ box(m,x,bottom+.04*k,z,.27*k,.24*k,.26*k,0x8b7750);
+ box(light,x,bottom+.07*k,z,.276*k,.18*k,.266*k,0xf5d89b);
  box(m,x,bottom+h,z,.50*k,.085*k,.49*k,grey);
  const A=[x-.29*k,bottom+h+.07*k,z-.28*k],B=[x+.29*k,bottom+h+.07*k,z-.28*k],D=[x-.29*k,bottom+h+.07*k,z+.28*k],E=[x+.29*k,bottom+h+.07*k,z+.28*k],top=[x,bottom+h+.30*k,z];
  face(m,A,top,B,C(stone));face(m,B,top,E,C(0x697468));face(m,E,top,D,C(grey));face(m,D,top,A,C(0x7b8273));
@@ -100,10 +102,13 @@ function buildGround(scene,trees,sun){
  const shade=canopyShade(trees,sun.position);
  const sample=(x,z)=>{
   const t=shrineTerrain(x,z),grain=.5+.22*Math.sin(x*2.0+z*.92)+.18*Math.sin(z*3.26-x*.83);
-  const moss=C(0x7d8b57).lerp(C(0x5d7657),t.bank*.70);
-  const dirt=C(0xb9ae91).lerp(C(0x8b9281),t.wet*.49);
-  const river=C(0x7d9b91).lerp(C(0x54766b),t.wet*.56);
-  const tint=moss.lerp(river,t.wet*.8).lerp(dirt,t.path*.9).multiplyScalar(.93+grain*.13-shade(x,z)*.20);
+  const rock=C(0x64756f).lerp(C(0x405950),t.cliff*.64).multiplyScalar(.85+grain*.19);
+  const slope=Math.hypot(shrineTerrain(x+.18,z).y-shrineTerrain(x-.18,z).y,shrineTerrain(x,z+.18).y-shrineTerrain(x,z-.18).y)/.36;
+  const moss=C(0x6e8152).lerp(C(0x3f6150),t.bank*.73)
+   .lerp(rock,t.cliff*smooth(.18,1.9,slope)*.93);
+  const dirt=C(0xb3ac90).lerp(C(0x81918a),t.wet*.52);
+  const river=C(0x76978c).lerp(C(0x406960),t.wet*.66);
+  const tint=moss.lerp(river,t.wet*.8).lerp(dirt,t.path*.9).multiplyScalar((.92+grain*.14-shade(x,z)*.22)*tenyoLightAt(x,z));
   return {rgb:[tint.r,tint.g,tint.b],mix:Math.max(t.path,t.wet*.55)};
  };
  for(let z=z0;z<z1;z+=step)for(let x=x0;x<x1;x+=step){
@@ -119,9 +124,9 @@ function buildWater(scene){
  const depth=(x,z)=>Math.max(.02,y-shrineHeight(x,z));
  for(let z=z0;z<z1;z+=step)for(let x=x0;x<x1;x+=step){
   if([depth(x,z),depth(x,z+step),depth(x+step,z),depth(x+step,z+step)].every(d=>d<=.021))continue;
-  regionalWaterQuad(g,[[x,y,z],[x,y,z+step],[x+step,y,z+step],[x+step,y,z]],'pool',depth);
+  regionalWaterQuad(g,[[x,y,z],[x,y,z+step],[x+step,y,z+step],[x+step,y,z]],'pool',(x,z)=>[depth(x,z),.76+.25*tenyoLightAt(x,z)]);
  }
- const mat=createRegionalWater('pool',new T.Vector3(-22,28,-14)),water=mesh(g,'tenyo-pool-sawane-water',mat);
+ const mat=createRegionalWater('pool',new T.Vector3(-14,28,-3)),water=mesh(g,'tenyo-pool-sawane-water',mat);
  water.userData.natureWater={kind:'pool',depth};paintRegionalDepth(water);scene.add(water);
  return t=>updateRegionalWater(mat,t,true);
 }
@@ -132,13 +137,14 @@ function paving(scene){
  for(let i=0;i<40;i++){
   const z=-7.88+i*.49;
   if(z>9.5&&i%2===0)continue;
-  const seams=[-.91,-.28+(rnd(i,6)-.5)*.23,.32+(rnd(i,7)-.5)*.19,.91];
+  const widen=1+.37*Math.exp(-(((z+1.52)/1.55)**2));
+  const seams=[-.91,-.28+(rnd(i,6)-.5)*.23,.32+(rnd(i,7)-.5)*.19,.91].map(x=>x*widen);
   for(let j=0;j<3;j++){
    const left=seams[j]+.025,right=seams[j+1]-.025,x=(left+right)*.5;
    const a=z-.211,b=z+.215,notch=.041+rnd(i,j)*.048;
    const bounds=[[left+notch,a],[right-notch*.65,a+.02],[right,a+notch],[right-.015,b-notch*.66],[right-notch,b],[left+notch*.62,b-.018],[left,b-notch],[left+.012,a+notch]];
    const p=bounds.map(([X,Z],k)=>{X+=(rnd(i*3+j,k)-.5)*.032;Z+=(rnd(k,i*3+j)-.5)*.036;return [X,shrineHeight(X,Z)+.022,Z];});
-   const mid=[x,shrineHeight(x,z)+.034,z],base=C(z<4?0x96a59b:0xb0ab94).multiplyScalar(.83+.22*rnd(i,j+3));
+   const mid=[x,shrineHeight(x,z)+.034,z],base=C(z<4?0x96a59b:0xb0ab94).multiplyScalar((.85+.20*rnd(i,j+3))*tenyoLightAt(x,z));
    for(let k=0;k<8;k++){
     const q=p[(k+1)%8];face(m,p[k],mid,q,base.clone().multiplyScalar(.96+.07*rnd(k,i)));
     quad(m,p[k],[p[k][0],p[k][1]-.035,p[k][2]],[q[0],q[1]-.035,q[2]],q,base.clone().multiplyScalar(.68));
@@ -155,8 +161,17 @@ function paving(scene){
   const z=3.4+rnd(i,31)*13.7,x=(rnd(i,29)-.5)*4.1;
   if(Math.abs(x)<.89&&z<9.8)continue;
   const y=shrineHeight(x,z)+.012,r=.025+rnd(i,11)*.055;
-  const color=C(i%4===0?0x8c9381:i%4===1?0xb9b09a:0xa39e88);
+  const color=C(i%4===0?0x8c9381:i%4===1?0xb9b09a:0xa39e88).multiplyScalar(tenyoLightAt(x,z));
   face(gravel,[x-r,y,z],[x+r,y,z-r*.3],[x+r*.2,y+.021,z+r],color);
+ }
+ for(const side of [-1,1])for(let i=0;i<67;i++){
+  const z=-7.7+i*.19+.055*(rnd(i,22)-.5),x=side*(.98*shrinePathWidth(z)+.075*Math.sin(z*.78)+.11*(rnd(i,side)-.5));
+  if(i%7===3||i%11===5)continue;
+  if(shrineHeight(x,z)<-.06)continue;
+  const y=shrineHeight(x,z)+.018,w=.10+.08*rnd(i,25),d=.072+.05*rnd(i,27);
+  const color=C(i%4===0?0x7e8e62:0x8d9889).multiplyScalar(tenyoLightAt(x,z));
+  const p=[[x-w,y,z-d],[x+w*.8,y,z-d*.7],[x+w,y,z+d*.7],[x-w*.6,y,z+d]];
+  const mid=[x,y+.055,z];for(let j=0;j<4;j++)face(gravel,p[j],mid,p[(j+1)%4],color.clone().multiplyScalar(.89+.16*rnd(i,j)));
  }
  scene.add(mesh(m,'tenyo-stone-approach',flat),mesh(gravel,'tenyo-worn-stone-and-gravel',flat));
 }
@@ -165,20 +180,20 @@ function forest(scene,soft){
  for(const s of [-1,1])for(let i=0;i<(soft?24:42);i++){
   let z=-20+i*39/(soft?23:41)+.48*(rnd(i,s)-.5);
   const width=(z>4.0?3.35:7.05)+rnd(i,s+5)*1.75;
-  const x=s*width,h=3.4+2.6*rnd(i,s+16);
+  const x=s*width,h=4.7+3.6*rnd(i,s+16);
   if(trees.some(t=>Math.hypot(t.x-x,t.z-z)<1.40))continue;
-  trees.push({kind:i%8===1?'amber':i%5===2?'pine':'cedar',x,z,y:shrineHeight(x,z)-.05,sx:h*.93,sy:h,sz:h*.93,angle:rnd(i,3)*Math.PI*2,tone:.89+.14*rnd(i,9)});
+  trees.push({kind:i%8===1?'amber':i%5===2?'pine':'cedar',x,z,y:shrineHeight(x,z)-.05,sx:h*.93,sy:h,sz:h*.93,angle:rnd(i,3)*Math.PI*2,tone:.76+.17*rnd(i,9)});
  }
  for(const s of [-1,1])for(let i=0;i<32;i++){
   const z=-19+i*1.08,x=s*(5.35+1.3*rnd(i,s+7)),k=.53+.70*rnd(i,s+12);
-  const y=shrineHeight(x,z);
+  const y=groundedRockY(x,z,k*1.25,k);
   if(z>4.3&&i%2)continue;
   rocks.push({kind:i%3===0?'bank':'moss',x,z,y:y-.22*k,sx:k*1.25,sy:k*.85,sz:k,angle:rnd(i,6)*6.28,tone:.92+.16*rnd(i,7)});
  }
  // More distant enclosing ridge, not trees randomly placed in water.
  for(const s of [-1,1])for(let i=0;i<15;i++){
-  const z=-22+i*2.93,x=s*(11.4+3.0*rnd(i,s)),h=4.1+2.6*rnd(i,s+9);
-  trees.push({kind:i%5===0?'pine-far':'cedar-far',x,z,y:shrineHeight(x,z)-.10,sx:h,sy:h,sz:h,angle:rnd(i,18)*6.28,tone:.86+.11*rnd(i,29)});
+  const z=-22+i*2.93,x=s*(11.4+3.0*rnd(i,s)),h=5.6+3.2*rnd(i,s+9);
+  trees.push({kind:i%5===0?'pine-far':'cedar-far',x,z,y:shrineHeight(x,z)-.10,sx:h,sy:h,sz:h,angle:rnd(i,18)*6.28,tone:.78+.13*rnd(i,29)});
  }
  for(const sign of [-1,1])for(let i=0;i<17;i++){
   const z=13.1+i*.93,x=sign*(2.75+2.5*rnd(i,sign+43))+(z-13)*.079,
@@ -223,21 +238,25 @@ function buildFalls(scene,soft,rocks){
  };
 }
 export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
- scene.background=C(0xd2e6dd);scene.fog=new T.FogExp2(0xc3d8d2,.020);scene.userData.ink=ink;scene.userData.natureCraft=true;
- const sky=new T.HemisphereLight(0xfff4d8,0x536d61,1.19),sun=new T.DirectionalLight(0xffe8c2,1.43);sun.position.set(-22,28,-14);scene.add(sky,sun);
- const solids=[],{trees,rocks}=forest(scene,soft);
- buildGround(scene,trees,sun);const wave=buildWater(scene);
- for(const g of SHRINE_GATES)torii(scene,g,solids);
- const lamps=meshData();for(const [i,l] of SHRINE_LIGHTS.entries()){lantern(lamps,l,solids);if(Math.abs(l.x)>1.8){const x=l.x+Math.sign(l.x)*.30,z=l.z+.16;rocks.push({kind:'moss',x,z,y:shrineHeight(x,z)-.07,sx:.18*l.k,sy:.16*l.k,sz:.22*l.k,angle:rnd(i,13)*6.28,tone:.98});}}scene.add(mesh(lamps,'tenyo-stone-lanterns'));paving(scene);
- const falls=buildFalls(scene,soft,rocks);
+ scene.background=C(0xd4e6df);scene.fog=new T.FogExp2(0xa5bfb6,.027);scene.userData.ink=ink;scene.userData.natureCraft=true;
+ const sky=new T.HemisphereLight(0xfff4dc,0x46665d,1.12),sun=new T.DirectionalLight(0xf8eac7,1.33);sun.position.set(-14,28,-3);scene.add(sky,sun);
+ const solids=[],forestData=forest(scene,soft),ancients=sacredTreePlacements();
+ const trees=forestData.trees.filter(t=>!ancients.some(a=>Math.hypot(t.x-a.x,t.z-a.z)<2.5)),rocks=forestData.rocks;
+ placeRavineRocks(rocks);
+ buildGround(scene,[...trees,...ancients],sun);const wave=buildWater(scene);
+ const ropes=[];for(const g of SHRINE_GATES){torii(scene,g,solids);ropes.push(mountGateRope(scene,g));}
+ const lamps=meshData(),glow=meshData();for(const [i,l] of SHRINE_LIGHTS.entries()){lantern(lamps,l,solids,glow);if(Math.abs(l.x)>1.8){const x=l.x+Math.sign(l.x)*.30,z=l.z+.16;rocks.push({kind:'moss',x,z,y:shrineHeight(x,z)-.07,sx:.18*l.k,sy:.16*l.k,sz:.22*l.k,angle:rnd(i,13)*6.28,tone:.98});}}scene.add(mesh(lamps,'tenyo-stone-lanterns'),mesh(glow,'tenyo-warm-lantern-light',flat));paving(scene);
+ const falls=buildFalls(scene,soft,rocks),sideFalls=addSideCascades(scene,soft),haze=addSacredHaze(scene,soft);
+ addSpringBedrock(scene);addSacredIwakura(scene,soft);addSacredCedars(scene,soft,ancients);addSacredLight(scene);
  const wood=regionalWoodland(trees,scene.userData.regionalTreeAtlas,'tenyo-sawane-woods',{height:shrineHeight,boughAtlas:scene.userData.regionalBoughAtlas})
   ??placeLibrary(inkTreeLibrary(soft,true),trees.map(t=>({...t,kind:t.kind.replace('-far','')})),soft,'tenyo-sawane-woods');
  wood.userData.natureCanopies=trees;scene.add(wood,placeLibrary(inkRockLibrary(),rocks,soft,'tenyo-moss-stone'));
- const pockets=[];for(const sign of [-1,1])for(let i=0;i<11;i++)pockets.push([sign*(i>5?3.0:6.7),-15+i*3.3,.72,1.05,14,i%3===0?'reed':'fern']);
+ const pockets=[];for(const sign of [-1,1])for(let i=0;i<12;i++)pockets.push([sign*(i>5?3.0:6.7),-15+i*3.1,.82,1.10,17,i%3===0?'reed':'fern']);
+ for(const q of ancients)pockets.push([q.x,q.z,1.0,.85,19,'fern']);
  addRegionalUnderstory(scene,pockets,(x,z)=>Math.abs(x)>2.8&&shrineHeight(x,z)>.21?shrineHeight(x,z):null,soft);
  addRegionalForestDepth(scene,[[13,5,2.6,12,40,4.5],[-13,5,2.6,12,40,4.5]],shrineHeight,trees,soft,38);
  let last=-1;
- function update(t){if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);}
+ function update(t,_opened,cam){haze(t,cam);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
  update(0);
  return {height:shrineHeight,obstacles:buildObstacleIndex(solids),castPositions:[],update};
 }
