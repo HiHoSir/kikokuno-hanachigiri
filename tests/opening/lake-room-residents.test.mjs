@@ -5,7 +5,8 @@ import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mj
 import {roomResidents,roomTarget,blocksResident} from '../../prototypes/current/dist/lake-interior-3d/residents.mjs';
 import {LAKE_RESIDENTS} from '../../game/lake-residents.mjs';
 
-const plans=makePlans(JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url))).fish);
+const homes=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+const plans=makePlans(homes.fish,homes);
 test('each room has one existing resident who can be approached and spoken to, without taking over existing actions',()=>{
  for(const [id,plan] of Object.entries(plans)){
   const residents=roomResidents(id);
@@ -27,10 +28,12 @@ test('room NPCs block passing through but never trap resumed player state',()=>{
   assert.equal(blocksResident(plan,residents,npc,npc.approach),false,id);
  }
 });
-test('tap-walk routes from the door to established room points do not intersect new NPCs',()=>{
+test('tap-walk to resident, fixtures and exit stays clear in every room',()=>{
  for(const [id,p] of Object.entries(plans)){
   const residents=roomResidents(id);
-  for(const [title,x,z] of p.targets){
+  const [npc]=residents,[left,right,line]=p.exit;
+  const destinations=[...p.targets,['会話',npc.approach.x,npc.approach.z],['戸口',(left+right)/2,line+1]];
+  for(const [title,x,z] of destinations){
    let from=p.spawn;
    const route=p.path(...from,x,z);
    assert.ok(route.length,id+' '+title);

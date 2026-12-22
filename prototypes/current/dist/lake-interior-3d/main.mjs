@@ -1,12 +1,12 @@
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=inncheck1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=lakeDoorWalk1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeCottages1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=lakeLivedIn1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeCottages1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=lakeCottages1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeCottages1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=indoorNeighbors1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeLivedIn1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;

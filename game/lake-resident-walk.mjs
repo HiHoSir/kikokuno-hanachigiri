@@ -1,11 +1,11 @@
 // Distances are meters, along dry, unobstructed shoulders. Actors reverse
 // at the ends instead of crossing the water or standing in a doorway.
 export const LAKE_PATROL=Object.freeze(Object.fromEntries([
- ['hamlet',-1.88,-27.48,.61,.73,.36],
- ['tea-dyer',.23,-30.55,.55,.66,.87],
- ['shore-boy',-8.56,-5.54,.73,.61,.17],
- ['errand-girl',-7.43,-24.70,.67,.60,.58]
-].map(([id,x,z,speed,stride,wait])=>[id,Object.freeze({end:Object.freeze({x,z}),speed,stride,wait})])));
+ ['hamlet',-1.88,-27.48,.61,.73,.85,3.6,2.35],
+ ['tea-dyer',.23,-30.55,.55,.66,2.85,2.65,4.75],
+ ['shore-boy',-8.56,-5.54,.73,.61,1.65,1.7,2.85],
+ ['errand-girl',-7.43,-24.70,.67,.60,4.10,4.1,2.15]
+].map(([id,x,z,speed,stride,wait,far,home])=>[id,Object.freeze({end:Object.freeze({x,z}),speed,stride,wait,rest:Object.freeze([far,home])})])));
 
 export function startPatrol(actor){
  const {x,z,yaw,id}=actor,config=LAKE_PATROL[id];
@@ -19,18 +19,32 @@ export function stepPatrol(state,seconds,hero,canStep,paused=false){
  if(paused||dt<=0||hero&&Math.hypot(hero.x-state.x,hero.z-state.z)<.76)return state;
  if(state.wait>0){state.wait=Math.max(0,state.wait-dt);return state;}
  const goal=state.route[state.goal], dx=goal.x-state.x,dz=goal.z-state.z,d=Math.hypot(dx,dz);
- if(d<.015){state.goal=1-state.goal;state.wait=.9;return state;}
+ if(d<.015){state.goal=1-state.goal;state.wait=state.config.rest[state.goal];return state;}
  const wanted=Math.atan2(dx,dz), turn=Math.atan2(Math.sin(wanted-state.yaw),Math.cos(wanted-state.yaw));
  state.yaw+=limit(turn,-dt*7.5,dt*7.5);
  if(Math.abs(turn)>.46)return state;
  const travel=Math.min(d,state.config.speed*dt);
  const next={x:state.x+dx/d*travel,z:state.z+dz/d*travel};
  if((hero&&Math.hypot(hero.x-next.x,hero.z-next.z)<.72)||!canStep(state,next)){
-  state.wait=.6;state.goal=1-state.goal;return state;
+  state.wait=.4+state.config.wait*.28;state.goal=1-state.goal;return state;
  }
  state.travel=travel;state.x=next.x;state.z=next.z;
  state.phase=(state.phase+travel/state.config.stride)%1;
  return state;
+}
+
+// A shared minimum gap applies only to new starts, not to people already
+// walking. This also staggers starts when returning from a conversation.
+export function createPatrolPacer(){
+ let gap=0;
+ return {
+  tick(dt){gap=Math.max(0,gap-limit(dt,0,.085));},
+  step(state,dt,hero,canStep,paused){
+   const wasMoving=state.travel>0;
+   stepPatrol(state,dt,hero,canStep,paused||(!wasMoving&&gap>0));
+   if(!wasMoving&&state.travel>0)gap=.58;
+  }
+ };
 }
 
 export function decodeResidentWalk(input){

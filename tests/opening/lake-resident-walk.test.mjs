@@ -34,20 +34,38 @@ test('patrols stay on dry walkable ground in the ordinary maps, finish a crossin
    const to=motion.LAKE_PATROL[actor.id]?.end;
    if(actor.id==='waterwheel-worker'){assert.equal(to,undefined);assert.equal(motion.startPatrol(actor),null);continue;}
    assert.ok(to,actor.id+' still walks');
-   let d=0,p=motion.startPatrol(actor);
-   for(let i=0;i<200;i++){
-    const old={...p};
+   let reached=false,p=motion.startPatrol(actor);
+   for(let i=0;i<375;i++){
     motion.stepPatrol(p,.04,undefined,(a,b)=>walkable(b.x,b.z,.21)&&!s.obstacles.blocks(a.x,a.z,b.x,b.z,.21));
     assert.ok(walkable(p.x,p.z,.21),actor.id);
-    d+=Math.hypot(old.x-p.x,old.z-p.z);
+    reached||=Math.hypot(to.x-p.x,to.z-p.z)<.02;
    }
-   assert.ok(d>=Math.hypot(to.x-actor.x,to.z-actor.z),actor.id+' traverses its lane');
+   assert.ok(reached,actor.id+' reaches the far end of its lane');
    const here={x:p.x+.1,z:p.z};
    const old={x:p.x,z:p.z};
    motion.stepPatrol(p,.04,here,()=>true);
    assert.deepEqual({x:p.x,z:p.z},old);
   }
  }
+});
+test('villagers do not set off together on arrival, later turns, or after a conversation',()=>{
+ const cast=lakeResidentsFor(true).map(actor=>({id:actor.id,patrol:motion.startPatrol(actor)})).filter(a=>a.patrol);
+ const pacer=motion.createPatrolPacer(), history=[], waits=new Map();
+ const dt=.05, duration=70;
+ for(let i=0;i<duration/dt;i++){
+  const now=i*dt,paused=now>=22&&now<24;
+  pacer.tick(dt);
+  for(const {id,patrol} of cast){
+   const moving=patrol.travel>0,goal=patrol.goal;
+   pacer.step(patrol,dt,null,()=>true,paused);
+   if(!moving&&patrol.travel>0)history.push({id,now});
+   if(goal!==patrol.goal)waits.set(id,patrol.wait);
+   if(paused)assert.equal(patrol.travel,0);
+  }
+ }
+ for(const {id} of cast)assert.ok(history.filter(x=>x.id===id).length>=4,id+' keeps walking');
+ assert.ok(new Set(waits.values()).size>2,'different people linger for different amounts of time');
+ for(let i=1;i<history.length;i++)assert.ok(history[i].now-history[i-1].now>=.5-1e-6,JSON.stringify(history.slice(i-1,i+1)));
 });
 test('moving villagers talk from their current locations and the new waterwheel worker cannot mask the clue',()=>{
  const cast=lakeResidentsFor(true);assert.equal(cast.length,5);

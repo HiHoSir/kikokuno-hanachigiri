@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {LAKE_PATROL,loadResidentWalk,startPatrol,stepPatrol,walkDeformer} from './lake-resident-walk.mjs?v=indoorNeighbors1';
+import {LAKE_PATROL,loadResidentWalk,startPatrol,createPatrolPacer,walkDeformer} from './lake-resident-walk.mjs?v=lakeLivedIn1';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
@@ -180,7 +180,7 @@ function loadModels(mode){
 const shadowShape=new T.CircleGeometry(1,16);
 const shadowMaterial=new T.MeshBasicMaterial({color:0x303521,transparent:true,opacity:.22,depthWrite:false});
 export function mountLakeResidents(world,height,soft,read=loadModels){
- const people=[],positions=new Map();
+ const people=[],positions=new Map(),pacer=createPatrolPacer();
  const mode=world.userData.lakeResidentMode??true;
  const ready=read(mode).then(meshes=>{
   for(const [i,n] of lakeResidentsFor(mode).entries()){
@@ -201,7 +201,7 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
  function update(t,hero,canStep,active=false,paused=false){
   if(!hero)return;
   const dt=Math.max(0,Math.min(prev===null?0:t-prev,.085));prev=t;
-  const blend=1-Math.exp(-7*dt);
+  const blend=1-Math.exp(-7*dt);pacer.tick(dt);
   for(const a of people){
    const {o,n,i,patrol,shadow,geometry}=a;
    let x=patrol?.x??n.x,z=patrol?.z??n.z,range=Math.hypot(hero.x-x,hero.z-z);
@@ -210,7 +210,7 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
     loadResidentWalk(n.geometryAsset??n.asset).then(clip=>{a.deform=walkDeformer(geometry,clip);}).catch(e=>console.warn(e));
    }
    if(patrol&&a.deform&&active&&range<12){
-    stepPatrol(patrol,dt,hero,canStep,paused);
+    pacer.step(patrol,dt,hero,canStep,paused);
     x=patrol.x;z=patrol.z;
    }else if(patrol)patrol.travel=0;
    const wanted=patrol?.yaw??n.yaw;

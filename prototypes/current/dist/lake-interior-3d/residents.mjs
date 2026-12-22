@@ -1,9 +1,11 @@
 import {celActor} from '../../../../game/character-cel.mjs?v=lakeSurface1';
-import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=indoorNeighbors1';
+import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=lakeLivedIn1';
 import {toWorld} from './plans.mjs?v=lakeCottages1';
 
 // The established village cast can also be met going about their day indoors.
 const CAST=Object.freeze(Object.fromEntries(Object.entries({
+ 'cedar-home':{asset:'shore-boy',x:76,z:141,yaw:1.05,r:.15,approach:{x:106,z:141},name:'湖辺の男の子',line:'畑から大根を抜いてきたよ。土を落とすと、根っこがびっくりするくらい白いんだ。'},
+ 'plaster-home':{asset:'dyer-rust',x:254,z:117,yaw:-.48,r:.21,approach:{x:228,z:144},name:'布染めの里人',line:'この藍の糸、一本ずつ織っていくとね、布に水の筋みたいな模様が出るんだよ。'},
  home:{asset:'shore-boy',x:133,z:118,yaw:.75,r:.15,approach:{x:161,z:118},name:'湖辺の男の子',line:'網は毎朝広げて干すんだ。今日は舟を出せなかったから、まだ乾いたままだよ。'},
  tea:{asset:'dyer-rust',x:247,z:130,yaw:-.82,r:.21,approach:{x:223,z:130},name:'布染めの里人',line:'染めた布を届けてきたところさ。団子を焼く匂いがすると、つい寄り道しちゃうね。'},
  inn:{asset:'errand-girl',x:229,z:324,yaw:-.76,r:.15,approach:{x:214,z:338},name:'おつかいの女の子',line:'宿のお客さんに、きれいに染まった手ぬぐいを届けたの。喜んでくれたよ。'}
