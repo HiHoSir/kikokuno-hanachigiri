@@ -58,13 +58,13 @@ ${sunOnWater}
 // Map-specific coordinates, not separate rendering systems. Streams have
 // cross-current ribbons, ponds have broken slow ripples, lakes broad wavelets.
 const modes={lake:0,brook:1,pool:2,spring:3};
-export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14)){
+export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),options={}){
  if(!Object.hasOwn(modes,kind))throw new Error('Unknown water profile: '+kind);
- const fall=kind==='spring';
+ const fall=kind==='spring',clear=kind==='pool'&&options.clearShallows===true;
  const material=new T.ShaderMaterial({
-  side:T.DoubleSide,vertexColors:true,transparent:fall,depthWrite:!fall,fog:true,
+  side:T.DoubleSide,vertexColors:true,transparent:fall||clear,depthWrite:!fall&&!clear,fog:true,
   uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{
-   clock:{value:0},reflection:{value:1},restored:{value:0},lightDir:{value:lightDir.clone().normalize()}
+   clock:{value:0},reflection:{value:1},restored:{value:0},clearShallows:{value:Number(clear)},lightDir:{value:lightDir.clone().normalize()}
   }]),
   defines:{WATER_MODE:modes[kind]},
   vertexShader:`
@@ -90,7 +90,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14)){
    }
   `,
   fragmentShader:`
-   uniform float clock,reflection,restored;
+   uniform float clock,reflection,restored,clearShallows;
    uniform vec3 lightDir;
    varying vec3 p,col;
    #if WATER_MODE == 3
@@ -149,6 +149,18 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14)){
      water=mix(water,vec3(.045,.22,.23),shadow*.25*strength);
      water=mix(water,vec3(.83,.94,.89),strength*(lace*.65+glint*.25));
      water+=sunOnWater(p,fast)*.30;
+     #if WATER_MODE == 2
+     if(clearShallows>.5){
+      // Draw the actual riverbed beneath the surface, not a fake painted
+      // shallow color. Reflected lines remain visible across the entire route.
+      float depthMix=smoothstep(.05,1.35,vWaterDepth);
+      float shallow=1.-depthMix;
+      float caustic=smoothstep(.86,.985,sin(q.x*15.8+.7*sin(q.y*8.9))*sin(q.y*14.2+.9*cos(q.x*9.6)));
+      water=mix(water,vec3(.38,.61,.57),shallow*.27);
+      water=mix(water,vec3(.89,.96,.86),shallow*(caustic*.34+lace*.20));
+      alpha=clamp(mix(.30,.96,depthMix)+shallow*(.28*lace+.16*glint+.14*caustic),.25,.97);
+     }
+     #endif
     #endif
     gl_FragColor=vec4(water,alpha);
     #include <tonemapping_fragment>
@@ -159,6 +171,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14)){
  });
  material.userData.waterFamily='sawane';
  material.userData.waterKind=kind;
+ material.userData.clearShallows=clear;
  return material;
 }
 export function updateRegionalWater(material,t,restored=false){

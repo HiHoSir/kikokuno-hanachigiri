@@ -13,7 +13,9 @@ test('water gate arrival, shallow causeway, both torii and field exit are contin
  assert.ok(total>17);
  for(const g of SHRINE_GATES)assert(!shrineWalkable(g.post,g.z));
  assert(!shrineWalkable(4,0));assert(shrineWalkable(0,0));
- assert(shrineHeight(0,0)>=0);
+ assert(shrineHeight(0,0)<-.055);
+ for(const z of [-6.32,-3,0,3,5.5,7.0])assert(shrineHeight(0,z)<-.055&&shrineWalkable(0,z),String(z));
+ assert(shrineHeight(0,9)>.15);
  for(const a of [.462,.75,2.16]){
   const pose=shrinePose(SHRINE_START,shrineHeight(0,SHRINE_START.z),a,44);
   assert(pose.eye[2]<SHRINE_START.z&&pose.focus[2]>SHRINE_START.z);
@@ -69,4 +71,23 @@ test('sacred geography encloses the same walk corridor and decoration has real g
  s.traverse(o=>{const a=o.geometry?.getAttribute('position');if(a)assert(a.array.every(Number.isFinite),o.name);});
  const p={...SHRINE_START};for(let i=0;i<240;i++)stepShrine(p,0,1,.08,stage.obstacles);
  assert(p.z>=SHRINE_EXIT.z);
+});
+
+test('the walkable shallow route is truly covered with clear water and submerged stones',async()=>{
+ const T=await import('../../game/assets/three.mjs');
+ const {buildTenyoSanctum}=await import('../../game/tenyo-sanctum-scene.mjs');
+ const {createRegionalWater}=await import('../../game/sawane-water-surface.mjs');
+ const scene=new T.Scene(),stage=buildTenyoSanctum(scene,true,true);
+ const water=scene.getObjectByName('tenyo-pool-sawane-water'),pebbles=scene.getObjectByName('tenyo-submerged-pebble-bed');
+ assert(water.material.transparent);assert(!water.material.depthWrite);
+ assert.equal(water.material.uniforms.clearShallows.value,1);
+ assert.equal(createRegionalWater('pool').transparent,false);
+ assert(pebbles);const a=pebbles.geometry.getAttribute('position');
+ assert(a.count>2000);
+ for(let i=0;i<a.count;i++)assert(a.getY(i)<0,'underwater stones stay under the surface');
+ const rings=scene.getObjectByName('tenyo-shallow-foot-ripples');
+ stage.update(1,false,null,{x:0,z:-5});stage.update(1.2,false,null,{x:0,z:-4.65});
+ assert(rings.children.some(r=>r.visible),'wading emits a ripple');
+ stage.update(2.2,false,null,{x:0,z:-4.65});
+ assert(rings.children.every(r=>!r.visible),'ripples dissipate when standing');
 });

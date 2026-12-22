@@ -1,16 +1,17 @@
-import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=tenyoSacred1';
+import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=tenyoClearWater1';
+import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=tenyoClearWater1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=sawaneGround1';
-import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=sawaneWater1';
+import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=tenyoClearWater1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
 import {canopyShade} from './nature-polish.mjs?v=mizuchiPool1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=tenyoSacred1';
+import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=tenyoClearWater1';
 
 const C=n=>new T.Color(n),clamp=v=>Math.max(0,Math.min(1,v));
 const rnd=(i,j)=>{const a=Math.sin(i*36.17+j*79.73)*43758.545;return a-Math.floor(a);};
@@ -106,8 +107,8 @@ function buildGround(scene,trees,sun){
   const slope=Math.hypot(shrineTerrain(x+.18,z).y-shrineTerrain(x-.18,z).y,shrineTerrain(x,z+.18).y-shrineTerrain(x,z-.18).y)/.36;
   const moss=C(0x6e8152).lerp(C(0x3f6150),t.bank*.73)
    .lerp(rock,t.cliff*smooth(.18,1.9,slope)*.93);
-  const dirt=C(0xb3ac90).lerp(C(0x81918a),t.wet*.52);
-  const river=C(0x76978c).lerp(C(0x406960),t.wet*.66);
+  const dirt=C(0xb3ac90).lerp(C(0x7d9e95),t.wet*.80);
+  const river=C(0x79998e).lerp(C(0x3c665e),t.wet*.60);
   const tint=moss.lerp(river,t.wet*.8).lerp(dirt,t.path*.9).multiplyScalar((.92+grain*.14-shade(x,z)*.22)*tenyoLightAt(x,z));
   return {rgb:[tint.r,tint.g,tint.b],mix:Math.max(t.path,t.wet*.55)};
  };
@@ -126,17 +127,17 @@ function buildWater(scene){
   if([depth(x,z),depth(x,z+step),depth(x+step,z),depth(x+step,z+step)].every(d=>d<=.021))continue;
   regionalWaterQuad(g,[[x,y,z],[x,y,z+step],[x+step,y,z+step],[x+step,y,z]],'pool',(x,z)=>[depth(x,z),.76+.25*tenyoLightAt(x,z)]);
  }
- const mat=createRegionalWater('pool',new T.Vector3(-14,28,-3)),water=mesh(g,'tenyo-pool-sawane-water',mat);
- water.userData.natureWater={kind:'pool',depth};paintRegionalDepth(water);scene.add(water);
+ const mat=createRegionalWater('pool',new T.Vector3(-14,28,-3),{clearShallows:true}),water=mesh(g,'tenyo-pool-sawane-water',mat);
+ water.userData.natureWater={kind:'pool',depth};paintRegionalDepth(water);water.renderOrder=1;scene.add(water);
  return t=>updateRegionalWater(mat,t,true);
 }
 function paving(scene){
  const m=meshData(),gravel=meshData();
- // Long slabs on the raised stone causeway; the worn joints and broken
- // corners follow the real surface. At the dry approach, gravel takes over.
+ // Stone slabs only on dry ground beyond the actual shoreline. The shallow
+ // approach has its own submerged stone bed, never a dry causeway.
  for(let i=0;i<40;i++){
   const z=-7.88+i*.49;
-  if(z>9.5&&i%2===0)continue;
+  if(shrineHeight(0,z)<.09||z>9.5&&i%2===0)continue;
   const widen=1+.37*Math.exp(-(((z+1.52)/1.55)**2));
   const seams=[-.91,-.28+(rnd(i,6)-.5)*.23,.32+(rnd(i,7)-.5)*.19,.91].map(x=>x*widen);
   for(let j=0;j<3;j++){
@@ -144,6 +145,7 @@ function paving(scene){
    const a=z-.211,b=z+.215,notch=.041+rnd(i,j)*.048;
    const bounds=[[left+notch,a],[right-notch*.65,a+.02],[right,a+notch],[right-.015,b-notch*.66],[right-notch,b],[left+notch*.62,b-.018],[left,b-notch],[left+.012,a+notch]];
    const p=bounds.map(([X,Z],k)=>{X+=(rnd(i*3+j,k)-.5)*.032;Z+=(rnd(k,i*3+j)-.5)*.036;return [X,shrineHeight(X,Z)+.022,Z];});
+   if(p.some(v=>v[1]<.04))continue;
    const mid=[x,shrineHeight(x,z)+.034,z],base=C(z<4?0x96a59b:0xb0ab94).multiplyScalar((.85+.20*rnd(i,j+3))*tenyoLightAt(x,z));
    for(let k=0;k<8;k++){
     const q=p[(k+1)%8];face(m,p[k],mid,q,base.clone().multiplyScalar(.96+.07*rnd(k,i)));
@@ -159,7 +161,7 @@ function paving(scene){
  }
  for(let i=0;i<450;i++){
   const z=3.4+rnd(i,31)*13.7,x=(rnd(i,29)-.5)*4.1;
-  if(Math.abs(x)<.89&&z<9.8)continue;
+  if(shrineHeight(x,z)<.07||Math.abs(x)<.89&&z<9.8)continue;
   const y=shrineHeight(x,z)+.012,r=.025+rnd(i,11)*.055;
   const color=C(i%4===0?0x8c9381:i%4===1?0xb9b09a:0xa39e88).multiplyScalar(tenyoLightAt(x,z));
   face(gravel,[x-r,y,z],[x+r,y,z-r*.3],[x+r*.2,y+.021,z+r],color);
@@ -167,7 +169,7 @@ function paving(scene){
  for(const side of [-1,1])for(let i=0;i<67;i++){
   const z=-7.7+i*.19+.055*(rnd(i,22)-.5),x=side*(.98*shrinePathWidth(z)+.075*Math.sin(z*.78)+.11*(rnd(i,side)-.5));
   if(i%7===3||i%11===5)continue;
-  if(shrineHeight(x,z)<-.06)continue;
+  if(shrineHeight(x,z)<.09)continue;
   const y=shrineHeight(x,z)+.018,w=.10+.08*rnd(i,25),d=.072+.05*rnd(i,27);
   const color=C(i%4===0?0x7e8e62:0x8d9889).multiplyScalar(tenyoLightAt(x,z));
   const p=[[x-w,y,z-d],[x+w*.8,y,z-d*.7],[x+w,y,z+d*.7],[x-w*.6,y,z+d]];
@@ -245,8 +247,8 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  placeRavineRocks(rocks);
  buildGround(scene,[...trees,...ancients],sun);const wave=buildWater(scene);
  const ropes=[];for(const g of SHRINE_GATES){torii(scene,g,solids);ropes.push(mountGateRope(scene,g));}
- const lamps=meshData(),glow=meshData();for(const [i,l] of SHRINE_LIGHTS.entries()){lantern(lamps,l,solids,glow);if(Math.abs(l.x)>1.8){const x=l.x+Math.sign(l.x)*.30,z=l.z+.16;rocks.push({kind:'moss',x,z,y:shrineHeight(x,z)-.07,sx:.18*l.k,sy:.16*l.k,sz:.22*l.k,angle:rnd(i,13)*6.28,tone:.98});}}scene.add(mesh(lamps,'tenyo-stone-lanterns'),mesh(glow,'tenyo-warm-lantern-light',flat));paving(scene);
- const falls=buildFalls(scene,soft,rocks),sideFalls=addSideCascades(scene,soft),haze=addSacredHaze(scene,soft);
+ const lamps=meshData(),glow=meshData();for(const [i,l] of SHRINE_LIGHTS.entries()){lantern(lamps,l,solids,glow);if(Math.abs(l.x)>1.8){const x=l.x+Math.sign(l.x)*.30,z=l.z+.16;rocks.push({kind:'moss',x,z,y:shrineHeight(x,z)-.07,sx:.18*l.k,sy:.16*l.k,sz:.22*l.k,angle:rnd(i,13)*6.28,tone:.98});}}scene.add(mesh(lamps,'tenyo-stone-lanterns'),mesh(glow,'tenyo-warm-lantern-light',flat));paving(scene);makeSubmergedPebbles(scene,soft);
+ const falls=buildFalls(scene,soft,rocks),sideFalls=addSideCascades(scene,soft),haze=addSacredHaze(scene,soft),ripples=mountShallowRipples(scene);
  addSpringBedrock(scene);addSacredIwakura(scene,soft);addSacredCedars(scene,soft,ancients);addSacredLight(scene);
  const wood=regionalWoodland(trees,scene.userData.regionalTreeAtlas,'tenyo-sawane-woods',{height:shrineHeight,boughAtlas:scene.userData.regionalBoughAtlas})
   ??placeLibrary(inkTreeLibrary(soft,true),trees.map(t=>({...t,kind:t.kind.replace('-far','')})),soft,'tenyo-sawane-woods');
@@ -256,7 +258,7 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  addRegionalUnderstory(scene,pockets,(x,z)=>Math.abs(x)>2.8&&shrineHeight(x,z)>.21?shrineHeight(x,z):null,soft);
  addRegionalForestDepth(scene,[[13,5,2.6,12,40,4.5],[-13,5,2.6,12,40,4.5]],shrineHeight,trees,soft,38);
  let last=-1;
- function update(t,_opened,cam){haze(t,cam);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
+ function update(t,_opened,cam,hero){haze(t,cam);ripples(t,hero);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
  update(0);
  return {height:shrineHeight,obstacles:buildObstacleIndex(solids),castPositions:[],update};
 }

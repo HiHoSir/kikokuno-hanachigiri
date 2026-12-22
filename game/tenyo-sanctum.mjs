@@ -36,10 +36,12 @@ export const SHRINE_SACRED_TREES=freeze([
 ]);
 // Restored original trial's wide shallow court (logical Z before 1.6x stretch).
 export function shrineShallowHalf(z){const q=z/1.6;return 1.22+.46*Math.exp(-((q-1.6)**2)*.095)+.24*smooth(3.45,5.2,q)-.24*smooth(2.0,3.65,-q)+.06*Math.sin(q*1.28)+.77*Math.exp(-((q+.95)**2)/.94);}
+export const shrineShallowWidth=z=>Math.max(2.12*smooth(3.2,4.4,z),1.02+.32*(1-smooth(2.0,4.7,Math.abs(z+5.2))),shrineShallowHalf(z));
+export const shrineShore=x=>(5.01-.51*smooth(1.7,3.9,Math.abs(x))+.16*Math.sin(x*2.1))*1.6;
 export const shrinePathWidth=z=>1.04+.12*Math.sin(z*.59)+.31*(1-smooth(2.0,4.7,Math.abs(z+5.2)))+.36*Math.exp(-(((z+1.52)/1.65)**2));
 const shoreWidth=(x,z)=>5.3+.52*Math.sin(z*.40)+.25*Math.cos(z*.69)+.32*Math.sin(z*.29+(x<0?.3:2.4));
 export function shrineTerrain(x,z){
- const side=Math.abs(x),shore=shoreWidth(x,z),south=smooth(3.3,5.9,z);
+ const side=Math.abs(x),shore=shoreWidth(x,z),south=Math.max(smooth(shrineShore(x)-.65,shrineShore(x)+.48,z),smooth(3.5,5.2,z)*smooth(2.42,3.72,side));
  const noise=.105*Math.sin(x*1.23+z*.52)+.065*Math.cos(x*2.05-z*.51);
  const bank=smooth(shore-.7,shore+1.6,side);
  const cliff=smooth(shore+.15,shore+2.7,side);
@@ -50,9 +52,9 @@ export function shrineTerrain(x,z){
  const pathWidth=shrinePathWidth(z);
  const path=1-smooth(pathWidth,pathWidth+.58,side);
  const deep=-.46+noise*.32-1.10*smooth(1.65,4.6,side);
- const bed=mix(deep,-.055+noise*.08,1-smooth(shrineShallowHalf(z),shrineShallowHalf(z)+.46,side));
+ const bed=mix(deep,-.125+noise*.08,1-smooth(shrineShallowWidth(z),shrineShallowWidth(z)+.54,side));
  const ground=mix(bed,.44+noise*.48,south);
- const stone=mix(.055,.42,south)+.027*Math.sin(z*.90);
+ const stone=mix(-.115,.42,south)+.013*Math.sin(z*.90);
  let y=mix(ground,stone,path)+ridge;
  // The visible forest continues past the field exit into a raised, irregular saddle.
  const southRidge=smooth(13,26,z);
@@ -72,7 +74,7 @@ export function shrineHeight(x,z){
 }
 export function shrineWalkable(x,z,r=.16){
  if(![x,z,r].every(Number.isFinite)||z < -8.54+r||z>12.75-r)return false;
- const width=z<4.4?Math.max(1.02+.32*(1-smooth(2.0,4.7,Math.abs(z+5.2))),shrineShallowHalf(z)):2.12;
+ const width=z<shrineShore(x)-.2?shrineShallowWidth(z):2.12;
  if(Math.abs(x)>width-r)return false;
  for(const g of SHRINE_GATES)for(const side of [-1,1]){
   if(Math.hypot(x-side*g.post,z-g.z)<g.r+.14+r)return false;
