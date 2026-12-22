@@ -4,7 +4,7 @@ import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsla
 import {mirrorJourney,restoredPass} from './mirror-journey.mjs?v=mizuchiBoss1';
 import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-story.mjs?v=mizuchiBoss1';
 import {BOND_SECONDS} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=battleShared1';
+import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=sawaneWater1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=mizuchiBoss1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
@@ -37,7 +37,7 @@ import {fieldNatureAction} from './overland-nature.mjs?v=valley27';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=lakeFollow1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=mizuchiPool1';
-import {buildLakeside} from './lakeside-scene.mjs?v=mizuchiBoss1';
+import {buildLakeside} from './lakeside-scene.mjs?v=sawaneWater1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {residentTalk} from './lake-residents.mjs?v=mizuchiBoss1';
 import {lakeClueBeat} from './lake-clues.mjs?v=mizuchiBoss1';
@@ -55,7 +55,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-inter
 import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=treeFacing1';
+import {build} from './scene.mjs?v=sawaneWater1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
 import {makePaint3D} from './paint3d.mjs?v=walklead1';
 import {relativeMotion,compassDir} from './view.mjs';

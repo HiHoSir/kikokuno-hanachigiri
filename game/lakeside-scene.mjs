@@ -1,13 +1,14 @@
+import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=sawaneWater1';
 import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=mizuchiBoss1';
+import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=sawaneWater1';
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=lakeInnShore1';
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=mizuchiBoss1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=mizuchiBoss1';
 import {placeShopSigns} from './shop-signs.mjs?v=lakeArmory1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
-import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
+import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=mizuchiPool1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
@@ -171,7 +172,10 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    const s=-1+2*lane/bands,t=-1+2*(lane+1)/bands;
    const basin=poolInfluence((x+u)*.5)>.045;
    const base=col(0x759c86).lerp(col(0x8bac91),rnd(i,4)*.46).lerp(col(0x3f7173),poolInfluence((x+u)*.5)*.72);
-   quad(basin?poolWater:scene.userData.naturePolish?waterRun:water,Q(x,s),Q(x,t),Q(u,t),Q(u,s),base);
+   const target=basin?poolWater:scene.userData.naturePolish?waterRun:water;
+   const corners=[Q(x,s),Q(x,t),Q(u,t),Q(u,s)];
+   if(polish)regionalWaterQuad(target,corners,basin?'pool':'brook',(a,b)=>(1.03+poolInfluence(a)*2.65)*(1-Math.abs(b-streamZ(a))/streamWidth(a)));
+   else quad(target,...corners,base);
   }
  }
  addMeadowPockets(scene,[[3,-13,3.9,3.4,76,1],[-8.5,-8,3.2,3,75,2],[7,-27,4.2,4.0,66,0],[-16,-16,3.8,3.3,70,0],[-24,-.5,3.1,3.3,60,0],[-30,2.7,3.5,1.8,55,1],[-30.8,-7.6,3.5,2.0,74,0],[-25.7,-6.3,2.6,1.7,45,1]],(x,z)=>{
@@ -180,11 +184,11 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const clear=[...LAKE_PLOTS,...LAKE_COTTAGES,MILL_HOUSE].every(p=>Math.abs(x-p.x)>p.w*.55+.55||Math.abs(z-p.z)>p.d*.55+.55);
   return onLand&&clear?h(x,z):null;
  });
- const lakeMesh=waterFinish(mesh(lakeSurface,basic),'lake',(x,z)=>-lakeEdge(x,z));lakeMesh.name='lake-water-level';scene.add(lakeMesh);
+ const lakeMesh=waterFinish(mesh(lakeSurface,createRegionalWater('lake',sun.position)),'lake',(x,z)=>-lakeEdge(x,z));lakeMesh.name='lake-water-level';paintRegionalDepth(lakeMesh);scene.add(lakeMesh);
  const streamMeshes=[];
  for(const [data,kind] of [[water,'brook'],[waterRun,'brook'],[poolWater,'pool']])if(data.p.length){
-  const o=waterFinish(mesh(data,basic),kind,(x,z)=>(1.05+(kind==='pool'?poolInfluence(x)*2.4:0))*(1-Math.abs(z-streamZ(x))/streamWidth(x)));
-  const attr=o.geometry.getAttribute('position');attr.setUsage(T.DynamicDrawUsage);
+  const o=waterFinish(mesh(data,createRegionalWater(kind,sun.position)),kind,(x,z)=>(1.05+(kind==='pool'?poolInfluence(x)*2.4:0))*(1-Math.abs(z-streamZ(x))/streamWidth(x)));
+  paintRegionalDepth(o);const attr=o.geometry.getAttribute('position');attr.setUsage(T.DynamicDrawUsage);
   streamMeshes.push([o,Float32Array.from(attr.array)]);scene.add(o);
  }
  let waterRestored=false;
@@ -453,10 +457,10 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   town?.update(partyClock??t,actor,canPatrol,partyClock!==undefined,partyPaused);
   if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
   if(last>=0&&Math.abs(t-last)<.055&&restored===waterVisualState)return;
-  last=t;waterVisualState=restored;wheel.rotation.z=(restored?1:-1)*t*.52;updateBoat(t,restored);
+  last=t;waterVisualState=restored;updateRegionalWater(lakeMesh.material,t,restored);for(const [o] of streamMeshes)updateRegionalWater(o.material,t,restored);wheel.rotation.z=(restored?1:-1)*t*.52;updateBoat(t,restored);
   for(let i=0;i<20;i++){
    const k=((t*(.79+.31*rnd(i,1))+rnd(i,12))%1),x=spindle.x+(rnd(i,17)-.53)*.73-k*.67;
-   const z=spindle.z+(rnd(i,4)-.43)*.52-k*rnd(i,11)*.46,y=streamY(x)+.028+Math.sin(k*Math.PI)*(.08+.37*rnd(i,11));
+   const z=spindle.z+(rnd(i,4)-.43)*.52-k*rnd(i,11)*.46,y=streamY(x,restored)+.028+Math.sin(k*Math.PI)*(.08+.37*rnd(i,11));
    const size=(.019+.028*rnd(i,4))*(1-k*.72);
    drops.setXYZ(i*3,x,y,z);drops.setXYZ(i*3+1,x+size,y+size*.55,z);drops.setXYZ(i*3+2,x,y+size*.30,z+size);
   }

@@ -1,3 +1,4 @@
+import {createSawaneWater} from './sawane-water-surface.mjs?v=sawaneWater1';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=sawanePaddle1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneGarden1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
@@ -216,52 +217,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   }
  }
  const mountainFrame=mesh(surround,groundMat??celMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(mountainFrame);
- const water=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{clock:{value:0},gate:{value:0},brook:{value:0},reflection:{value:atmosphere?1:0},lightDir:{value:sun.position.clone().normalize()}},vertexShader:`
- varying vec3 p; varying vec3 col;void main(){p=position;col=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
- `,fragmentShader:`
- uniform float clock,gate,brook,reflection;uniform vec3 lightDir;varying vec3 p,col;
- vec3 sunOnWater(vec3 p,float fast){
-  if(reflection<.5)return vec3(0.);
-  vec3 viewDir=normalize(cameraPosition-p);
-  vec3 halfDir=normalize(viewDir+lightDir);
-  float u=sin(p.x*5.4+p.z*7.2-clock*(1.1+fast*4.1));
-  float v=sin(p.x*11.0-p.z*2.8+clock*(.6+fast*1.97));
-  float w=sin(p.z*16.5+p.x*1.8-clock*(.75+fast*3.5));
-  vec3 normal=normalize(vec3(u*.10+v*.11,1.,v*.10+w*.12-fast*.105));
-  float spec=max(dot(halfDir,normal),0.);
-  float sunCatch=pow(spec,34.)*.56+pow(spec,92.)*.78;
-  float openSky=smoothstep(-.22,.7,sin(p.z*.53+p.x*.46)+.36*cos(p.z*.91));
-  float fresnel=pow(1.-max(viewDir.y,0.),4.);
-  return vec3(1.,.91,.66)*sunCatch*(.15+.85*openSky)+vec3(.08,.115,.115)*fresnel*(.35+.65*openSky);
- }
- void main(){
-  bool river=p.x>10.9;
-  if(brook>.5){
-   float curl=sin(p.z*.89+p.x*1.74+sin(p.z*1.21)*.65);
-   float glimmer=smoothstep(.37,.96,sin(p.z*1.21-clock*1.8+p.x*4.6));
-   vec3 baseWet=mix(vec3(.048,.18,.163),vec3(.15,.34,.283),.52+.34*curl);
-   gl_FragColor=vec4(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   return;
-  }
-  float v=river?1.0:.17;
-  vec2 adv=vec2(p.x,p.z-clock*(river?.53:.17));
-  float f=sin(adv.y*17.+sin(adv.x*7.8+adv.y*3.0)*2.1);
-  float ripple=sin(p.z*13.9-clock*4.0*v+sin(p.x*10.)*2.)*.5+.5;
-  float lace=pow(max(0.,sin(p.x*6.9+sin(p.z*4.-clock*2.*v)*2.+clock*.45)),17.)*pow(ripple,3.);
-  float glint=pow(ripple,18.)*(.5+.5*sin(p.x*16.4+p.z*3.1-clock*.57));
-  vec3 sky=mix(vec3(.35,.57,.58),vec3(.82,.85,.74),.52+.44*sin(p.z*.36+p.x*.13));
-  vec3 water=mix(mix(col,sky,river?.32:.57),vec3(.95,.98,.95),(river?.63:.29)*lace+.18*glint);
-  water=mix(water,vec3(.80,.90,.83),smoothstep(.94,.998,f)*(river?.25:.06));
-  float tonal=floor(dot(water,vec3(.27,.55,.18))*14.+.34)/14.;
-  water += (tonal-dot(water,vec3(.27,.55,.18)))*.68;
-  water+=sunOnWater(p,river?1.:.20);
-  if(gate>.5 && p.z < -1.8 && p.z > -4.5)water+=.035*lace;
-  gl_FragColor=vec4(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
- }`});
+ const water=createSawaneWater({ink,reflection:atmosphere,lightDir:sun.position});
  const waterMesh=waterFinish(mesh(surf,water),'paddy',()=>.43);waterMesh.userData.water=true;scene.add(waterMesh);
  const updatePaddyLife=scene.userData.sawaneGarden?addSawanePaddyLife(scene,{ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell)}):null;
  let brookMaterial=null;

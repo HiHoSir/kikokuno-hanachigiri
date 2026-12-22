@@ -3,6 +3,7 @@ import * as T from './assets/three.mjs';
 const themes={
  sea:{tones:[0xa0b39a,0x729a90,0x527f88],edge:8.8,deep:28,frequency:.30},
  lake:{tones:[0x9caf91,0x709890,0x527f84],edge:2.6,deep:9.4,frequency:.49},
+ pool:{tones:[0xa7b997,0x6e9c93,0x386770],edge:.75,deep:2.7,frequency:.62},
  brook:{tones:[0xa1b69b,0x7b9d83,0x547e73],edge:.65,deep:1.1,frequency:.92}
 };
 for(const t of Object.values(themes))t.tones=t.tones.map(c=>new T.Color(c));
