@@ -12,6 +12,7 @@ const waters=Object.fromEntries(Object.entries({
  lake:[0x8dbca5,0x417e87,6.5],
  sea:[0x8bbfae,0x487f91,28],
  brook:[0xacbb8f,0x558982,1.35],
+ pool:[0xacbb8f,0x315f69,2.1],
  paddy:[0xa8b894,0x668c79,1.0]
 }).map(([name,[shallow,deep,distance]])=>[name,{shallow:new T.Color(shallow),deep:new T.Color(deep),distance}]));
 

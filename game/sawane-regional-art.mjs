@@ -2,7 +2,7 @@ import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=rockpass1';
 import {geography,SEA} from './overland.mjs?v=rockpass1';
-import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=lakeArmory1';
+import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=mizuchiPool1';
 
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mask=(value,lo,hi,noise)=>1-ramp(lo,hi,value+noise);
@@ -31,7 +31,7 @@ function weights(area,p,noise){
  };
  return {
   path:Math.max(mask(p.road,.63,1.36,noise),mask(p.access,.30,.82,noise)*.88,mask(p.detour,.37,.96,noise)*.73),
-  wet:mask(p.edge,.20,1.60,noise*.50),brook:mask(p.stream-p.width,.08,.76,noise*.55),rock:0
+  wet:mask(p.edge,.20,1.60,noise*.50),brook:mask(p.stream-p.width,.08,.76,noise*.55),rock:p.poolRock??0
  };
 }
 
@@ -48,6 +48,7 @@ export function regionalGroundSample(area,x,z,shade=1){
   .lerp(shore,damp*.72).lerp(stone,damp*.26)
   .lerp(road.clone().lerp(pathLight,ramp(.16,.85,wash)*.57),path*(1-damp*.65))
   .lerp(stone,rock);
+ if(area==='lake'&&t.poolRock>0)out.lerp(new T.Color(0x626e72),t.poolRock*.74);
  const facing=.99+.15*Math.tanh(dx*.49-dz*.74);
  out.multiplyScalar(facing*(.96+.14*(wash-.5)+.055*(fine-.5))*mix(shade,1,path*.25));
  return {rgb:[out.r,out.g,out.b],mix:Math.max(path,damp*.60)};

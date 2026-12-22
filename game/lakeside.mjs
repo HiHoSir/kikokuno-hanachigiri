@@ -36,7 +36,7 @@ export const LANDING={x:-16,z:7.9},RIDGE={x:-11.4,z:2.6},HAMLET={x:-.9,z:-31.5,r
 // Lane shoulder before the house eaves; leave the center of the lane clear.
 export const VILLAGER=FISHER_POS;
 export const lakeReturn={x:-17.22,z:9.22},enterLake={x:18.70,z:-9.91},returnFromLake={x:17.64,z:-8.37};
-export const WATER=.29,bounds={w:-24,e:17,n:-39,s:12};
+export const WATER=.29,bounds={w:-34.0,e:17,n:-39,s:12};
 // The flooded lake remains; a dry stripe below the timbers marks its usual level.
 export const PIER=Object.freeze({start:.42,end:4.72,z:-34.86,width:1.44,top:1.29,waterline:1.04});
 export const LAKE_BOAT=Object.freeze({x:5.75,z:-35.48,yaw:1.22,length:2.76,width:.94,freeboard:.19});
@@ -58,9 +58,15 @@ function nearest(x,z,line){
  return {d,y};
 }
 export const streamZ=x=>-13.3-.43*(x+6)+.65*Math.sin((x+6)*.245);
-export const streamY=x=>WATER+.060*Math.max(0,7-x);
-export const streamWidth=x=>.79+.18*(.5+.5*Math.sin(.55*x));
-export const flow=x=>x>-2.2&&x<2.3?-.72:1;
+// The upstream pool opens on the far side of the old bridge. Keep the old
+// river course and village water levels unchanged; the reach has a level bed.
+export const MIZUCHI_POOL=Object.freeze({x:-29.2,z:streamZ(-29.2),r:3.5});
+export const MIZUCHI_LOOK=Object.freeze({x:-29.2,z:1.85,r:1.12});
+export const MIZUCHI_TRAIL=Object.freeze([[-14,-8,2.65],[-16.5,-6.0,2.48],[-19.5,-3.25,2.62],[-22.4,-1.30,2.78],[-25.5,.38,2.98],[-28.2,1.85,3.12],[-29.2,1.85,3.14]].map(Object.freeze));
+export const poolInfluence=x=>Math.exp(-((x-MIZUCHI_POOL.x)**2/3.55**2))*(1-ease(-25.45,-24.10,x));
+export const streamY=x=>WATER+.060*Math.max(0,7-Math.max(x,-27.4));
+export const streamWidth=x=>.79+.18*(.5+.5*Math.sin(.55*x))+2.48*poolInfluence(x);
+export const flow=x=>x>-2.2&&x<2.3?-.72:1-.77*poolInfluence(x);
 export function lakeEdge(x,z){
  const u=(x-13)/13.8,v=(z+27)/13,a=Math.atan2(v,u);
  return (Math.hypot(u,v)-(1+.077*Math.sin(3*a+.7)+.051*Math.cos(5*a)))*13;
@@ -68,7 +74,7 @@ export function lakeEdge(x,z){
 export const BRIDGES=[{x:-6,h:2.29,width:1.88,slope:.014},{x:-14,h:2.454,width:1.57,slope:.085}].map(p=>({...p,z:streamZ(p.x),length:4.38}));
 export const deckAt=(x,z,r=0)=>BRIDGES.find(b=>Math.abs(x-b.x)<b.width/2-r&&Math.abs(z-b.z)<b.length/2+.003-r);
 export function terrain(x,z){
- const a=nearest(x,z,ROAD),b=nearest(x,z,SIDE),road=a.d<b.d?a:b;
+ const a=nearest(x,z,ROAD),side=nearest(x,z,SIDE),up=nearest(x,z,MIZUCHI_TRAIL),b=side.d<up.d?side:up,road=a.d<b.d?a:b;
  let access={d:Infinity,y:0},terrace=null;
  if(x>-12&&x<2&&z<-4&&z>-39)for(const plot of LAKE_ROOM_PLOTS){
   const path=nearest(x,z,plot.path);if(path.d<access.d)access=path;
@@ -77,15 +83,21 @@ export function terrain(x,z){
  }
  const edge=lakeEdge(x,z),stream=x<6.8?Math.abs(z-streamZ(x)):100,width=streamWidth(x);
  const rise=4.3*bell(x,z,-14,4,12,14)+5.4*bell(x,z,-30,-12,9,15)+9.4*bell(x,z,-26,-40,12,16)+7.8*bell(x,z,17,-53,26,12)+9.5*bell(x,z,34,-22,11,19)+2*bell(x,z,7,5,13,6);
- const wild=.91+rise+.20*Math.sin(x*.39+z*.21)+.16*Math.cos(z*.56-x*.24)+.12*Math.cos(x*.24+z*.77),t=ease(.8,5.5,road.d);
+ const wild=.91+rise+2.0*bell(x,z,-29,5.4,6,5)*ease(1.35,4,up.d)+.20*Math.sin(x*.39+z*.21)+.16*Math.cos(z*.56-x*.24)+.12*Math.cos(x*.24+z*.77),t=ease(.8,5.5,road.d);
  let y=road.y*(1-t)+wild*t;
  const blend=1-ease(.40,1.18,access.d);
  y+=(access.y-y)*blend;
  if(terrace)y+=(terrace.y-y)*(1-ease(.14,.90,terrace.gap));
  const lake=clip((edge+.62)/2.05);
  y=y*lake+(WATER+.31*edge-.14)*(1-lake);
- if(stream<width+1.18){const k=ease(width*.70,width+1.18,stream);y=y*k+(streamY(x)-.48+.16*stream)*(1-k);}
- return {y,edge,stream,width,road:a.d,detour:b.d,access:access.d,rise};
+ if(stream<width+1.18){
+  const pool=poolInfluence(x),k=ease(width*(.70+.20*pool),width+1.18,stream);
+  const depth=.48+.65*pool,n=stream/Math.max(.01,width);
+  const bottom=(1-pool)*(-.48+.16*stream)+pool*(-depth+(depth+.06)*n*n);
+  y=y*k+(streamY(x)+bottom)*(1-k);
+ }
+ const poolRock=z<streamZ(x)?poolInfluence(x)*ease(width+.12,width+.98,stream)*(1-ease(width+2.7,width+4.7,stream))*.92:0;
+ return {y,edge,stream,width,road:a.d,detour:b.d,access:access.d,rise,poolRock};
 }
 export const deckHeight=(b,z)=>b.h+(z-b.z)*b.slope;
 export function floorAt(x,z,cell){
@@ -100,7 +112,7 @@ export function walkable(x,z,r=.16){
  if(deckAt(x,z,r)||onPier(x,z,r))return true;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const p=terrain(x+a,z+b);
-  if(p.edge<.28||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7)return false;
+  if(p.edge<.28||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7||x<-24&&nearest(x+a,z+b,MIZUCHI_TRAIL).d>2.25)return false;
  }
  return true;
 }
@@ -133,6 +145,7 @@ export function crossedLakeRoom(from,to){
  });
 }
 export function lakeAction(p,expanded=false,positions){
+ if(at(p,MIZUCHI_LOOK))return {id:'mizuchi-pool',label:'淵を調べる'};
  if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
  const person=residentTarget(p,expanded,positions);
  if(person)return {id:person.id,label:'話す'};
