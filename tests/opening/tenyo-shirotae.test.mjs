@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import {SHIROTAE_POSITION,shirotaeBeat,shirotaeStage,validShirotaeFlags,SHIROTAE_FLAGS} from '../../game/tenyo-shirotae-story.mjs';
 import {shrineAction,shrineWalkable,stepShrine,SHRINE_START,SHRINE_EXIT,SHRINE_YAW} from '../../game/tenyo-sanctum.mjs';
 import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
-import {compassDir} from '../../game/view.mjs';
 test('shrine reunion is local and does not block central travel',()=>{
  const n=SHIROTAE_POSITION,p={x:n.x+.65,z:n.z};
  assert.equal(shrineAction(p)?.id,'tenyo-shirotae');
@@ -38,15 +37,22 @@ test('reunion flags round-trip without adding a party member and old saved posit
  disk.setItem('hanachigiri:story:suspend',JSON.stringify({...state,version:1,x:SHIROTAE_POSITION.x,z:SHIROTAE_POSITION.z}));
  const restored=loadSuspend(disk);assert(restored);assert(shrineWalkable(restored.x,restored.z));assert.equal(restored.shirotaeFlags,3);
 });
-test('shrine actor uses the existing independent directional atlas, no new model or reversal',async()=>{
- const {SHIROTAE_ATLAS,shirotaeFrame}=await import('../../game/tenyo-shirotae.mjs');
- assert.equal(SHIROTAE_ATLAS.file,'shirotae-v1.png');
- const png=fs.readFileSync(new URL('../../prototypes/current/dist/shrine-study/assets/shirotae-v1.png',import.meta.url));
- assert.equal(png.readUInt32BE(16),96*4);assert.equal(png.readUInt32BE(20),144*16);
- assert.equal(shirotaeFrame(compassDir(0,-1,SHRINE_YAW)).row,0);
- assert.equal(shirotaeFrame(compassDir(0,1,SHRINE_YAW)).row,4);
+test('shrine actor uses the existing rigged 3D model with the approved idle, bow and walk clips',async()=>{
+ const {SHIROTAE_MODEL,shirotaeYaw}=await import('../../game/tenyo-shirotae.mjs');
+ assert.equal(SHIROTAE_MODEL.file,'shirotae-motion-v4-field.glb');
+ const glb=fs.readFileSync(new URL('../../game/assets/'+SHIROTAE_MODEL.file,import.meta.url));
+ assert.equal(glb.toString('ascii',0,4),'glTF');
+ assert(glb.length<1500000);
+ const data=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+ assert(data.skins.length>0);
+ assert(data.nodes.some(n=>n.skin!==undefined&&n.mesh!==undefined));
+ for(const clip of ['Shirotae_Idle','Shirotae_Bow','Shirotae_Walk'])assert(data.animations.some(a=>a.name===clip));
+ const n=SHIROTAE_POSITION;
+ assert.equal(shirotaeYaw({x:n.x,z:n.z-1}),Math.PI);
+ assert.equal(shirotaeYaw({x:n.x+1,z:n.z}),Math.PI/2);
  const T=await import('../../game/assets/three.mjs'),{buildTenyoSanctum}=await import('../../game/tenyo-sanctum-scene.mjs');
  const scene=new T.Scene();const stage=buildTenyoSanctum(scene,true,true);
  assert(scene.getObjectByName('tenyo-shirotae'));
  assert.equal(stage.shirotae.x,SHIROTAE_POSITION.x);
+ assert(!scene.getObjectByName('tenyo-shirotae-atlas'));
 });

@@ -1,6 +1,6 @@
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=shirotaeVisit1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=shirotaeVisit1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=shirotaeVisit1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=shirotae3d1';
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=lakeArmory1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=mizuchiBoss1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=tenyoReturn1';
@@ -727,6 +727,7 @@ function action(){
  if(s?.id==='tenyo-shirotae'){
   const beat=shirotaeBeat({shirotaeFlags,stoneSeen,mizuchiResolved});
   if(!beat)return;
+  if(beat.stage==='reunion')stage.shirotae?.greet();
   const dx=SHIROTAE_POSITION.x-hero.x,dz=SHIROTAE_POSITION.z-hero.z,dist=Math.hypot(dx,dz)||1;face=[dx/dist,dz/dist];
   dialogue(beat.pages,()=>{shirotaeFlags=beat.flags;},true);return;
  }

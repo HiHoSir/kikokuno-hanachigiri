@@ -1,4 +1,4 @@
-import {mountShirotae} from './tenyo-shirotae.mjs?v=shirotaeVisit1';
+import {mountShirotae} from './tenyo-shirotae.mjs?v=shirotae3d1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=shirotaeVisit1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=shirotaeVisit1';
 import * as T from './assets/three.mjs';
@@ -271,7 +271,7 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  scene.background=C(0xd4e6df);scene.fog=new T.FogExp2(0xa5bfb6,.027);scene.userData.ink=ink;scene.userData.natureCraft=true;
  const sky=new T.HemisphereLight(0xfff4dc,0x46665d,1.12),sun=new T.DirectionalLight(0xf8eac7,1.33);sun.position.set(-14,28,-3);scene.add(sky,sun);
  const solids=[],forestData=forest(scene,soft),ancients=sacredTreePlacements();
- const shirotae=mountShirotae(scene,shrineHeight);solids.push({x:shirotae.x,z:shirotae.z,rx:shirotae.r,rz:shirotae.r});
+ const shirotae=mountShirotae(scene,shrineHeight,soft);solids.push({x:shirotae.x,z:shirotae.z,rx:shirotae.r,rz:shirotae.r});
  const trees=forestData.trees.filter(t=>!ancients.some(a=>Math.hypot(t.x-a.x,t.z-a.z)<2.5)),rocks=forestData.rocks;
  placeRavineRocks(rocks);
  buildGround(scene,[...trees,...ancients],sun);const wave=buildWater(scene);
@@ -287,7 +287,7 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  addRegionalUnderstory(scene,pockets,(x,z)=>Math.abs(x)>2.8&&shrineHeight(x,z)>.21?shrineHeight(x,z):null,soft);
  addRegionalForestDepth(scene,[[13,5,2.6,12,40,4.5],[-13,5,2.6,12,40,4.5]],shrineHeight,trees,soft,38);
  let last=-1;
- function update(t,_opened,cam,hero){shirotae.update(hero);haze(t,cam);ripples(t,hero);for(const f of gateFades)f(cam,hero);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
+ function update(t,_opened,cam,hero){shirotae.update(hero,t);haze(t,cam);ripples(t,hero);for(const f of gateFades)f(cam,hero);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
  update(0);
  return {height:shrineHeight,obstacles:buildObstacleIndex(solids),castPositions:[],shirotae,update};
 }
