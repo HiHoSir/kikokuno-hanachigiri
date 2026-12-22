@@ -1,15 +1,17 @@
 import {celActor} from '../../../../game/character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=lakeIdle1';
+import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=lakeUniqueCast1';
 import {toWorld} from './plans.mjs?v=lakeCottages1';
 
-// The established village cast can also be met going about their day indoors.
+// Room residents are their own people: never duplicate the outdoor cast or
+// another room's resident. The wardrobe shares only the accepted base mesh.
 const CAST=Object.freeze(Object.fromEntries(Object.entries({
- 'cedar-home':{asset:'shore-boy',x:76,z:141,yaw:1.05,r:.15,approach:{x:106,z:141},name:'湖辺の男の子',line:'畑から大根を抜いてきたよ。土を落とすと、根っこがびっくりするくらい白いんだ。'},
- 'plaster-home':{asset:'dyer-rust',x:254,z:117,yaw:-.48,r:.21,approach:{x:228,z:144},name:'布染めの里人',line:'この藍の糸、一本ずつ織っていくとね、布に水の筋みたいな模様が出るんだよ。'},
- home:{asset:'shore-boy',x:133,z:118,yaw:.75,r:.15,approach:{x:161,z:118},name:'湖辺の男の子',line:'網は毎朝広げて干すんだ。今日は舟を出せなかったから、まだ乾いたままだよ。'},
- tea:{asset:'dyer-rust',x:247,z:130,yaw:-.82,r:.21,approach:{x:223,z:130},name:'布染めの里人',line:'染めた布を届けてきたところさ。団子を焼く匂いがすると、つい寄り道しちゃうね。'},
- inn:{asset:'errand-girl',x:229,z:324,yaw:-.76,r:.15,approach:{x:214,z:338},name:'おつかいの女の子',line:'宿のお客さんに、きれいに染まった手ぬぐいを届けたの。喜んでくれたよ。'}
-}).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,approach:Object.freeze(npc.approach)})])])));
+ 'cedar-home':{id:'farm-daughter',x:76,z:141,yaw:1.05,r:.15,approach:{x:106,z:141},name:'農家の娘',line:'畑から大根を抜いてきたよ。お母さんと土を落としたら、びっくりするくらい真っ白になったの。'},
+ 'plaster-home':{id:'weaver',x:254,z:117,yaw:-.48,r:.21,approach:{x:228,z:144},name:'機織りの職人',line:'この藍の糸、一本ずつ織っていくとね、布に水の筋みたいな模様が出るんだよ。'},
+ home:{id:'fisher-son',x:133,z:118,yaw:.75,r:.15,approach:{x:161,z:118},name:'漁師の息子',line:'網は父ちゃんが毎朝広げて干すんだ。今日は舟を出せなかったから、まだ乾いたままだよ。'},
+ tea:{id:'tea-guest',x:247,z:130,yaw:-.82,r:.21,approach:{x:223,z:130},name:'茶店の客',line:'今日は舟が出ないから、いつもより静かね。こういう日は団子を食べながら一休みするの。'},
+ inn:{id:'inn-traveller',x:226,z:318,yaw:1.2,r:.21,approach:{x:255,z:318},name:'宿の旅人',line:'湖の向こうまで行くつもりだったんだが、舟が出ないって聞いてな。水が戻るまで、ここで待つことにしたよ。'}
+}).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,asset:WARDROBES[npc.id].asset,wardrobe:npc.id,approach:Object.freeze(npc.approach)})])])));
 export const roomResidents=id=>CAST[id]??[];
 
 const meters=(plan,a,b)=>Math.hypot(a.x-b.x,a.z-b.z)*plan.scale;
@@ -45,9 +47,9 @@ export async function mountRoomResidents(scene,plan,makeShadow){
  const members=(await Promise.all(roomResidents(plan.id).map(async npc=>{
   try{
    const {geometry,texture}=await loadLakeResidentModel(npc);
-   const actor=celActor(geometry,3,false,null,texture),shadow=makeShadow();
+   const actor=fitWardrobe(celActor(geometry,3,false,null,texture),geometry,npc.wardrobe),shadow=makeShadow();
    const [x,z]=toWorld(plan,npc.x,npc.z),y=plan.level(npc.x,npc.z)*plan.scale;
-   actor.name='room-resident-'+npc.asset;
+   actor.name='room-resident-'+npc.id;
    actor.position.set(x,y,z);actor.rotation.y=npc.yaw;
    shadow.position.set(x,y+.014,z);shadow.scale.set(npc.r*2.9,npc.r*2.1,1);
    scene.add(shadow,actor);

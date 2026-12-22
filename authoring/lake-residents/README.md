@@ -91,3 +91,14 @@ LNC2: 12バイトのヘッダに頂点数、インデックス数。各頂点は
 `blender -b <採用済み村人.blend> --python-exit-code 1 -P export-idle.py -- <lake-…-uv.bin> <lake-…-idle.bin.z>`
 屋内・屋外・水車番は同じ待機姿勢を使用。歩行時は既存クリップに滑らかに移行し、
 停止時は歩行位相に関わらず待機へ戻る。UV・顔の補正・経路・歩行速度は従来のまま。
+
+### 屋内と屋外の住人を区別する
+湖畔の村では、人のIDは住人ごとに一意にし、同一人物を複数の民家や屋外に同時配置しない。
+屋内専用の5人は農家の娘、機織りの職人、漁師の息子、茶店の客、宿の旅人。
+採用済みの男女・子供の共通素体、UV、待機姿勢は保存し、屋内専用の衣装配色・髪色を
+`lake-interior-3d/wardrobes.mjs` に登録して視覚上も区別する。既存店員の接客動作はそのまま。
+増員時は見た目を比較し、人物ID・名前・出現場所の重複検査を行う。
+髪色の変更は前髪・もみあげ・後頭部の連続領域を元のUVメッシュから抽出した
+`hair-masks.mjs` を使用。黒い瞳や眉を無条件に髪と扱わない。
+再生成: `python authoring/lake-residents/export-hair-masks.py game/assets prototypes/current/dist/lake-interior-3d/hair-masks.mjs`。
+旅人のみ菅笠、脚絆、肩掛けの風呂敷包みを装着し、既存の他NPCとは見分けられるようにする。

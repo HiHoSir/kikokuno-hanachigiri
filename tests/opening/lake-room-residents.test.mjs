@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
 import {roomResidents,roomTarget,blocksResident} from '../../prototypes/current/dist/lake-interior-3d/residents.mjs';
-import {LAKE_RESIDENTS} from '../../game/lake-residents.mjs';
+import {WARDROBES,hairMaskFor} from '../../prototypes/current/dist/lake-interior-3d/wardrobes.mjs';
+import {travellerHatProfile} from '../../prototypes/current/dist/lake-interior-3d/traveller-kit.mjs';
+import {LAKE_RESIDENTS,lakeResidentsFor,residentTalk,decodeLakeResident} from '../../game/lake-residents.mjs';
 
 const homes=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
 const plans=makePlans(homes.fish,homes);
@@ -20,6 +22,42 @@ test('each room has one existing resident who can be approached and spoken to, w
   assert.equal(roomTarget(plan,{x:plan.spawn[0],z:plan.spawn[1]},residents),null);
   for(const [title,x,z] of plan.targets)assert.equal(roomTarget(plan,{x,z},residents)?.title,title);
  }
+});
+test('each indoor placement represents a distinct person, not a copied outdoor villager or another room resident',()=>{
+ const outdoor=lakeResidentsFor(true);
+ const ids=new Set(outdoor.map(n=>n.id));
+ const names=new Set(['漁師',...outdoor.map(n=>residentTalk(n.id)?.who).filter(Boolean)]);
+ for(const id of Object.keys(plans)){
+  const [npc]=roomResidents(id);
+  assert.ok(npc.id,'Resident identity is required in '+id);
+  assert.ok(!ids.has(npc.id),'Same person appears in another location: '+npc.id);
+  assert.ok(!names.has(npc.name),'Same name appears in another location: '+npc.name);
+  assert.equal(npc.wardrobe,npc.id,'Each indoor resident has an individually authored wardrobe');
+  assert.equal(WARDROBES[npc.wardrobe]?.asset,npc.asset);
+  ids.add(npc.id);names.add(npc.name);
+ }
+});
+test('hair dyes cover the crown and fringe on every common rig, but not the body',()=>{
+ for(const {asset} of LAKE_RESIDENTS){
+  const raw=readFileSync(new URL('../../game/assets/lake-'+asset+'-uv.bin',import.meta.url));
+  const geometry=decodeLakeResident(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength)),pos=geometry.attributes.position;
+  const mask=hairMaskFor(asset,pos.count);
+  const maxY=geometry.boundingBox.max.y;
+  let crown=0,dyed=0;
+  for(let i=0;i<mask.length;i++){
+   if(pos.getY(i)>.94*maxY){crown++;dyed+=mask[i];}
+   if(pos.getY(i)<.60*maxY)assert.equal(mask[i],0,asset+' torso is not hair');
+  }
+  assert.ok(dyed/crown>.96,asset+' crown is continuous');
+  assert.throws(()=>hairMaskFor(asset,pos.count+1),/vertex order/);
+  assert.ok(mask.reduce((a,b)=>a+b,0)>1500);
+ }
+});
+test('traveller kasa overlaps the top of the actual head, has a wide brim, and an enclosed crown',()=>{
+ const h=1.60,profile=travellerHatProfile(h);
+ assert.ok(profile[1][0]<h&&profile[1][0]>h-.10);
+ assert.ok(profile[1][1]>.30&&profile[1][2]>.30);
+ assert.ok(profile.at(-1)[0]>h&&profile.at(-1)[1]===0);
 });
 test('room NPCs block passing through but never trap resumed player state',()=>{
  for(const [id,plan] of Object.entries(plans)){

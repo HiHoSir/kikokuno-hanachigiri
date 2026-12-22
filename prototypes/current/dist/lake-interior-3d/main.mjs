@@ -6,7 +6,7 @@ import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-inp
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeCottages1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=lakeCottages1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=lakeCottages1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeIdle1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeUniqueCast1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
