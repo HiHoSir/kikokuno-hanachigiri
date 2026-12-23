@@ -1,4 +1,4 @@
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=earthCause2';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=earthBellMemory1';
 import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=contactLine1';
 import {NATURE_HINT} from './overland-nature.mjs?v=contactLine1';
 import {createFoothillPace} from './random-foothill.mjs?v=contactLine1';

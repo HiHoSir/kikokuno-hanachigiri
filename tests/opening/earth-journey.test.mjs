@@ -74,12 +74,10 @@ test('the reused boss identity has a true 3D actor, common battle stats and eart
 test('the living clay mine is halted by the fading tradition of offering clay bells, not a broken bell', async()=>{
  const lines=(id,restored=false,seen=false)=>E.earthPages(id,restored,seen).map(p=>p[1]).join(' ');
  const potter=lines('potter');
- assert.match(potter,/大地の精霊/);
- assert.match(potter,/土鈴を作/);
- assert.match(potter,/器.*需要|器.*求め/);
- assert.match(potter,/土鈴は作らなく/);
+ assert.match(potter,/器.*売れ/);
+ assert.doesNotMatch(potter,/土鈴|精霊|里の始まり/);
  assert.doesNotMatch(potter,/割って|落として/);
- assert.match(lines('earth-guardian'),/土鈴/);
+ assert.match(lines('earth-guardian'),/なんで/);
  const bond=E.EARTH_BOND_PAGES.map(p=>p[1]).join(' ');
  assert.doesNotMatch(bond,/鈴が割れ/);
  assert.match(bond,/土鈴/);
@@ -102,12 +100,12 @@ test('traveller rediscovers clay bells in a post-battle village cutaway',async()
  const pages=E.EARTH_TRAVELLER_PAGES;
  assert(pages.some(([who,line,tag])=>who==='旅人'&&line.includes('音色')&&tag==='clay-bell'));
  assert(pages.some(([who,line])=>who==='陶工'&&line.includes('感謝')));
- assert(pages.some(([who,line])=>who==='陶工'&&line.includes('土鈴')&&line.includes('届け')));
+ assert(pages.some(([who,line])=>who==='陶工'&&line.includes('土鈴')&&line.includes('作')));
  assert(!pages.some(([who])=>who==='緋月'));
  assert(E.EARTH_AFTER_BATTLE_PAGES.some(p=>p[0]==='土鈴の番人'));
- assert(E.EARTH_BOND_PAGES.some(p=>p[0]==='土鈴の番人'&&p[1].includes('嬉しい')));
- assert(E.earthPages('earth-guardian',false,false,false).some(p=>p[1].includes('土鈴')));
- assert(E.EARTH_BOND_PAGES.some(p=>p[1].includes('旅人')));
+ assert(E.EARTH_BOND_PAGES[0][0]==='土鈴の番人'&&E.EARTH_BOND_PAGES[0][1].includes('なつかしい'));
+ assert(E.earthPages('earth-guardian',false,false,false).some(p=>p[1].includes('なんで')));
+ assert.equal(E.EARTH_BOND_PAGES[1][2],'flower-bond');
  const {roomResidents}=await import('../../prototypes/current/dist/lake-interior-3d/residents.mjs');
  assert(roomResidents('inn').some(p=>p.id==='inn-traveller'));
  assert(!roomResidents('inn',true).some(p=>p.id==='inn-traveller'));
@@ -150,25 +148,42 @@ test('villagers rediscover gratitude without knowing the supernatural cause of t
   for(const [speaker,line] of pages)assert.doesNotMatch(line,/縁|花結び|花契り/,speaker+': '+line);
  }
  const potter=E.earthPages('potter',false).map(([,line])=>line).join(' ');
- assert.match(potter,/土鈴は作らなく/);
+ assert.doesNotMatch(potter,/土鈴|精霊/);
  assert.match(potter,/粘土が.*固く/);
  assert.match(potter,/なぜ.*分から/);
  assert.match(E.EARTH_TRAVELLER_PAGES.filter(([speaker])=>speaker==='陶工').map(([,line])=>line).join(' '),/感謝/);
  for(const [speaker,line] of E.EARTH_TRAVELLER_PAGES)assert.doesNotMatch(line,/縁|花結び|花契り/,speaker+': '+line);
- assert(E.EARTH_AFTER_BATTLE_PAGES.some(([speaker,line])=>speaker==='土鈴の番人'&&line.includes('必要とされておらぬ')));
+ assert(E.EARTH_AFTER_BATTLE_PAGES.some(([speaker,line])=>speaker==='土鈴の番人'&&line.includes('なんで')));
  assert(E.EARTH_BOND_PAGES.some(([speaker,line])=>speaker==='緋月'&&line.includes('大地と人の縁')));
- const reveal=E.EARTH_AFTER_BATTLE_PAGES.findIndex(([speaker,line])=>speaker==='土鈴の番人'&&/悲しみ.*土は固まり.*地は裂け/.test(line));
- const realization=E.EARTH_AFTER_BATTLE_PAGES.findIndex(([speaker,line])=>speaker==='緋月'&&line.includes('縁が薄れ'));
- assert(reveal>0&&realization>reveal,'Hizuki learns the cause after the guardian explains it');
+ assert(E.EARTH_AFTER_BATTLE_PAGES.every(([speaker,line])=>!/(土鈴|縁|精霊|感謝|悲しみが大地)/.test(line)));
+ for(const {id} of E.EARTH_RESIDENTS)assert.doesNotMatch(E.earthPages(id,false).map(p=>p[1]).join(' '),/土鈴|精霊|奉納/,id);
 });
 
 test('the story locates the cause in human neglect of the village tradition, not a malicious spirit',()=>{
  const potter=E.earthPages('potter',false).map(([,line])=>line).join(' ');
- assert.match(potter,/売れる器ばかり/);
- assert.match(potter,/土鈴は作らなく/);
- const insight=E.EARTH_AFTER_BATTLE_PAGES.filter(([speaker])=>speaker==='緋月').map(([,line])=>line).join(' ');
- assert.match(insight,/人の側/);
+ assert.match(potter,/器.*売れ/);
+ assert.doesNotMatch(potter,/土鈴|精霊/);
  const reflection=E.EARTH_TRAVELLER_PAGES.filter(([speaker])=>speaker==='陶工').map(([,line])=>line).join(' ');
  assert.match(reflection,/売れる器.*里の始まり/);
+ assert.match(reflection,/土鈴.*作っていなかった/);
+ assert.match(reflection,/土鈴を作り.*祈りを捧げ/);
+ assert.doesNotMatch(E.earthPages('clay-worker',false).map(p=>p[1]).join(' '),/裂け|祈り|土鈴/);
  assert.match(reflection,/土鈴を焼こう/);
+});
+
+test('the unnoticed bell is discovered only after the guardian cries, then the ring leads directly to flower bond',()=>{
+ const after=E.EARTH_AFTER_BATTLE_PAGES;
+ assert.equal(after.at(-1)[0],'土鈴の番人');
+ assert.match(after.at(-1)[1],/(なんで[、…。]*){3}/);
+ const cut=E.EARTH_TRAVELLER_PAGES;
+ const question=cut.findIndex(([who,line,tag])=>who==='旅人'&&line.includes('これはなんだい？')&&tag==='clay-discovery');
+ assert(question>=0);
+ assert(cut.slice(0,question+1).every(([,line])=>!line.includes('土鈴')));
+ const recognition=cut.findIndex(([who,line])=>who==='陶工'&&line.includes('土鈴'));
+ assert(recognition>question);
+ const ring=cut.findIndex(([, ,tag])=>tag==='clay-bell');
+ assert.equal(ring,cut.length-1);
+ assert(ring>recognition);
+ assert.deepEqual(E.EARTH_BOND_PAGES.slice(0,2).map(([who,line,tag])=>[who,tag??null]),[['土鈴の番人',null],['緋月','flower-bond']]);
+ assert.match(E.EARTH_BOND_PAGES[0][1],/なつかしい/);
 });

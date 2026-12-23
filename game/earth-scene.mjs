@@ -7,14 +7,14 @@ import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {placeShopSigns} from './shop-signs.mjs?v=earthCause2';
+import {placeShopSigns} from './shop-signs.mjs?v=earthBellMemory1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=earthCause2';
+import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=earthBellMemory1';
 import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=contactLine1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
@@ -198,7 +198,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  scene.background=C(cave?0x1b252a:0xd7e0ca);scene.fog=new T.FogExp2(cave?0x29343b:0xd7e0ca,cave?.039:.015);
  scene.add(new T.HemisphereLight(cave?0xb3c8d0:0xfff1d0,cave?0x4b372c:0x657551,cave?.82:1.22));
  const sun=new T.DirectionalLight(cave?0xdbe2de:0xffe6b5,cave?.34:1.42);sun.position.set(-17,28,21);scene.add(sun);
- let signUpdate=null,chimneys=[],clayBell=null,bellAt=-Infinity,guardian=null,bond=null,clayBefore=null,clayAfter=null,rumble=null,fissureTrim=null,caveDetails=null,caveTorches=null,caveSanctuary=null,guardianEffects=null,guardianLit=false,guardianShadow=null,guardianSolid=false,storyConversation=false;
+ let signUpdate=null,chimneys=[],clayBell=null,bellAt=-Infinity,guardian=null,bond=null,clayBefore=null,clayAfter=null,rumble=null,fissureTrim=null,caveDetails=null,caveTorches=null,caveSanctuary=null,guardianEffects=null,guardianLit=false,guardianShadow=null,guardianSolid=false,storyConversation=false,storyBellFocus=false;
  if(village){
   // Exposed jagged rock strata and branching cracks share the sampled broken
   // floor. They disappear together with the actual depressed ground.
@@ -238,7 +238,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    const y=height(x,z);box(g,x,y+.33,z,1.58,.095,.58,0x88603c);
    for(const a of [-.65,.65])for(const b of [-.23,.23])box(g,x+a,y,z+b,.108,.40,.11,0x5d412e);
    for(let j=0;j<5;j++){if(x===3.1&&j===0)continue;pots.push({x:x-.63+j*.31,y:y+.435,z,s:.59+hash(j,z)*.34,kind:j%3,tint:j+Math.round(x)});}
-   if(x===3.1){clayBell=createClayBell();clayBell.position.set(x-.63,y+.435+.34,z);scene.add(clayBell);}
+   if(x===3.1){clayBell=createClayBell();clayBell.position.set(EARTH_DISPLAY_BELL.x,y+.435+.34,EARTH_DISPLAY_BELL.z);scene.add(clayBell);}
    solids.push({x,z,rx:.80,rz:.32});
   }
   for(let j=0;j<15;j++){
@@ -410,8 +410,8 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    }
   }
  }
- return {height,obstacles,castPositions:[],updateCaveOcclusion,setStoryConversation(active){
-   storyConversation=active;
+ return {height,obstacles,castPositions:[],updateCaveOcclusion,setStoryConversation(active,tag){
+   storyConversation=active;storyBellFocus=active&&['clay-discovery','clay-bell-look','clay-bell'].includes(tag);
    if(active){const a=people.find(a=>a.p.id==='potter'),b=people.find(a=>a.p.id==='earth-traveller');if(a&&b){a.model.rotation.y=Math.atan2(b.p.x-a.p.x,b.p.z-a.p.z);b.model.rotation.y=Math.atan2(a.p.x-b.p.x,a.p.z-b.p.z);}}
   },ringClayBell(){bellAt=performance.now()/1000;if(clayBell)clayBell.visible=true;},setHandled(ids){for(const c of caches)c.top.rotation.x=ids.includes(c.id)?-1.25:0;},setResolved(value){restored=Boolean(value);if(guardian){guardianSolid=restored;guardian.root.visible=restored;guardian.root.position.y=height(GUARDIAN_AT.x,GUARDIAN_AT.z);}if(fissureTrim)fissureTrim.visible=!restored;if(clayBefore){clayBefore.visible=!restored;clayAfter.visible=restored;}if(healed!==broken){broken.o.visible=!restored;healed.o.visible=restored;}},
   update(t,_opened,cam,hero){
@@ -420,7 +420,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    if(village&&hero)buildingClearance(t,cam,[hero],height);
    for(const {model,p} of people){
     if(storyConversation&&(p.id==='potter'||p.id==='earth-traveller')){
-     const other=EARTH_RESIDENTS.find(q=>q.id===(p.id==='potter'?'earth-traveller':'potter'));model.rotation.y=Math.atan2(other.x-p.x,other.z-p.z);
+     const other=storyBellFocus?EARTH_DISPLAY_BELL:EARTH_RESIDENTS.find(q=>q.id===(p.id==='potter'?'earth-traveller':'potter'));model.rotation.y=Math.atan2(other.x-p.x,other.z-p.z);
     }else if(!storyConversation&&hero&&Math.hypot(hero.x-p.x,hero.z-p.z)<1.8)model.rotation.y=Math.atan2(hero.x-p.x,hero.z-p.z);
    }
    clayBell?.userData.ring(performance.now()/1000-bellAt);

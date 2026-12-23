@@ -1,4 +1,4 @@
-import {furiganaPrompt} from '../../../../game/furigana.mjs?v=earthCause2';
+import {furiganaPrompt} from '../../../../game/furigana.mjs?v=earthBellMemory1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=contactLine1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));

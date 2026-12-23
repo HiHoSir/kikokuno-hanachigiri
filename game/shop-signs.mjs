@@ -1,4 +1,4 @@
-import {furiganaEnabled} from './furigana.mjs?v=earthCause2';
+import {furiganaEnabled} from './furigana.mjs?v=earthBellMemory1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';

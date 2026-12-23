@@ -1,4 +1,4 @@
-import {installFurigana} from './furigana.mjs?v=earthCause2';
+import {installFurigana} from './furigana.mjs?v=earthBellMemory1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=contactLine1';
