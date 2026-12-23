@@ -85,3 +85,19 @@ test('actual terrain and scene obstacles allow walking through each entrance fro
   }
  }
 });
+
+test('water mirror restoration never removes the foothills from ordinary walking routes',()=>{
+ // The world and valley entrances are the same before and after the water
+ // bond. The mirror itself is the only separately unlocked travel action.
+ const expected={world:{'overland-return':'field'},valley:{'valley-exit':'field'},field:{'ridge-enter':'world','return-valley':'valley'}};
+ for(const restored of [false,true])for(const [zone,exits] of Object.entries(expected)){
+  for(const [id,map] of Object.entries(exits)){
+   const r=walkingRoutes(zone,{...progress,mizuchiResolved:restored}).find(r=>r.id===id);
+   assert.equal(walkingTransition(zone,point(r,-.3,0),point(r,.3,0),{...progress,mizuchiResolved:restored}).map,map);
+  }
+ }
+ // The actual scene transition must consume the shared route, not redirect
+ // it after the story flag becomes true.
+ const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(app,/restoredPass\(/,'water mirror restoration redirects a normal route');
+});

@@ -14,7 +14,7 @@ import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=paddyClarity1';
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=doreiGuardian1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=paddyClarity1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=tenyoReturn1';
-import {mirrorJourney,restoredPass} from './mirror-journey.mjs?v=contactLine1';
+import {mirrorJourney} from './mirror-journey.mjs?v=foothillRevisit1';
 import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-story.mjs?v=mizuchiBoss1';
 import {BOND_SECONDS} from './flower-bond.mjs?v=mizuchiBoss1';
 import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=paddyClarity1';
@@ -521,7 +521,7 @@ function playEarthRepair(dt,now){
 }
 function travelOldRoad(route){
  if(!route||connection||voyage||cinema!=='off'||talk||teaAction)return;
- connection={route:restoredPass(zone,route,mizuchiResolved),elapsed:0,crossed:false};
+ connection={route,elapsed:0,crossed:false};
  clear();
 }
 function updateConnection(now,dt){

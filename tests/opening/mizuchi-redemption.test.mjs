@@ -60,7 +60,7 @@ test('actual lake scene raises lake surface and boat together and returns them f
 });
 
 test('return journey only unlocks after redemption and both portals reach a walkable destination',async()=>{
- const {mirrorJourney,restoredPass,VALLEY_MIRROR_RETURN}=await import('../../game/mirror-journey.mjs');
+ const {mirrorJourney,VALLEY_MIRROR_RETURN}=await import('../../game/mirror-journey.mjs');
  const {ISLAND_GATE,islandAction,islandWalkable}=await import('../../game/hanagasumino-return.mjs');
  const {canWalk}=await import('../../game/world.mjs');
  assert.equal(mirrorJourney('valley',false),null);
@@ -69,9 +69,6 @@ test('return journey only unlocks after redemption and both portals reach a walk
  const {shrineWalkable}=await import('../../game/tenyo-sanctum.mjs');
  assert.equal(out.map,'tenyo');assert.ok(shrineWalkable(out.position.x,out.position.z));assert.equal(islandAction(ISLAND_GATE).id,'island-mirror');
  assert.equal(back.map,'valley');assert.ok(canWalk(back.position.x,back.position.z));
- assert.equal(restoredPass('world',{id:'overland-return',map:'field'},false).map,'field');
- assert.equal(restoredPass('world',{id:'overland-return',map:'field'},true).map,'valley');
- assert.equal(restoredPass('valley',{map:'field'},true).map,'world');
  assert.ok(canWalk(VALLEY_MIRROR_RETURN.x,VALLEY_MIRROR_RETURN.z));
 });
 
