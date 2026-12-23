@@ -12,40 +12,35 @@ function regionalClearance(mesh,surfaces,precise=false){
  mesh.geometry.setAttribute('treeAnchor',new T.Float32BufferAttribute(trees,4));
  const brush=mesh.userData.solidTrees?mesh.material.onBeforeCompile:null;
  const volume=Boolean(brush||mesh.userData.detailSprays);
- const opacity=volume?.29:CANOPY_OPACITY;
+ const opacity=CANOPY_OPACITY;
  const shade=(material,pass)=>{
-  material.customProgramCacheKey=()=>'sawane-regional-foreground-alpha-'+pass+(brush?'-brush2':volume?'-sprays2':'')+(precise?'-precise1':'');
+  material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'');
   material.onBeforeCompile=(s,r)=>{
    brush?.call(material,s,r);
    s.uniforms.regionalFocus=focus;s.uniforms.regionalFadeActive=active;
-   s.vertexShader='attribute vec4 treeAnchor; varying vec4 linkTree; varying vec3 linkWood;\n'+s.vertexShader.replace(
-    '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;linkWood=transformed;');
-   s.fragmentShader='uniform vec3 regionalFocus; uniform float regionalFadeActive; varying vec4 linkTree; varying vec3 linkWood;\n'+s.fragmentShader.replace(
+   s.vertexShader='attribute vec4 treeAnchor; varying vec4 linkTree;\n'+s.vertexShader.replace(
+    '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;');
+   s.fragmentShader='uniform vec3 regionalFocus; uniform float regionalFadeActive; varying vec4 linkTree;\n'+s.fragmentShader.replace(
     '#include <alphatest_fragment>',`#include <alphatest_fragment>
     float fade=0.;
-    float lensGap=distance(cameraPosition,linkWood);
     if(regionalFadeActive>.5){
      vec2 ray=regionalFocus.xz-cameraPosition.xz;
      float t=dot(linkTree.xz-cameraPosition.xz,ray)/max(dot(ray,ray),.0001);
      vec2 nearest=cameraPosition.xz+ray*clamp(t,0.,1.);
      float yy=mix(cameraPosition.y,regionalFocus.y,clamp(t,0.,1.));
-     float cover=(1.-smoothstep(.23,max(.82,linkTree.w*.29),distance(nearest,linkTree.xz)))
+     float cover=(1.-smoothstep(.23,max(.82,linkTree.w*${precise?'.48':'.40'}),distance(nearest,linkTree.xz)))
       *smoothstep(-.075,.17,t)*(1.-smoothstep(.91,1.04,t))
       *smoothstep(linkTree.y-.20,linkTree.y+.30,yy)
       *(1.-smoothstep(linkTree.y+linkTree.w*.72,linkTree.y+linkTree.w+.22,yy));
-     fade=max(smoothstep(.34,.66,cover),1.-smoothstep(.58,${volume?'1.88':'1.06'},lensGap));
-     ${precise?`
-     vec3 playerRay=regionalFocus-cameraPosition;
-     float along=dot(linkWood-cameraPosition,playerRay)/max(dot(playerRay,playerRay),.0001);
-     vec3 fringe=linkWood-mix(cameraPosition,regionalFocus,clamp(along,0.,1.));
-     fringe.y*=.63;
-     float coversPlayer=(1.-smoothstep(.43,.71,length(fringe)))
-      *smoothstep(.01,.17,along)*(1.-smoothstep(.96,1.04,along));
-     fade=max(fade,coversPlayer);
-     `:''}
+     // Anchor-based proximity fades the whole tree, never a hole in its crown.
+     float lensRange=max(1.06,linkTree.w*.40);
+     float nearEye=(1.-smoothstep(lensRange*.54,lensRange,distance(cameraPosition.xz,linkTree.xz)))
+      *smoothstep(linkTree.y-1.05,linkTree.y-.15,cameraPosition.y)
+      *(1.-smoothstep(linkTree.y+linkTree.w,linkTree.y+linkTree.w+1.05,cameraPosition.y));
+     fade=max(smoothstep(.34,.66,cover),nearEye);
     }
     ${pass==='solid'?'if(fade>.001)discard;':`if(fade<=.001)discard;
-    ${pass==='color'?`diffuseColor.a=mix(1.,${opacity}${volume?'*mix(.09,1.,smoothstep(.45,2.45,lensGap))':''},fade);`:''}`}
+    ${pass==='color'?`diffuseColor.a=mix(1.,${opacity},fade);`:''}`}
     `);
   };
  };
@@ -73,8 +68,8 @@ function regionalClearance(mesh,surfaces,precise=false){
   const rx=hero.x-cam.x,rz=hero.z-cam.z,len=Math.max(.0001,rx*rx+rz*rz);
   const needed=surfaces.some(({anchor:[x,y,z,h]})=>{
    const bx=x-cam.x,bz=z-cam.z,t=(bx*rx+bz*rz)/len;
-   // Broad-phase only; the GPU uses the narrower feature and distance mask.
-   return ((t>-.076&&t<1.041)&&Math.hypot(bx-rx*Math.max(0,Math.min(1,t)),bz-rz*Math.max(0,Math.min(1,t)))<Math.max(.83,h*(precise?.58:.30)))
+   // Broad-phase only; the GPU uses the narrower whole-tree mask.
+   return ((t>-.076&&t<1.041)&&Math.hypot(bx-rx*Math.max(0,Math.min(1,t)),bz-rz*Math.max(0,Math.min(1,t)))<Math.max(.83,h*(precise?.58:.44)))
     || (Math.hypot(bx,bz)<(volume?1.96:1.18)+h*.62&&cam.y>y-1.08&&cam.y<y+h+1.15);
   });
   active.value=needed?1:0;depth.visible=color.visible=needed;

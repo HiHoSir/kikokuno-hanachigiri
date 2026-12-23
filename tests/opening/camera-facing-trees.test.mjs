@@ -20,9 +20,12 @@ test('painted trees carry foot pivots and can rotate only around the vertical ax
 test('normal, faded depth and faded color passes share the exact same orientation',()=>{
  const p={kind:'maple',x:0,y:0,z:5,sx:3,sy:3,sz:3,angle:0,tone:1};
  const tree=regionalWoodland([p],{middle:new T.Texture(),cedar:new T.Texture()},'grove').children[0];
+ let normal=null;
  for(const m of [tree,...tree.children]){
   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <alphatest_fragment>'};m.material.onBeforeCompile(shader);
   assert.equal(shader.uniforms.canopyCameraFacing,tree.userData.canopyCameraFacing);
-  assert.match(shader.vertexShader,/linkWood=transformed/,'occlusion must follow the rotated crown');
+  assert.match(shader.vertexShader,/transformed\.xz=canopyPivot\.xy/,'all passes orient the canopy around its pivot');
+  assert.match(shader.vertexShader,/linkTree=treeAnchor/,'fade remains anchored to the same whole tree');
+  if(normal!==null)assert.equal(shader.vertexShader,normal);else normal=shader.vertexShader;
  }
 });

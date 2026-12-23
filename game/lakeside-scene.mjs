@@ -8,9 +8,9 @@ import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v
 import {addLakesidePier} from './lakeside-pier.mjs?v=contactLine1';
 import {placeShopSigns} from './shop-signs.mjs?v=guardianTalk1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=wholeOccluder1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=wholeOccluder1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=mizuchiPool1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';

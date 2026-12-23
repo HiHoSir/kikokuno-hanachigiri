@@ -77,3 +77,6 @@
 
 - For clear shallow stream/lake beds, reuse the regional stone library sparingly, anchored to the real bed below minimum water level. Never scatter gravel into cultivated paddies or fabricate deep-ocean floors.
 - 水田は水底を裸の湿った土として描き、浅い透明水面越しに稲の根元を実際の土へ接地させる。稲の高さと畦・水位・通行判定は変更しない。
+
+### 遮蔽物の表示（2026-12-24）
+- 緋月を遮る木・建物・岩などは遮蔽物側を物体単位（連続岩壁は区画単位）で半透明にする。緋月の形や周囲をくり抜く追加マスクや、手前に緋月だけ再描画する処理は使わない。最も手前の透明面のみ合成し、不透明への復帰・共通カメラ・通行判定を維持する。

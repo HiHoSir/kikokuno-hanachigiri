@@ -3,8 +3,8 @@ import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=sharedLocal1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=paddyClarity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=sawaneRegions1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=wholeOccluder1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=wholeOccluder1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {placeShopSigns} from './shop-signs.mjs?v=guardianTalk1';
@@ -15,7 +15,7 @@ import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=guardianTalk1';
-import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=paddyClarity1';
+import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=wholeOccluder1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=mineProps1';
@@ -29,53 +29,29 @@ function box(g,x,y,z,w,h,d,color){
  for(const [a,b,e,f,k] of [[4,7,6,5,1.06],[0,1,5,4,.73],[1,2,6,5,.83],[2,3,7,6,1],[3,0,4,7,.9]])quad(g,p[a],p[b],p[e],p[f],c.clone().multiplyScalar(k));
 }
 const wallKey=(x,z)=>Math.floor(x/4)+":"+Math.floor(z/5);
-// Continuous per-fragment clearance on the hardware renderer. The opaque,
-// depth and blend passes reuse the same material/geometry, so a rock does
-// not turn into a transparent rectangular chunk when the camera crosses it.
-function caveClearance(obj,focus,active){
- const original=obj.material.onBeforeCompile,terrain=obj.material.name==='clay-natural-ground'||obj.material.name==='sawane-continuous-ground';
- const shade=(m,pass)=>{
-  m.customProgramCacheKey=()=>`cave-clearance5-${terrain?'ground':'rock'}-${pass}`;
-  m.onBeforeCompile=(s,r)=>{
-   original?.call(m,s,r);
-   s.uniforms.caveFocusA=focus[0];s.uniforms.caveFocusB=focus[1];s.uniforms.caveCutActive=active;
-   s.vertexShader='varying vec3 caveWorld;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    vec4 cavePoint=vec4(transformed,1.);
-    #ifdef USE_INSTANCING
-     cavePoint=instanceMatrix*cavePoint;
-    #endif
-    caveWorld=(modelMatrix*cavePoint).xyz;`);
-   s.fragmentShader='uniform vec3 caveFocusA; uniform vec3 caveFocusB; uniform float caveCutActive; varying vec3 caveWorld;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-    float fade=0.;
-    if(caveCutActive>.001){
-     vec3 rayA=caveFocusA-cameraPosition;
-     float tA=dot(caveWorld-cameraPosition,rayA)/max(dot(rayA,rayA),.001);
-     vec3 dA=caveWorld-mix(cameraPosition,caveFocusA,clamp(tA,0.,1.));
-     dA.y*=.40;
-     float a=(1.-smoothstep(.95,2.35,length(dA)))*smoothstep(-.08,.055,tA)*(1.-smoothstep(1.01,1.14,tA));
-     vec3 rayB=caveFocusB-cameraPosition;
-     float tB=dot(caveWorld-cameraPosition,rayB)/max(dot(rayB,rayB),.001);
-     vec3 dB=caveWorld-mix(cameraPosition,caveFocusB,clamp(tB,0.,1.));
-     dB.y*=.40;
-     float b=(1.-smoothstep(.95,2.35,length(dB)))*smoothstep(-.08,.055,tB)*(1.-smoothstep(1.01,1.14,tB));
-     float nearEye=1.-smoothstep(.22,1.42,distance(cameraPosition,caveWorld));
-     fade=max(max(a,b),nearEye)*caveCutActive;
-    }
-    ${pass==='solid'?'if(fade>.004)discard;':`if(fade<=.004)discard;${pass==='color'?'diffuseColor.a=mix(1.,.14,fade);':''}`}
-   `);
-  };
- };
- const depthMat=obj.material.clone(),colorMat=obj.material.clone();
- shade(obj.material,'solid');
- for(const m of [depthMat,colorMat]){m.transparent=true;m.forceSinglePass=true;}
- depthMat.colorWrite=false;colorMat.depthWrite=false;colorMat.depthFunc=T.EqualDepth;
+// Fade the obstructing rock section as one object. An opaque depth-only
+// pass followed by the single nearest blended surface avoids layering multiple
+// translucent walls; there is no player-shaped hole or second reveal effect.
+const CAVE_FOREGROUND_OPACITY=.46;
+function caveClearance(obj){
+ const source=obj.material,base={colorWrite:source.colorWrite,depthWrite:source.depthWrite,opacity:source.opacity};
+ const depthMat=source.clone(),colorMat=source.clone();
+ for(const m of [depthMat,colorMat]){
+  m.transparent=true;m.forceSinglePass=true;
+  m.onBeforeCompile=source.onBeforeCompile;m.customProgramCacheKey=source.customProgramCacheKey;
+ }
+ depthMat.colorWrite=false;depthMat.depthWrite=true;
+ colorMat.depthWrite=false;colorMat.depthFunc=T.EqualDepth;
  colorMat.blending=T.CustomBlending;colorMat.blendSrc=T.SrcAlphaFactor;colorMat.blendDst=T.OneMinusSrcAlphaFactor;
  colorMat.blendEquationAlpha=T.AddEquation;colorMat.blendSrcAlpha=T.ZeroFactor;colorMat.blendDstAlpha=T.OneMinusSrcAlphaFactor;
- shade(depthMat,'depth');shade(colorMat,'color');
  const depth=obj.clone(false),color=obj.clone(false);depth.material=depthMat;color.material=colorMat;
  depth.name='cave-fade-depth';color.name='cave-fade-color';depth.renderOrder=24;color.renderOrder=25;
- depth.visible=color.visible=false;obj.add(depth,color);
- return on=>{depth.visible=color.visible=on;};
+ depth.visible=color.visible=false;obj.parent.add(depth,color);
+ return opacity=>{
+  const faded=opacity<.995;
+  source.colorWrite=!faded&&base.colorWrite;source.depthWrite=!faded&&base.depthWrite;
+  depth.visible=color.visible=faded&&obj.visible;colorMat.opacity=opacity*base.opacity;
+ };
 }
 
 const add=(scene,g,name,material=painted)=>{const o=new T.Mesh(geometryFor(g),material);o.name=name;scene.add(o);return o;};
@@ -377,19 +353,11 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  if(chimneys.length){const geometry=new T.SphereGeometry(.17,6,5);chimneys.forEach(chimney=>{for(let i=0;i<6;i++){const m=new T.MeshBasicMaterial({color:0xaaa699,transparent:true,opacity:0,depthWrite:false});const o=new T.Mesh(geometry,m);scene.add(o);smoke.push({o,chimney,i});}});}
  const basicObstacles=buildObstacleIndex(solids),bossObstacle=buildObstacleIndex([{x:GUARDIAN_AT.x,z:GUARDIAN_AT.z,rx:1.60,rz:.80}]);
  const obstacles={size:basicObstacles.size+(cave?1:0),blocks(...args){return basicObstacles.blocks(...args)||(cave&&guardianSolid&&bossObstacle.blocks(...args));}},buildingClearance=createForegroundClearance(buildings,{soft,attachments:buildingAttachments});
- const cutFocus=[{value:new T.Vector3(1e4,1e4,1e4)},{value:new T.Vector3(1e4,1e4,1e4)}];
- if(cave&&!soft)for(const s of broken.sections.values()){
-  s.active={value:0};s.passes=s.objects.map(obj=>caveClearance(obj,cutFocus,s.active));
- }
+ if(cave&&!soft)for(const s of broken.sections.values())s.passes=s.objects.map(caveClearance);
  let lastCut=-1;
  function updateCaveOcclusion(t,cam,targets){
   if(!cave||!cam||!targets.length||t-lastCut<.045&&t>=lastCut)return;lastCut=t;
   const obscured=new Set(),eye=cam.position;
-  if(!soft){
-   const a=targets[0],b=targets[1]??a;
-   cutFocus[0].value.set(a.x,height(a.x,a.z)+.76,a.z);
-   cutFocus[1].value.set(b.x,height(b.x,b.z)+.76,b.z);
-  }
   for(const target of targets){
    if(!target)continue;
    const ground=height(target.x,target.z);
@@ -400,9 +368,9 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    }
   }
   for(const [key,s] of broken.sections){
-   const wanted=obscured.has(key)?.17:1;s.opacity+=(wanted-s.opacity)*.36;
+   const wanted=obscured.has(key)?CAVE_FOREGROUND_OPACITY:1;s.opacity+=(wanted-s.opacity)*.36;
    if(Math.abs(wanted-s.opacity)<.025)s.opacity=wanted;
-   if(!soft){s.active.value=(1-s.opacity)/.83;for(const pass of s.passes)pass(s.active.value>.004);continue;}
+   if(!soft){for(const pass of s.passes)pass(s.opacity);continue;}
    for(const obj of s.objects){
     const material=obj.material,fade=s.opacity<.995;
     if(material.transparent!==fade){material.transparent=fade;material.depthWrite=!fade;material.needsUpdate=true;}

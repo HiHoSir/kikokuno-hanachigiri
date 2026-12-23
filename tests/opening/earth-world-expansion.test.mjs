@@ -119,3 +119,23 @@ test('a foreground cavern rock fades instead of hiding the player and restores w
  for(let t=10;t<25;t++)stage.updateCaveOcclusion(t*.1,cam,[safe]);
  assert(rocks.every(o=>o.material.opacity===1));
 });
+
+test('hardware cavern walls blend entire obscuring sections at a common half-opacity',async()=>{
+ const T=await import('../../game/assets/three.mjs'),{buildEarthScene}=await import('../../game/earth-scene.mjs');
+ const {localExplorationPose}=await import('../../game/walking-camera.mjs');
+ const world=new T.Scene(),stage=buildEarthScene(world,'clay',false);
+ const target={x:-2,z:20},cam=new T.PerspectiveCamera();
+ cam.position.fromArray(localExplorationPose(target,stage.height,.46).eye);
+ for(let t=0;t<20;t++)stage.updateCaveOcclusion(t*.1,cam,[target]);
+ const colors=[];world.traverse(o=>{if(o.name==='cave-fade-color'&&o.visible)colors.push(o);});
+ assert.ok(colors.length>0,'foreground sections must fade');
+ for(const o of colors){
+  assert.equal(o.material.opacity,.46);
+  const s={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>\n#include <alphatest_fragment>'};
+  o.material.onBeforeCompile(s);
+  assert.doesNotMatch(s.fragmentShader,/caveFocusA|caveFocusB|caveCutActive/);
+ }
+ const safe={x:0,z:22.95};cam.position.set(safe.x,stage.height(safe.x,safe.z)+8,safe.z);
+ for(let t=20;t<40;t++)stage.updateCaveOcclusion(t*.1,cam,[safe]);
+ assert.ok(colors.every(o=>!o.visible));
+});

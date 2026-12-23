@@ -27,3 +27,10 @@ test('both game choices are offered on the title, with a separate natural sound 
  assert.match(html,/id="title-sound"[^>]*aria-pressed="false"/);
  assert.match(html,/id="opening-start"[^>]*>はじめから/);
 });
+
+test('the loading screen does not expose a map name or gameplay controls before JavaScript starts',async()=>{
+ const html=await readFile(new URL('../../game/index.html',import.meta.url),'utf8');
+ const css=await readFile(new URL('../../game/style.css',import.meta.url),'utf8');
+ assert.match(html,/<main\b[^>]*\bdata-cinema="loading"/);
+ assert.match(css,/#game\[data-cinema=loading\]\s*:is\(header,footer,#pad,#buttons\)/);
+});

@@ -11,7 +11,9 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 @media(max-width:600px){header{gap:4px;flex-wrap:wrap}header div{padding:6px 8px}header button{font-size:12px;padding:4px 8px}header h1{font-size:16px}h1 small{display:none}}
 @media(max-width:400px){#hero-display{position:absolute;right:0;bottom:66px;white-space:nowrap}}
 .ink #buttons #hero-display[aria-pressed=true]{background:#e9d7a5;color:#3b3224}
-/* Keep play controls out of the title and opening. */
+/* Keep play controls out of loading, the title and opening. */
+#game[data-cinema=loading] #status{width:max-content;max-width:88vw}
+#game[data-cinema=loading] :is(header,footer,#pad,#buttons),
 #game[data-cinema=waiting] :is(header,footer,#pad,#buttons),
 #game[data-cinema=playing] :is(header,footer,#pad,#buttons){visibility:hidden}
 #opening{position:absolute;inset:0;z-index:12;display:grid;place-items:center;color:#fff5db;text-align:center;text-shadow:0 2px 8px #0d1512;isolation:isolate}
