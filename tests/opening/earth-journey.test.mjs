@@ -77,7 +77,7 @@ test('the living clay mine is halted by the fading tradition of offering clay be
  assert.match(potter,/大地の精霊/);
  assert.match(potter,/土鈴を作/);
  assert.match(potter,/器.*需要|器.*求め/);
- assert.match(potter,/縁|少なく/);
+ assert.match(potter,/土鈴は作らなく/);
  assert.doesNotMatch(potter,/割って|落として/);
  assert.match(lines('earth-guardian'),/土鈴/);
  const bond=E.EARTH_BOND_PAGES.map(p=>p[1]).join(' ');
@@ -150,7 +150,7 @@ test('villagers rediscover gratitude without knowing the supernatural cause of t
   for(const [speaker,line] of pages)assert.doesNotMatch(line,/縁|花結び|花契り/,speaker+': '+line);
  }
  const potter=E.earthPages('potter',false).map(([,line])=>line).join(' ');
- assert.match(potter,/土鈴を.*少なく/);
+ assert.match(potter,/土鈴は作らなく/);
  assert.match(potter,/粘土が.*固く/);
  assert.match(potter,/なぜ.*分から/);
  assert.match(E.EARTH_TRAVELLER_PAGES.filter(([speaker])=>speaker==='陶工').map(([,line])=>line).join(' '),/感謝/);
@@ -160,4 +160,15 @@ test('villagers rediscover gratitude without knowing the supernatural cause of t
  const reveal=E.EARTH_AFTER_BATTLE_PAGES.findIndex(([speaker,line])=>speaker==='土鈴の番人'&&/悲しみ.*土は固まり.*地は裂け/.test(line));
  const realization=E.EARTH_AFTER_BATTLE_PAGES.findIndex(([speaker,line])=>speaker==='緋月'&&line.includes('縁が薄れ'));
  assert(reveal>0&&realization>reveal,'Hizuki learns the cause after the guardian explains it');
+});
+
+test('the story locates the cause in human neglect of the village tradition, not a malicious spirit',()=>{
+ const potter=E.earthPages('potter',false).map(([,line])=>line).join(' ');
+ assert.match(potter,/売れる器ばかり/);
+ assert.match(potter,/土鈴は作らなく/);
+ const insight=E.EARTH_AFTER_BATTLE_PAGES.filter(([speaker])=>speaker==='緋月').map(([,line])=>line).join(' ');
+ assert.match(insight,/人の側/);
+ const reflection=E.EARTH_TRAVELLER_PAGES.filter(([speaker])=>speaker==='陶工').map(([,line])=>line).join(' ');
+ assert.match(reflection,/売れる器.*里の始まり/);
+ assert.match(reflection,/土鈴を焼こう/);
 });
