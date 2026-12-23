@@ -161,26 +161,6 @@ export function earthAction(zone,p,resolved=false){
  const t=targets.filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<q.r).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  return t?{...t,label:zone==='earth'&&t.asset?'話す':'調べる'}:null;
 }
-export const EARTH_YAW=-.36;
-export function earthPose(zone,p,height,aspect){
- const port=aspect<.8,dist=zone==='clay'?(port?4.8:4.2):(port?11.4:7.2),yaw=EARTH_YAW;
- const ground=height(p.x,p.z),x=p.x-Math.sin(yaw)*dist,z=p.z+Math.cos(yaw)*dist;
- const eye=[x,ground+(zone==='clay'?(port?9.4:8.3):port?9.25:6.6),z];
- // The cutaway cave walls and ridges cannot collide with the camera.
- eye[1]=Math.max(eye[1],height(x,z)+1.0);
- const focus=[p.x+.15,ground+.42,p.z-.65];
- if(zone==='clay'){
-  // Smoothly widen the view as the guardian comes into sight, retaining
-  // the established camera direction and visibility of the whole figure.
-  const a=ease(0,3.2,-p.z),d=port?6.9:6.45;
-  eye[0]+=a*(p.x-Math.sin(yaw)*d-eye[0]);
-  eye[2]+=a*(p.z+Math.cos(yaw)*d-eye[2]);
-  eye[1]+=a*(ground+(port?9.0:8.4)-eye[1]);eye[1]=Math.max(eye[1],height(eye[0],eye[2])+.8);
-  focus[2]-=a*1.65;focus[1]+=a*.64;
-  return {eye,focus,fov:port?43+6*a:44};
- }
- return {eye,focus,fov:port?47:44};
-}
 export const earthPages=(id,resolved,seen=false)=>({
  potter:resolved?[['陶工','土が戻った！ また器を焼けるよ。ありがとう。']]:[['陶工','この里は山の粘土で器を焼いて暮らしてる。洞窟へ入る前には、いつも土鈴を鳴らして土に挨拶していたんだ。'],['陶工','先日、窯出しで急いでいて、鈴を落として割ってしまってね。次の日から洞窟の土が石のように固くなったんだ。'],['陶工','里を出て西の分かれ道から北へ進むと、粘土の洞窟がある。あの山の奥で、何かが怒っているような音がして……。']],
  'clay-worker':resolved?[['土掘りの里人','また土が柔らかくなったよ。掘りすぎないよう大事に使うつもりさ。']]:[['土掘りの里人','洞窟の奥には昔から土を守る番人がいるという。土を借りる時は鈴を鳴らすのが習わしだった。'],['土掘りの里人','里の外、東の峠道まで大きく裂けちまって、向こうの土地へも行けないんだ。']],

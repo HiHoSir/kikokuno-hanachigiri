@@ -1,5 +1,6 @@
 import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeVoyage1';
 import {initialYaw} from './view.mjs';
+import {localExplorationPose} from './walking-camera.mjs?v=sharedLocal1';
 
 const mix=(a,b,t)=>a+(b-a)*t;
 function smooth(lo,hi,v){
@@ -23,6 +24,8 @@ export function lakesidePose(hero, height, aspect, fov, wide=false) {
  if(hero.x>17)return farBankPose(hero,height,aspect,fov);
  const ground=height(hero.x,hero.z),fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
  const ridge=Math.max(0,1-Math.hypot(hero.x-RIDGE.x,hero.z-RIDGE.z)/6.3);
+ if(!wide){const arrival=2.22*(1-smooth(.9,3.8,Math.hypot(hero.x-LOCAL_START.x,hero.z-LOCAL_START.z)));
+  return localExplorationPose(hero,height,aspect,fov,{ridge,arrival,groundClearance:true});}
  const followDistance=(aspect<.75?5.24:4.62)+ridge*.94+(wide?0:.25);
  // The wider hamlet framing is kept only for direct comparison.
  const village=wide?smooth(20.5,26.4,-hero.z):0;

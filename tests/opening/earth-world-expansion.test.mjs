@@ -110,11 +110,12 @@ test('fixed world camera clears the expanded playable landscape before and after
 test('a foreground cavern rock fades instead of hiding the player and restores when the player moves',async()=>{
  const T=await import('../../game/assets/three.mjs'),{buildEarthScene}=await import('../../game/earth-scene.mjs');
  const world=new T.Scene(),stage=buildEarthScene(world,'clay',true);
- const target={x:5.8,z:7.8},pose=E.earthPose('clay',target,stage.height,.46),cam=new T.PerspectiveCamera();cam.position.fromArray(pose.eye);
+ const {localExplorationPose}=await import('../../game/walking-camera.mjs');
+ const target={x:5.8,z:7.8},pose=localExplorationPose(target,stage.height,.46),cam=new T.PerspectiveCamera();cam.position.fromArray(pose.eye);
  const rocks=[];world.traverse(o=>{if(o.name?.startsWith('cave-solid-rock-'))rocks.push(o);});
  for(let t=0;t<10;t++)stage.updateCaveOcclusion(t*.1,cam,[target]);
  assert(rocks.some(o=>o.material.opacity<.5));assert(rocks.some(o=>o.material.opacity===1));
- const safe={x:0,z:22.95};cam.position.fromArray(E.earthPose('clay',safe,stage.height,.46).eye);
+ const safe={x:0,z:22.95};cam.position.set(safe.x,stage.height(safe.x,safe.z)+8,safe.z);
  for(let t=10;t<25;t++)stage.updateCaveOcclusion(t*.1,cam,[safe]);
  assert(rocks.every(o=>o.material.opacity===1));
 });

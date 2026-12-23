@@ -1,4 +1,4 @@
-import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=earthDungeon2';
+import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=sharedLocal1';
 import {createFoothillPace} from './random-foothill.mjs?v=lakeVoyage1';
 import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
 import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';

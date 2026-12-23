@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=sharedLocal1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
@@ -12,7 +13,7 @@ import {loadLakeResidentModel} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,WORKSHOPS,KILN,CLAY_GATE,caveProfile,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=earthDungeon2';
+import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,WORKSHOPS,KILN,CLAY_GATE,caveProfile,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=sharedLocal1';
 const C=x=>new T.Color(x),clamp=x=>Math.min(1,Math.max(0,x));
 const hash=(i,j)=>{const v=Math.sin(i*73.62+j*19.87)*43758.545;return v-Math.floor(v);};
 const quad=(m,a,b,c,d,k)=>{face(m,a,b,c,k);face(m,a,c,d,k);};
@@ -29,7 +30,7 @@ const wallKey=(x,z)=>Math.floor(x/4)+":"+Math.floor(z/5);
 function caveClearance(obj,focus,active){
  const original=obj.material.onBeforeCompile,terrain=obj.material.name==='sawane-continuous-ground';
  const shade=(m,pass)=>{
-  m.customProgramCacheKey=()=>`cave-clearance2-${terrain?'ground':'rock'}-${pass}`;
+  m.customProgramCacheKey=()=>`cave-clearance4-${terrain?'ground':'rock'}-${pass}`;
   m.onBeforeCompile=(s,r)=>{
    original?.call(m,s,r);
    s.uniforms.caveFocusA=focus[0];s.uniforms.caveFocusB=focus[1];s.uniforms.caveCutActive=active;
@@ -45,14 +46,15 @@ function caveClearance(obj,focus,active){
      vec3 rayA=caveFocusA-cameraPosition;
      float tA=dot(caveWorld-cameraPosition,rayA)/max(dot(rayA,rayA),.001);
      vec3 dA=caveWorld-mix(cameraPosition,caveFocusA,clamp(tA,0.,1.));
-     dA.y*=.65;
-     float a=(1.-smoothstep(.73,1.65,length(dA)))*smoothstep(-.03,.12,tA)*(1.-smoothstep(.97,1.075,tA));
+     dA.y*=.40;
+     float a=(1.-smoothstep(.95,2.35,length(dA)))*smoothstep(-.08,.055,tA)*(1.-smoothstep(1.01,1.14,tA));
      vec3 rayB=caveFocusB-cameraPosition;
      float tB=dot(caveWorld-cameraPosition,rayB)/max(dot(rayB,rayB),.001);
      vec3 dB=caveWorld-mix(cameraPosition,caveFocusB,clamp(tB,0.,1.));
-     dB.y*=.65;
-     float b=(1.-smoothstep(.73,1.65,length(dB)))*smoothstep(-.03,.12,tB)*(1.-smoothstep(.97,1.075,tB));
-     fade=max(a,b)*caveCutActive;
+     dB.y*=.40;
+     float b=(1.-smoothstep(.95,2.35,length(dB)))*smoothstep(-.08,.055,tB)*(1.-smoothstep(1.01,1.14,tB));
+     float nearEye=1.-smoothstep(.22,1.42,distance(cameraPosition,caveWorld));
+     fade=max(max(a,b),nearEye)*caveCutActive;
     }
     ${pass==='solid'?'if(fade>.004)discard;':`if(fade<=.004)discard;${pass==='color'?'diffuseColor.a=mix(1.,.14,fade);':''}`}
    `);
@@ -180,7 +182,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  let restored=false;const broken=meshGround(zone,soft,false),healed=zone==='earth'?meshGround(zone,soft,true):broken;
  scene.add(broken.o);if(healed!==broken){healed.o.visible=false;scene.add(healed.o);}
  const height=(x,z)=>(restored?healed:broken).height(x,z),g=meshData(),solids=[],pots=[],trees=[],rocks=[],people=[];
- const cave=zone==='clay',village=zone==='earth',caches=[];
+ const cave=zone==='clay',village=zone==='earth',caches=[],buildings=[],buildingAttachments=new Map();
  scene.background=C(cave?0x211e1b:0xd7e0ca);scene.fog=new T.FogExp2(cave?0x302923:0xd7e0ca,cave?.045:.015);
  scene.add(new T.HemisphereLight(cave?0xe9c7a0:0xfff1d0,cave?0x493526:0x657551,cave?.65:1.22));
  const sun=new T.DirectionalLight(cave?0xffca8e:0xffe6b5,cave?.47:1.42);sun.position.set(-17,28,21);scene.add(sun);
@@ -207,17 +209,18 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    }
   }
   fissureTrim=add(scene,trim,'exposed-fissure-rock-and-branching-cracks',new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-  const frontage=[];
-  for(const p of EARTH_HOUSES){const y=height(p.x,p.z);lakeCarpentry(g,{...p,y,detailed:true,exterior:true});
-   frontage.push({kind:p.id,x:p.x,eaves:y+p.h,wallFront:p.z+p.d/2+.075});
+  const signUpdates=[];
+  for(const p of EARTH_HOUSES){const y=height(p.x,p.z),house=meshData();lakeCarpentry(house,{...p,y,detailed:true,exterior:true});
+   const structure=add(scene,house,'earth-building-'+p.id);buildings.push(structure);
+   const signs=new T.Group();scene.add(signs);signUpdates.push(placeShopSigns(signs,[{kind:p.id,x:p.x,eaves:y+p.h,wallFront:p.z+p.d/2+.075}]));buildingAttachments.set(structure,signs);
    solids.push({x:p.x,z:p.z-.17,rx:p.w*.59,rz:p.d*.44});
    // Grounded threshold and steps, open approach from the lane.
    box(g,p.door.x,y-.055,p.door.front+.21,.98,.065,.37,0xa79b80);
    for(const side of [-1,1])solids.push({x:p.door.x+side*.55,z:p.door.front-.10,rx:.13,rz:.31});
   }
-  signUpdate=placeShopSigns(scene,frontage);
-  for(const p of WORKSHOPS)shed(scene,g,p,height,pots,solids);
-  chimney=kilnShell(scene,height,g,solids);
+  signUpdate=()=>signUpdates.forEach(update=>update());
+  for(const [i,p] of WORKSHOPS.entries()){const house=meshData();shed(scene,house,p,height,pots,solids);buildings.push(add(scene,house,'earth-workshop-'+i));}
+  chimney=kilnShell(scene,height,g,solids);for(let i=0;i<3;i++){const o=scene.getObjectByName('climbing-kiln-chamber-'+i);if(o)buildings.push(o);}
   // Drying tables, clay tubs and rows of distinct jars, away from paths.
   for(const [x,z] of [[3.1,-2.6],[6.5,-2.6],[-5.5,-13.2],[5.2,-7.9],[7.0,-5.4],[11.1,-4.65]]){
    const y=height(x,z);box(g,x,y+.33,z,1.58,.095,.58,0x88603c);
@@ -399,7 +402,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  }
  let smoke=[];
  if(chimney){const geometry=new T.SphereGeometry(.17,6,5);for(let i=0;i<6;i++){const m=new T.MeshBasicMaterial({color:0xaaa699,transparent:true,opacity:0,depthWrite:false});const o=new T.Mesh(geometry,m);scene.add(o);smoke.push(o);}}
- const obstacles=buildObstacleIndex(solids);
+ const obstacles=buildObstacleIndex(solids),buildingClearance=createForegroundClearance(buildings,{soft,attachments:buildingAttachments});
  const cutFocus=[{value:new T.Vector3(1e4,1e4,1e4)},{value:new T.Vector3(1e4,1e4,1e4)}];
  if(cave&&!soft)for(const s of broken.sections.values()){
   s.active={value:0};s.passes=s.objects.map(obj=>caveClearance(obj,cutFocus,s.active));
@@ -415,11 +418,11 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   }
   for(const target of targets){
    if(!target)continue;
-   const ground=height(target.x,target.z),ty=ground+.75;
-   for(let i=1;i<=32;i++){
+   const ground=height(target.x,target.z);
+   for(const ty of [ground+.18,ground+.75,ground+1.45])for(let i=1;i<=32;i++){
     const r=i/33,x=target.x+(eye.x-target.x)*r,z=target.z+(eye.z-target.z)*r,y=ty+(eye.y-ty)*r;
     if(height(x,z)<y-.18)continue;
-    for(const dx of [-.38,0,.38])for(const dz of [-.38,0,.38])obscured.add(wallKey(x+dx,z+dz));
+    for(const dx of [-.92,0,.92])for(const dz of [-.92,0,.92])obscured.add(wallKey(x+dx,z+dz));
    }
   }
   for(const [key,s] of broken.sections){
@@ -436,6 +439,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  return {height,obstacles,castPositions:[],updateCaveOcclusion,setHandled(ids){for(const c of caches)c.top.rotation.x=ids.includes(c.id)?-1.25:0;},setResolved(value){restored=Boolean(value);if(fissureTrim)fissureTrim.visible=!restored;if(clayBefore){clayBefore.visible=!restored;clayAfter.visible=restored;}if(healed!==broken){broken.o.visible=!restored;healed.o.visible=restored;}},
   update(t,_opened,cam,hero){
    if(typeof signUpdate==='function')signUpdate();
+   if(village&&hero)buildingClearance(t,cam,[hero],height);
    for(const {model,p} of people)if(hero&&Math.hypot(hero.x-p.x,hero.z-p.z)<1.8)model.rotation.y=Math.atan2(hero.x-p.x,hero.z-p.z);
    smoke.forEach((m,i)=>{const u=(t*.26+i/6)%1;m.visible=restored;m.position.set(chimney.x+u*.7,chimney.y+u*2.5,chimney.z+u*.22);m.scale.setScalar(.75+u*2.1);m.material.opacity=restored?.22*Math.sin(Math.PI*u):0;});
   },updateGuardian(t,hero,battle,bondAge,reduced,rumbleAge=-Infinity){if(guardian){guardian.update({time:t,reveal:battle?0:1});bond.update(bondAge,hero,reduced);rumble?.(rumbleAge,hero,reduced);}}};
