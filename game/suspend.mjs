@@ -1,4 +1,4 @@
-import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=caveNetwork1';
+import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=earthBond3';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=lakeVoyage1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
@@ -13,7 +13,7 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeVoyage1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=caveNetwork1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=earthBond3';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -25,7 +25,7 @@ const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overla
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
  const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>overlandWalkable(x,z,.16,false,earthResolved):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
@@ -97,9 +97,9 @@ function validate(record,restore=false,garden=false){
  if((zone==='island'||zone==='tenyo')&&!mizuchiResolved)return null;
  if(lakeCrossed!==undefined&&typeof lakeCrossed!=='boolean'||farStoneSeen!==undefined&&typeof farStoneSeen!=='boolean')return null;
  if(lakeCrossed&&!mizuchiResolved||farStoneSeen&&!lakeCrossed||zone==='lake'&&x>17&&!lakeCrossed)return null;
- if([earthSeen,earthResolved,earthTrace].some(v=>v!==undefined&&typeof v!=='boolean'))return null;
+ if([earthSeen,earthResolved,earthTrace,earthBell].some(v=>v!==undefined&&typeof v!=='boolean'))return null;
  if(isEarthZone(zone)&&!lakeCrossed||zone==='earthland'&&!earthResolved)return null;
- if((earthSeen||earthResolved||earthTrace)&&!lakeCrossed||earthResolved&&(!earthSeen||!handled?.includes('earth-guardian'))||handled?.includes('earth-guardian')&&!earthResolved)return null;
+ if((earthSeen||earthResolved||earthTrace||earthBell)&&!lakeCrossed||earthResolved&&(!earthSeen||!handled?.includes('earth-guardian'))||handled?.includes('earth-guardian')&&!earthResolved)return null;
  if(shirotaeFlags!==undefined&&(!validShirotaeFlags(shirotaeFlags)||shirotaeFlags&&!mizuchiResolved||(shirotaeFlags&SHIROTAE_FLAGS.petal)&&!stoneSeen||(shirotaeFlags&SHIROTAE_FLAGS.farTrace)&&!farStoneSeen))return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;
  if(heart!==undefined&&(!Number.isSafeInteger(heart)||heart<0||heart>MAX_HEART))return null;
@@ -118,7 +118,7 @@ function validate(record,restore=false,garden=false){
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>OPENING_ITEMS))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 function read(storage,key,garden=false){
  try{

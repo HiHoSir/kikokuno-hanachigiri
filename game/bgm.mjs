@@ -55,6 +55,18 @@ export function createMusic(buttons, openingSeconds) {
     source.start(context.currentTime);
   }
 
+  function playClayBell() {
+    if (!enabled || document.hidden || context?.state !== 'running') return;
+    // A small earthenware bell: rounded resonant modes with a short dry clapper.
+    const now=context.currentTime;
+    for (const [hz,level,decay] of [[770,.16,.38],[1158,.075,.19],[1840,.038,.095],[2470,.016,.055]]) {
+      const o=context.createOscillator(),g=context.createGain();o.type='sine';o.frequency.value=hz;
+      g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(level,now+.006);
+      g.gain.exponentialRampToValueAtTime(.0001,now+decay);o.connect(g).connect(context.destination);
+      o.onended=()=>{o.disconnect();g.disconnect();};o.start(now);o.stop(now+decay+.01);
+    }
+  }
+
   function updateButtons() {
     const playing = Boolean(enabled && context?.state === 'running' && !failed);
     for (const button of buttons) {
@@ -185,5 +197,5 @@ export function createMusic(buttons, openingSeconds) {
     else unlock();
   });
   updateButtons();
-  return {select, playCriticalHit, playInnCrow};
+  return {select, playCriticalHit, playInnCrow, playClayBell};
 }

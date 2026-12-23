@@ -11,7 +11,7 @@ test('clay workings contain grounded, recognizable mining equipment in both grap
   assert(scene.getObjectByName('clay-mining-contact-shadows'));
   for(const type of ['pickaxe','shovel','clay-basket']){
    const props=equipment.children.filter(o=>o.name.startsWith(type+'-'));
-   assert(props.length>=2,type+' should be visible in the old workings and active mine');
+   assert(props.length>=2,type+' should be visible in both active mine work areas');
    for(const p of props){
     assert(Math.abs(p.position.y-stage.height(p.position.x,p.position.z))<.07,'ground anchor '+p.name);
     assert(stage.obstacles.blocks(p.position.x,p.position.z,p.position.x,p.position.z,.16),'physical footprint '+p.name);

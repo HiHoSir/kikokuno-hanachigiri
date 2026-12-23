@@ -25,6 +25,7 @@ export const EARTH_RETURN=Object.freeze({x:3.5,z:-23.7});
 export const GUARDIAN_AT=Object.freeze({x:0,z:-21.0});
 export const GUARDIAN_LOOK=Object.freeze({x:0,z:-14.55,r:1.25});
 export const EARTH_CRACK_LOOK=Object.freeze({x:3.5,z:-15.05,r:1.15});
+export const CLAY_WORKSITE=Object.freeze({x:-13.7,z:12,r:1.25});
 export const CLAY_SITE=Object.freeze({x:-10.35,z:-.75,r:1.12});
 export const CLAY_TRACE=Object.freeze({x:8.0,z:-9,r:1.12});
 export const EARTH_BOSS='earth-guardian';
@@ -41,13 +42,19 @@ export const EARTH_HOUSES=Object.freeze([
 export const EARTH_RESIDENTS=Object.freeze([
  {id:'potter',asset:'mill-keeper',geometryAsset:'fisher-indigo',x:2.55,z:-4.65,r:1.25,yaw:-.68},
  {id:'clay-worker',asset:'dyer-rust',x:-4.65,z:-8.12,r:1.25,yaw:.65},
+ {id:'earth-traveller',asset:'fisher-indigo',wardrobe:'inn-traveller',x:3.45,z:-3.65,r:1.2,yaw:-.85},
  {id:'potter-child',asset:'shore-boy',x:2.65,z:2.15,r:1.05,yaw:-.42,child:true}
 ].map(Object.freeze));
 export const WORKSHOPS=Object.freeze([
  {x:4.2,z:-5.10,w:4.45,d:2.50,h:2.12},
  {x:-7.0,z:-14.55,w:3.75,d:2.15,h:1.8}
 ]);
-export const KILN=Object.freeze({x:8.75,z:-7.80,w:3.15,d:4.2});
+export const KILNS=Object.freeze([
+ {x:7.5,z:-8.8,dx:2.22,dz:-.72,count:4},
+ {x:6.45,z:-13.1,dx:2.48,dz:-.73,count:3}
+].map(Object.freeze));
+export const kilnCenters=bank=>Array.from({length:bank.count},(_,i)=>({x:bank.x+i*bank.dx,z:bank.z+i*bank.dz}));
+export const KILN=KILNS[0];
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=(a,b,t)=>{const k=clamp((t-a)/(b-a));return k*k*(3-2*k);};
 const bell=(x,z,a,b,w,d)=>Math.exp(-(((x-a)/w)**2+((z-b)/d)**2));
 function distance(x,z,line){
@@ -61,7 +68,8 @@ function distance(x,z,line){
 const ROAD=[[0,16],[0,11],[-.8,5.6],[.3,0],[1,-6],[3.5,-12],[3.5,-27]];
 const LEFT_TRAIL=[[1,-6],[-3,-7],[-6.1,-8.2],[-6.5,-12.2]];
 const EAST_ROAD=[[0,11],[0,7],[1.8,2],[4,-6],[6,-11]];
-const paths=[...EARTH_HOUSES.map(p=>[[0,p.door.z+1.0],[p.door.x,p.door.z+1.0],[p.door.x,p.door.front]]),[[1,-6],[4.8,-3.9],[7.5,-3.1]]];
+const kilnPaths=KILNS.map((bank,i)=>[[i?3.5:1,i?-12:-6],[i?5.0:5.6,i?-11.6:-6.9],...kilnCenters(bank).map(p=>[p.x,p.z+1.55])]);
+const paths=[...EARTH_HOUSES.map(p=>[[0,p.door.z+1.0],[p.door.x,p.door.z+1.0],[p.door.x,p.door.front]]),[[1,-6],[4.8,-3.9],[7.5,-3.1]],...kilnPaths];
 export const crackCenter=x=>-19.25+.58*Math.sin(x*.59)+.38*Math.cos(x*1.18);
 export const crackHalf=x=>2.25+.30*Math.sin(x*.83+1)+.18*Math.cos(x*.37);
 export const crackDist=(x,z)=>Math.abs(z-crackCenter(x))-crackHalf(x);
@@ -82,10 +90,10 @@ export function earthTerrain(zone,x,z,restored=false){
   y=.28+.17*Math.sin(x*.31+z*.14)+.12*Math.cos(z*.47)+wall*ease(1.2,4.8,path);
   // Pad only the houses and their thresholds; paths remain smooth.
   let pad=0,padY=y;
-  for(const p of [...EARTH_HOUSES,...WORKSHOPS,{...KILN,h:2}]){
+  for(const p of [...EARTH_HOUSES,...WORKSHOPS,...KILNS.flatMap((p,i)=>kilnCenters(p).map(q=>({...q,w:2.1,d:1.9,h:2,kiln:true,terrace:i})))]){
    const g=Math.max(Math.abs(x-p.x)-p.w/2,Math.abs(z-p.z)-p.d/2);
    const a=1-ease(.35,1.45,g);
-   if(a>pad){pad=a;padY=.3+.13*Math.sin(p.x*.31+p.z*.14);}
+   if(a>pad){pad=a;padY=.3+.13*Math.sin(p.x*.31+p.z*.14)+ (p.kiln?.14+.26*Math.floor((p.x-6)/2)+p.terrace*.56:0);}
   }
   y+=(padY-y)*pad;
   crack=restored?0:1-ease(-.20,.31,crackDist(x,z));y-=crack*3.85;
@@ -139,22 +147,34 @@ export function crossedEarthRoom(from,to){
 }
 export function earthAction(zone,p,resolved=false){
  const targets=zone==='world'?[{...EARTH_WORLD_CRACK,id:'earth-crack'}]:zone==='earth'?[...EARTH_RESIDENTS, {...EARTH_CRACK_LOOK,id:'earth-crack'}]:
- zone==='clay'?[{...GUARDIAN_LOOK,id:'earth-guardian'},{...CLAY_SITE,id:'clay-site'}, {...CLAY_TRACE,id:'clay-trace'},...CLAY_CACHES]:[];
+ zone==='clay'?[{...GUARDIAN_LOOK,id:'earth-guardian'},{...CLAY_SITE,id:'clay-site'},{...CLAY_WORKSITE,id:'clay-worksite'}, {...CLAY_TRACE,id:'clay-trace'},...CLAY_CACHES]:[];
  const t=targets.filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<q.r).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  return t?{...t,label:zone==='earth'&&t.asset?'話す':'調べる'}:null;
 }
-export const earthPages=(id,resolved,seen=false)=>({
- potter:resolved?[['陶工','土が戻った！ また器を焼けるよ。ありがとう。']]:[['陶工','この里は山の粘土で器を焼いて暮らしてる。洞窟へ入る前には、いつも土鈴を鳴らして土に挨拶していたんだ。'],['陶工','先日、窯出しで急いでいて、鈴を落として割ってしまってね。次の日から洞窟の土が石のように固くなったんだ。'],['陶工','里を出て西の分かれ道から北へ進むと、粘土の洞窟がある。あの山の奥で、何かが怒っているような音がして……。']],
- 'clay-worker':resolved?[['土掘りの里人','また土が柔らかくなったよ。掘りすぎないよう大事に使うつもりさ。']]:[['土掘りの里人','洞窟の奥には昔から土を守る番人がいるという。土を借りる時は鈴を鳴らすのが習わしだった。'],['土掘りの里人','里の外、東の峠道まで大きく裂けちまって、向こうの土地へも行けないんだ。']],
- 'potter-child':resolved?[['里の子供','また土のお人形を作れるね！']]:[['里の子供','新しい土鈴を作りたいのに、土が採れないんだ。']],
+export const earthPages=(id,resolved,seen=false,bell=false)=>({
+ potter:resolved?[['陶工','土が戻った！ また器も焼ける。'],['陶工','今度は土鈴も焼こう。大地の精霊に感謝を伝えなくちゃな。']]:bell?[['陶工','土鈴に込めた思いを、どうか精霊さまに届けておくれ。']]:[['陶工','この里はもともと、大地の精霊に捧げる土鈴を作って暮らしていたんだ。里の名も、そこから来ていてね。'],['陶工','けれど暮らしが変わり、器を求める人が増えて、土鈴を作ることはずいぶん少なくなった。'],['陶工','いつしか精霊との縁が薄れ、洞窟の粘土が石のように固くなっちまった。'],['陶工','里を出て西の分かれ道から北へ進むと、粘土の洞窟がある。あの山の奥で、何かが怒っているような音がして……。']],
+ 'earth-traveller':resolved?[['旅人','土鈴の音、また聞けるようになったね。旅のよい思い出になりそうだ。']]:bell?[['旅人','あの土鈴、精霊さまにもきっと喜んでもらえるよ。']]:[['旅人','湖を渡って、ようやくここまで来られたよ。いい音がするね。']],
+ 'clay-worker':resolved?[['土掘りの里人','また採掘を再開できるよ。土を大事に使って、精霊への感謝も忘れないようにしよう。']]:[['土掘りの里人','あの洞窟は今も使っている採掘場だ。土が固くなってからは、掘ることさえできなくてね。'],['土掘りの里人','奥には大地の精霊、石鈴の番人がいるという。昔は焼き上げた土鈴を捧げて、土の恵みに感謝していたそうだ。'],['土掘りの里人','里の外、東の峠道まで大きく裂けちまって、向こうの土地へも行けないんだ。']],
+ 'potter-child':resolved?[['里の子供','土鈴を作ってみたいな。精霊さまに、どんな音が届くのかな？']]:[['里の子供','おじいちゃんが、土鈴の音は大地まで届くって言ってたよ。ぼくも作ってみたいけど、今は土が採れないんだ。']],
+ 'clay-worksite':resolved?[['緋月','道具も籠もそのままだ。これなら里の人たちも採掘を再開できるね。']]:[['緋月','ツルハシや籠が置いてある。つい最近まで採掘していたみたい。'],['緋月','土が固くなってしまって、作業を続けられなくなったんだね。']],
  'earth-crack':resolved?[['緋月','裂け目がすっかり消えてる。これなら先へ進めるね。']]:[['緋月','道が大きく裂けてる……。ここを通るのは無理そうだ。']],
- 'clay-site':resolved?[['緋月','土が柔らかくなってる。これでまた、里で器を作れるね。']]:[['緋月','ここが粘土の採掘場所か。土が石みたいに固まってる。これじゃ掘れないね。']],
+ 'clay-site':resolved?[['緋月','土が柔らかくなってる。これでまた、里で器や土鈴を作れるね。']]:[['緋月','ここが粘土の採掘場所か。土が石みたいに固まってる。これじゃ掘れないね。']],
  'clay-trace':[['緋月','この石にも二枚の花びらの印がある。あの二人も、ここを訪れたんだ。']],
- 'earth-guardian':resolved?[['石鈴の番人','土を借り、土に返す……。その小さな約束が、何より大切なのだ。']]:seen?[['石鈴の番人','土を借りる音は、もう聞こえぬ。これ以上、大地を傷つけさせはせぬ！']]:[['緋月','あれが、この土を守っている妖……。'],['石鈴の番人','いつしか鈴の音が途絶えた。わしとの約束も、忘れてしまったのか。'],['緋月','もう一度、里のみんなと話ができるはずだよ。']]
+ 'earth-guardian':resolved?[['石鈴の番人','土鈴の音に、土への感謝がこもっておる。その心が何より大切なのだ。']]:!bell?[['石鈴の番人','土鈴の音が途絶えて久しい。もう誰も、土の恵みを思い出さぬのか……。'],['緋月','里の人たちに、もう一度話を聞いてみよう。']]:seen?[['石鈴の番人','土鈴の音も、感謝の言葉も、もう届かぬ。これ以上、土を貸すわけにはいかぬ！']]:[['緋月','あれが、この土を守っている大地の精霊……。'],['石鈴の番人','かつては土鈴の音が、この洞窟まで届いておった。いつしか音が途絶え、わしとの縁も薄れてしまった。'],['緋月','里のみんなから預かった土鈴があるんだ。どうか聞いて。']]
 })[id]??[];
+export const EARTH_TRAVELLER_PAGES=[
+ ['旅人','湖を渡ってやっとここに来られたよ。おや、その土鈴……鳴らしてもいいかい？'],
+ ['陶工','古い土鈴だが、どうぞ。昔は毎日のように作っていたんだ。'],
+ ['旅人','なんて優しい音色なんだ。遠い山の風や土の匂いまで思い出すよ。','clay-bell'],
+ ['陶工','そうだ……。俺たちはこの音を大地の精霊に届けて、土の恵みに感謝していたんだ。'],
+ ['陶工','器を焼くようになっても、土への感謝は変わらないはずなのに。大切なことを忘れていたよ。'],
+ ['陶工','緋月、この土鈴を精霊さまに届けてくれないか。里のみんなの思いを込めて。'],
+ ['緋月','うん。必ず届けるね。']
+];
 export const EARTH_BOND_PAGES=[
- ['緋月','鈴が割れたのは、あなたとの約束を忘れたからじゃない。'],
- ['石鈴の番人','そうか……。わしも、土を守ろうとして里の者たちの暮らしを忘れておった。'],
+ ['緋月','土鈴の音を気に入った旅人がいたんだ。そのおかげで、里のみんなが大地への感謝を思い出したよ。'],
+ ['石鈴の番人','この音……。忘れられたと思っておったが、また心が通じ合えたのだな。'],
+ ['緋月','里のみんなから預かった土鈴だよ。受け取って。','clay-bell'],
  ['緋月','花結び……大地と人の縁を、もう一度。','flower-bond'],
- ['石鈴の番人','土は再び恵みを宿す。裂けた大地も、もとの姿を取り戻すだろう。']
+ ['石鈴の番人','また土鈴の音を聞かせておくれ。土は再び恵みを宿そう。裂けた大地も、もとの姿を取り戻すだろう。']
 ];

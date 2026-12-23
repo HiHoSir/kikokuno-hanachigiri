@@ -33,8 +33,9 @@ test('actual village and cave collision allow all required doorways and no fissu
    const near=p=>[...cells].some(k=>{const [x,z]=k.split(',').map(Number);return Math.hypot(x*step-p.x,z*step-p.z)<(p.r??.7);});
    if(zone==='earth'){
     for(const p of [E.EARTH_ENTRY,E.EARTH_CRACK_LOOK,...E.EARTH_HOUSES.map(p=>p.door),...E.EARTH_RESIDENTS])assert(near(p),JSON.stringify(p));
+    for(const bank of E.KILNS)for(const {x,z} of E.kilnCenters(bank))assert(near({x,z:z+1.5,r:.85}),'kiln access '+x+','+z);
     assert.equal(near(E.EARTH_EXIT),healed);
-   }else if(zone==='clay')for(const p of [E.CLAY_ENTRY,E.GUARDIAN_LOOK,E.CLAY_TRACE])assert(near(p));
+   }else if(zone==='clay')for(const p of [E.CLAY_ENTRY,E.GUARDIAN_LOOK,E.CLAY_TRACE,E.CLAY_WORKSITE])assert(near(p));
    else assert(near(E.EAST_ENTRY));
   }
  }
@@ -69,4 +70,61 @@ test('the reused boss identity has a true 3D actor, common battle stats and eart
  assert(actor.framingBounds.max.y>3);assert(actor.framingBounds.min.y>=-.03);
  assert.equal(battleCall({acted:false,mode:'enemy',setup:{enemy:ENEMIES.guardian}},800).text,'石鈴の番人の地鳴り！');
  assert.equal(battleReward(0,'guardian','win').gain,62);actor.update({attack:1,time:1});actor.dispose();
+});
+test('the living clay mine is halted by the fading tradition of offering clay bells, not a broken bell', async()=>{
+ const lines=(id,restored=false,seen=false)=>E.earthPages(id,restored,seen).map(p=>p[1]).join(' ');
+ const potter=lines('potter');
+ assert.match(potter,/大地の精霊/);
+ assert.match(potter,/土鈴を作/);
+ assert.match(potter,/器.*需要|器.*求め/);
+ assert.match(potter,/縁|少なく/);
+ assert.doesNotMatch(potter,/割って|落として/);
+ assert.match(lines('earth-guardian'),/土鈴/);
+ const bond=E.EARTH_BOND_PAGES.map(p=>p[1]).join(' ');
+ assert.doesNotMatch(bond,/鈴が割れ/);
+ assert.match(bond,/土鈴/);
+ assert.match(lines('potter',true),/土鈴/);
+ assert.match(lines('clay-worker',true),/採掘|掘/);
+ assert.equal(E.earthAction('clay',{x:-13.7,z:12}).id,'clay-worksite');
+ const {claySafe}=await import('../../game/clay-dungeon.mjs');assert(claySafe(E.CLAY_WORKSITE));
+ assert.match(lines('clay-worksite'),/採掘/);
+ assert.match(lines('clay-worksite',true),/再開|採掘/);
+ const {rubySegments,plainText}=await import('../../game/furigana.mjs');
+ for(const p of [...['potter','clay-worker','potter-child','earth-guardian','clay-site','clay-worksite'].flatMap(id=>[...E.earthPages(id,false),...E.earthPages(id,true),...E.earthPages(id,false,true)]),...E.EARTH_BOND_PAGES]){
+  const parts=rubySegments(p[1]);assert.equal(plainText(parts),p[1]);
+  assert(!parts.some(([s,r])=>/[\p{Script=Han}々〆]/u.test(s)&&!r),p[1]);
+ }
+});
+test('the traveller rediscovers clay bells and entrusts a real offering before the guardian encounter',async()=>{
+ const traveller=E.EARTH_RESIDENTS.find(p=>p.id==='earth-traveller');
+ assert.equal(traveller.wardrobe,'inn-traveller');
+ assert(E.earthWalkable('earth',traveller.x,traveller.z));
+ const pages=E.EARTH_TRAVELLER_PAGES;
+ assert(pages.some(([who,line,tag])=>who==='旅人'&&line.includes('音色')&&tag==='clay-bell'));
+ assert(pages.some(([who,line])=>who==='陶工'&&line.includes('感謝')));
+ assert(pages.some(([who,line])=>line.includes('土鈴')&&line.includes('届け')));
+ assert(E.earthPages('earth-guardian',false,false,false).some(p=>p[1].includes('土鈴')));
+ assert(E.EARTH_BOND_PAGES.some(p=>p[1].includes('旅人')));
+ const {roomResidents}=await import('../../prototypes/current/dist/lake-interior-3d/residents.mjs');
+ assert(roomResidents('inn').some(p=>p.id==='inn-traveller'));
+ assert(!roomResidents('inn',true).some(p=>p.id==='inn-traveller'));
+ const {writeSuspend,loadSuspend}=await import('../../game/suspend.mjs');
+ const disk=new Map(),storage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)};
+ const save={zone:'earth',...E.EARTH_START,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,handled:['mizuchi-boss'],earthBell:true};
+ assert(writeSuspend(storage,save));assert.equal(loadSuspend(storage).earthBell,true);
+ assert(!writeSuspend(storage,{...save,lakeCrossed:false}));
+});
+test('both pottery kiln banks are grounded and have real collisions',async()=>{
+ const T=await import('../../game/assets/three.mjs'),{buildEarthScene}=await import('../../game/earth-scene.mjs');
+ assert(E.KILNS.length>=2);
+ for(const soft of [true,false]){
+  const scene=new T.Scene(),stage=buildEarthScene(scene,'earth',soft);
+  const chambers=[];scene.traverse(o=>{if(o.name.startsWith('climbing-kiln-chamber-'))chambers.push(o);});
+  assert(chambers.length>=6);
+  for(const p of E.KILNS)for(const {x,z} of E.kilnCenters(p)){
+   assert(stage.obstacles.blocks(x,z,x,z,.18));
+   assert(E.earthTerrain('earth',x,z).y<3.5);
+   assert(E.earthWalkable('earth',x,z+1.5),'workers can reach firebox');
+  }
+ }
 });

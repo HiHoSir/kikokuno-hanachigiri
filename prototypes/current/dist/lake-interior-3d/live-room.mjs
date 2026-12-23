@@ -1,4 +1,4 @@
-import {furiganaPrompt} from '../../../../game/furigana.mjs?v=ruby1';
+import {furiganaPrompt} from '../../../../game/furigana.mjs?v=earthBond3';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=lakeArmory1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));

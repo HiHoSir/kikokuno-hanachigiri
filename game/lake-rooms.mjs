@@ -1,4 +1,4 @@
-import {installFurigana} from './furigana.mjs?v=earthDungeon2';
+import {installFurigana} from './furigana.mjs?v=earthBond3';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=lakeVoyage1';
@@ -32,7 +32,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,readGear,transactGear
   setTimeout(finish,duration());
  };
  exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();if(!exit.hidden)close();});dlg.addEventListener('close',()=>{if(!dlg.open)finish();});
- function open(room,{rescueLoss=null,interior=null,label:overrideLabel=null}={}){
+ function open(room,{rescueLoss=null,interior=null,label:overrideLabel=null,travellerDeparted=false}={}){
   if(id||!Object.hasOwn(ROOMS,room))return false;
   veil?.remove();veil=null;
   prior=doc.activeElement;id=room;dlg.dataset.transition='loading';exit.hidden=false;menu.hidden=true;menu.onclick=null;
@@ -58,7 +58,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,readGear,transactGear
    if(!openMenu({...paused.snapshot,id:room},release))release();
   };
   menu.onclick=requestMenu;
-  const bridge={room,interior,connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
+  const bridge={room,interior,travellerDeparted,connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
    if(ready()&&!morning.busy)close();
   },presented:(failed=false)=>{
    if(!stillOpen()||dlg.dataset.transition!=='loading')return;
@@ -75,7 +75,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,readGear,transactGear
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','ruby1');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','earthBond3');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

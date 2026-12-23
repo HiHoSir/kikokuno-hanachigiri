@@ -6,7 +6,7 @@ import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-inp
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=lakeArmory1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=lakeArmory1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=ruby1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeArmory1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=earthBond3';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -190,7 +190,7 @@ async function boot(){
   plan.pickLevels=[...new Set(plan.floors.map(row=>Math.floor(row[5])))].sort((a,b)=>b-a);
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const room=buildInterior(scene,plan);
-  const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow)]);
+  const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted))]);
   rooms.set(plan.id,{scene,room,staff,residents});
  }));
  go(live?.room??'outside');

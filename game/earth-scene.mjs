@@ -6,15 +6,17 @@ import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {placeShopSigns} from './shop-signs.mjs?v=earthDungeon2';
+import {placeShopSigns} from './shop-signs.mjs?v=earthBond3';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,WORKSHOPS,KILN,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=caveNetwork1';
+import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=earthBond3';
 import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=caveNetwork1';
+import {createClayBell} from './clay-bell.mjs?v=earthBond3';
+import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=mineProps1';
 const C=x=>new T.Color(x),clamp=x=>Math.min(1,Math.max(0,x));
 const hash=(i,j)=>{const v=Math.sin(i*73.62+j*19.87)*43758.545;return v-Math.floor(v);};
@@ -130,30 +132,45 @@ function mountPots(scene,placements,soft){
   group.forEach((a,i)=>{p.position.set(a.x,a.y,a.z);p.scale.setScalar(a.s);p.rotation.y=i*.81;p.updateMatrix();o.setMatrixAt(i,p.matrix);o.setColorAt(i,C([0xa35f3d,0xbc8558,0xd9b78a,0x96784f,0x8c9e83][(a.tint%5+5)%5]));});o.name='pottery-fired-clay-'+k;o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;scene.add(o);
  }
 }
-function kilnShell(scene,h,g,solids){
- const {x,z,w,d}=KILN;
- // Three small climbing firing chambers, clay-brick arch with real hollow ends.
- for(let i=0;i<3;i++){
-  const X=x,Z=z-i*1.46,Y=h(X,Z)+i*.13+.06,R=1.13,H=1.18,depth=1.57,body=meshData();
-  for(let j=0;j<15;j++){
-   const a=j*Math.PI/15,b=(j+1)*Math.PI/15;
-   const point=(theta,r,zz)=>[X+Math.cos(theta)*r,Y+Math.sin(theta)*r*1.06,zz];
-   const k=C([0xa05c41,0xbd7950,0xb36c48,0x9e6249][(i+j)%4]);
-   quad(body,point(a,R,Z-depth/2),point(b,R,Z-depth/2),point(b,R,Z+depth/2),point(a,R,Z+depth/2),k);
-   quad(body,point(a,R,Z+depth/2),point(b,R,Z+depth/2),point(b,R-.21,Z+depth/2),point(a,R-.21,Z+depth/2),k.clone().multiplyScalar(.87));
-   const col=C(0x72503a);quad(body,point(a,R-.21,Z+depth/2),point(b,R-.21,Z+depth/2),point(b,R-.21,Z-depth/2),point(a,R-.21,Z-depth/2),col);
+function kilnShell(scene,h,g,solids,bank,index){
+ // A row of individual earthen firing chambers crawls up the hillside.
+ // Each has a rounded roof, inset arched firebox and supported stone plinth.
+ const centers=kilnCenters(bank);
+ for(const [i,{x:X,z:Z}] of centers.entries()){
+  const Y=h(X,Z)+.035,R=.96,depth=1.62,body=meshData(),front=Z+depth*.5,back=Z-depth*.5;
+  const arch=(a,r,z)=>[X+Math.cos(a)*r,Y+Math.sin(a)*r*1.12+.12,z];
+  const sections=16,bands=8;
+  for(let j=0;j<sections;j++){
+   const a=j*Math.PI/sections,b=(j+1)*Math.PI/sections;
+   for(let q=0;q<bands;q++){
+    const u=q/bands,v=(q+1)/bands;
+    const radius=t=>R*(.94+.12*Math.sin(Math.PI*t))*(1-.12*Math.max(0,t-.5)*2);
+    const zt=t=>front-depth*t;
+    const k=C([0xae7050,0xb77955,0xba7b56,0xa76a4b][(q+j+i)%4]).multiplyScalar(.96+.08*hash(q,j+i));
+    quad(body,arch(a,radius(u),zt(u)),arch(b,radius(u),zt(u)),arch(b,radius(v),zt(v)),arch(a,radius(v),zt(v)),k);
+   }
+   const mouth=.45,outer=R*.94,k=C([0x9d5e43,0xb6754d,0xa96a4a][(i+j)%3]);
+   // Solid terracotta face, a dark recessed opening and a brick ring.
+   quad(body,arch(a,outer,front),arch(b,outer,front),arch(b,mouth+.16,front+.025),arch(a,mouth+.16,front+.025),k);
+   quad(body,arch(a,mouth+.16,front+.025),arch(b,mouth+.16,front+.025),arch(b,mouth,front+.035),arch(a,mouth,front+.035),C(0x8f5137).multiplyScalar(.90+.19*hash(j,i)));
+   quad(body,arch(a,mouth,front+.035),arch(b,mouth,front+.035),arch(b,mouth,front-.32),arch(a,mouth,front-.32),C(0x4b3227));
+   face(body,[X,Y+.12,front-.35],arch(a,mouth,front-.35),arch(b,mouth,front-.35),C(0x35251e));
+   face(body,[X,Y+.12,back],arch(a,R*.82,back),arch(b,R*.82,back),k.clone().multiplyScalar(.9));
   }
-  // Dark back chamber, opening stays visually deep.
-  box(body,X,Y-.03,Z-depth/2-.045,1.93,1.0,.13,0x584131);add(scene,body,'climbing-kiln-chamber-'+i);
-  box(g,X-1.13,Y-.10,Z,.19,.19,depth+.12,0x80735d);box(g,X+1.13,Y-.10,Z,.19,.19,depth+.12,0x80735d);
-  for(let row=0;row<3;row++)for(let j=0;j<6;j++){const a=row*.32+.30,b=j/5*1.94-.97;box(g,X+b,Y-.10+a,Z+depth/2+.02,.28,.11,.07,0x975b40);}
-  solids.push({x:X,z:Z,rx:1.20,rz:.83});
+  box(body,X-.69,Y-.07,front-.01,.48,.20,.32,0xa36446);box(body,X+.69,Y-.07,front-.01,.48,.20,.32,0xa36446);
+  box(body,X,Y-.085,front-.16,.94,.10,.40,0x5f4435);
+  add(scene,body,'climbing-kiln-chamber-'+index+'-'+i);
+  // Foundation bottom follows the lowest corner, eliminating floating plinths.
+  const base=Math.min(...[-1,1].flatMap(s=>[-1,1].map(t=>h(X+s*.98,Z+t*.84))))-.08;
+  box(g,X,base,Z,2.08,Math.max(.12,Y+.01-base),1.78,0x93816a);
+  solids.push({x:X,z:Z,rx:1.05,rz:.94});
  }
- const Y=h(x,z-3.5);
- box(g,x,Y,z-3.7,.64,2.72,.68,0x8a5542);
- for(let i=0;i<9;i++)box(g,x,Y+i*.29,z-3.7,.68,.065,.72,0x714839);
- box(g,x,Y+2.71,z-3.7,.82,.12,.84,0x6a4938);
- return {x,y:Y+2.86,z:z-3.7};
+ const end=centers.at(-1),x=end.x,z=end.z-1.12,Y=h(x,z);
+ box(g,x,Y-.13,z,.56,2.42,.60,0x8a5542);
+ for(let i=0;i<8;i++)box(g,x,Y+i*.29,z,.60,.055,.64,0x714839);
+ box(g,x,Y+2.28,z,.72,.12,.76,0x6a4938);
+ solids.push({x,z,rx:.40,rz:.39});
+ return {x,y:Y+2.45,z};
 }
 function shed(scene,g,p,h,pots,solids){
  const y=h(p.x,p.z),f=p.z+p.d/2,b=p.z-p.d/2,l=p.x-p.w/2,r=p.x+p.w/2,e=y+p.h;
@@ -180,7 +197,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  scene.background=C(cave?0x1b252a:0xd7e0ca);scene.fog=new T.FogExp2(cave?0x29343b:0xd7e0ca,cave?.039:.015);
  scene.add(new T.HemisphereLight(cave?0xb3c8d0:0xfff1d0,cave?0x4b372c:0x657551,cave?.82:1.22));
  const sun=new T.DirectionalLight(cave?0xdbe2de:0xffe6b5,cave?.34:1.42);sun.position.set(-17,28,21);scene.add(sun);
- let signUpdate=null,chimney=null,guardian=null,bond=null,clayBefore=null,clayAfter=null,rumble=null,fissureTrim=null,caveDetails=null,caveTorches=null,caveSanctuary=null;
+ let signUpdate=null,chimneys=[],clayBell=null,bellAt=-Infinity,guardian=null,bond=null,clayBefore=null,clayAfter=null,rumble=null,fissureTrim=null,caveDetails=null,caveTorches=null,caveSanctuary=null;
  if(village){
   // Exposed jagged rock strata and branching cracks share the sampled broken
   // floor. They disappear together with the actual depressed ground.
@@ -214,12 +231,13 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   }
   signUpdate=()=>signUpdates.forEach(update=>update());
   for(const [i,p] of WORKSHOPS.entries()){const house=meshData();shed(scene,house,p,height,pots,solids);buildings.push(add(scene,house,'earth-workshop-'+i));}
-  chimney=kilnShell(scene,height,g,solids);for(let i=0;i<3;i++){const o=scene.getObjectByName('climbing-kiln-chamber-'+i);if(o)buildings.push(o);}
+  KILNS.forEach((bank,b)=>{chimneys.push(kilnShell(scene,height,g,solids,bank,b));for(let i=0;i<bank.count;i++){const o=scene.getObjectByName('climbing-kiln-chamber-'+b+'-'+i);if(o)buildings.push(o);}});
   // Drying tables, clay tubs and rows of distinct jars, away from paths.
   for(const [x,z] of [[3.1,-2.6],[6.5,-2.6],[-5.5,-13.2],[5.2,-7.9],[7.0,-5.4],[11.1,-4.65]]){
    const y=height(x,z);box(g,x,y+.33,z,1.58,.095,.58,0x88603c);
    for(const a of [-.65,.65])for(const b of [-.23,.23])box(g,x+a,y,z+b,.108,.40,.11,0x5d412e);
-   for(let j=0;j<5;j++)pots.push({x:x-.63+j*.31,y:y+.435,z,s:.59+hash(j,z)*.34,kind:j%3,tint:j+Math.round(x)});
+   for(let j=0;j<5;j++){if(x===3.1&&j===0)continue;pots.push({x:x-.63+j*.31,y:y+.435,z,s:.59+hash(j,z)*.34,kind:j%3,tint:j+Math.round(x)});}
+   if(x===3.1){clayBell=createClayBell();clayBell.position.set(x-.63,y+.435+.34,z);scene.add(clayBell);}
    solids.push({x,z,rx:.80,rz:.32});
   }
   for(let j=0;j<15;j++){
@@ -239,7 +257,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   solids.push({x:x+1.7,z,rx:.49,rz:.36});
   // Occupants use the established base meshes. Pose is neutral; they look toward the player.
   if(typeof document!=='undefined')for(const p of EARTH_RESIDENTS)loadLakeResidentModel(p).then(({geometry,texture})=>{
-   const model=celActor(geometry,3,soft,null,texture);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;scene.add(model);people.push({model,p});
+   const model=celActor(geometry,3,p.wardrobe?false:soft,null,texture);if(p.wardrobe)fitWardrobe(model,geometry,p.wardrobe);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;scene.add(model);people.push({model,p});
   }).catch(e=>console.warn('earth resident',e));
   for(const p of EARTH_RESIDENTS)solids.push({x:p.x,z:p.z,rx:.23,rz:.23});
  }else if(cave){
@@ -273,9 +291,9 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   solids.push({x:X,z:Z,rx:.58,rz:1.02});
   mountClayMiningEquipment(scene,{height,solids});
   pots.push({x:X+.15,y:Y,z:Z-1.04,kind:1,s:1.2,tint:1});
-  // Abandoned clay buckets and stacked terracotta at the edges of the chamber.
+  // Temporarily idle clay buckets and stacked terracotta at the edges of the chamber.
   for(let i=0;i<5;i++){const x=-14.5+.32*i,z=12.9;pots.push({x,z,y:height(x,z),s:.92,kind:0,tint:1});solids.push({x,z,rx:.24,rz:.24});}
-  // Old mining chamber: baskets and abandoned timber bench, clear passage.
+  // Active mining chamber: baskets and timber bench left during the interruption, clear passage.
   const ox=-15.55,oz=11.25,oy=height(ox,oz);box(g,ox,oy,oz,.9,.15,.5,0x755338);box(g,ox-.3,oy-.01,oz,.11,.48,.14,0x654b36);box(g,ox+.3,oy-.01,oz,.11,.48,.14,0x654b36);box(g,ox,oy+.43,oz,.95,.13,.55,0x8b6a4b);solids.push({x:ox,z:oz,rx:.46,rz:.29});
   const x=CLAY_TRACE.x,z=CLAY_TRACE.z-.35,y=height(x,z);box(g,x,y-.04,z,.67,.86,.25,0xa78969);
   // The familiar petal mark is carved as two small raised petal shapes.
@@ -284,6 +302,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   guardian=createEarthGuardian({scale:.92,soft});guardian.root.position.set(GUARDIAN_AT.x,height(GUARDIAN_AT.x,GUARDIAN_AT.z),GUARDIAN_AT.z);scene.add(guardian.root);
   solids.push({x:GUARDIAN_AT.x,z:GUARDIAN_AT.z,rx:1.60,rz:.80});
   bond=mountFlowerBond(scene,height(GUARDIAN_AT.x,GUARDIAN_AT.z),GUARDIAN_AT);
+  clayBell=createClayBell();clayBell.position.set(GUARDIAN_AT.x,height(GUARDIAN_AT.x,GUARDIAN_AT.z+1.36)+.34,GUARDIAN_AT.z+1.36);clayBell.visible=false;scene.add(clayBell);
   const rings=Array.from({length:2},(_,i)=>{const o=new T.Mesh(new T.RingGeometry(.92,1,48),new T.MeshBasicMaterial({color:i?0xb9986c:0xe2bd80,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));o.rotation.x=-Math.PI/2;scene.add(o);return o;});
   rumble=(age,hero,reduce)=>{
    rings.forEach((o,i)=>{const u=(age-i*.12)/.70,vis=u>=0&&u<=1&&!!hero;o.visible=vis;if(!vis)return;
@@ -352,7 +371,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   }else scene.add(placeLibrary(inkRockLibrary(),rocks,soft,'earth-clay-rocks'));
  }
  let smoke=[];
- if(chimney){const geometry=new T.SphereGeometry(.17,6,5);for(let i=0;i<6;i++){const m=new T.MeshBasicMaterial({color:0xaaa699,transparent:true,opacity:0,depthWrite:false});const o=new T.Mesh(geometry,m);scene.add(o);smoke.push(o);}}
+ if(chimneys.length){const geometry=new T.SphereGeometry(.17,6,5);chimneys.forEach(chimney=>{for(let i=0;i<6;i++){const m=new T.MeshBasicMaterial({color:0xaaa699,transparent:true,opacity:0,depthWrite:false});const o=new T.Mesh(geometry,m);scene.add(o);smoke.push({o,chimney,i});}});}
  const obstacles=buildObstacleIndex(solids),buildingClearance=createForegroundClearance(buildings,{soft,attachments:buildingAttachments});
  const cutFocus=[{value:new T.Vector3(1e4,1e4,1e4)},{value:new T.Vector3(1e4,1e4,1e4)}];
  if(cave&&!soft)for(const s of broken.sections.values()){
@@ -387,12 +406,13 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    }
   }
  }
- return {height,obstacles,castPositions:[],updateCaveOcclusion,setHandled(ids){for(const c of caches)c.top.rotation.x=ids.includes(c.id)?-1.25:0;},setResolved(value){restored=Boolean(value);if(fissureTrim)fissureTrim.visible=!restored;if(clayBefore){clayBefore.visible=!restored;clayAfter.visible=restored;}if(healed!==broken){broken.o.visible=!restored;healed.o.visible=restored;}},
+ return {height,obstacles,castPositions:[],updateCaveOcclusion,ringClayBell(){bellAt=performance.now()/1000;if(clayBell)clayBell.visible=true;},setHandled(ids){for(const c of caches)c.top.rotation.x=ids.includes(c.id)?-1.25:0;},setResolved(value){restored=Boolean(value);if(fissureTrim)fissureTrim.visible=!restored;if(clayBefore){clayBefore.visible=!restored;clayAfter.visible=restored;}if(healed!==broken){broken.o.visible=!restored;healed.o.visible=restored;}},
   update(t,_opened,cam,hero){
    if(typeof signUpdate==='function')signUpdate();
    caveDetails?.(t,cam);caveTorches?.(t,hero);caveSanctuary?.(t);
    if(village&&hero)buildingClearance(t,cam,[hero],height);
    for(const {model,p} of people)if(hero&&Math.hypot(hero.x-p.x,hero.z-p.z)<1.8)model.rotation.y=Math.atan2(hero.x-p.x,hero.z-p.z);
-   smoke.forEach((m,i)=>{const u=(t*.26+i/6)%1;m.visible=restored;m.position.set(chimney.x+u*.7,chimney.y+u*2.5,chimney.z+u*.22);m.scale.setScalar(.75+u*2.1);m.material.opacity=restored?.22*Math.sin(Math.PI*u):0;});
+   clayBell?.userData.ring(performance.now()/1000-bellAt);
+   smoke.forEach(({o:m,chimney,i})=>{const u=(t*.26+i/6)%1;m.visible=restored;m.position.set(chimney.x+u*.7,chimney.y+u*2.5,chimney.z+u*.22);m.scale.setScalar(.75+u*2.1);m.material.opacity=restored?.22*Math.sin(Math.PI*u):0;});
   },updateGuardian(t,hero,battle,bondAge,reduced,rumbleAge=-Infinity){if(guardian){guardian.update({time:t,reveal:battle?0:1});bond.update(bondAge,hero,reduced);rumble?.(rumbleAge,hero,reduced);}}};
 }

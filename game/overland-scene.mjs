@@ -1,4 +1,5 @@
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=caveNetwork1';
+import {createFissureRepair} from './earth-repair.mjs?v=earthBond3';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=earthBond3';
 import {FAR_WORLD} from './lake-voyage.mjs';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
@@ -346,5 +347,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  const staticObstacles=buildObstacleIndex(solids);
  const debrisObstacles=buildObstacleIndex([{x:N.x,z:N.z,rx:.96,rz:.60}]);
  const obstacles={get size(){return staticObstacles.size+(restored?0:debrisObstacles.size);},blocks(...args){return staticObstacles.blocks(...args)||!restored&&debrisObstacles.blocks(...args);}};
- return {height:h,obstacles,castPositions:[],update,showHanagasumino,isResolved:()=>restored,setResolved(value){restored=Boolean(value);broken.visible=!restored;scar.visible=!restored;healed.visible=restored;debris.visible=!restored;}};
+ const setResolved=value=>{restored=Boolean(value);broken.visible=!restored;scar.visible=!restored;healed.visible=restored;debris.visible=!restored;};
+ const repair=createFissureRepair(scene,broken,healed,scar,(x,z,r)=>overlandFloor(x,z,step,r),setResolved);
+ return {height:h,obstacles,castPositions:[],update,showHanagasumino,isResolved:()=>restored,setResolved(value){repair.reset();setResolved(value);},setRepairProgress:repair.progress};
 }
