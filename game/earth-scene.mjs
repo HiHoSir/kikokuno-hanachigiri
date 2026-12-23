@@ -15,6 +15,7 @@ import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,WORKSHOPS,KILN,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=caveNetwork1';
 import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=caveNetwork1';
+import {mountClayMiningEquipment} from './mining-props.mjs?v=mineProps1';
 const C=x=>new T.Color(x),clamp=x=>Math.min(1,Math.max(0,x));
 const hash=(i,j)=>{const v=Math.sin(i*73.62+j*19.87)*43758.545;return v-Math.floor(v);};
 const quad=(m,a,b,c,d,k)=>{face(m,a,b,c,k);face(m,a,c,d,k);};
@@ -259,13 +260,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    const group=new T.Group(),o=add(group,base,'clay-cache-base-'+c.id),top=add(group,lid,'clay-cache-lid-'+c.id);
    top.position.set(0,.36,-depth*.5);group.position.set(c.x,y,c.z);group.name=c.id;scene.add(group);
    caches.push({id:c.id,top});solids.push({x:c.x,z:c.z,rx:.42,rz:.31});
-   // Nearby wooden excavation tools make the side galleries distinct.
-   for(const side of [-1,1]){
-    const x=c.x+side*.96,z=c.z-.48,Y=height(x,z);
-    if(earthTerrain(zone,x,z,true).wall<1.75){
-     box(g,x,Y,z,.085,.76,.085,0x745338);box(g,x,Y+.65,z,.36,.08,.16,0x827b69);
-    }
-   }
+
   }
   // Exposed clay seam and excavation tools. Before the bond the vein is
   // hard grey-brown stone; afterwards visible soft terracotta returns.
@@ -276,7 +271,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   }
   clayBefore=add(scene,hard,'clay-seam-hardened');clayAfter=add(scene,softClay,'clay-seam-restored');clayAfter.visible=false;
   solids.push({x:X,z:Z,rx:.58,rz:1.02});
-  box(g,X+.55,Y,Z+.83,.085,.75,.085,0x825638);box(g,X+.55,Y+.70,Z+.83,.40,.075,.14,0x77776c);
+  mountClayMiningEquipment(scene,{height,solids});
   pots.push({x:X+.15,y:Y,z:Z-1.04,kind:1,s:1.2,tint:1});
   // Abandoned clay buckets and stacked terracotta at the edges of the chamber.
   for(let i=0;i<5;i++){const x=-14.5+.32*i,z=12.9;pots.push({x,z,y:height(x,z),s:.92,kind:0,tint:1});solids.push({x,z,rx:.24,rz:.24});}

@@ -1,7 +1,7 @@
 import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=caveNetwork1';
 import {isEarthZone,earthTravelAt,earthAction,walkEarth,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_WORLD_GATE,EARTH_CRACK_LOOK,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE,EARTH_WORLD_NORTH,CLAY_START,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_BOND_PAGES,earthPages} from './earth-journey.mjs?v=caveNetwork1';
 import {loadClayTextures} from './clay-scenery.mjs?v=caveNetwork1';
-import {buildEarthScene} from './earth-scene.mjs?v=caveNetwork1';
+import {buildEarthScene} from './earth-scene.mjs?v=mineProps1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_EXIT,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,farTravelAt,TRACE_PAGES} from './lake-voyage.mjs';
 import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=earthDungeon2';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
