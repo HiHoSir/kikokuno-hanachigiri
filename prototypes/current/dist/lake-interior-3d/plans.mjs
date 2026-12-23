@@ -1,17 +1,16 @@
+import {crossesLine} from '../../../../game/contact-line.mjs?v=contactLine1';
 import * as inn from '../inn-study/layout.mjs';
 import {heightAt,slab,treads} from '../inn-study/space.mjs';
 import * as tea from '../tea-study/layout.mjs';
 import * as gear from '../gear-study/layout.mjs';
 import {compile} from '../home-study/plan.mjs';
-import {LAKE_COTTAGES} from '../../../../game/lakeside.mjs?v=lakeArmory1';
+import {LAKE_COTTAGES} from '../../../../game/lakeside.mjs?v=contactLine1';
 
 // The last 19 cm of each actual entrance slab are the outward threshold.
 const exitLine=([x,z,w,depth],scale)=>[x+.13/scale,x+w-.13/scale,z+depth-.19/scale];
 export function crossedRoomExit(plan,from,to){
  const [left,right,line]=plan.exit;
- if(from.z>=line||to.z<line)return false;
- const x=from.x+(to.x-from.x)*(line-from.z)/(to.z-from.z);
- return x>=left&&x<=right;
+ return crossesLine(from,to,{x:(left+right)/2,z:line},[0,1],(right-left)/2);
 }
 const stamp=(id,r,up=0)=>[id,...r,up];
 export const toWorld=(p,x,z)=>[(x-p.origin[0])*p.scale,(z-p.origin[1])*p.scale];

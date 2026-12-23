@@ -1,29 +1,30 @@
-import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=earthBond3';
-import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=doreiGuardian1';
-import {isEarthZone,earthTravelAt,earthAction,walkEarth,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_WORLD_GATE,EARTH_CRACK_LOOK,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE,EARTH_WORLD_NORTH,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,earthPages} from './earth-journey.mjs?v=doreiGuardian1';
-import {loadClayTextures} from './clay-scenery.mjs?v=caveNetwork1';
-import {buildEarthScene} from './earth-scene.mjs?v=doreiGuardian1';
-import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_EXIT,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,farTravelAt,TRACE_PAGES} from './lake-voyage.mjs';
+import {walkingTransition} from './map-transitions.mjs?v=contactLine1';
+import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=contactLine1';
+import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=contactLine1';
+import {isEarthZone,earthAction,walkEarth,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,earthPages} from './earth-journey.mjs?v=contactLine1';
+import {loadClayTextures} from './clay-scenery.mjs?v=contactLine1';
+import {buildEarthScene} from './earth-scene.mjs?v=contactLine1';
+import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
 import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=doreiGuardian1';
-import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
-import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=lakeVoyage1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=doreiGuardian1';
+import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=contactLine1';
+import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=contactLine1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=contactLine1';
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=doreiGuardian1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=mizuchiBoss1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=tenyoReturn1';
-import {mirrorJourney,restoredPass} from './mirror-journey.mjs?v=earthDungeon2';
+import {mirrorJourney,restoredPass} from './mirror-journey.mjs?v=contactLine1';
 import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-story.mjs?v=mizuchiBoss1';
 import {BOND_SECONDS} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=caveNetwork1';
+import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=contactLine1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
-import {finishRegionalGround} from './sawane-regional-art.mjs?v=earthDungeon2';
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=contactLine1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeFacing1';
 import {fieldRecovery} from './field-recovery.mjs?v=doreiGuardian1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=earthChapter1';
-import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=doreiGuardian1';
-import {createLakeRooms} from './lake-rooms.mjs?v=doreiGuardian1';
+import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=contactLine1';
+import {createLakeRooms} from './lake-rooms.mjs?v=contactLine1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=earthChapter1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=doreiGuardian1';
@@ -33,36 +34,36 @@ import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SP
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=doreiGuardian1';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=earthChapter1';
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleShared1';
-import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=lakeVoyage1';
+import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=contactLine1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=doreiGuardian1';
-import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=doreiGuardian1';
-import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=lakeVoyage1';
+import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=contactLine1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=contactLine1';
 import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=earthChapter1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=doreiGuardian1';
-import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=earthDungeon2';
-import {fieldNatureAction} from './overland-nature.mjs?v=earthDungeon2';
-import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=sharedLocal1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=contactLine1';
+import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=contactLine1';
+import {fieldNatureAction} from './overland-nature.mjs?v=contactLine1';
+import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=contactLine1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=mizuchiPool1';
-import {buildLakeside} from './lakeside-scene.mjs?v=doreiGuardian1';
-import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeVoyage1';
+import {buildLakeside} from './lakeside-scene.mjs?v=contactLine1';
+import {showLakeInnDetail} from './lake-inn-detail.mjs?v=contactLine1';
 import {residentTalk} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
-import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=lakeVoyage1';
-import {buildOverland} from './overland-scene.mjs?v=doreiGuardian1';
+import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=contactLine1';
+import {buildOverland} from './overland-scene.mjs?v=contactLine1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=fieldVolumeMain1';
-import {OVERLAND_YAW,OVERLAND_START,VILLAGE_GATE,LOCAL_START,travelOptions,travelAt,walkOverland,lookOverland} from './overland.mjs?v=earthDungeon2';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=earthDungeon2';
-import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction,mapConnection,trailCrossing} from './northeast-field.mjs?v=lakeVoyage1';
+import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,walkOverland,lookOverland} from './overland.mjs?v=contactLine1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=contactLine1';
+import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction} from './northeast-field.mjs?v=contactLine1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
 import {sluiceBeat,SLUICE} from './sluice.mjs?v=valley17';
-import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-interaction.mjs?v=sawaneGarden1';
-import {interactionFlags} from './valley-marker-visual.mjs?v=valley24';
+import {nearestTalk,resolveValleyInteraction,valleyMarkers} from './valley-interaction.mjs?v=contactLine1';
+import {interactionFlags} from './valley-marker-visual.mjs?v=contactLine1';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
 import {build} from './scene.mjs?v=caveNetwork1';
@@ -77,7 +78,7 @@ import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
 import {createMusic,sceneMusic} from './bgm.mjs?v=earthBond3';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=earthDungeon2';
+import {ambience} from './ambience.mjs?v=contactLine1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=doreiGuardian1';
 import {celSprite} from './character-cel.mjs?v=valley16';
@@ -117,7 +118,6 @@ const wideLakeCamera=new URLSearchParams(location.search).get('lakeCamera')==='w
 const readableCloseups=regionalPreview||new URLSearchParams(location.search).get('shots')==='clear';
 const chooseCloseup=createSceneCloseups();
 const cameraFacingTrees=canopyMode==='camera'||(regionalPreview&&canopyMode!=='fixed');
-const visibleLakeGate=travelOptions('lake',lakeCarpentryPreview)[0].at;
 const sawaneGarden=natureMode==='sawane-garden'||regionalPreview;
 const sawaneBunds=natureMode==='sawane-bunds'||sawaneGarden;
 const sawaneFarm=natureMode==='sawane-farm'||sawaneBunds;
@@ -191,25 +191,16 @@ const brush=spriteCanvas.getContext('2d'), atlas=new T.CanvasTexture(spriteCanva
 const actor=new T.Sprite(celSprite(atlas));actor.userData.inkForm=2;actor.center.set(.5,12/144);actor.scale.set(1.28,1.92,1);scene.add(actor);
 const gardenFlag=gardenOpen?interactionFlags(cellSize,[['crop',0,0,0,'garden-crop']]):null;
 const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
- ['return',FIELD_RETURN.x,0+.78,FIELD_RETURN.z,'return-valley'],
  ['coast',FIELD_OVERLOOK.x,0+.65,FIELD_OVERLOOK.z,'overlook'],
  ]);
 const lakeFlags=interactionFlags(cellSize,[
- ['pass',visibleLakeGate.x,0,visibleLakeGate.z,'village-exit'],
  ['flow',OBSERVE.x,0,OBSERVE.z,'upstream'],
  ['pier-boat',PIER_LOOK.x,0,PIER_LOOK.z,'pier-boat','boat-cross'],
  ['boat-return',FAR_LOOK.x,0,FAR_LOOK.z,'boat-return'],
- ['far-exit',FAR_EXIT.x,0,FAR_EXIT.z,'far-field'],
  ['mizuchi-pool',MIZUCHI_LOOK.x,0,MIZUCHI_LOOK.z-.82,'mizuchi-pool'],
  ]);
 const worldFlags=interactionFlags(cellSize,[
- ['field-village',VILLAGE_GATE.x,0,VILLAGE_GATE.z,'village-enter'],
- ['far-bank',FAR_WORLD.x,0,FAR_WORLD.z,'far-bank'],
- ['earth-enter',EARTH_WORLD_GATE.x,0,EARTH_WORLD_GATE.z,'earth-enter'],
- ['clay-enter',CLAY_WORLD_GATE.x,0,CLAY_WORLD_GATE.z,'clay-enter'],
  ['earth-crack',EARTH_WORLD_CRACK.x,0,EARTH_WORLD_CRACK.z,'earth-crack'],
- ['earth-next',EARTH_NEXT_GATE.x,0,EARTH_NEXT_GATE.z,'earth-next'],
- ['earth-north-enter',EARTH_WORLD_NORTH.x,0,EARTH_WORLD_NORTH.z,'earth-north-enter'],
 ]);
 const earthFlags=interactionFlags(cellSize,[
  ...EARTH_RESIDENTS.map(p=>[p.id,p.x,0,p.z,p.id]),['earth-crack',EARTH_CRACK_LOOK.x,0,EARTH_CRACK_LOOK.z,'earth-crack'],
@@ -417,8 +408,7 @@ commands.addEventListener('click',e=>{
 
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
 const tenyoAction=()=>{const target=shrineAction(hero);return target?.id==='tenyo-shirotae'&&!stage.shirotae?.isReady()?null:target;};
-const journeyTravel=(cross=false,heading)=>earthTravelAt(zone,hero,cross,heading,lakeCrossed,earthResolved)??farTravelAt(zone,hero,cross,heading,lakeCrossed)??travelAt(zone,hero,cross,heading,lakeCarpentryPreview);
-const actionTarget=()=>zone==='tenyo'?tenyoAction():zone==='island'?islandAction(hero):restoredPass(zone,journeyTravel(),mizuchiResolved)??(isEarthZone(zone)?earthAction(zone,hero,earthResolved):zone==='lake'?lakeAction(hero,useLakeResidents,stage.residentPositions,mizuchiResolved):zone==='world'?((lakeCrossed?earthAction(zone,hero,earthResolved):null)??fieldNatureAction(hero)):zone==='field'?fieldInteraction(hero):
+const actionTarget=()=>zone==='tenyo'?tenyoAction():zone==='island'?islandAction(hero):(isEarthZone(zone)?earthAction(zone,hero,earthResolved):zone==='lake'?lakeAction(hero,useLakeResidents,stage.residentPositions,mizuchiResolved):zone==='world'?((lakeCrossed?earthAction(zone,hero,earthResolved):null)??fieldNatureAction(hero)):zone==='field'?fieldInteraction(hero):
  resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState,garden:gardenOpen}));
 const areaNames={valley:'鏡の祠の谷',field:'北東の大陸　山裾',world:'北東の大陸　広域フィールド',lake:'湖畔の村',island:'花霞野・フィールド',tenyo:'天妖の社',earth:'土鈴の里',clay:'粘土の洞窟',earthland:'山の向こうの大地'};
 const routeFade=$('route-fade'),routeLabel=$('route-label');
@@ -435,8 +425,7 @@ function loadRegion(){
  if(gardenFlag){scene.add(gardenFlag.root);gardenFlag.root.visible=zone==='valley';}
  earthFlags.root.visible=isEarthZone(zone);flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';islandFlags.root.visible=zone==='island';shrineFlags.root.visible=zone==='tenyo';
  if(zone==='field'){
-  const [a,b]=fieldFlags.root.children;
-  a.position.y=stage.height(FIELD_RETURN.x,FIELD_RETURN.z)+.78;
+  const [b]=fieldFlags.root.children;
   b.position.y=stage.height(FIELD_OVERLOOK.x,FIELD_OVERLOOK.z)+.65;
  }
  if(zone==='lake'||zone==='world')for(const s of (zone==='lake'?lakeFlags:worldFlags).root.children)s.position.y=stage.height(s.position.x,s.position.z)+(zone==='world'?1.36:.68);
@@ -477,8 +466,8 @@ function playEarthRepair(dt,now){
  }
  return true;
 }
-function travelOldRoad(route=mapConnection(zone)){
- if(connection||voyage||cinema!=='off'||talk||teaAction)return;
+function travelOldRoad(route){
+ if(!route||connection||voyage||cinema!=='off'||talk||teaAction)return;
  connection={route:restoredPass(zone,route,mizuchiResolved),elapsed:0,crossed:false};
  clear();
 }
@@ -784,7 +773,6 @@ function action(){
   }else dialog('緋月',['板が上がった。下の田へ水が流れていく。']);
   return;
  }
- if(s?.map){travelOldRoad(s);return;}
  if((isEarthZone(zone)||zone==='world'&&s?.id==='earth-crack')&&s){
   if(CLAY_CACHES.some(c=>c.id===s.id)){
    const c=claimClayCache(s.id,handled,money,combatVitals.items);
@@ -854,7 +842,6 @@ function action(){
   const beat=lakeClueBeat('upstream',lakeClues,{restored:mizuchiResolved});lakeClues=beat.next;
   lookMill=true;dialog(beat.who,beat.lines);return;
  }
- if(s?.id==='valley-exit'||s?.id==='return-valley'){travelOldRoad();return;}
  if(s?.id==='water'){dialog('緋月',['沢の水が、下の田へ流れていく。']);return;}
  if(s?.id==='mirror'&&mizuchiResolved){dialogue([['緋月','水鏡に光が戻ってる。花霞野へ渡ろう。']],()=>travelOldRoad(mirrorJourney('valley',true)),true);return;}
  if(s?.id==='mirror')dialog('緋月',openingPick?['さっきの光は、もう消えてる。','……沢の方から水の音がする。']:['……ここは、どこ？','水の音がする。']);
@@ -969,15 +956,14 @@ function frame(now){
     game.dataset.lakeRoom=crossed.id;clear();requestAnimationFrame(frame);return;
    }
    if(openingStory&&speed>0){
-    const travel=zone==='tenyo'?shrineCrossing({x:prevX,z:prevZ},hero):zone==='island'?islandShrineCrossing({x:prevX,z:prevZ},hero):journeyTravel(true,[hero.x-prevX,hero.z-prevZ].map(v=>v/(speed||1)));
+    const travel=zone==='tenyo'?shrineCrossing({x:prevX,z:prevZ},hero):zone==='island'?islandShrineCrossing({x:prevX,z:prevZ},hero):walkingTransition(zone,{x:prevX,z:prevZ},hero,{lakeCrossed,earthResolved,front:lakeCarpentryPreview});
     if(travel?.id==='tenyo-turn-back'){
      dialogue(travel.dialogue,()=>{shrineRetreat=travel.target;clear();},true);
     }else if(travel)travelOldRoad(travel);
-    else if((zone==='valley'||zone==='field')&&trailCrossing(zone,hero))travelOldRoad();
     else if(zone!=='tenyo'&&now>=encounterDelay&&(zone!=='valley'||teaState==='heard'||teaState==='examined')){
      const mx=hero.x-prevX,mz=hero.z-prevZ,moved=Math.hypot(mx,mz);
      if(zone==='field'){
-      const safe=p=>!!travelAt('field',p)||!!fieldInteraction(p);
+      const safe=p=>!!travelAt('field',p)||Math.hypot(p.x-FIELD_RETURN.x,p.z-FIELD_RETURN.z)<2.1||!!fieldInteraction(p);
       if(!safe(hero)&&foothillPace.step(moved)){
        const event=foothillEncounterSite(hero,[mx,mz],{height:stage.height,obstacles:stage.obstacles,safe});
        if(event){foothillPace.reset();startCombat(event);}
@@ -1234,12 +1220,11 @@ function frame(now){
  }
  const fieldIds=[];
  if(zone==='field'&&visible){
-  if(Math.hypot(hero.x-FIELD_RETURN.x,hero.z-FIELD_RETURN.z)<2.5)fieldIds.push('return');
   if(Math.hypot(hero.x-FIELD_OVERLOOK.x,hero.z-FIELD_OVERLOOK.z)<2.5)fieldIds.push('coast');
  }
  fieldFlags.update(fieldIds,s?.id);
- lakeFlags.update(zone==='lake'&&visible?[[visibleLakeGate,'pass'],[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],[MIZUCHI_LOOK,'mizuchi-pool'],...(lakeCrossed?[[FAR_LOOK,'boat-return'],[FAR_EXIT,'far-exit']]:[])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
- worldFlags.update(zone==='world'&&visible?[...(nearby(VILLAGE_GATE,7.8)?['field-village']:[]),...(lakeCrossed&&nearby(FAR_WORLD,5)?['far-bank']:[]),...(lakeCrossed&&nearby(EARTH_WORLD_GATE,6)?['earth-enter']:[]),...(lakeCrossed&&nearby(CLAY_WORLD_GATE,6)?['clay-enter']:[]),...(lakeCrossed&&nearby(EARTH_WORLD_CRACK,4)?['earth-crack']:[]),...(lakeCrossed&&earthResolved&&nearby(EARTH_NEXT_GATE,6)?['earth-next']:[]),...(lakeCrossed&&earthResolved&&nearby(EARTH_WORLD_NORTH,4)?['earth-north-enter']:[])]:[],s?.id);
+ lakeFlags.update(zone==='lake'&&visible?[[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],[MIZUCHI_LOOK,'mizuchi-pool'],...(lakeCrossed?[[FAR_LOOK,'boat-return']]:[])].filter(([p])=>nearby(p,2.35)).map(([,id])=>id):[],s?.id);
+ worldFlags.update(zone==='world'&&visible&&lakeCrossed&&nearby(EARTH_WORLD_CRACK,4)?['earth-crack']:[],s?.id);
  earthFlags.update(isEarthZone(zone)&&visible?(zone==='earth'?[...EARTH_RESIDENTS.map(p=>[p,p.id]),[EARTH_CRACK_LOOK,'earth-crack']]:zone==='clay'?[[GUARDIAN_LOOK,'earth-guardian'],[CLAY_SITE,'clay-site'],[CLAY_WORKSITE,'clay-worksite'],[CLAY_TRACE,'clay-trace'],...CLAY_CACHES.filter(p=>!handled.includes(p.id)).map(p=>[p,p.id])]:[]).filter(([p])=>nearby(p,2.55)).map(([,id])=>id):[],s?.id);
  const shrineTarget=zone==='tenyo'&&visible?tenyoAction():null;
  shrineFlags.update(shrineTarget?[shrineTarget.id==='tenyo-shirotae'?'shirotae':'water-gate']:[],s?.id);

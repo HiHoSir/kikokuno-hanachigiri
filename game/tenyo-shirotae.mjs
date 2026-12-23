@@ -4,8 +4,8 @@
 import * as T from './assets/three.mjs';
 import {GLTFLoader} from './assets/gltf/GLTFLoader.mjs';
 import {MeshoptDecoder} from './assets/gltf/meshopt_decoder.mjs';
-import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
-import {SHRINE_YAW} from './tenyo-sanctum.mjs?v=lakeVoyage1';
+import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=contactLine1';
+import {SHRINE_YAW} from './tenyo-sanctum.mjs?v=contactLine1';
 
 export const SHIROTAE_MODEL=Object.freeze({file:'shirotae-motion-v4-field.glb',height:1.48,idle:'Shirotae_Idle',bow:'Shirotae_Bow',walk:'Shirotae_Walk'});
 export function shirotaeYaw(hero){

@@ -1,5 +1,5 @@
-import {OVERLAND_START} from './overland.mjs?v=earthDungeon2';
-import {SHRINE_START,SHRINE_ENTRY} from './tenyo-sanctum.mjs?v=lakeVoyage1';
+import {OVERLAND_START} from './overland.mjs?v=contactLine1';
+import {SHRINE_START,SHRINE_ENTRY} from './tenyo-sanctum.mjs?v=contactLine1';
 export const VALLEY_MIRROR_RETURN=Object.freeze({x:-9.3,z:16.77});
 export const mirrorJourney=(zone,restored)=>!restored?null:zone==='valley'?
  {map:'tenyo',position:SHRINE_START,forward:SHRINE_START.face,caption:'天妖の社・水上門',mirror:true}:

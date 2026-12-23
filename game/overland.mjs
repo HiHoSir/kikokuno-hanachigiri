@@ -1,6 +1,6 @@
-import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs';
+import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs?v=contactLine1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=lakeVoyage1';
+import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=contactLine1';
 // Regional excerpt of world-study: (95.45,18.05) is 海風の高台,
 // (93.6,11.62) is the forest lake. Approximately five game meters per study unit.
 export const OVERLAND_START={x:7.25,z:15.25},PASS_GATE={x:8.46,z:17.15};
@@ -136,15 +136,16 @@ export function walkOverland(p,dx,dz,len,obstacles,restored=false){
  }
  return d;
 }
+const toward=(from,to)=>{const x=to.x-from.x,z=to.z-from.z,n=Math.hypot(x,z);return [x/n,z/n];};
 const travel={
- field:[{id:'ridge-enter',label:'広域フィールドへ',at:enterLake,trigger:.50,map:'world',position:OVERLAND_START,forward:[-.36,-.933]}],
- world:[{id:'overland-return',label:'山裾へ戻る',caption:'山裾・鏡の祠への道',at:PASS_GATE,trigger:.63,map:'field',position:returnFromLake,forward:[-.54,.84]},
- {id:'village-enter',label:'湖畔の村に入る',at:VILLAGE_GATE,trigger:.90,through:VILLAGE_OUT.map(v=>-v),map:'lake',position:LOCAL_START,forward:[0,-1]}],
- lake:[{id:'village-exit',label:'フィールドへ戻る',at:LOCAL_GATE,trigger:1.04,through:[0,1],map:'world',position:VILLAGE_RETURN,forward:VILLAGE_OUT}],
+ field:[{id:'ridge-enter',label:'広域フィールドへ',at:enterLake,trigger:.50,through:toward(returnFromLake,enterLake),halfWidth:.80,map:'world',position:OVERLAND_START,forward:[-.36,-.933]}],
+ world:[{id:'overland-return',label:'山裾へ戻る',caption:'山裾・鏡の祠への道',at:PASS_GATE,trigger:.63,through:toward(OVERLAND_START,PASS_GATE),halfWidth:.80,map:'field',position:returnFromLake,forward:[-.54,.84]},
+ {id:'village-enter',label:'湖畔の村に入る',at:VILLAGE_GATE,trigger:.90,halfWidth:.90,through:[0,-1],map:'lake',position:LOCAL_START,forward:[0,-1]}],
+ lake:[{id:'village-exit',label:'フィールドへ戻る',at:LOCAL_GATE,trigger:1.04,halfWidth:1.0,through:[0,1],map:'world',position:VILLAGE_RETURN,forward:VILLAGE_OUT}],
 };
 const frontTravel={
  world:[travel.world[0],{...travel.world[1],position:LAKE_FRONT_START,forward:LAKE_FRONT_IN}],
- lake:[{...travel.lake[0],at:LAKE_FRONT_GATE,trigger:.85,through:LAKE_FRONT_IN.map(v=>-v)}]
+ lake:[{...travel.lake[0],at:LAKE_FRONT_GATE,trigger:.85,halfWidth:1.50,line:{x:LAKE_FRONT_GATE.x+.55*LAKE_FRONT_IN[0],z:LAKE_FRONT_GATE.z+.55*LAKE_FRONT_IN[1]},through:LAKE_FRONT_IN.map(v=>-v)}]
 };
 export const travelOptions=(zone,front=false)=>(front?frontTravel[zone]:null)??travel[zone]??[];
 export const travelAt=(zone,p,cross=false,heading,front=false)=>travelOptions(zone,front).find(({at,trigger,through})=>

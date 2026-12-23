@@ -1,7 +1,7 @@
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=doreiGuardian1';
-import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=earthDungeon2';
-import {NATURE_HINT} from './overland-nature.mjs?v=earthDungeon2';
-import {createFoothillPace} from './random-foothill.mjs?v=lakeVoyage1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=contactLine1';
+import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=contactLine1';
+import {NATURE_HINT} from './overland-nature.mjs?v=contactLine1';
+import {createFoothillPace} from './random-foothill.mjs?v=contactLine1';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
 const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...CLAY_WORLD_GATE,r:3.2},{...EARTH_WORLD_CRACK,r:3},{...EARTH_WORLD_NORTH,r:2.4},{...EARTH_NEXT_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];

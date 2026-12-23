@@ -1,4 +1,4 @@
-import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeVoyage1';
+import {RIDGE,LOCAL_START} from './lakeside.mjs?v=contactLine1';
 import {initialYaw} from './view.mjs';
 import {localExplorationPose} from './walking-camera.mjs?v=sharedLocal1';
 

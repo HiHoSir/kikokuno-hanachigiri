@@ -1,3 +1,4 @@
+import {walkingTransition} from '../../game/map-transitions.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
@@ -33,9 +34,10 @@ test('the foothill valley trail has no sign and still reaches the valley',()=>{
  for(const soft of [true,false]){
   const scene=new T.Scene(),stage=buildNorthEastField(scene,soft,true);
   assert.equal(scene.getObjectByName('mirror-valley-return-sign'),undefined);
-  assert.match(fieldInteraction(FIELD_RETURN).label,/鏡の祠/);
+  assert.equal(fieldInteraction(FIELD_RETURN),undefined);
   const p={...FIELD_SPAWN},dx=FIELD_RETURN.x-p.x,dz=FIELD_RETURN.z-p.z,d=Math.hypot(dx,dz);
-  assert.ok(stepField(p,dx/d,dz/d,d,stage.obstacles)>d-.015);
+  assert.ok(stepField(p,dx/d,dz/d,d+.15,stage.obstacles)>d-.015);
+  assert.equal(walkingTransition('field',FIELD_SPAWN,p)?.map,'valley');
  }
 });
 

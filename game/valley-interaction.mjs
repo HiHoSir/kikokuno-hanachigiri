@@ -1,4 +1,3 @@
-import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
 import {SLUICE} from './sluice.mjs?v=valley17';
 import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
 import {sites,canWalk,terrain} from './world.mjs?v=sawaneGarden1';
@@ -13,7 +12,6 @@ const help=Object.freeze({id:'help-gate',label:'水門を開ける'}), water=Obj
 const mirror=Object.freeze({id:'mirror',label:'鏡を調べる'});
 const teaTray=Object.freeze({id:'tea',label:'お茶をいただく'});
 const trailStone=Object.freeze({id:'trail-stone',label:'石を調べる'});
-const exit=Object.freeze({id:'valley-exit',label:'古道を抜ける'});
 const mirrorSite=sites.find(s=>s.id==='mirror');
 const roles={farmer,host};
 const gateX=SLUICE.x-.31;
@@ -29,7 +27,6 @@ export function valleyMarkers(p,{story=false,state='unmet',tea='ready',visible=t
  if(near(mirrorSite.x,mirrorSite.z,mirrorSite.r))ids.push('mirror');
  if((gateCanOpen(story,state)||state==='helped')&&near(gateX,SLUICE.z,OBJECT_RADIUS))ids.push('gate');
  if(teaIsReady(story,state,tea)&&near(TEA.x,TEA.z,TEA.r))ids.push('tea');
- if(story&&near(VALLEY_EXIT.x,VALLEY_EXIT.z,VALLEY_EXIT.r))ids.push('exit');
  return ids;
 }
 
@@ -55,7 +52,6 @@ export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',te
   if(teaIsReady(story,state,tea)&&p.x<=8.35&&p.z< -7.81&&distance2(p,TEA.x,TEA.z)<=TEA.r**2)return teaTray;
   if((tea==='heard'||tea==='examined')&&distance2(p,TRAIL_STONE.x,TRAIL_STONE.z)<=TRAIL_STONE.r**2)return trailStone;
  }
- if(story&&distance2(p,VALLEY_EXIT.x,VALLEY_EXIT.z)<=VALLEY_EXIT.r**2)return exit;
  if(byBoard&&state==='helped')return water;
  if(distance2(p,mirrorSite.x,mirrorSite.z)<=mirrorSite.r**2)return mirror;
  if(garden&&terrain(p.x,p.z).type==='garden')return gardenInspection(p);

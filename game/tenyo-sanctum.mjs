@@ -1,4 +1,5 @@
-import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
+import {crossesLine} from './contact-line.mjs?v=contactLine1';
+import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=contactLine1';
 // Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
 // Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
 import {ISLAND_GATE} from './hanagasumino-return.mjs?v=tenyoReturn1';
@@ -112,14 +113,13 @@ export function shrineAction(p){
 // journey, returning to the mainland through the water gate is the only exit.
 export const SHRINE_TURN_BACK_LINE='……まだやることが残ってる。今は帰るわけにはいかない。';
 export function shrineCrossing(a,b){
- if(b.z>=SHRINE_EXIT.z&&b.z>a.z&&Math.abs(b.x)<2.12)
+ if(crossesLine(a,b,SHRINE_EXIT,[0,1],2.12))
   return {id:'tenyo-turn-back',target:{x:Math.max(-1.12,Math.min(1.12,b.x)),z:SHRINE_EXIT.z-1.65},dialogue:[['緋月',SHRINE_TURN_BACK_LINE]]};
  return null;
 }
 
 export function islandShrineCrossing(a,b){
- const dist=p=>Math.hypot(p.x-ISLAND_GATE.x,p.z-ISLAND_GATE.z);
- if(dist(a)>=.43&&dist(b)<.43)
+ if(crossesLine(a,b,ISLAND_GATE,[-1,0],.43))
   return {map:'tenyo',position:SHRINE_ENTRY,forward:SHRINE_ENTRY.face,caption:'天妖の社'};
  return null;
 }

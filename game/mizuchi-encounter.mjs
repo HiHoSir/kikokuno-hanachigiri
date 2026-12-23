@@ -1,7 +1,7 @@
 import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=caveNetwork1';
 import * as T from './assets/three.mjs';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=mizuchiBoss1';
-import {MIZUCHI_POOL,MIZUCHI_LOOK,streamY,streamZ,streamWidth} from './lakeside.mjs?v=lakeVoyage1';
+import {MIZUCHI_POOL,MIZUCHI_LOOK,streamY,streamZ,streamWidth} from './lakeside.mjs?v=contactLine1';
 
 export function mizuchiBeat(seen,heard){
  if(seen)return [['蛟','……淵に近づくな。今は、この水を返すことはできぬ。']];

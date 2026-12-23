@@ -1,3 +1,4 @@
+import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 // The next mainland chapter uses the established world, village and cave
 // controls. Metres, X east / Z south, shared height and collision.
@@ -122,28 +123,25 @@ export function walkEarth(zone,p,u,v,len,obstacles,restored=false){
  }
  return moved;
 }
-const route=(id,at,map,position,through,forward,caption)=>({id,at,map,position,through,forward,caption,label:caption});
+const route=(id,at,map,position,through,forward,caption,halfWidth)=>({id,at,map,position,through,forward,caption,label:caption,halfWidth});
+export function earthTravelOptions(zone,crossed=false,resolved=false){
+ if(!crossed)return [];
+ return zone==='world'?[
+ route('earth-enter',EARTH_WORLD_GATE,'earth',EARTH_START,[.87,-.48],[0,-1],'土鈴の里',1.25),
+ route('clay-enter',CLAY_WORLD_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟',0.92),
+ ...(resolved?[route('earth-north-enter',EARTH_WORLD_NORTH,'earth',EARTH_RETURN,[0,1],[0,1],'土鈴の里',0.57),
+ route('earth-next',EARTH_NEXT_GATE,'earthland',EAST_START,[1,0],[0,-1],'山の向こうの大地',1.2)]:[])]:
+ zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-.87,.48],'北東の大陸・フィールド',1.35),
+ ...(resolved?[route('earth-east',EARTH_EXIT,'world',EARTH_WORLD_NORTH_RETURN,[0,-1],[0,-1],'北東の大陸・フィールド',1.35)]:[])]:
+ zone==='clay'?[route('clay-return',CLAY_ENTRY,'world',CLAY_WORLD_RETURN,[0,1],[0,1],'北東の大陸・フィールド',1.35)]:
+ zone==='earthland'&&resolved?[route('earthland-return',EAST_ENTRY,'world',EARTH_NEXT_RETURN,[0,1],[-1,0],'北東の大陸・フィールド',1.25)]:[];
+}
+// Proximity lookup is retained for tests and landmark previews only.
 export function earthTravelAt(zone,p,cross=false,heading=null,crossed=false,resolved=false){
- if(!crossed)return;
- const routes=zone==='world'?[
- route('earth-enter',EARTH_WORLD_GATE,'earth',EARTH_START,[.87,-.48],[0,-1],'土鈴の里'),
- route('clay-enter',CLAY_WORLD_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟'),
- ...(resolved?[route('earth-north-enter',EARTH_WORLD_NORTH,'earth',EARTH_RETURN,[0,1],[0,1],'土鈴の里'),
- route('earth-next',EARTH_NEXT_GATE,'earthland',EAST_START,[1,0],[0,-1],'山の向こうの大地')]:[])]:
- zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-.87,.48],'北東の大陸・フィールド'),
- ...(resolved?[route('earth-east',EARTH_EXIT,'world',EARTH_WORLD_NORTH_RETURN,[0,-1],[0,-1],'北東の大陸・フィールド')]:[])]:
- zone==='clay'?[route('clay-return',CLAY_ENTRY,'world',CLAY_WORLD_RETURN,[0,1],[0,1],'北東の大陸・フィールド')]:
- zone==='earthland'&&resolved?[route('earthland-return',EAST_ENTRY,'world',EARTH_NEXT_RETURN,[0,1],[-1,0],'北東の大陸・フィールド')]:[];
- return routes.find(({at,through})=>Math.hypot(p.x-at.x,p.z-at.z)<at.r+(cross?0:.48)&&(!cross||!heading||through[0]*heading[0]+through[1]*heading[1]>.25));
+ return earthTravelOptions(zone,crossed,resolved).find(({at,through})=>Math.hypot(p.x-at.x,p.z-at.z)<at.r+(cross?0:.48)&&(!cross||!heading||through[0]*heading[0]+through[1]*heading[1]>.25));
 }
 export function crossedEarthRoom(from,to){
- if(to.z>=from.z)return;
- return EARTH_HOUSES.find(({door})=>{
-  const line=door.front+.43;
-  if(from.z<=line||to.z>line)return false;
-  const x=from.x+(to.x-from.x)*(from.z-line)/(to.z-from.z);
-  return Math.abs(x-door.x)<=.39;
- });
+ return EARTH_HOUSES.find(({door})=>crossesLine(from,to,{x:door.x,z:door.front+.43},[0,-1],.39));
 }
 export function earthAction(zone,p,resolved=false){
  const targets=zone==='world'?[{...EARTH_WORLD_CRACK,id:'earth-crack'}]:zone==='earth'?[...EARTH_RESIDENTS, {...EARTH_CRACK_LOOK,id:'earth-crack'}]:

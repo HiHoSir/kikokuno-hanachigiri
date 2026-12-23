@@ -46,9 +46,13 @@ export const TRACE_PAGES=[
 ];
 export const FAR_WORLD_START=Object.freeze({x:16.35,z:-10.45});
 export const FAR_LAND_START=Object.freeze({x:30.85,z:farZ});
+export function farTravelOptions(zone,unlocked=false){
+ if(!unlocked)return [];
+ const route=zone==='lake'?{id:'far-field',label:'フィールドへ戻る',at:FAR_EXIT,map:'world',position:FAR_WORLD_START,forward:[0,1],caption:'北東の大陸・東の道',through:[1,0],halfWidth:1.85}:
+  zone==='world'?{id:'far-bank',label:'対岸の古道へ',at:FAR_WORLD,map:'lake',position:FAR_LAND_START,forward:[-1,0],caption:'湖の対岸',through:[0,-1],halfWidth:.68}:null;
+ return route?[route]:[];
+}
 export function farTravelAt(zone,p,cross=false,heading=null,unlocked=false){
- if(!unlocked)return;
- const route=zone==='lake'?{id:'far-field',label:'フィールドへ戻る',at:FAR_EXIT,map:'world',position:FAR_WORLD_START,forward:[0,1],caption:'北東の大陸・東の道',through:[1,0]}:
-  zone==='world'?{id:'far-bank',label:'対岸の古道へ',at:FAR_WORLD,map:'lake',position:FAR_LAND_START,forward:[-1,0],caption:'湖の対岸',through:[0,-1]}:null;
+ const route=farTravelOptions(zone,unlocked)[0];
  if(route&&Math.hypot(p.x-route.at.x,p.z-route.at.z)<(cross?route.at.r:route.at.r+.52)&&(!cross||!heading||heading[0]*route.through[0]+heading[1]*route.through[1]>.25))return route;
 }

@@ -1,7 +1,7 @@
 import {furiganaEnabled} from './furigana.mjs?v=doreiGuardian1';
-import {mountShirotae} from './tenyo-shirotae.mjs?v=lakeVoyage1';
-import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=caveNetwork1';
-import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=caveNetwork1';
+import {mountShirotae} from './tenyo-shirotae.mjs?v=contactLine1';
+import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=contactLine1';
+import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=contactLine1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
@@ -13,7 +13,7 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
 import {canopyShade} from './nature-polish.mjs?v=mizuchiPool1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=lakeVoyage1';
+import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=contactLine1';
 
 const C=n=>new T.Color(n),clamp=v=>Math.max(0,Math.min(1,v));
 const rnd=(i,j)=>{const a=Math.sin(i*36.17+j*79.73)*43758.545;return a-Math.floor(a);};

@@ -1,7 +1,7 @@
 import {celActor} from '../../../../game/character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=lakeIdle1';
 import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=lakeUniqueCast1';
-import {toWorld} from './plans.mjs?v=lakeCottages1';
+import {toWorld} from './plans.mjs?v=contactLine1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.

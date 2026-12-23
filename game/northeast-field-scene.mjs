@@ -2,8 +2,8 @@ import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=sawaneRegi
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=nature2';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=earthDungeon2';
-import {addFieldBrook} from './foothill-brook-render.mjs?v=lakeVoyage1';
+import {addHanagasumino} from './hanagasumino.mjs?v=contactLine1';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=contactLine1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
@@ -14,7 +14,7 @@ import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=lakeVoyage1';
+import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=contactLine1';
 
 const C=n=>new T.Color(n), points=()=>({p:[],c:[]});
 const clamp=x=>Math.max(0,Math.min(1,x));

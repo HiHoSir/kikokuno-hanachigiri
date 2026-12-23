@@ -3,7 +3,6 @@ import {base} from './world.mjs?v=valley20';
 import {foundations,surfaceHeight} from './foundation.mjs?v=valley14';
 import {SLUICE} from './sluice.mjs?v=valley17';
 import {TEA} from './valley-tea.mjs?v=valley20';
-import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
 
 function markerMaterial(color){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=48;
@@ -16,12 +15,11 @@ function markerMaterial(color){
 }
 
 export function interactionFlags(cell,custom=null){
- const f=foundations.shrine,porch=foundations.house.porch,s=SLUICE,e=VALLEY_EXIT;
+ const f=foundations.shrine,porch=foundations.house.porch,s=SLUICE;
  const entries=[
   ['mirror',f.b.x,f.top+1.24,f.front+.31,'mirror'],
   ['gate',s.x+.55,base(s.x,s.z)+1.12,s.z,'help-gate','water'],
   ['tea',TEA.x-.115,porch+.40,TEA.z+.013,'tea'],
-  ['exit',e.x,surfaceHeight(e.x,e.z,cell)+.63,e.z,'valley-exit'],
  ];
  const neutral=markerMaterial('#ecdfbb'),selected=markerMaterial('#ffda72');
  const root=new T.Group();root.name='valley-interaction-markers';

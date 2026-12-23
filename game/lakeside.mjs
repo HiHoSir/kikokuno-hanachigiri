@@ -1,5 +1,6 @@
-import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,onFarPier,farPath} from './lake-voyage.mjs';
-export {PIER,LAKE_BOAT,PIER_LOOK} from './lake-voyage.mjs';
+import {crossesLine} from './contact-line.mjs?v=contactLine1';
+import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,onFarPier,farPath} from './lake-voyage.mjs?v=contactLine1';
+export {PIER,LAKE_BOAT,PIER_LOOK} from './lake-voyage.mjs?v=contactLine1';
 import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeDoorSpace1';
 
 // Meters; X east, Z south. The creek detour rejoins the hamlet road.
@@ -175,13 +176,7 @@ export function lakeCrossing(zone,p){
 const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
 // Cross the top of the front steps, not a proximity circle around the house.
 export function crossedLakeRoom(from,to){
- if(to.z>=from.z)return;
- return LAKE_ROOM_PLOTS.find(({door})=>{
-  const line=door.front+.43;
-  if(from.z<=line||to.z>line)return false;
-  const x=from.x+(to.x-from.x)*(from.z-line)/(from.z-to.z);
-  return Math.abs(x-door.x)<=.38;
- });
+ return LAKE_ROOM_PLOTS.find(({door})=>crossesLine(from,to,{x:door.x,z:door.front+.43},[0,-1],.38));
 }
 export function lakeAction(p,expanded=false,positions,restored=false){
  if(restored&&onFarPier(p.x,p.z)&&at(p,FAR_LOOK))return {id:'boat-return',label:'舟に乗る'};

@@ -1,5 +1,5 @@
-import {EARTH_HOUSES} from './earth-journey.mjs?v=doreiGuardian1';
-import {LAKE_PLOTS} from './lakeside.mjs?v=lakeVoyage1';
+import {EARTH_HOUSES} from './earth-journey.mjs?v=contactLine1';
+import {LAKE_PLOTS} from './lakeside.mjs?v=contactLine1';
 
 export const LAKE_INN='lakeside';
 const door=LAKE_PLOTS.find(plot=>plot.id==='inn').door;

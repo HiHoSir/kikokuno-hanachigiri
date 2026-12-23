@@ -68,7 +68,7 @@ for(const [name,styled,farm] of [['layout',false,false],['unified art',true,fals
     seen.add(k);visit.push(q);
    }
   }
-  const expected=['farmer','help-gate','host','mirror','tea','trail-stone','valley-exit','water'];
+  const expected=['farmer','help-gate','host','mirror','tea','trail-stone','water'];
   if(farm)expected.push('garden-crop');
   assert.deepEqual([...actions].sort(),expected.sort());
   assert.deepEqual([...reached].sort(),['house','mirror','porch','sluice']);

@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';
-import {mountGateRope} from './tenyo-sacred.mjs?v=caveNetwork1';
+import {mountGateRope} from './tenyo-sacred.mjs?v=contactLine1';
 import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=caveNetwork1';
 import {clayTerrain,clayLight,CLAY_TORCHES,CLAY_SPRING,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 const textures={};

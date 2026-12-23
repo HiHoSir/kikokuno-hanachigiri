@@ -1,5 +1,5 @@
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake} from './lakeside.mjs?v=lakeVoyage1';
+import {enterLake,returnFromLake} from './lakeside.mjs?v=contactLine1';
 export const FOOTHILL_PASS=mountainPass(enterLake,returnFromLake);
 export const FIELD_BOUNDS=Object.freeze({w:-17,e:24,n:-16,s:16});
 export const FIELD_ROAD=Object.freeze([[-17,4],[-14,3.4],[-10,2.0],[-5,.8],[-1,2.1],[4,1.5],[8,-1.6],[13,-4.4],[17,-6.7],[18.8,-10.1]].map(Object.freeze));
@@ -93,7 +93,11 @@ export function mapConnection(area){
   ?{map:'valley',position:VALLEY_RETURN,forward:[-.56,-.828]}
   :{map:'field',position:FIELD_SPAWN,forward:[.945,-.327]};
 }
+export function trailTravelOptions(zone){
+ if(zone==='valley')return [{...mapConnection(zone),id:'valley-exit',at:{x:-4.65,z:18.25},through:[.5,.8660254],halfWidth:1.0}];
+ if(zone==='field')return [{...mapConnection(zone),id:'return-valley',at:FIELD_RETURN,through:[-1,0],halfWidth:.97}];
+ return [];
+}
 export function fieldInteraction(p){
- if(Math.hypot(p.x-FIELD_RETURN.x,p.z-FIELD_RETURN.z)<FIELD_RETURN.r)return {id:'return-valley',label:'鏡の祠の谷へ戻る'};
  if(Math.hypot(p.x-FIELD_OVERLOOK.x,p.z-FIELD_OVERLOOK.z)<FIELD_OVERLOOK.r)return {id:'overlook',label:'海を見渡す'};
 }

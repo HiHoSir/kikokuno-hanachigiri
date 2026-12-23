@@ -19,11 +19,11 @@ test('the gate and the tea are only marked when usable by the story',()=>{
  assert.deepEqual(valleyMarkers(TEA,{story:true,state:'helped',tea:'invited'}),['tea']);
  assert.deepEqual(valleyMarkers(TEA,{story:true,state:'helped',tea:'heard'}),[]);
 });
-test('the entrance is marked, but a hidden clue remains unmarked even after the hint',()=>{
+test('the automatic entrance and hidden clue are both unmarked',()=>{
  const opts={story:true,state:'helped',tea:'heard'};
  const near={x:TRAIL_STONE.x+.5,z:TRAIL_STONE.z};
  assert.equal(resolveValleyInteraction(near,opts)?.id,'trail-stone');
  assert.deepEqual(valleyMarkers(near,opts),[]);
- assert.deepEqual(valleyMarkers(VALLEY_EXIT,opts),['exit']);
+ assert.deepEqual(valleyMarkers(VALLEY_EXIT,opts),[]);
  assert.ok(!valleyMarkers(TEA,{...opts,tea:'invited',visible:false}).length);
 });

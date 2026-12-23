@@ -94,7 +94,7 @@ test('both map styles keep interactive destinations linked with the rendered roc
      seen.add(k);visit.push(q);
     }
    }
-   assert.deepEqual([...actions].sort(),openingStory?['farmer','help-gate','host','mirror','tea','trail-stone','valley-exit','water']:['farmer','help-gate','host','mirror','water']);
+   assert.deepEqual([...actions].sort(),openingStory?['farmer','help-gate','host','mirror','tea','trail-stone','water']:['farmer','help-gate','host','mirror','water']);
    assert.ok(stage.obstacles.size>100,'includes actual scene solids');
    assert.deepEqual([...reached].sort(),['house','mirror','porch','sluice'],JSON.stringify({soft,ink,openingStory,count:visit.length}));
    // Check actual tilted terrain triangles, not just the analytical height.
