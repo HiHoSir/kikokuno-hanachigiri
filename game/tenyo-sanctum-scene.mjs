@@ -1,4 +1,4 @@
-import {furiganaEnabled} from './furigana.mjs?v=rubyContext1';
+import {furiganaEnabled} from './furigana.mjs?v=dorin1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=contactLine1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=contactLine1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=contactLine1';

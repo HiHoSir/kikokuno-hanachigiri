@@ -54,7 +54,7 @@ test('earth chapter uses つち for soil and retains ど for real compounds',asy
  }
  assert.equal(pronunciation('土'), 'つち');
  assert.equal(pronunciation('土を守る'), 'つちをまもる');
- assert.equal(pronunciation('土鈴の番人'), 'どれいのばんにん');
+ assert.equal(pronunciation('土鈴の番人'), 'どりんのばんにん');
  assert.equal(pronunciation('粘土の洞窟'), 'ねんどのどうくつ');
  assert.equal(pronunciation('土間'), 'どま');
  assert.equal(pronunciation('土地'), 'とち');
@@ -78,5 +78,16 @@ test('shared battle and equipment texts are in the actual production ruby dictio
   assert(!rubySegments(s).some(([word,reading])=>/\p{Script=Han}/u.test(word)&&!reading),s);
  }
  assert.equal(pronunciation('柿渋の籠手'),'かきしぶのこて');
- assert.equal(pronunciation('土鈴の番人は改心した。'),'どれいのばんにんはかいしんした。');
+ assert.equal(pronunciation('土鈴の番人は改心した。'),'どりんのばんにんはかいしんした。');
+});
+
+test('all clay bell readings use the approved どりん throughout the game',async()=>{
+ const {PHRASES,WORDS}=await import('../../game/furigana-data.mjs');
+ assert.equal(WORDS['土鈴'],'どりん');
+ for(const [source,parts] of Object.entries(PHRASES)){
+  if(!source.includes('土鈴'))continue;
+  assert(parts.some(([word,reading])=>word==='土鈴'&&reading==='どりん'),source);
+  assert(!parts.some(([word,reading])=>word==='土鈴'&&reading!=='どりん'),source);
+ }
+ for(const [source,expected] of [['土鈴','どりん'],['土鈴の里','どりんのさと'],['土鈴の宿','どりんのやど'],['土鈴の茶店','どりんのちゃみせ'],['土鈴の番人','どりんのばんにん']])assert.equal(pronunciation(source),expected);
 });

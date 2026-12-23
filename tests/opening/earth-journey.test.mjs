@@ -135,7 +135,7 @@ test('earth boss uses the new clay bell guardian name and exact reading througho
  const name='土鈴の番人';
  assert.equal(ENEMIES.guardian.name,name);
  const reading=rubySegments(name);assert.equal(plainText(reading),name);
- assert.equal(reading.map(([s,r])=>r||s).join(''),'どれいのばんにん');
+ assert.equal(reading.map(([s,r])=>r||s).join(''),'どりんのばんにん');
  const pages=[...E.earthPages('earth-guardian',false,false,false),...E.earthPages('earth-guardian',false,true,true),...E.earthPages('earth-guardian',true),...E.EARTH_BOND_PAGES,...E.earthPages('clay-worker',false)];
  assert(pages.some(p=>p[0]===name));assert(!pages.some(p=>p.join('').includes('石鈴')));
 });
