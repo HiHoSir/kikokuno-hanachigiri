@@ -27,3 +27,9 @@
 ## 12/23 探索カメラ共通化
 
 利用者指定により土鈴の里と粘土の洞窟の独自カメラを廃止。通常探索は湖畔の村の通常画角を共通化した `game/walking-camera.mjs:localExplorationPose` と既存の縦画面中心補正・カメラ基準の移動方向を使用。番人に近づいても画角は広がらない。洞窟の遮蔽はカメラを変更せず岩壁のクリアランスで扱う。戦闘演出は従来の共通戦闘処理。新規局所マップも同じ定義を必ず参照する（AGENTS.md）。
+
+## 粘土の洞窟・複数ルートと自然美（2026-12-23 承認）
+- 利用者の承認済み資料：[構造案2](art/clay-layout-approved.png)、[分岐の見せ場](art/clay-fork-approved.webp)、[地底の泉と番人の広間](art/clay-spring-hall-approved.webp)。承認前の一本道＋行き止まり案は不採用。俯瞰は設計図のみ。通常カメラは共通の `localExplorationPose` のまま。
+- `game/clay-layout.mjs` が3本の奥まで通じる経路と3本の連絡路、実際の岩盤、泉の凹地、松明を定義する。旧採掘場と地底の泉は別の場所、採掘地点は西側、花びらの印は東側、石鈴の番人は最奥の広間。入口とフィールド側の位置は変更しない。宝箱ID・進行フラグ・戦闘システムは維持。
+- `game/clay-scenery.mjs` は承認画の画風に近づける専用の岩肌・床面WebP、実体のある岩の稜線と天井、鍾乳石、地底の泉、松明を配置。透明水は既存共通水面の静水オプション、近距離光源は最大3灯に制限し、遠景は地形色で暖光を表現。カメラの高さ、画角、操作は変更しない。
+- 確認用：`?preview=earth-cave`（入口）、`?preview=earth-cave-fork`（分岐）、`?preview=earth-cave-spring`（泉）、`?preview=earth-cave-mine`（旧採掘場）、`?preview=earth-cave-guardian`（広間）。いずれも本編セーブとは独立。

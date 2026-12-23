@@ -25,7 +25,7 @@ test('the cave is a long narrowing passage into an enlarged rock chamber',()=>{
  assert(delta(E.CLAY_ENTRY,E.GUARDIAN_AT)>32);
  assert(E.earthTerrain('clay',0,20).wall<1);
  assert(E.earthTerrain('clay',5,20).wall>5);
- assert(E.earthTerrain('clay',8,-10).wall>5);
+ assert(E.earthTerrain('clay',10,-20).wall>4);
  assert(E.earthWalkable('clay',0,20));
 });
 test('actual field scenes allow the mine and village from the dock but deny every route across the fissure until restoration',async()=>{
@@ -52,11 +52,11 @@ test('actual field scenes allow the mine and village from the dock but deny ever
   }
  }
 });
-test('mine galleries have two optional supply pockets, a solid central pillar, and no straight route to guardian',()=>{
- assert(E.earthTerrain('clay',0,3).wall>4);
- assert(!E.earthWalkable('clay',0,3));
- assert(E.earthWalkable('clay',-3.9,3));
- assert(E.earthWalkable('clay',3.9,3));
+test('mine galleries have two optional supply pockets, solid partitions and separate approaches to guardian',()=>{
+ assert(E.earthTerrain('clay',-5,10).wall>4);
+ assert(!E.earthWalkable('clay',-5,10));
+ assert(E.earthWalkable('clay',-8,13));
+ assert(E.earthWalkable('clay',9,13));
  for(const c of E.CLAY_CACHES)assert(E.earthWalkable('clay',c.x,c.z));
 });
 test('dungeon supply caches are one-time, and a full item inventory does not consume the cache',async()=>{
@@ -111,7 +111,7 @@ test('a foreground cavern rock fades instead of hiding the player and restores w
  const T=await import('../../game/assets/three.mjs'),{buildEarthScene}=await import('../../game/earth-scene.mjs');
  const world=new T.Scene(),stage=buildEarthScene(world,'clay',true);
  const {localExplorationPose}=await import('../../game/walking-camera.mjs');
- const target={x:5.8,z:7.8},pose=localExplorationPose(target,stage.height,.46),cam=new T.PerspectiveCamera();cam.position.fromArray(pose.eye);
+ const target={x:-2,z:20},pose=localExplorationPose(target,stage.height,.46),cam=new T.PerspectiveCamera();cam.position.fromArray(pose.eye);
  const rocks=[];world.traverse(o=>{if(o.name?.startsWith('cave-solid-rock-'))rocks.push(o);});
  for(let t=0;t<10;t++)stage.updateCaveOcclusion(t*.1,cam,[target]);
  assert(rocks.some(o=>o.material.opacity<.5));assert(rocks.some(o=>o.material.opacity===1));

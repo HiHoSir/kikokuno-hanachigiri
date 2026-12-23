@@ -1,4 +1,4 @@
-import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=sharedLocal1';
+import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=caveNetwork1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=lakeVoyage1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
@@ -13,7 +13,7 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeVoyage1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=sharedLocal1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=caveNetwork1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -67,7 +67,7 @@ function validate(record,restore=false,garden=false){
  }
  // Old cave saves were placed in a wider chamber. Restore the nearest
  // walkable spot if a newly thickened wall now occupies that position.
- if(restore&&zone==='clay'&&!walkable(x,z)&&x>=-10.6&&x<=10.6&&z>=-16.8&&z<=12.3){
+ if(restore&&zone==='clay'&&!walkable(x,z)&&x>=-18.2&&x<=18.2&&z>=-28.2&&z<=26.8){
   const a=x,b=z;
   for(let d=.10;d<=5&&!walkable(x,z);d+=.10)for(let i=0;i<24;i++){
    const a0=i*Math.PI/12,xx=a+d*Math.cos(a0),zz=b+d*Math.sin(a0);

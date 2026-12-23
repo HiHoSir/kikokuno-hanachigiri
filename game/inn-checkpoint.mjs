@@ -1,4 +1,4 @@
-import {EARTH_HOUSES} from './earth-journey.mjs?v=sharedLocal1';
+import {EARTH_HOUSES} from './earth-journey.mjs?v=caveNetwork1';
 import {LAKE_PLOTS} from './lakeside.mjs?v=lakeVoyage1';
 
 export const LAKE_INN='lakeside';

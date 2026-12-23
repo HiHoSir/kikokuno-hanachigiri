@@ -1,3 +1,4 @@
+import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 // The next mainland chapter uses the established world, village and cave
 // controls. Metres, X east / Z south, shared height and collision.
 export const EARTH_WORLD_GATE=Object.freeze({x:45,z:-3.2,r:.85});
@@ -21,16 +22,16 @@ export const EARTH_EXIT=Object.freeze({x:3.5,z:-25.25,r:.82});
 export const EAST_START=Object.freeze({x:0,z:8.8});
 export const EAST_ENTRY=Object.freeze({x:0,z:10.3,r:.85});
 export const EARTH_RETURN=Object.freeze({x:3.5,z:-23.7});
-export const GUARDIAN_AT=Object.freeze({x:0,z:-10.0});
-export const GUARDIAN_LOOK=Object.freeze({x:0,z:-3.55,r:1.25});
+export const GUARDIAN_AT=Object.freeze({x:0,z:-21.0});
+export const GUARDIAN_LOOK=Object.freeze({x:0,z:-14.55,r:1.25});
 export const EARTH_CRACK_LOOK=Object.freeze({x:3.5,z:-15.05,r:1.15});
-export const CLAY_SITE=Object.freeze({x:-4.65,z:-4.2,r:1.12});
-export const CLAY_TRACE=Object.freeze({x:5.4,z:-6.3,r:1.12});
+export const CLAY_SITE=Object.freeze({x:-10.35,z:-.75,r:1.12});
+export const CLAY_TRACE=Object.freeze({x:8.0,z:-9,r:1.12});
 export const EARTH_BOSS='earth-guardian';
-// Two optional dead-end galleries: a miner's purse and an emergency ration.
+// Two supplies on the separate mining and spring routes.
 export const CLAY_CACHES=Object.freeze([
- {id:'clay-money',x:5.65,z:13.2,r:1.14,kind:'money'},
- {id:'clay-dumpling',x:-6.15,z:10.55,r:1.16,kind:'item'}
+ {id:'clay-money',x:9.25,z:13.15,r:1.14,kind:'money'},
+ {id:'clay-dumpling',x:-7.9,z:13.1,r:1.16,kind:'item'}
 ].map(Object.freeze));
 export const EARTH_HOUSES=Object.freeze([
  {id:'inn',title:'土鈴の宿',x:-4.75,z:6.3,w:3.8,d:2.6,h:1.97},
@@ -58,7 +59,6 @@ function distance(x,z,line){
  return best;
 }
 const ROAD=[[0,16],[0,11],[-.8,5.6],[.3,0],[1,-6],[3.5,-12],[3.5,-27]];
-const CAVE_ROAD=[[0,26],[0,22],[-1.2,18],[-1.8,14],[-.8,10],[-1.1,6],[-2.5,1],[0,-5],[0,-14]];
 const LEFT_TRAIL=[[1,-6],[-3,-7],[-6.1,-8.2],[-6.5,-12.2]];
 const EAST_ROAD=[[0,11],[0,7],[1.8,2],[4,-6],[6,-11]];
 const paths=[...EARTH_HOUSES.map(p=>[[0,p.door.z+1.0],[p.door.x,p.door.z+1.0],[p.door.x,p.door.front]]),[[1,-6],[4.8,-3.9],[7.5,-3.1]]];
@@ -66,29 +66,11 @@ export const crackCenter=x=>-19.25+.58*Math.sin(x*.59)+.38*Math.cos(x*1.18);
 export const crackHalf=x=>2.25+.30*Math.sin(x*.83+1)+.18*Math.cos(x*.37);
 export const crackDist=(x,z)=>Math.abs(z-crackCenter(x))-crackHalf(x);
 export const isEarthZone=zone=>['earth','clay','earthland'].includes(zone);
-export const earthBounds=zone=>zone==='clay'?{w:-10.6,e:10.6,n:-16.8,s:26.8}:zone==='earthland'?{w:-14,e:14,n:-13,s:12.8}:{w:-17,e:17,n:-27,s:16.2};
-export function caveProfile(z){
- const approach=ease(7.2,13.0,z),center=-1.65*Math.exp(-(((z-15)/4.2)**2));
- return {center,width:(7.45+.55*Math.sin(z*.41)+.38*Math.cos(z*.63))*(1-approach)+2.85*approach};
-}
-const MINE_BRANCHES=[
- {points:[[-1.5,17],[1.1,15.8],[3.7,15.2],[5.65,13.2]],width:2.10},
- {points:[[-1.8,14],[-4.2,13.3],[-6.15,10.55]],width:2.08}
-];
+export const earthBounds=zone=>zone==='clay'?{w:-18.2,e:18.2,n:-28.2,s:26.8}:zone==='earthland'?{w:-14,e:14,n:-13,s:12.8}:{w:-17,e:17,n:-27,s:16.2};
 export function earthTerrain(zone,x,z,restored=false){
  let path,y,wall=0,clay=0,crack=0;
  if(zone==='clay'){
-  path=distance(x,z,CAVE_ROAD);
-  const {center,width}=caveProfile(z);
-  const branch=Math.max(...MINE_BRANCHES.map(p=>p.width-distance(x,z,p.points)));
-  const rim=Math.min(Math.max(width-Math.abs(x-center),branch),z+15.2);
-  // Thick solid rock rises outward from the walkable excavation, not a thin wall.
-  wall=(7.8+.8*Math.sin(z*.36)+.55*Math.cos(x*.71))*(1-ease(-.55,1.45,rim));
-  // A natural unexcavated spine divides the lower chamber into two galleries.
-  const pillar=Math.hypot((x+.05)/2.38,(z-3.15)/4.35);
-  wall=Math.max(wall,5.9*(1-ease(.57,1.03,pillar)));
-  y=.12+.045*Math.sin(x*.65+z*.38)+.23*bell(x,z,6,-7,5,7)+.44*ease(11,25,z)+wall;
-  clay=.80+.18*Math.sin(x*.91+z*.42);
+  return clayTerrain(x,z);
  }else if(zone==='earthland'){
   path=distance(x,z,EAST_ROAD);
   wall=5.8*bell(x,z,-11,-3,4.7,10)+4.6*bell(x,z,13,-1,5,12);
@@ -118,7 +100,7 @@ export function earthWalkable(zone,x,z,r=.18,restored=false){
   const X=x+a,Z=z+c,t=earthTerrain(zone,X,Z,restored);
   if(zone==='earth'&&!restored&&(Z<crackCenter(X)||crackDist(X,Z)<.59))return false;
   if(t.wall>2.4&&t.path>2.15)return false;
-  if(zone==='clay'&&t.wall>2.15)return false;
+  if(zone==='clay'&&(t.wall>1.7||springRadius(X,Z)<1.03))return false;
  }
  return true;
 }

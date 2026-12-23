@@ -64,7 +64,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexColors:true,transparent:fall||clear,depthWrite:!fall&&!clear,fog:true,
   uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{
-   clock:{value:0},reflection:{value:1},restored:{value:0},clearShallows:{value:Number(clear)},lightDir:{value:lightDir.clone().normalize()}
+   clock:{value:0},reflection:{value:1},restored:{value:0},clearShallows:{value:Number(clear)},caveStill:{value:Number(kind==='pool'&&options.caveStill===true)},lightDir:{value:lightDir.clone().normalize()}
   }]),
   defines:{WATER_MODE:modes[kind]},
   vertexShader:`
@@ -90,7 +90,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
    }
   `,
   fragmentShader:`
-   uniform float clock,reflection,restored,clearShallows;
+   uniform float clock,reflection,restored,clearShallows,caveStill;
    uniform vec3 lightDir;
    varying vec3 p,col;
    #if WATER_MODE == 3
@@ -121,7 +121,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
       float strength=.83,fast=1.;
      #elif WATER_MODE == 2
       vec2 q=vec2(p.z+.43*p.x+.20*sin(p.x*1.0+p.z*.66),p.x-clock*.19+.24*sin(p.z*1.7));
-      float strength=.68,fast=.24;
+      float strength=mix(.68,.23,caveStill),fast=.24;
      #else
       vec2 q=vec2(p.z*.57+p.x*.11-clock*.10,p.x*.69+clock*.035);
       float strength=.36,fast=.17;
@@ -156,9 +156,10 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
       float depthMix=smoothstep(.05,1.35,vWaterDepth);
       float shallow=1.-depthMix;
       float caustic=smoothstep(.86,.985,sin(q.x*15.8+.7*sin(q.y*8.9))*sin(q.y*14.2+.9*cos(q.x*9.6)));
-      water=mix(water,vec3(.38,.61,.57),shallow*.27);
-      water=mix(water,vec3(.89,.96,.86),shallow*(caustic*.34+lace*.20));
+      water=mix(water,vec3(.38,.61,.57),shallow*.27*(1.-caveStill*.48));
+      water=mix(water,vec3(.89,.96,.86),shallow*(caustic*.34+lace*.20)*(1.-caveStill*.68));
       alpha=clamp(mix(.30,.96,depthMix)+shallow*(.28*lace+.16*glint+.14*caustic),.25,.97);
+      if(caveStill>.5){water=mix(water,vec3(.035,.20,.20),.42);alpha=mix(.25,.70,depthMix)+.11*lace;}
      }
      #endif
     #endif
