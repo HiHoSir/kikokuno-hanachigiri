@@ -1,13 +1,12 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#25372d"><title>鬼哭の花契り</title><link rel="stylesheet" href="style.css?v=loadingHud1"><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#25372d"><title>鬼哭の花契り</title><link rel="stylesheet" href="style.css?v=arrivalCaption1"><style>
 #leap-brush[hidden]{display:none}
 #game[data-earth-movie=playing] :is(header,footer,#pad,#buttons){visibility:hidden}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
-#route-label{position:absolute;z-index:12;top:max(5.1rem,calc(env(safe-area-inset-top) + 3rem));left:50%;transform:translateX(-50%);margin:0;padding:.45rem .95rem;border:1px solid #e8d9ac55;border-radius:.28rem;background:#202820ce;color:#f1e8ce;font-size:.9rem;letter-spacing:.13em;white-space:nowrap;pointer-events:none}
 </style><link rel="stylesheet" href="./exploration-menu.css?v=lakeArmory1"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
-<canvas id="view" aria-label="鏡の祠の3Dマップ"></canvas>
+<canvas id="view" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></canvas>
-<header><div><span>鬼哭の花契り</span><h1 id="region-name">鏡の祠 </h1></div><button id="hero-status-button" type="button" aria-haspopup="dialog" aria-controls="hero-status-panel" disabled>メニュー</button></header>
+<header><button id="hero-status-button" type="button" aria-haspopup="dialog" aria-controls="hero-status-panel" disabled>メニュー</button></header>
 <div id="status" role="status">ゲームを読み込んでいます</div>
 <div id="pad" role="region" aria-label="移動スティック" aria-description="浅く倒すと歩き、深く倒すと走ります"><span></span></div>
 <div id="buttons"><button hidden id="hero-display" aria-pressed="false" aria-label="緋月を3D表示に切り替え">緋月 2D</button><button id="action" type="button" aria-label="Aボタン" disabled>A</button></div>
@@ -71,6 +70,6 @@
 <p id="opening-line" aria-live="polite"></p>
 <button id="opening-skip">スキップ</button>
 </section>
-<div id="route-fade" aria-hidden="true"></div><p id="route-label" aria-live="polite" hidden></p>
+<div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=wholeOccluder1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=treeUnity1"></script></body></html>

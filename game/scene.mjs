@@ -1,10 +1,14 @@
+import {fixedPose} from './fixed-view.mjs';
+import {VALLEY_RETURN} from './northeast-field.mjs?v=contactLine1';
+import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=foothillRevisit1';
+import {spawn} from './world.mjs';
 import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=paddyClarity1';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=springClarity1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=paddyClarity1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
-import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=treeFacing1';
+import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=treeUnity1';
 import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
 import {buildTeaProps} from './valley-tea-props.mjs?v=valley21';
 import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
@@ -16,7 +20,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=paddyClarity1';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=treeUnity1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawaneShape2';
 import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
 import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';
@@ -372,6 +376,13 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  const retaining=mesh(banks,ink?flat:surface('stonemat',.62,.86));retaining.userData.inkForm=1;scene.add(retaining);
  const clearance=[building(scene,house,true,ink),building(scene,shrine,false,ink)];
+ // Keep the actual arrival lenses clear in portrait and landscape. Preserve
+ // the approved camera and terrain instead of moving either to dodge trees.
+ const arrivalClearance=[spawn,VALLEY_RETURN,VALLEY_MIRROR_RETURN].flatMap(at=>[.46,1.78].map(aspect=>{
+  const eye=new T.Vector3(...fixedPose(at,aspect).eye),dir=new T.Vector3(at.x,eye.y,at.z).sub(eye).normalize();
+  return new T.Box3().setFromPoints([eye,eye.clone().addScaledVector(dir,1.45)]).expandByScalar(.85);
+ }));
+ const woodlandClearance=[...clearance,...arrivalClearance];
  addMeadowPockets(scene,[[-5,11,2.9,2,42,1],[.85,1.9,2.1,1.5,34,2]],(x,z)=>{
   const t=terrain(x,z);return t.type==='grass'&&pathDistance(x,z)>1.65&&clearance.every(b=>x<b.min.x-1||x>b.max.x+1||z<b.min.z-1||z>b.max.z+1)?surfaceHeight(x,z,cell):null;
  });
@@ -414,13 +425,13 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  const plantedObstacles=scene.userData.sawaneHarmony?buildObstacleIndex(solid):null;
  const conflicts=plantedObstacles?(x,z,r)=>plantedObstacles.blocks(x,z,x,z,r):null;
- if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,scene.userData.sawaneScenery,scene.userData.sawanePainted?.trees,scene.userData.sawaneComposed,scene.userData.sawaneUprightCedar,scene.userData.sawaneHarmony,conflicts,scene.userData.sawaneStyle,scene.userData.sawaneFarm);scene.add(forest);solid.push(...forest.userData.trunks);}
+ if(ink){const forest=buildInkWoodland(forms.filter((v,i)=>i<9||i%2===0).concat(slopeTrees),soft,woodlandClearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,scene.userData.sawaneScenery,scene.userData.sawanePainted?.trees,scene.userData.sawaneComposed,scene.userData.sawaneUprightCedar,scene.userData.sawaneHarmony,conflicts,scene.userData.sawaneStyle,scene.userData.sawaneFarm);scene.add(forest);solid.push(...forest.userData.trunks);}
  // Screen the cut end of the playable valley with a turn between two groves.
  // Keep the first cedar's whole crown behind the mirror-to-play camera rail.
  const exitGrove=[[-10.66,23.24,4.3,false],[-7.2,22.2,5.1,false],[-5.65,20.94,4.6,true],[-5.1,23.1,5.8,false],[-3.55,23.81,5.2,true],[-1.65,24.49,6.1,false],[-.28,24.65,4.4,false],[-2.24,19.82,4.5,false],[-.51,20.31,5.2,true],[1.15,21.36,4.3,false],[2.62,22.36,5.7,false],[2.35,24.23,4.8,true]];
  if(ink){
   const harmony=scene.userData.sawaneHarmony;
-  const forest=buildInkWoodland(exitGrove,soft,clearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,false,harmony?scene.userData.sawanePainted.trees:null,scene.userData.sawaneStyle?scene.userData.sawaneComposed:null,scene.userData.sawaneStyle?scene.userData.sawaneUprightCedar:null,harmony,conflicts,scene.userData.sawaneStyle);
+  const forest=buildInkWoodland(exitGrove,soft,woodlandClearance,Boolean(scene.userData.natureCraft),scene.userData.natureCards,false,harmony?scene.userData.sawanePainted.trees:null,scene.userData.sawaneStyle?scene.userData.sawaneComposed:null,scene.userData.sawaneStyle?scene.userData.sawaneUprightCedar:null,harmony,conflicts,scene.userData.sawaneStyle);
   scene.add(forest);if(harmony)solid.push(...forest.userData.trunks);
  }
  else for(const [x,z,h,m] of exitGrove)canopy.push(billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,h*(m?1.15:.70),h));

@@ -1,3 +1,4 @@
+import {regionalClearance} from './sawane-regional-tree.mjs?v=treeUnity1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {inkTexture} from './toon.mjs';
@@ -111,20 +112,24 @@ function leafMaterial(tex){
 export function makeWillowForms(trees,textures){
  const atlas=textures?.willowLeaves,tex=atlas??textures?.willow;
  if(!tex||!trees.length)return null;
- const branchMesh=meshData(),leafMesh={...meshData(),uv:[]},group=new T.Group();
+ const branchMesh=meshData(),leafMesh={...meshData(),uv:[]},group=new T.Group(),woodAnchors=[],leafAnchors=[];
  group.name='lakeside-willows';group.userData.natureCanopies=trees;
  trees.forEach((tree,i)=>{
-  const rig=willowAnatomy(tree);
+  const rig=willowAnatomy(tree),wStart=branchMesh.p.length,lStart=leafMesh.p.length;
   limb(branchMesh,rig.trunk,9,.42+i*.71);roots(branchMesh,tree,i,rig.direction);
   rig.branching.forEach((path,j)=>limb(branchMesh,path,7,1+i*.63+j*.49));
   rig.fronds.forEach((f,j)=>spray(leafMesh,f,Boolean(atlas),j));
+  const anchor=[tree.x+rig.direction[0]*tree.sy*.22,tree.y,tree.z+rig.direction[1]*tree.sy*.22,tree.sy];
+  woodAnchors.push({anchor,p:branchMesh.p.slice(wStart)});leafAnchors.push({anchor,p:leafMesh.p.slice(lStart)});
  });
- const wood=new T.Mesh(geometryFor(branchMesh),woodMaterial);wood.name='willow-solid-wood';
+ const wood=new T.Mesh(geometryFor(branchMesh),woodMaterial.clone());wood.name='willow-solid-wood';
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(leafMesh.p,3));
  geometry.setAttribute('color',new T.Float32BufferAttribute(leafMesh.c,3));
  geometry.setAttribute('uv',new T.Float32BufferAttribute(leafMesh.uv,2));geometry.computeBoundingSphere();
- const leaves=new T.Mesh(geometry,leafMaterial(tex));leaves.name='willow-leaf-sprays';
+ const leafBase=leafMaterial(tex),paint=leafBase.clone();paint.onBeforeCompile=leafBase.onBeforeCompile;
+ const leaves=new T.Mesh(geometry,paint);leaves.name='willow-leaf-sprays';leaves.userData.foregroundPaint=true;
+ regionalClearance(wood,woodAnchors,true);regionalClearance(leaves,leafAnchors,true);
  group.add(wood,leaves);
  return group;
 }

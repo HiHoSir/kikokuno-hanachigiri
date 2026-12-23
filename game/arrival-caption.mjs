@@ -1,0 +1,34 @@
+import {setRubyText} from './furigana.mjs?v=guardianTalk1';
+
+export const ARRIVAL_CAPTION_MS=2350;
+const areaNames={
+ valley:'沢音の家（鏡の祠）',field:'北東の大陸・山裾',world:'北東の大陸・フィールド',
+ lake:'湖畔の村',island:'花霞野・フィールド',tenyo:'天妖の社',
+ earth:'土鈴の里',clay:'粘土の洞窟',earthland:'山の向こうの大地'
+};
+export function areaCaptionName(zone,point={}){
+ if(zone==='lake'){
+  if(point.x>17)return '湖の対岸';
+  if(point.x<-24)return '蛟の淵';
+  if(point.x<-16.4&&point.z<4&&point.z>-13)return '沢の古道';
+ }
+ return areaNames[zone]??'';
+}
+// Only an actual arrival calls show. No frame-by-frame refresh or persistent
+// map title; a later arrival replaces the previous toast and its timer.
+export function createArrivalCaption(element,{write=setRubyText,schedule=setTimeout,cancel=clearTimeout}={}){
+ let timer=null;
+ const hide=()=>{
+  if(timer!==null)cancel(timer);
+  timer=null;element.hidden=true;
+ };
+ return {
+  hide,
+  show(name){
+   hide();
+   if(!name)return;
+   write(element,name);element.hidden=false;
+   timer=schedule(()=>{timer=null;element.hidden=true;},ARRIVAL_CAPTION_MS);
+  }
+ };
+}

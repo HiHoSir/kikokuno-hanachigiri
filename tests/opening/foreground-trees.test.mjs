@@ -42,3 +42,39 @@ test('volumetric trees and cards fade as entire trees, not a hole following the 
   assert.doesNotMatch(shader.fragmentShader,/coversPlayer|playerRay|lensGap|linkWood/);
  }
 });
+
+test('the Sawane valley trees use the shared foreground fade at the real road and water-mirror arrivals',async()=>{
+ const {build}=await import('../../game/scene.mjs');
+ const {decodeElder}=await import('../../game/valley-cast.mjs');
+ const {valleyAssetFor}=await import('./valley-audit-assets.mjs');
+ const {fixedPose}=await import('../../game/fixed-view.mjs');
+ const {surfaceHeight,terrainGrid}=await import('../../game/foundation.mjs');
+ const {VALLEY_RETURN}=await import('../../game/northeast-field.mjs');
+ const {VALLEY_MIRROR_RETURN}=await import('../../game/mirror-journey.mjs');
+ const old=T.TextureLoader.prototype.load;T.TextureLoader.prototype.load=()=>new T.Texture();
+ try{
+  const s=new T.Scene(),tex=new T.Texture();
+  Object.assign(s.userData,{sawaneHarmony:true,sawanePainted:{trees:tex,herbs:tex},sawaneComposed:tex,sawaneUprightCedar:tex,sawaneStyle:tex,sawaneGround:true,sawaneFarm:true,sawaneBunds:true,sawaneGarden:true});
+  const elders=Object.fromEntries(['farmer','host'].map(r=>[r,decodeElder(valleyAssetFor(r))]));
+  const stage=build(s,false,true,elders,true,true);
+  const forest=s.children.filter(o=>o.name==='ink-woodland');
+  for(const grove of forest){
+   for(const m of grove.children.filter(m=>m.isMesh&&m.material.map)){
+    assert.equal(typeof m.userData.updateOccludingCanopy,'function',m.name);
+    assert.equal(m.geometry.attributes.treeAnchor.count,m.geometry.attributes.position.count);
+   }
+  }
+  for(const at of [VALLEY_RETURN,VALLEY_MIRROR_RETURN]){
+   for(const aspect of [.46,1.78]){
+    const eye=new T.Vector3(...fixedPose(at,aspect).eye),target=new T.Vector3(at.x,surfaceHeight(at.x,at.z,terrainGrid(false))+.72,at.z);
+    for(const grove of forest)for(const m of grove.children)if(m.userData.updateOccludingCanopy)m.userData.updateOccludingCanopy(target,eye);
+    const cam=new T.PerspectiveCamera(60,aspect,.09,160),ray=new T.Raycaster();
+    cam.position.copy(eye);cam.lookAt(...fixedPose(at,aspect).focus);cam.updateMatrixWorld();s.updateMatrixWorld(true);
+    for(const [x,y] of [[0,0],[-.55,0],[.55,0],[0,-.5],[0,.5]]){
+     ray.setFromCamera(new T.Vector2(x,y),cam);ray.far=1.35;
+     assert.equal(ray.intersectObjects(forest,true).length,0,'arrival lens must stay clear of the grove');
+    }
+   }
+  }
+ }finally{T.TextureLoader.prototype.load=old;}
+});

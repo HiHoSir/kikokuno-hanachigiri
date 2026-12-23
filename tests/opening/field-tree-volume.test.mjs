@@ -6,9 +6,9 @@ import {fieldTreeVolumeEnabled} from '../../game/field-tree-settings.mjs';
 import {buildNorthEastField} from '../../game/northeast-field-scene.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
 
-test('live field shows volumetric trees by default and retains the previous tree looks',()=>{
+test('live field uses the same painted card woodland, with volume reserved for explicit trials',()=>{
  for(const area of ['field','world']){
-  assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors',null),true);
+  assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors',null),false);
   assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors','volume'),true);
   for(const mode of ['cards','camera','fixed'])assert.equal(fieldTreeVolumeEnabled(area,'lake-exteriors',mode),false);
   assert.equal(fieldTreeVolumeEnabled(area,'sawane-regions',null),false);

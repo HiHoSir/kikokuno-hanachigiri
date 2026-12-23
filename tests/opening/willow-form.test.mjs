@@ -64,3 +64,11 @@ test('featured trees keep the same impassable roots and preserve the bridge pass
   }
  }
 });
+
+test('both the willow wood and leaf sprays use whole-tree foreground transparency',()=>{
+ const group=makeWillowForms([tree],{willowLeaves:new T.Texture()});
+ for(const o of group.children){
+  assert.equal(typeof o.userData.updateOccludingCanopy,'function',o.name);
+  assert.equal(o.geometry.attributes.treeAnchor.count,o.geometry.attributes.position.count);
+ }
+});

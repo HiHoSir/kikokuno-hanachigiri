@@ -2,9 +2,9 @@ import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=g
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=sharedLocal1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=paddyClarity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=wholeOccluder1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=wholeOccluder1';
+import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {placeShopSigns} from './shop-signs.mjs?v=guardianTalk1';
@@ -15,7 +15,7 @@ import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=guardianTalk1';
-import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=wholeOccluder1';
+import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=treeUnity1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=mineProps1';
@@ -328,7 +328,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    const s=1.9+2.4*hash(i,6),kind=['cedar','pine','maple','cedar','amber'][i%5];
    trees.push({kind,x,z,y:height(x,z)-.055,sx:s*.85,sy:s,sz:s*.91,angle:hash(i,10)*6.28,tone:.91});if(earthWalkable(zone,x,z,.18,true))solids.push({x,z,rx:s*.10,rz:s*.10});
   }
-  const group=(scene.userData.sawaneRegional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'earth-woodland',{height,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:(x,z)=>earthTerrain(zone,x,z,true).path}):null)??placeLibrary(inkTreeLibrary(soft,true),trees,soft,'earth-woodland');
+  const group=(scene.userData.sawaneRegional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'earth-woodland',{height,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>earthTerrain(zone,x,z,true).path):undefined}):null)??placeLibrary(inkTreeLibrary(soft,true),trees,soft,'earth-woodland');
   group.userData.natureCanopies=trees;scene.add(group);
   for(let i=0;i<80;i++){const x=b.w+hash(i,22)*(b.e-b.w),z=b.n+hash(i,23)*(b.s-b.n),t=earthTerrain(zone,x,z,true);if(t.path<1.68||village&&crackDist(x,z)<1.8||solids.some(p=>Math.hypot(x-p.x,z-p.z)<Math.max(p.rx,p.rz)+.55))continue;
    const s=.22+hash(i,25)**2*.85;rocks.push({kind:i%2?'moss':'bank',x,z,y:height(x,z)-.10,sx:s,sy:s*.82,sz:s*.7,angle:hash(i,26)*6.28,tone:.90});if(s>.60)solids.push({x,z,rx:s*.64,rz:s*.5});}

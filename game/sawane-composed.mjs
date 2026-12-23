@@ -44,7 +44,7 @@ export function crownSurface({x,y,z},profile){
    if(iy<rows&&ix<columns){const i=iy*(columns+1)+ix;indices.push(i,i+1,i+columns+2,i,i+columns+2,i+columns+1);}
   }
  }
- return {p,uv,indices,pivotXZ:[x,z,0]};
+ return {p,uv,indices,pivotXZ:[x,z,0],anchor:[x,y,z,h]};
 }
 export function safeCrown(surface,clearance){
  const b=new T.Box3(),q=new T.Vector3();

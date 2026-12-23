@@ -1,7 +1,8 @@
+import {regionalClearance} from './sawane-regional-tree.mjs?v=treeUnity1';
 import {gardenTreePosition} from './sawane-crops.mjs?v=paddyClarity1';
 import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
-import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=treeFacing1';
+import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=treeUnity1';
 import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
@@ -268,13 +269,13 @@ export function buildInkWoodland(spec,soft,clearance=[],rich=false,cards=null,sa
   result=placeLibrary(library,dressed,soft,'ink-woodland');
   const leaves=fitBoughMesh(batch,paintedTexture);
   if(leaves)result.add(leaves);
-  const composed=displayComposedTrees(profiles,composedTexture);if(composed)result.add(composed);
-  const cedar=displayComposedTrees(cedars,cedarTexture,'sawane-upright-cedar');if(cedar)result.add(cedar);
+  const composed=displayComposedTrees(profiles,composedTexture);if(composed){regionalClearance(composed,profiles);result.add(composed);}
+  const cedar=displayComposedTrees(cedars,cedarTexture,'sawane-upright-cedar');if(cedar){regionalClearance(cedar,cedars);result.add(cedar);}
   result.userData.shapedTrees=profiles.length+cedars.length;
   const middle=displayComposedTrees(midProfiles,styleTexture,'sawane-profile-middle');
   const middleCedar=displayComposedTrees(midCedars,cedarTexture,'sawane-profile-cedars');
-  if(middle)result.add(middle);
-  if(middleCedar)result.add(middleCedar);
+  if(middle){regionalClearance(middle,midProfiles);result.add(middle);}
+  if(middleCedar){regionalClearance(middleCedar,midCedars);result.add(middleCedar);}
   if(styleTexture)result.userData.styledBackgroundTrees=midProfiles.length+midCedars.length;
   if(harmony)result.userData.siteAudit=siteAudit;
   result.userData.sawanePaintedTrees=batch.length;

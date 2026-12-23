@@ -1,20 +1,20 @@
 import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=fieldVolume1';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
-import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeFacing1';
+import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeUnity1';
 
 const CANOPY_OPACITY=.46;
-function regionalClearance(mesh,surfaces,precise=false){
+export function regionalClearance(mesh,surfaces,precise=false){
  const focus={value:new T.Vector3(1e5,1e5,1e5)},active={value:0},trees=[];
  for(const q of surfaces){
   for(let i=0;i<q.p.length;i+=3)trees.push(...q.anchor);
  }
  mesh.geometry.setAttribute('treeAnchor',new T.Float32BufferAttribute(trees,4));
- const brush=mesh.userData.solidTrees?mesh.material.onBeforeCompile:null;
- const volume=Boolean(brush||mesh.userData.detailSprays);
+ const brush=(mesh.userData.solidTrees||mesh.userData.foregroundPaint)?mesh.material.onBeforeCompile:null;
+ const volume=Boolean(mesh.userData.solidTrees||mesh.userData.detailSprays);
  const opacity=CANOPY_OPACITY;
  const shade=(material,pass)=>{
-  material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'');
+  material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(mesh.userData.foregroundPaint?'-leaf-paint':brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'');
   material.onBeforeCompile=(s,r)=>{
    brush?.call(material,s,r);
    s.uniforms.regionalFocus=focus;s.uniforms.regionalFadeActive=active;

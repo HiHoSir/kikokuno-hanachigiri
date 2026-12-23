@@ -1,12 +1,12 @@
 import {furiganaEnabled} from './furigana.mjs?v=guardianTalk1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=contactLine1';
-import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=wholeOccluder1';
-import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=wholeOccluder1';
+import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=treeUnity1';
+import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=treeUnity1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=paddyClarity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=wholeOccluder1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=wholeOccluder1';
+import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=paddyClarity1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=paddyClarity1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
