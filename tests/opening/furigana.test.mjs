@@ -40,3 +40,43 @@ test('native confirmation stays readable, and off mode preserves the original',(
  assert.equal(furiganaPrompt(s,false),s);
  assert(furiganaPrompt(s).includes('記録（きろく）'));
 });
+
+const pronunciation=s=>rubySegments(s).map(([word,reading])=>reading||word).join('');
+test('earth chapter uses つち for soil and retains ど for real compounds',async()=>{
+ const {earthPages,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES}=await import('../../game/earth-journey.mjs');
+ const pages=[...EARTH_BOND_PAGES,...EARTH_TRAVELLER_PAGES];
+ for(const id of ['potter','earth-traveller','clay-worker','potter-child','clay-worksite','clay-site','earth-guardian'])
+  for(const resolved of [false,true])for(const bell of [false,true])pages.push(...earthPages(id,resolved,false,bell));
+ for(const page of pages)for(const source of page)if(typeof source==='string'&&source.includes('土')){
+  for(const [word,reading] of rubySegments(source)){
+   if(word==='土')assert.equal(reading,'つち',source);
+  }
+ }
+ assert.equal(pronunciation('土'), 'つち');
+ assert.equal(pronunciation('土を守る'), 'つちをまもる');
+ assert.equal(pronunciation('土鈴の番人'), 'どれいのばんにん');
+ assert.equal(pronunciation('粘土の洞窟'), 'ねんどのどうくつ');
+ assert.equal(pronunciation('土間'), 'どま');
+ assert.equal(pronunciation('土地'), 'とち');
+ assert.equal(pronunciation('土掘りの里人'), 'つちほりのさとびと');
+});
+
+test('common context-sensitive compounds read naturally instead of isolated on-readings',()=>{
+ for(const [s,expected] of [
+  ['二人','ふたり'],['二人連れ','ふたりづれ'],['小魚','こざかな'],['一本','いっぽん'],['一泊','いっぱく'],
+  ['峠道','とうげみち'],['淵の主','ふちのぬし'],['旅の方','たびのかた'],['上手へ流れる','かみてへながれる'],
+  ['上手にできた','じょうずにできた'],['石の陰','いしのかげ'],['手を入れる','てをいれる'],
+  ['籠手','こて'],['小上がり','こあがり'],['前腕','ぜんわん'],['下唇','したくちびる'],
+  ['笠の縁','かさのふち'],['何の印','なんのしるし'],['式神','しきがみ'],['旅装束','たびしょうぞく'],['一太刀','ひとたち'],['来られた','こられた'],['一間','ひとま']
+ ])assert.equal(pronunciation(s),expected,s);
+});
+
+test('shared battle and equipment texts are in the actual production ruby dictionary',async()=>{
+ const {GEAR_GOODS,EQUIPMENT_SLOTS}=await import('../../game/equipment.mjs');
+ for(const s of ['土鈴の番人は改心した。','会心の一撃！ ダメージ 32。',...GEAR_GOODS.flatMap(item=>[item.name,item.description,item.name+'を購入しました。装備タブで着けられます。']),...EQUIPMENT_SLOTS.flatMap(s=>[s.label,s.original])]){
+  assert.equal(plainText(rubySegments(s)),s);
+  assert(!rubySegments(s).some(([word,reading])=>/\p{Script=Han}/u.test(word)&&!reading),s);
+ }
+ assert.equal(pronunciation('柿渋の籠手'),'かきしぶのこて');
+ assert.equal(pronunciation('土鈴の番人は改心した。'),'どれいのばんにんはかいしんした。');
+});

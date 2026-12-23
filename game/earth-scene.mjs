@@ -6,7 +6,7 @@ import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {placeShopSigns} from './shop-signs.mjs?v=doreiGuardian1';
+import {placeShopSigns} from './shop-signs.mjs?v=rubyContext1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=lakeDoorSpace1';

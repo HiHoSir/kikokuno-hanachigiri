@@ -10,21 +10,31 @@ const tokenizer=await new Promise((ok,fail)=>kuromoji.builder({dicPath:dict}).bu
 const base=path.resolve(new URL('..',import.meta.url).pathname),han=/[\p{Script=Han}々〆]/u;
 const hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 const custom=JSON.parse(fs.readFileSync(path.join(base,'tools/furigana-readings.json'),'utf8'));
-const names=Object.keys(custom.names).sort((a,b)=>b.length-a.length);
+// Protect established names and context-sensitive phrases before tokenization.
+// Single-character defaults belong in words, never substring matching.
+const protectedReadings={...custom.compounds,...custom.names};
+const names=Object.keys(protectedReadings).sort((a,b)=>b.length-a.length);
 const nameRegex=new RegExp(names.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
-const phrases=new Set([...Object.keys(custom.names),...Object.keys(custom.words),...custom.examples]);
-for(const folder of ['game','prototypes/current/dist/lake-interior-3d']){
- for(const entry of fs.readdirSync(path.join(base,folder))){
-  if(!/\.(mjs|html)$/.test(entry)||entry.startsWith('furigana'))continue;
-  const file=fs.readFileSync(path.join(base,folder,entry),'utf8');
-  if(entry.endsWith('.mjs')){
-   try{for(const token of acorn.tokenizer(file,{ecmaVersion:'latest',sourceType:'module'})){
-    if(['string','template'].includes(token.type.label)&&typeof token.value==='string'&&han.test(token.value))phrases.add(token.value);
-   }}catch(error){throw Error(entry+': '+error.message);}
-  }else{
-   for(const m of file.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'').matchAll(/>([^<>]+)</g)){
-    if(han.test(m[1]))phrases.add(m[1].trim());
-   }
+const phrases=new Set([...Object.keys(protectedReadings),...Object.keys(custom.words),...custom.examples]);
+// Include the active shared battle/shop modules actually imported by the
+// main game. Unrelated prototypes and old archived material are excluded.
+const sources=[
+ ...['game','prototypes/current/dist/lake-interior-3d'].flatMap(folder=>
+  fs.readdirSync(path.join(base,folder)).filter(entry=>/\.(mjs|html)$/.test(entry)&&!entry.startsWith('furigana')).map(entry=>path.join(folder,entry))),
+ 'prototypes/combat-lab/dist/state.mjs',
+ 'prototypes/combat-lab/dist/new-motions.mjs',
+ 'prototypes/current/dist/gear-study/shop.mjs',
+ 'prototypes/current/dist/equipment-menu-study/equipment.mjs'
+];
+for(const entry of sources){
+ const file=fs.readFileSync(path.join(base,entry),'utf8');
+ if(entry.endsWith('.mjs')){
+  try{for(const token of acorn.tokenizer(file,{ecmaVersion:'latest',sourceType:'module'})){
+   if(['string','template'].includes(token.type.label)&&typeof token.value==='string'&&han.test(token.value))phrases.add(token.value);
+  }}catch(error){throw Error(entry+': '+error.message);}
+ }else{
+  for(const m of file.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'').matchAll(/>([^<>]+)</g)){
+   if(han.test(m[1]))phrases.add(m[1].trim());
   }
  }
 }
@@ -68,7 +78,7 @@ function annotate(s){
  let at=0;
  for(const m of s.matchAll(nameRegex)){
   if(m.index>at)tokenize(s.slice(at,m.index));
-  push(m[0],custom.names[m[0]]);
+  push(m[0],protectedReadings[m[0]]);
   at=m.index+m[0].length;
  }
  if(at<s.length)tokenize(s.slice(at));
