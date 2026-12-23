@@ -98,7 +98,7 @@ export function addSawanePaddyLife(scene,{ground,height}){
    transformed.x *= 1.0 - abs(instancePaddle.x) * paddleWeight * .16;
   `);
  };
- const submerged=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.71,depthWrite:false});
+ const submerged=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:false,opacity:1,depthWrite:true});
  submerged.customProgramCacheKey=()=> 'sawane-tadpole-wiggle';
  submerged.onBeforeCompile=s=>{
   s.uniforms.paddyLifeClock=clock;
@@ -137,8 +137,8 @@ export function addSawanePaddyLife(scene,{ground,height}){
    for(let j=0;j<3;j++){
     const phase=t*(1.24+j*.08)+index*1.1+j*2.08;
     const x=s.x+.30*Math.sin(phase)+.07*Math.cos(j*TAU/3),z=s.z+.22*Math.cos(phase-.23)+.063*Math.sin(j*TAU/3);
-    // The legacy water face is opaque. Faded flat silhouettes simulate seeing through it.
-    place(tadpoles,i*3+j,x,s.y+.006,z,Math.atan2(.30*Math.cos(phase),-.22*Math.sin(phase-.23)),TADPOLE_SCALE*(.81+j*.07));
+    // The water now transmits the actual submerged geometry.
+    place(tadpoles,i*3+j,x,Math.max(height(x,z)+.015,s.y-.040),z,Math.atan2(.30*Math.cos(phase),-.22*Math.sin(phase-.23)),TADPOLE_SCALE*(.81+j*.07));
    }
   }
   feet.needsUpdate=true;striders.instanceMatrix.needsUpdate=true;tadpoles.instanceMatrix.needsUpdate=true;

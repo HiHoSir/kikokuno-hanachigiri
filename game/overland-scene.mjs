@@ -3,6 +3,7 @@ import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from
 import {FAR_WORLD} from './lake-voyage.mjs?v=contactLine1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
+import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=springClarity1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
@@ -153,14 +154,19 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   const d=deepLake(x+.41,z+.42);if(d>.56)continue;
   const tint=col(0x91b6a0).lerp(col(0x679e9d),C(-d/6)).multiplyScalar(.94+.083*hash(x,z));
   const vertices=[[x,LAKE,z],[x,LAKE,z+.85],[x+.82,LAKE,z+.85],[x+.82,LAKE,z]];
-  if(regional)regionalWaterQuad(pond,vertices,'lake',(x,z)=>-deepLake(x,z));else Q(pond,...vertices,tint);
+  if(regional)regionalWaterQuad(pond,vertices,'lake',(x,z)=>Math.max(0,LAKE-overlandFloor(x,z,step)));else Q(pond,...vertices,tint);
  }
  addMeadowPockets(scene,[[-4,-12,4,2.8,82,1],[7,-10,4.2,3.2,97,0],[3.8,11.8,4.1,3.6,85,2],[13,7,3.8,4.2,80,2]],(x,z)=>{
   const t=geography(x,z);
   return t.s>1.4&&t.l>1&&Math.min(t.road,t.side,t.east)>2.05?h(x,z):null;
  });
  const localSea=waterFinish(mesh(waters,flat),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';
- scene.add(localSea,waterFinish(mesh(pond,flat),'lake',(x,z)=>-deepLake(x,z)));
+ // The inland lake has a real continuous bed. The wide sea does not:
+ // keep its existing solid surface rather than blending against sky.
+ const lakeDepth=(x,z,y=LAKE)=>Math.max(0,y-overlandFloor(x,z,step));
+ const lakeWater=waterFinish(mesh(pond,createRegionalWater('lake',sun.position,{clearShallows:true,springClarity:true})),'lake',lakeDepth);
+ lakeWater.name='walking-lake';lakeWater.renderOrder=-1;paintRegionalDepth(lakeWater);
+ scene.add(localSea,lakeWater);
  // Continental ridges. The separate flower-mist island uses the atlas placement.
  for(const [x,z,w,d,H,k] of [[-45,-58,26,17,21,0x799084],[16,-68,29,18,25,0x84998c],[53,-59,33,20,29,0x7e9488]]){
   const p=(j,i)=>{const s=j/5,a=i/17*6.283,n=(1-s)*(1+.16*Math.sin(a*4+x));return [x+w*n*Math.cos(a)+s*w*.13,SEA+.05+H*s*(.89+.11*Math.sin(a*2+x)),z+d*n*Math.sin(a)-s*d*.13];};
@@ -337,7 +343,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  function update(t,_opened,_camera,hero){
   nature(t,hero);
   if(last>=0&&Math.abs(t-last)<.075)return;
-  last=t;lines.forEach(({x,z,y:surfaceY,lake,a,w},i)=>{
+  last=t;updateRegionalWater(lakeWater.material,t);lines.forEach(({x,z,y:surfaceY,lake,a,w},i)=>{
    const shallow=surfaceY!==undefined,q=x+(shallow?.055:.31)*Math.sin(t*.43+a),p=z+(shallow?.036:.13)*Math.sin(t*.49+a);
    const y=surfaceY??((lake?LAKE:SEA)+.018),k=w*(.57+.43*Math.sin(t*.51+a)**2);
    pos.setXYZ(i*3,q,y,p);pos.setXYZ(i*3+1,q+k,y,p-.04);pos.setXYZ(i*3+2,q+k*.43,y,p+.048);

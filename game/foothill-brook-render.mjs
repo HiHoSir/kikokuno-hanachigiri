@@ -1,17 +1,19 @@
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
 import {waterFinish} from './nature-polish.mjs?v=nature1';
 import * as T from './assets/three.mjs';
-import {fieldBrook,fieldShore} from './northeast-field.mjs?v=contactLine1';
+import {createRegionalWater,paintRegionalDepth,updateRegionalWater,mountSubmergedStones} from './sawane-water-surface.mjs?v=springClarity1';
+import {fieldBrook,fieldShore,fieldGround,fieldGrid} from './northeast-field.mjs?v=contactLine1';
 import {face,geometryFor} from './ink-props.mjs';
 
 export function addFieldBrook(scene,ink,soft,atmosphere){
  const regional=ink&&!soft&&Boolean(scene.userData.sawaneRegional);
- const data={p:[],c:[]},material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+ const data={p:[],c:[]},material=createRegionalWater('brook',scene.children.find(o=>o.isDirectionalLight)?.position,{clearShallows:true,springClarity:true,flowAxis:'z'});
+ const depth=(x,z,y=fieldBrook(x,z).y)=>Math.max(0,y-fieldGround(x,z,fieldGrid(soft)));
  const strip=(x,z)=>[x,fieldBrook(x,z).y,z];
  const color=(a,b)=>new T.Color(a).lerp(new T.Color(b),.6);
  const depthAt=(x,z)=>{
   const w=fieldBrook(x,z);
-  return [Math.max(0,(1-Math.min(1,w.distance/w.width))*(1-w.ford*.69)),.98+.05*Math.sin(z*.94+x*.51)];
+  return [depth(x,z),.98+.05*Math.sin(z*.94+x*.51)];
  };
  for(let z=-14.4;z<14.2;z+=.21){
   const h=z+.21,a=fieldBrook(0,z),b=fieldBrook(0,h);
@@ -26,11 +28,13 @@ export function addFieldBrook(scene,ink,soft,atmosphere){
    else {face(data,p,t,s,c);face(data,p,s,r,c);}
   }
  }
- const river=waterFinish(new T.Mesh(geometryFor(data),material),'brook',(x,z)=>{const b=fieldBrook(x,z);return 1.1*(1-Math.min(1,b.distance/b.width))-.34*b.ford;});river.name='foothill-brook';scene.add(river);
+ const river=waterFinish(new T.Mesh(geometryFor(data),material),'brook',depth);river.name='foothill-brook';river.renderOrder=-1;paintRegionalDepth(river);scene.add(river);
+ mountSubmergedStones(scene,{bounds:[-14,8,-14.4,13.6],spacing:.58,bed:(x,z)=>fieldGround(x,z,fieldGrid(soft)),water:(x,z)=>{const w=fieldBrook(x,z);return w.active&&Math.abs(x-w.center)<w.width*.93?w.y:NaN;}},soft,'foothill-submerged-shallows');
+
  const count=soft?24:43,strokes=new Float32Array(count*9);
  const positions=new T.BufferAttribute(strokes,3).setUsage(T.DynamicDrawUsage);
  const g=new T.BufferGeometry();g.setAttribute('position',positions);
- const gleams=new T.Mesh(g,new T.MeshBasicMaterial({color:regional?0xe1ebcc:0xd5e2c9,side:T.DoubleSide,transparent:true,opacity:regional?.50:.56,depthWrite:false}));
+ const gleams=new T.Mesh(g,new T.MeshBasicMaterial({color:regional?0xe1ebcc:0xd5e2c9,side:T.DoubleSide,transparent:true,opacity:regional?.36:.42,depthWrite:false}));
  gleams.name='moving-brook-gleams';gleams.frustumCulled=false;scene.add(gleams);
  const rings=new T.Group(),ringMaterial=new T.MeshBasicMaterial({color:0xdbeacb,transparent:true,opacity:.44,depthWrite:false,side:T.DoubleSide});
  for(let i=0;i<2;i++){
@@ -40,7 +44,7 @@ export function addFieldBrook(scene,ink,soft,atmosphere){
  let last=-1,prev=null,travel=0,stepAt=-4,from=null;
  function update(t,player){
   if(last>=0&&Math.abs(t-last)<.043)return;
-  last=t;
+  last=t;updateRegionalWater(material,t,true);
   for(let i=0;i<count;i++){
    const z=-14+((i*3.733+t*(.49+(i%7)*.025))%26.2),a=fieldBrook(0,z),k=((i*17)%29)/28-.5;
    const x=a.center+k*a.width*1.56,w=.014+.024*(i%4)/3,y=a.y+.014,s=.16+.27*(i%7)/6;

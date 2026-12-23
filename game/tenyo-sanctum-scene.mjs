@@ -1,14 +1,14 @@
 import {furiganaEnabled} from './furigana.mjs?v=guardianTalk1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=contactLine1';
-import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=contactLine1';
-import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=contactLine1';
+import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=springClarity1';
+import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=springClarity1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeFacing1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=sawaneGround1';
-import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=caveNetwork1';
+import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=springClarity1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneWater1';
 import {canopyShade} from './nature-polish.mjs?v=mizuchiPool1';
 import {celMaterial} from './toon.mjs';

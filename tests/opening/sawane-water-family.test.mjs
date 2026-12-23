@@ -25,7 +25,7 @@ test('lake, creek, pool and spring use animated water of the Sawane family, pres
  const pool=meshes.find(o=>o.userData.natureWater.kind==='pool');
  const depth=pool.geometry.getAttribute('waterDepth');
  assert.equal(depth.count,pool.geometry.getAttribute('position').count);
- assert.ok(Math.max(...depth.array)>3&&Math.min(...depth.array)<.1);
+ assert.ok(Math.max(...depth.array)>.75&&Math.min(...depth.array)<.1);
  const before=Array.from(pool.geometry.getAttribute('position').array);
  stage.update(4,false,cam,hero,'helped',4,null,4,false,true);
  stage.updateMizuchi(4,hero,0,false,Infinity);

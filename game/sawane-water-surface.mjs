@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {inkRockLibrary,placeLibrary} from './ink-props.mjs';
 
 // The original Sawane material and the regional surfaces share the same
 // painted water palette, directional glints and sun response.
@@ -17,19 +18,27 @@ const sunOnWater=` vec3 sunOnWater(vec3 p,float fast){
   float fresnel=pow(1.-max(viewDir.y,0.),4.);
   return vec3(1.,.91,.66)*sunCatch*(.15+.85*openSky)+vec3(.08,.115,.115)*fresnel*(.35+.65*openSky);
  }`;
-export function createSawaneWater({ink=false,reflection=true,lightDir=new T.Vector3(-22,28,14)}={}){
- const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{clock:{value:0},gate:{value:0},brook:{value:0},reflection:{value:reflection?1:0},lightDir:{value:lightDir.clone().normalize()}},vertexShader:`
- varying vec3 p; varying vec3 col;void main(){p=position;col=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+// Equal to the approved clay spring shallow-water transmission. All new
+// outdoor profiles use the same alpha curve; only flow/reflection differ.
+const springTransmission=`float springAlpha(float depthMix,float lace){
+ return mix(.25,.70,depthMix)+.11*lace;
+}`;
+export function createSawaneWater({ink=false,reflection=true,clearShallows=false,lightDir=new T.Vector3(-22,28,14)}={}){
+ const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,transparent:clearShallows,depthWrite:!clearShallows,opacity:clearShallows?.72:1,uniforms:{clock:{value:0},gate:{value:0},brook:{value:0},reflection:{value:reflection?1:0},lightDir:{value:lightDir.clone().normalize()}},vertexShader:`
+ varying vec3 p; varying vec3 col;
+ ${clearShallows?'attribute float waterDepth; varying float vWaterDepth;':''}
+ void main(){p=position;col=color;${clearShallows?'vWaterDepth=waterDepth;':''}gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
  `,fragmentShader:`
  uniform float clock,gate,brook,reflection;uniform vec3 lightDir;varying vec3 p,col;
 ${sunOnWater}
+ ${clearShallows?'varying float vWaterDepth; '+springTransmission:''}
  void main(){
   bool river=p.x>10.9;
   if(brook>.5){
    float curl=sin(p.z*.89+p.x*1.74+sin(p.z*1.21)*.65);
    float glimmer=smoothstep(.37,.96,sin(p.z*1.21-clock*1.8+p.x*4.6));
    vec3 baseWet=mix(vec3(.048,.18,.163),vec3(.15,.34,.283),.52+.34*curl);
-   gl_FragColor=vec4(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),1.);
+   gl_FragColor=vec4(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),glimmer*.5)':'1.'});
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    return;
@@ -47,11 +56,12 @@ ${sunOnWater}
   water += (tonal-dot(water,vec3(.27,.55,.18)))*.68;
   water+=sunOnWater(p,river?1.:.20);
   if(gate>.5 && p.z < -1.8 && p.z > -4.5)water+=.035*lace;
-  gl_FragColor=vec4(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},1.);
+  gl_FragColor=vec4(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),lace)':'1.'});
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
  material.userData.waterFamily='sawane';
+ material.userData.springClarity=clearShallows;
  return material;
 }
 
@@ -60,11 +70,11 @@ ${sunOnWater}
 const modes={lake:0,brook:1,pool:2,spring:3};
 export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),options={}){
  if(!Object.hasOwn(modes,kind))throw new Error('Unknown water profile: '+kind);
- const fall=kind==='spring',clear=kind==='pool'&&options.clearShallows===true;
+ const fall=kind==='spring',clear=!fall&&options.clearShallows===true,clarity=clear&&options.springClarity===true;
  const material=new T.ShaderMaterial({
-  side:T.DoubleSide,vertexColors:true,transparent:fall||clear,depthWrite:!fall&&!clear,fog:true,
+  side:T.DoubleSide,vertexColors:true,transparent:fall||clear,depthWrite:!fall&&!clear,opacity:clarity?.72:1,fog:true,
   uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{
-   clock:{value:0},reflection:{value:1},restored:{value:0},clearShallows:{value:Number(clear)},caveStill:{value:Number(kind==='pool'&&options.caveStill===true)},lightDir:{value:lightDir.clone().normalize()}
+   clock:{value:0},reflection:{value:1},restored:{value:0},clearShallows:{value:Number(clear)},springClarity:{value:Number(clarity)},flowZ:{value:Number(options.flowAxis==='z')},caveStill:{value:Number(kind==='pool'&&options.caveStill===true)},lightDir:{value:lightDir.clone().normalize()}
   }]),
   defines:{WATER_MODE:modes[kind]},
   vertexShader:`
@@ -90,7 +100,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
    }
   `,
   fragmentShader:`
-   uniform float clock,reflection,restored,clearShallows,caveStill;
+   uniform float clock,reflection,restored,clearShallows,caveStill,springClarity,flowZ;
    uniform vec3 lightDir;
    varying vec3 p,col;
    #if WATER_MODE == 3
@@ -100,6 +110,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
    #endif
    #include <fog_pars_fragment>
    ${sunOnWater}
+   ${springTransmission}
    void main(){
     vec3 water;
     float alpha=1.;
@@ -117,7 +128,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
     #else
      #if WATER_MODE == 1
       float direction=mix(1.,-1.,(1.-restored)*smoothstep(-3.0,-2.2,p.x)*(1.-smoothstep(2.3,3.0,p.x)));
-      vec2 q=vec2(p.z+.43*p.x,p.x-clock*.9*direction);
+      vec2 q=mix(vec2(p.z+.43*p.x,p.x-clock*.9*direction),vec2(p.x+.05*sin(p.z*.55),p.z-clock*.9),flowZ);
       float strength=.83,fast=1.;
      #elif WATER_MODE == 2
       vec2 q=vec2(p.z+.43*p.x+.20*sin(p.x*1.0+p.z*.66),p.x-clock*.19+.24*sin(p.z*1.7));
@@ -149,7 +160,6 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
      water=mix(water,vec3(.045,.22,.23),shadow*.25*strength);
      water=mix(water,vec3(.83,.94,.89),strength*(lace*.65+glint*.25));
      water+=sunOnWater(p,fast)*.30;
-     #if WATER_MODE == 2
      if(clearShallows>.5){
       // Draw the actual riverbed beneath the surface, not a fake painted
       // shallow color. Reflected lines remain visible across the entire route.
@@ -159,9 +169,11 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
       water=mix(water,vec3(.38,.61,.57),shallow*.27*(1.-caveStill*.48));
       water=mix(water,vec3(.89,.96,.86),shallow*(caustic*.34+lace*.20)*(1.-caveStill*.68));
       alpha=clamp(mix(.30,.96,depthMix)+shallow*(.28*lace+.16*glint+.14*caustic),.25,.97);
-      if(caveStill>.5){water=mix(water,vec3(.035,.20,.20),.42);alpha=mix(.25,.70,depthMix)+.11*lace;}
+      if(caveStill>.5){water=mix(water,vec3(.035,.20,.20),.42);alpha=springAlpha(depthMix,lace);}
+      // Preserve the cave's clear transmission near the visible bed; over
+      // genuinely deep water return to a solid body instead of showing void.
+      if(springClarity>.5)alpha=mix(springAlpha(depthMix,lace),1.,smoothstep(1.35,2.8,vWaterDepth));
      }
-     #endif
     #endif
     gl_FragColor=vec4(water,alpha);
     #include <tonemapping_fragment>
@@ -173,6 +185,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
  material.userData.waterFamily='sawane';
  material.userData.waterKind=kind;
  material.userData.clearShallows=clear;
+ material.userData.springClarity=clarity;
  return material;
 }
 export function updateRegionalWater(material,t,restored=false){
@@ -184,8 +197,35 @@ export function updateRegionalWater(material,t,restored=false){
 // and no extra water geometry; only one scalar per existing vertex.
 export function paintRegionalDepth(mesh){
  const sample=mesh.userData.natureWater.depth;
- const pos=mesh.geometry.getAttribute('position'),depth=new Float32Array(pos.count);
+ const pos=mesh.geometry.getAttribute('position'),prev=mesh.geometry.getAttribute('waterDepth'),depth=prev?.count===pos.count?prev.array:new Float32Array(pos.count);
  for(let i=0;i<pos.count;i++)depth[i]=Math.max(0,sample(pos.getX(i),pos.getZ(i),pos.getY(i)));
- mesh.geometry.setAttribute('waterDepth',new T.BufferAttribute(depth,1));
+ if(prev?.count===pos.count)prev.needsUpdate=true;else mesh.geometry.setAttribute('waterDepth',new T.BufferAttribute(depth,1));
  return mesh;
+}
+
+
+// Reuse the existing rounded regional stone meshes as real underwater detail.
+// Only sample a shallow, permanently submerged bed; distant deep water,
+// steep banks, cultivated paddies, and traversability remain untouched.
+export function submergedStoneSites({bounds,spacing=.72,bed,water}){
+ const [x0,x1,z0,z1]=bounds,sites=[];
+ const hash=(i,j,k)=>{const n=Math.sin(i*73.62+j*39.83+k*19.17)*43758.545;return n-Math.floor(n);};
+ for(let j=0;z0+j*spacing<z1;j++)for(let i=0;x0+i*spacing<x1;i++){
+  if(hash(i,j,1)<.31)continue;
+  const x=x0+(i+.12+.76*hash(i,j,2))*spacing,z=z0+(j+.12+.76*hash(i,j,3))*spacing;
+  const level=water(x,z),base=bed(x,z),d=level-base;
+  if(!Number.isFinite(d)||d<.15||d>1.12)continue;
+  const size=.10+.13*hash(i,j,4),sy=size*(.44+.23*hash(i,j,5));
+  const samples=[base,...[-1,1].flatMap(a=>[-1,1].map(b=>bed(x+a*size*.7,z+b*size*.65)))];
+  if(samples.some(v=>!Number.isFinite(v))||Math.max(...samples)-Math.min(...samples)>.13)continue;
+  const y=Math.min(...samples)+.006;
+  if(y+sy>level-.035)continue;
+  sites.push({x,y,z,sx:size,sy,sz:size*(.65+.35*hash(i,j,6)),kind:hash(i,j,7)>.45?'brook':'bank',angle:6.28*hash(i,j,8),tone:1.05+.38*hash(i,j,9)});
+ }
+ return sites;
+}
+export function mountSubmergedStones(scene,config,soft,name='submerged-shallows'){
+ const sites=submergedStoneSites(config);
+ if(sites.length)scene.add(placeLibrary(inkRockLibrary(),sites,soft,name));
+ return sites;
 }

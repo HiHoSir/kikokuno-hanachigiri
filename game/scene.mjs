@@ -1,5 +1,5 @@
-import {createSawaneWater} from './sawane-water-surface.mjs?v=caveNetwork1';
-import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=sawanePaddle1';
+import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=springClarity1';
+import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=springClarity1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneGarden1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
@@ -217,14 +217,16 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   }
  }
  const mountainFrame=mesh(surround,groundMat??celMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(mountainFrame);
- const water=createSawaneWater({ink,reflection:atmosphere,lightDir:sun.position});
- const waterMesh=waterFinish(mesh(surf,water),'paddy',()=>.43);waterMesh.userData.water=true;scene.add(waterMesh);
+ const water=createSawaneWater({ink,reflection:atmosphere,clearShallows:true,lightDir:sun.position});
+ const bedDepth=(x,z,y=terrain(x,z).wet??terrain(x,z).y)=>Math.max(0,y-meshGroundHeight(x,z,cell));
+ const waterMesh=waterFinish(mesh(surf,water),'paddy',bedDepth);waterMesh.userData.water=true;waterMesh.renderOrder=-1;paintRegionalDepth(waterMesh);scene.add(waterMesh);
  const updatePaddyLife=scene.userData.sawaneGarden?addSawanePaddyLife(scene,{ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell)}):null;
  let brookMaterial=null;
  if(ink){
   brookMaterial=water.clone();brookMaterial.uniforms.brook.value=1;
-  const b=waterFinish(mesh(brookSurface,brookMaterial),'brook',()=>.68);b.userData.water=true;b.userData.brook=true;scene.add(b);
+  const b=waterFinish(mesh(brookSurface,brookMaterial),'brook',bedDepth);b.userData.water=true;b.userData.brook=true;b.renderOrder=-1;paintRegionalDepth(b);scene.add(b);
  }
+ mountSubmergedStones(scene,{bounds:[9,18,-12,19],spacing:.55,bed:(x,z)=>meshGroundHeight(x,z,cell),water:(x,z)=>terrain(x,z).type==='stream'?base(x,z)-.255:NaN},soft,'sawane-submerged-shallows');
  const animateBrook=ink?buildInkBrook(scene,soft):null;
  const valleyLife=atmosphere?buildValleyLife(scene,soft):null;
  for(let band=0;band<6;band++){
