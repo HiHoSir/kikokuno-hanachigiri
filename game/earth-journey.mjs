@@ -30,6 +30,16 @@ export const CLAY_WORKSITE=Object.freeze({x:-13.7,z:12,r:1.25});
 export const CLAY_SITE=Object.freeze({x:-10.35,z:-.75,r:1.12});
 export const CLAY_TRACE=Object.freeze({x:8.0,z:-9,r:1.12});
 export const EARTH_BOSS='earth-guardian';
+// The wide mouth of the deepest room, including both route approaches.
+// Membership also handles resuming a save already inside the chamber.
+export const guardianArrival=(zone,p,briefed,resolved)=>zone==='clay'&&briefed&&!resolved&&p.z<=-14.55&&Math.abs(p.x)<=6.5;
+export const earthBriefedFromSave=slot=>Boolean(slot?.earthBriefed||slot?.earthBell||slot?.earthSeen||slot?.earthResolved);
+export const EARTH_BRIEFING_IDS=Object.freeze(['potter','clay-worker']);
+export const EARTH_AFTER_BATTLE_PAGES=[
+ ['緋月','どうして土を固くしてしまったの？ 里のみんなが困っているよ。'],
+ ['土鈴の番人','かつては土鈴の音が、ここまで届いておった。長い間、誰もわしを訪ねなくなった。'],
+ ['土鈴の番人','もう、わしも大地の恵みも必要とされておらぬと思ったのだ。']
+];
 // Two supplies on the separate mining and spring routes.
 export const CLAY_CACHES=Object.freeze([
  {id:'clay-money',x:9.25,z:13.15,r:1.14,kind:'money'},
@@ -145,20 +155,20 @@ export function crossedEarthRoom(from,to){
 }
 export function earthAction(zone,p,resolved=false){
  const targets=zone==='world'?[{...EARTH_WORLD_CRACK,id:'earth-crack'}]:zone==='earth'?[...EARTH_RESIDENTS, {...EARTH_CRACK_LOOK,id:'earth-crack'}]:
- zone==='clay'?[{...GUARDIAN_LOOK,id:'earth-guardian'},{...CLAY_SITE,id:'clay-site'},{...CLAY_WORKSITE,id:'clay-worksite'}, {...CLAY_TRACE,id:'clay-trace'},...CLAY_CACHES]:[];
+ zone==='clay'?[...(resolved?[{...GUARDIAN_LOOK,id:'earth-guardian'}]:[]),{...CLAY_SITE,id:'clay-site'},{...CLAY_WORKSITE,id:'clay-worksite'}, {...CLAY_TRACE,id:'clay-trace'},...CLAY_CACHES]:[];
  const t=targets.filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<q.r).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  return t?{...t,label:zone==='earth'&&t.asset?'話す':'調べる'}:null;
 }
 export const earthPages=(id,resolved,seen=false,bell=false)=>({
- potter:resolved?[['陶工','土が戻った！ また器も焼ける。'],['陶工','今度は土鈴も焼こう。大地の精霊に感謝を伝えなくちゃな。']]:bell?[['陶工','土鈴に込めた思いを、どうか精霊さまに届けておくれ。']]:[['陶工','この里はもともと、大地の精霊に捧げる土鈴を作って暮らしていたんだ。里の名も、そこから来ていてね。'],['陶工','けれど暮らしが変わり、器を求める人が増えて、土鈴を作ることはずいぶん少なくなった。'],['陶工','いつしか精霊との縁が薄れ、洞窟の粘土が石のように固くなっちまった。'],['陶工','里を出て西の分かれ道から北へ進むと、粘土の洞窟がある。あの山の奥で、何かが怒っているような音がして……。']],
- 'earth-traveller':resolved?[['旅人','土鈴の音、また聞けるようになったね。旅のよい思い出になりそうだ。']]:bell?[['旅人','あの土鈴、精霊さまにもきっと喜んでもらえるよ。']]:[['旅人','湖を渡って、ようやくここまで来られたよ。いい音がするね。']],
+ potter:resolved?[['陶工','土が戻った！ また器も焼ける。'],['陶工','今度は土鈴も焼こう。大地の精霊に感謝を伝えなくちゃな。']]:[['陶工','この里はもともと、大地の精霊に捧げる土鈴を作って暮らしていたんだ。里の名も、そこから来ていてね。'],['陶工','けれど暮らしが変わり、器を求める人が増えて、土鈴を作ることはずいぶん少なくなった。'],['陶工','いつしか精霊との縁が薄れ、洞窟の粘土が石のように固くなっちまった。'],['陶工','里を出て西の分かれ道から北へ進むと、粘土の洞窟がある。あの山の奥で、何かが怒っているような音がして……。']],
+ 'earth-traveller':resolved?[['旅人','土鈴の音、また聞けるようになったね。旅のよい思い出になりそうだ。']]:[['旅人','湖を渡って、ようやくここまで来られたよ。いい音がするね。']],
  'clay-worker':resolved?[['土掘りの里人','また採掘を再開できるよ。土を大事に使って、精霊への感謝も忘れないようにしよう。']]:[['土掘りの里人','あの洞窟は今も使っている採掘場だ。土が固くなってからは、掘ることさえできなくてね。'],['土掘りの里人','奥には大地の精霊、土鈴の番人がいるという。昔は焼き上げた土鈴を捧げて、土の恵みに感謝していたそうだ。'],['土掘りの里人','里の外、東の峠道まで大きく裂けちまって、向こうの土地へも行けないんだ。']],
  'potter-child':resolved?[['里の子供','土鈴を作ってみたいな。精霊さまに、どんな音が届くのかな？']]:[['里の子供','おじいちゃんが、土鈴の音は大地まで届くって言ってたよ。ぼくも作ってみたいけど、今は土が採れないんだ。']],
  'clay-worksite':resolved?[['緋月','道具も籠もそのままだ。これなら里の人たちも採掘を再開できるね。']]:[['緋月','ツルハシや籠が置いてある。つい最近まで採掘していたみたい。'],['緋月','土が固くなってしまって、作業を続けられなくなったんだね。']],
  'earth-crack':resolved?[['緋月','裂け目がすっかり消えてる。これなら先へ進めるね。']]:[['緋月','道が大きく裂けてる……。ここを通るのは無理そうだ。']],
  'clay-site':resolved?[['緋月','土が柔らかくなってる。これでまた、里で器や土鈴を作れるね。']]:[['緋月','ここが粘土の採掘場所か。土が石みたいに固まってる。これじゃ掘れないね。']],
  'clay-trace':[['緋月','この石にも二枚の花びらの印がある。あの二人も、ここを訪れたんだ。']],
- 'earth-guardian':resolved?[['土鈴の番人','土鈴の音に、土への感謝がこもっておる。その心が何より大切なのだ。']]:!bell?[['土鈴の番人','土鈴の音が途絶えて久しい。もう誰も、土の恵みを思い出さぬのか……。'],['緋月','里の人たちに、もう一度話を聞いてみよう。']]:seen?[['土鈴の番人','土鈴の音も、感謝の言葉も、もう届かぬ。これ以上、土を貸すわけにはいかぬ！']]:[['緋月','あれが、この土を守っている大地の精霊……。'],['土鈴の番人','かつては土鈴の音が、この洞窟まで届いておった。いつしか音が途絶え、わしとの縁も薄れてしまった。'],['緋月','里のみんなから預かった土鈴があるんだ。どうか聞いて。']]
+ 'earth-guardian':resolved?[['土鈴の番人','土鈴の音に、土への感謝がこもっておる。その心が何より大切なのだ。']]:EARTH_AFTER_BATTLE_PAGES
 })[id]??[];
 export const EARTH_TRAVELLER_PAGES=[
  ['旅人','湖を渡ってやっとここに来られたよ。おや、その土鈴……鳴らしてもいいかい？'],
@@ -166,13 +176,13 @@ export const EARTH_TRAVELLER_PAGES=[
  ['旅人','なんて優しい音色なんだ。遠い山の風や土の匂いまで思い出すよ。','clay-bell'],
  ['陶工','そうだ……。俺たちはこの音を大地の精霊に届けて、土の恵みに感謝していたんだ。'],
  ['陶工','器を焼くようになっても、土への感謝は変わらないはずなのに。大切なことを忘れていたよ。'],
- ['陶工','緋月、この土鈴を精霊さまに届けてくれないか。里のみんなの思いを込めて。'],
- ['緋月','うん。必ず届けるね。']
+ ['陶工','これからも土鈴を焼こう。大地の精霊さまに、土の恵みへの感謝を届けたい。'],
+ ['旅人','またこの里に来るよ。その時は、新しい土鈴の音を聞かせておくれ。']
 ];
 export const EARTH_BOND_PAGES=[
- ['緋月','土鈴の音を気に入った旅人がいたんだ。そのおかげで、里のみんなが大地への感謝を思い出したよ。'],
- ['土鈴の番人','この音……。忘れられたと思っておったが、また心が通じ合えたのだな。'],
- ['緋月','里のみんなから預かった土鈴だよ。受け取って。','clay-bell'],
+ ['土鈴の番人','……聞こえる。里から土鈴の音が届いておる。'],
+ ['土鈴の番人','わしを必要としてくれる者が、まだおったのか。こんなに嬉しいことはない。'],
+ ['緋月','里のみんなも、土鈴の音を聞いて大地への感謝を思い出したんだ。旅人がきっかけをくれたみたい。'],
  ['緋月','花結び……大地と人の縁を、もう一度。','flower-bond'],
  ['土鈴の番人','また土鈴の音を聞かせておくれ。土は再び恵みを宿そう。裂けた大地も、もとの姿を取り戻すだろう。']
 ];

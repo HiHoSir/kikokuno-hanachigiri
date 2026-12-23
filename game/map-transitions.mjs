@@ -1,5 +1,5 @@
 import {crossedRoute} from './contact-line.mjs?v=contactLine1';
-import {earthTravelOptions} from './earth-journey.mjs?v=contactLine1';
+import {earthTravelOptions} from './earth-journey.mjs?v=guardianRise1';
 import {farTravelOptions} from './lake-voyage.mjs?v=contactLine1';
 import {travelOptions} from './overland.mjs?v=contactLine1';
 import {trailTravelOptions} from './northeast-field.mjs?v=contactLine1';

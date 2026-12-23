@@ -55,6 +55,27 @@ export function createMusic(buttons, openingSeconds) {
     source.start(context.currentTime);
   }
 
+  function playWaterHarp(){
+    if (!enabled || document.hidden || context?.state !== 'running') return;
+    // A four-note plucked, watery arpeggio, with restrained second partial.
+    for (const [i,hz] of [392,523.25,659.25,783.99].entries()){
+      for(const [harmonic,level,decay] of [[1,.09,.7],[2,.027,.29],[3,.012,.13]]){
+        const t=context.currentTime+i*.125,o=context.createOscillator(),g=context.createGain();
+        o.type='sine';o.frequency.value=hz*harmonic;g.gain.setValueAtTime(.0001,t);
+        g.gain.exponentialRampToValueAtTime(level,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+decay);
+        o.connect(g).connect(context.destination);o.onended=()=>{o.disconnect();g.disconnect();};o.start(t);o.stop(t+decay+.01);
+      }
+    }
+  }
+  function playEarthRumble() {
+    if (!enabled || document.hidden || context?.state !== 'running') return;
+    const now=context.currentTime;
+    const buf=context.createBuffer(1,Math.ceil(context.sampleRate*1.7),context.sampleRate),data=buf.getChannelData(0);
+    let last=0;for(let i=0;i<data.length;i++){last=(last+.09*(Math.random()*2-1))*.965;const u=i/data.length;data[i]=last*Math.sin(Math.PI*u)*.85;}
+    const src=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
+    src.buffer=buf;filter.type='lowpass';filter.frequency.value=165;gain.gain.value=.65;
+    src.connect(filter).connect(gain).connect(context.destination);src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect();};src.start(now);
+  }
   function playClayBell() {
     if (!enabled || document.hidden || context?.state !== 'running') return;
     // A small earthenware bell: rounded resonant modes with a short dry clapper.
@@ -197,5 +218,5 @@ export function createMusic(buttons, openingSeconds) {
     else unlock();
   });
   updateButtons();
-  return {select, playCriticalHit, playInnCrow, playClayBell};
+  return {select, playCriticalHit, playInnCrow, playClayBell, playEarthRumble, playWaterHarp};
 }

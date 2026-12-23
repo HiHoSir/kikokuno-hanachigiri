@@ -1,9 +1,9 @@
-import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=contactLine1';
+import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=guardianRise1';
 import {createFoothillPace} from './random-foothill.mjs?v=contactLine1';
 import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
 import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
 export const createClayPace=random=>createFoothillPace(random,9,15);
-export const claySafe=p=>[CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,...CLAY_CACHES].some(q=>Math.hypot(p.x-q.x,p.z-q.z)<(q===GUARDIAN_AT?5.1:1.85));
+export const claySafe=p=>p.z<=-14.1&&Math.abs(p.x)<=7||[CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,...CLAY_CACHES].some(q=>Math.hypot(p.x-q.x,p.z-q.z)<(q===GUARDIAN_AT?5.1:1.85));
 export function clayEncounterSite(hero,heading,{height,obstacles}){
  if(claySafe(hero))return null;
  const len=Math.hypot(...heading);if(len<.001)return null;

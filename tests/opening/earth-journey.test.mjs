@@ -95,14 +95,17 @@ test('the living clay mine is halted by the fading tradition of offering clay be
   assert(!parts.some(([s,r])=>/[\p{Script=Han}々〆]/u.test(s)&&!r),p[1]);
  }
 });
-test('the traveller rediscovers clay bells and entrusts a real offering before the guardian encounter',async()=>{
+test('traveller rediscovers clay bells in a post-battle village cutaway',async()=>{
  const traveller=E.EARTH_RESIDENTS.find(p=>p.id==='earth-traveller');
  assert.equal(traveller.wardrobe,'inn-traveller');
  assert(E.earthWalkable('earth',traveller.x,traveller.z));
  const pages=E.EARTH_TRAVELLER_PAGES;
  assert(pages.some(([who,line,tag])=>who==='旅人'&&line.includes('音色')&&tag==='clay-bell'));
  assert(pages.some(([who,line])=>who==='陶工'&&line.includes('感謝')));
- assert(pages.some(([who,line])=>line.includes('土鈴')&&line.includes('届け')));
+ assert(pages.some(([who,line])=>who==='陶工'&&line.includes('土鈴')&&line.includes('届け')));
+ assert(!pages.some(([who])=>who==='緋月'));
+ assert(E.EARTH_AFTER_BATTLE_PAGES.some(p=>p[0]==='土鈴の番人'));
+ assert(E.EARTH_BOND_PAGES.some(p=>p[0]==='土鈴の番人'&&p[1].includes('嬉しい')));
  assert(E.earthPages('earth-guardian',false,false,false).some(p=>p[1].includes('土鈴')));
  assert(E.EARTH_BOND_PAGES.some(p=>p[1].includes('旅人')));
  const {roomResidents}=await import('../../prototypes/current/dist/lake-interior-3d/residents.mjs');
