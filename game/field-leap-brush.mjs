@@ -1,7 +1,7 @@
 // Fight FX for the single C2 attack. Trail follows the physical tip while the
 // brush flecks are projected from a fixed point beside the foe at contact.
 import * as T from './assets/three.mjs';
-import {paintOchrePetal} from '../prototypes/combat-lab/dist/motion-effects.mjs?v=rigleap4';
+import {paintOchrePetal} from '../prototypes/combat-lab/dist/motion-effects.mjs?v=doreiGuardian1';
 const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const lerp=(x,y,t)=>x+(y-x)*t;

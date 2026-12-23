@@ -1,7 +1,7 @@
 'use strict';
 const grid = document.querySelector('#comparison');
 const name = {wide:'ボス戦の引き画',hero:'緋月の寄り画',white:'白妙の寄り画'};
-const hints = {wide:'引き画では、二人の衣装と石鈴の番人の質感の違いを見比べられます。',hero:'緋月は頬や首、赤い身頃と生成りの袖の陰影に注目。',white:'白妙は顔の明暗と、薄紫の袖や襟の重なりに注目。'};
+const hints = {wide:'引き画では、二人の衣装と土鈴の番人の質感の違いを見比べられます。',hero:'緋月は頬や首、赤い身頃と生成りの袖の陰影に注目。',white:'白妙は顔の明暗と、薄紫の袖や襟の重なりに注目。'};
 function buttons(id, callback) {
   document.querySelector(id).addEventListener('click', e => {
     const button=e.target.closest('button[data-value]');

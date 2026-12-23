@@ -4,7 +4,7 @@ export const ENEMIES=Object.freeze({
  mouse:{name:'笹ねずみ',hp:13,atk:14,def:2,speed:15,approach:'笹が揺れ、笹ねずみが飛び出した。',hit:'笹ねずみが足元に飛びかかった。'},
  susuki:{name:'すすきかぶり',hp:23,atk:18,def:4,speed:16,approach:'草の穂が揺れ、すすきかぶりが跳ね出した。',hit:'すすきかぶりが身をひねって飛びかかった。'},
  crab:{shell:true,name:'石背がに',hp:17,atk:17,def:4,speed:7,approach:'水辺の石が動いた。石背がにだ。',hit:'石背がにがはさみを振った。'},
- guardian:{boss:true,name:'石鈴の番人',hp:64,atk:31,def:13,speed:12,anticipation:'が胸の鈴を揺らした……',attackName:'地鳴り',approach:'石鈴の番人が重い足を踏み出した。',hit:'大地が揺れ、緋月は衝撃を受けた。'},
+ guardian:{boss:true,name:'土鈴の番人',hp:64,atk:31,def:13,speed:12,anticipation:'が胸の鈴を揺らした……',attackName:'地鳴り',approach:'土鈴の番人が重い足を踏み出した。',hit:'大地が揺れ、緋月は衝撃を受けた。'},
  mizuchi:{boss:true,name:'蛟',hp:48,atk:30,def:12,speed:15,approach:'蛟が渦を巻き、緋月に向かってくる。',hit:'蛟の水撃が緋月を襲った。'}
 });
 export const ENCOUNTERS=Object.freeze([

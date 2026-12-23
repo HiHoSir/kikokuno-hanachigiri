@@ -22,9 +22,9 @@ test('the rank-up effect is a separate trial, and its victory text also returns 
  const s={...start(),mode:'attack',enemy:0,phaseAt:0,acted:true,rankTrial:'hizuki'};
  const celebrate=dispatch(s,{type:'tick'},3000);
  assert.equal(celebrate.mode,'celebrate');
- assert.equal(celebrate.log,'石鈴の番人は改心した。');
+ assert.equal(celebrate.log,'土鈴の番人は改心した。');
  const rank=dispatch(celebrate,{type:'tick'},6000);
  assert.equal(rank.mode,'rankUp');assert.match(rank.log,/昇段/);
  const win=dispatch(rank,{type:'tick'},9000);
- assert.equal(win.mode,'win');assert.equal(win.log,'石鈴の番人は改心した。');
+ assert.equal(win.mode,'win');assert.equal(win.log,'土鈴の番人は改心した。');
 });

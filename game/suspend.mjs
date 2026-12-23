@@ -1,19 +1,19 @@
-import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=earthBond3';
+import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=doreiGuardian1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=lakeVoyage1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=lakeVoyage1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
-import {equipmentValid,equipmentCopy} from './equipment.mjs?v=earthDungeon2';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=earthDungeon2';
+import {equipmentValid,equipmentCopy} from './equipment.mjs?v=doreiGuardian1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=doreiGuardian1';
 import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
 import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=earthDungeon2';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=doreiGuardian1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeVoyage1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=earthDungeon2';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeVoyage1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=earthBond3';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=doreiGuardian1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';

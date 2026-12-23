@@ -1,4 +1,4 @@
-import {OPENING_HERO} from './opening-encounters.mjs?v=earthDungeon2';
+import {OPENING_HERO} from './opening-encounters.mjs?v=doreiGuardian1';
 const MAX_LEVEL=99;
 const rewards=Object.freeze({frog:8,mouse:6,crab:8,susuki:9,mizuchi:36,guardian:62});
 const increments={hp:6,mp:2,atk:2,def:1.5,speed:1.5,spellPower:2};

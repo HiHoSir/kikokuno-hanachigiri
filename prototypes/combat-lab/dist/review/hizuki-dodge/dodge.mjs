@@ -43,7 +43,7 @@ async function run(){
  }
  function play(v){
   if(raf!==null)return;
-  result=v;start=null;$('random').disabled=$('dodge').disabled=true;$('readout').textContent='石鈴の番人が攻撃。';raf=requestAnimationFrame(step);
+  result=v;start=null;$('random').disabled=$('dodge').disabled=true;$('readout').textContent='土鈴の番人が攻撃。';raf=requestAnimationFrame(step);
  }
  $('random').onclick=()=>play(sampleAttack());
  $('dodge').onclick=()=>play({missed:true,damage:0});

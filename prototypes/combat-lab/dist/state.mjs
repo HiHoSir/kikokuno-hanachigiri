@@ -1,7 +1,7 @@
 import {whiteRankLength} from './white-rank-data.mjs';
 import {rankUpAfter,rankUpLength} from './rank-up-timing.mjs';
 import {whiteGuardLength,whiteGuardHitAt,whiteGuardDamage} from './white-guard-timing.mjs';
-import {actions,length} from './new-motions.mjs';
+import {actions,length} from './new-motions.mjs?v=doreiGuardian1';
 import {whiteHitImpact,whiteEnemyLength,whiteIsTarget} from './white-hit-timing.mjs?v=partyTurn1';
 import {slashLength,slashHitAt} from './slash-timing.mjs';
 import {guardLength,guardHitAt,guardDamage} from './guard-timing.mjs';
@@ -21,7 +21,7 @@ export const availableItems=s=>Math.max(0,s.items-(s.mode==='ready'&&s.picker===
 const party=['hizuki','white'],names={hizuki:'緋月',white:'白妙'};
 const strikes={
  ...actions,attack:{impact:slashHitAt,damage:35,start:'緋月が踏み込む。',hit:'緋月の一太刀。'},
- spell:{impact:1660,damage:48,start:'白妙が術を結ぶ。',hit:'白妙の術が石鈴の番人に届いた。'}
+ spell:{impact:1660,damage:48,start:'白妙が術を結ぶ。',hit:'白妙の術が土鈴の番人に届いた。'}
 };
 const durations={approach:900,enter:720,attack:slashLength,spell:2440,heroCast:length,paper:length,prepareGuard:240,
  useItem:760,guard:guardLength,whiteGuard:whiteGuardLength,enemy:740,leave:620};
@@ -42,7 +42,7 @@ function enemyTurn(s,now){
  if(!enemyTarget)return endEnemy(s,now);
  const defend=s.queue[party.indexOf(enemyTarget)];
  const mode=defend==='guard'||defend==='whiteGuard'?defend:'enemy';
- const log=mode==='whiteGuard'?'白妙が紙人形の盾を張る。':mode==='guard'?'緋月が攻撃に備える。':(s.setup?.enemy.name??'石鈴の番人')+'は'+names[enemyTarget]+'に狙いを定めた。';
+ const log=mode==='whiteGuard'?'白妙が紙人形の盾を張る。':mode==='guard'?'緋月が攻撃に備える。':(s.setup?.enemy.name??'土鈴の番人')+'は'+names[enemyTarget]+'に狙いを定めた。';
  return {...s,mode,phaseAt:now,enemyTarget,acted:false,log};
 }
 function nextAlly(s,i,now){
@@ -53,7 +53,7 @@ function nextAlly(s,i,now){
   critical:command==='attack'&&s.setup?.rollCritical?.()===true,
   log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が回復団子を取り出した。':'が防御に構えた。')};
 }
-const victoryLog=s=>(s.setup?.enemy.name??'石鈴の番人')+'は改心した。';
+const victoryLog=s=>(s.setup?.enemy.name??'土鈴の番人')+'は改心した。';
 function won(s,now){
  const rankActor=party.includes(s.rankTrial)&&s[s.rankTrial]>0?s.rankTrial:'';
  return {...s,mode:rankActor?'celebrate':'win',rankActor,rankTrial:'',victoryAt:now,phaseAt:now,
@@ -71,7 +71,7 @@ export function dispatch(s,event,now){
    const {setup}=event,enemy=setup.enemy;
    return {...start(s.biome),setup,boss:enemy.boss===true,mode:'enter',phaseAt:now,log:enemy.approach,hizuki:setup.vitals.hp,mp:setup.vitals.mp,enemy:enemy.hp,white:0,items:setup.vitals.items??0};
   }
-  if(event.bossIntroDone)return nextInput({...start(s.biome),rankTrial:s.rankTrial,position:s.position,boss:true},now,'石鈴の番人と対峙した。');
+  if(event.bossIntroDone)return nextInput({...start(s.biome),rankTrial:s.rankTrial,position:s.position,boss:true},now,'土鈴の番人と対峙した。');
   const immediate=event.atPosition||s.position===8;
   return {...start(s.biome),rankTrial:s.rankTrial,mode:immediate?'enter':'approach',position:s.position,phaseAt:now,log:immediate?'何かが道をふさいだ。':'緋月が街道を進む。'};
  }
@@ -122,7 +122,7 @@ export function dispatch(s,event,now){
  }
  if(!Object.hasOwn(durations,s.mode)||elapsed<timeFor(s))return s;
  if(s.mode==='approach')return {...s,position:8,mode:'enter',phaseAt:now,log:'何かが道をふさいだ。'};
- if(s.mode==='enter')return nextInput(s,now,s.setup?.enemy.approach??'石鈴の番人が現れた。');
+ if(s.mode==='enter')return nextInput(s,now,s.setup?.enemy.approach??'土鈴の番人が現れた。');
  if(s.mode==='leave')return {...start(s.originBiome),rankTrial:s.rankTrial,position:8,returnLog:s.returnLog,...(s.setup?{fieldResult:{outcome:s.exitResult,hp:s.hizuki,mp:s.mp,...(Object.hasOwn(s.setup.vitals,'items')?{items:s.items}:{})}}:{})};
  if(strike||s.mode==='prepareGuard'||s.mode==='useItem')return s.enemy<=0?won(s,now):nextAlly(s,s.queueIndex+1,now);
  return endEnemy(s,now);

@@ -1,4 +1,4 @@
-import {furiganaEnabled} from './furigana.mjs?v=earthBond3';
+import {furiganaEnabled} from './furigana.mjs?v=doreiGuardian1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=lakeVoyage1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=caveNetwork1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=caveNetwork1';

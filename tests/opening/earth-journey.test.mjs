@@ -68,7 +68,7 @@ test('the reused boss identity has a true 3D actor, common battle stats and eart
  const actor=createEncounterActor('guardian',await prepareEncounterActor('guardian'),true);
  let meshes=0;actor.root.traverse(o=>{if(o.isMesh)meshes++;assert(!o.isSprite);});assert(meshes>20);
  assert(actor.framingBounds.max.y>3);assert(actor.framingBounds.min.y>=-.03);
- assert.equal(battleCall({acted:false,mode:'enemy',setup:{enemy:ENEMIES.guardian}},800).text,'石鈴の番人の地鳴り！');
+ assert.equal(battleCall({acted:false,mode:'enemy',setup:{enemy:ENEMIES.guardian}},800).text,'土鈴の番人の地鳴り！');
  assert.equal(battleReward(0,'guardian','win').gain,62);actor.update({attack:1,time:1});actor.dispose();
 });
 test('the living clay mine is halted by the fading tradition of offering clay bells, not a broken bell', async()=>{
@@ -127,4 +127,15 @@ test('both pottery kiln banks are grounded and have real collisions',async()=>{
    assert(E.earthWalkable('earth',x,z+1.5),'workers can reach firebox');
   }
  }
+});
+
+test('earth boss uses the new clay bell guardian name and exact reading throughout the story',async()=>{
+ const {ENEMIES}=await import('../../game/opening-encounters.mjs');
+ const {rubySegments,plainText}=await import('../../game/furigana.mjs');
+ const name='土鈴の番人';
+ assert.equal(ENEMIES.guardian.name,name);
+ const reading=rubySegments(name);assert.equal(plainText(reading),name);
+ assert.equal(reading.map(([s,r])=>r||s).join(''),'どれいのばんにん');
+ const pages=[...E.earthPages('earth-guardian',false,false,false),...E.earthPages('earth-guardian',false,true,true),...E.earthPages('earth-guardian',true),...E.EARTH_BOND_PAGES,...E.earthPages('clay-worker',false)];
+ assert(pages.some(p=>p[0]===name));assert(!pages.some(p=>p.join('').includes('石鈴')));
 });

@@ -1,4 +1,4 @@
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=earthBond3';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=doreiGuardian1';
 import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=earthDungeon2';
 import {NATURE_HINT} from './overland-nature.mjs?v=earthDungeon2';
 import {createFoothillPace} from './random-foothill.mjs?v=lakeVoyage1';

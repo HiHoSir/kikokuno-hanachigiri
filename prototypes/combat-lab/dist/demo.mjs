@@ -1,5 +1,5 @@
 import {paintBossWide} from './boss-wide.mjs';
-import {createBossCinematics} from './boss-cinematics.mjs';
+import {createBossCinematics} from './boss-cinematics.mjs?v=doreiGuardian1';
 import {commandPortraitActor,createFaceCamera} from './face-camera.mjs?v=commandBreath';
 import {sampleCommandBreath,drawBreathTile} from './command-breath.mjs';
 import {createGrassCamera,drawGrassPlate,grassPaths} from './grass-arena.mjs';
@@ -7,13 +7,13 @@ import {createBattleClock} from './battle-clock.mjs?v=bossReview2';
 import {whiteRankTile} from './white-rank-data.mjs';
 import {whiteRankFrameAt,drawWhiteRankPapers} from './white-rank-effects.mjs';
 import {whiteGuardTile,whiteGuardFrameAt,whiteGuardHitAt,whiteGuardLength} from './white-guard-timing.mjs';
-import {actions,hz,white,releaseAt,castAt,frameAt} from './new-motions.mjs';
-import {drawMotionEffect} from './motion-effects.mjs';
+import {actions,hz,white,releaseAt,castAt,frameAt} from './new-motions.mjs?v=doreiGuardian1';
+import {drawMotionEffect} from './motion-effects.mjs?v=doreiGuardian1';
 import {rankUpTile,rankUpFrameAt,rankHopAt} from './rank-up-timing.mjs';
 import {victoryTile,victoryFrameAt} from './victory-timing.mjs';
 import {whiteHitFrameAt,whiteHitTile,whiteIsTarget,whiteHitStart} from './white-hit-timing.mjs?v=partyTurn1';
 import {guardTile,guardFrameAt} from './guard-timing.mjs';
-import {actionLabels,availableItems,turnChoices,biomes,start,dispatch,phase} from './state.mjs?v=repent1';
+import {actionLabels,availableItems,turnChoices,biomes,start,dispatch,phase} from './state.mjs?v=doreiGuardian1';
 import {slashHitAt,slashLength,slashFrameAt,slashTile} from './slash-timing.mjs';
 import {initial,move,projected,snap8} from './field.mjs';
 const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-biome]')];
@@ -215,7 +215,7 @@ function sync(){
  $('nameplate').hidden=!!commandPortraitActor(faceCameras[biome],biome,mode,state.picker)||!['ready','attack','spell','guard','enemy','heroCast','paper','whiteGuard','prepareGuard','useItem'].includes(mode);
  $('enemyHp').value=enemy;
  $('stageLabel').textContent=['field','approach'].includes(mode)?(bossReview?'開幕前':'ワールドマップ'):['celebrate','rankUp','win','lose'].includes(mode)?'戦闘終了':'戦闘';
- $('area').textContent=bossReview?'石鈴の番人':biomes[biome].site;
+ $('area').textContent=bossReview?'土鈴の番人':biomes[biome].site;
  $('message').textContent=mode==='field'?(pendingArenas[biome]?'3D背景を準備中。':returnLog||(bossReview?'登場から通して再生するか、番人の行動だけを試せます。':'左下のスティックで歩くと接敵する。')):log;
  for(const b of buttons){
   b.setAttribute('aria-pressed',String(b.dataset.biome===biome));

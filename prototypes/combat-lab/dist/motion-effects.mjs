@@ -1,4 +1,4 @@
-import {actions,castAt,releaseAt,paperAt} from './new-motions.mjs';
+import {actions,castAt,releaseAt,paperAt} from './new-motions.mjs?v=doreiGuardian1';
 const clamp=n=>Math.max(0,Math.min(1,n));
 const smooth=n=>{n=clamp(n);return n*n*(3-2*n)};
 const mix=(a,b,t)=>a+(b-a)*t;

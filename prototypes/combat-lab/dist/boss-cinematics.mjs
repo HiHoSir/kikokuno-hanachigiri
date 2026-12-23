@@ -2,8 +2,8 @@
 export function createBossCinematics({layer,video,title,skip,now,onBusy,reduced}){
  let task=null,serial=0,limit=null;
  const clips={
-  intro:{url:'./review/guardian-3d/orbit.mp4',label:'石鈴の番人',max:6500},
-  enemy:{url:'./review/boss-battle-demo/media/boss-ring.mp4',label:'石鈴の響き',max:5500},
+  intro:{url:'./review/guardian-3d/orbit.mp4',label:'土鈴の番人',max:6500},
+  enemy:{url:'./review/boss-battle-demo/media/boss-ring.mp4',label:'土鈴の響き',max:5500},
  };
  const visible=()=>onBusy?.();
  function finish(id){
