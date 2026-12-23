@@ -90,7 +90,7 @@ test('the living clay mine is halted by the fading tradition of offering clay be
  assert.match(lines('clay-worksite'),/採掘/);
  assert.match(lines('clay-worksite',true),/再開|採掘/);
  const {rubySegments,plainText}=await import('../../game/furigana.mjs');
- for(const p of [...['potter','clay-worker','potter-child','earth-guardian','clay-site','clay-worksite'].flatMap(id=>[...E.earthPages(id,false),...E.earthPages(id,true),...E.earthPages(id,false,true)]),...E.EARTH_BOND_PAGES]){
+ for(const p of [...['potter','clay-worker','potter-child','earth-guardian','clay-site','clay-worksite'].flatMap(id=>[...E.earthPages(id,false),...E.earthPages(id,true),...E.earthPages(id,false,true)]),...E.EARTH_BOND_PAGES,...E.EARTH_AFTER_BATTLE_PAGES,...E.EARTH_TRAVELLER_PAGES]){
   const parts=rubySegments(p[1]);assert.equal(plainText(parts),p[1]);
   assert(!parts.some(([s,r])=>/[\p{Script=Han}々〆]/u.test(s)&&!r),p[1]);
  }
@@ -141,4 +141,23 @@ test('earth boss uses the new clay bell guardian name and exact reading througho
  assert.equal(reading.map(([s,r])=>r||s).join(''),'どりんのばんにん');
  const pages=[...E.earthPages('earth-guardian',false,false,false),...E.earthPages('earth-guardian',false,true,true),...E.earthPages('earth-guardian',true),...E.EARTH_BOND_PAGES,...E.earthPages('clay-worker',false)];
  assert(pages.some(p=>p[0]===name));assert(!pages.some(p=>p.join('').includes('石鈴')));
+});
+
+test('villagers rediscover gratitude without knowing the supernatural cause of the anomaly',()=>{
+ for(const {id} of E.EARTH_RESIDENTS)for(const resolved of [false,true]){
+  const pages=E.earthPages(id,resolved);
+  assert(pages.length>0,id);
+  for(const [speaker,line] of pages)assert.doesNotMatch(line,/縁|花結び|花契り/,speaker+': '+line);
+ }
+ const potter=E.earthPages('potter',false).map(([,line])=>line).join(' ');
+ assert.match(potter,/土鈴を.*少なく/);
+ assert.match(potter,/粘土が.*固く/);
+ assert.match(potter,/なぜ.*分から/);
+ assert.match(E.EARTH_TRAVELLER_PAGES.filter(([speaker])=>speaker==='陶工').map(([,line])=>line).join(' '),/感謝/);
+ for(const [speaker,line] of E.EARTH_TRAVELLER_PAGES)assert.doesNotMatch(line,/縁|花結び|花契り/,speaker+': '+line);
+ assert(E.EARTH_AFTER_BATTLE_PAGES.some(([speaker,line])=>speaker==='土鈴の番人'&&line.includes('必要とされておらぬ')));
+ assert(E.EARTH_BOND_PAGES.some(([speaker,line])=>speaker==='緋月'&&line.includes('大地と人の縁')));
+ const reveal=E.EARTH_AFTER_BATTLE_PAGES.findIndex(([speaker,line])=>speaker==='土鈴の番人'&&/悲しみ.*土は固まり.*地は裂け/.test(line));
+ const realization=E.EARTH_AFTER_BATTLE_PAGES.findIndex(([speaker,line])=>speaker==='緋月'&&line.includes('縁が薄れ'));
+ assert(reveal>0&&realization>reveal,'Hizuki learns the cause after the guardian explains it');
 });

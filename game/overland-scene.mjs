@@ -1,5 +1,5 @@
 import {createFissureRepair} from './earth-repair.mjs?v=contactLine1';
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=guardianRise1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=earthCause1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=contactLine1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=sawaneRegions1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
