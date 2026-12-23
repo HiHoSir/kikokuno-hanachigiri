@@ -1,4 +1,4 @@
-import {gardenTreePosition} from './sawane-crops.mjs?v=sawaneFarm1';
+import {gardenTreePosition} from './sawane-crops.mjs?v=paddyClarity1';
 import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=treeFacing1';

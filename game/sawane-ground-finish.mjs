@@ -4,7 +4,7 @@ import {maps} from './materials.mjs?v=terrace3';
 const ramp=(lo,hi,x)=>{const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));return t*t*(3-2*t);};
 const colors={
  grass:0x84994d,grassWarm:0x9da45c,hillside:0x697e50,high:0x60765a,path:0xbc995d,pathLight:0xd6b77d,
- wet:0x8d8051,bank:0x9b8660,garden:0x906e46,paddy:0x596c4e,berm:0x76874f,fringe:0x708457,ridge:0x647b65,far:0x688476
+ wet:0x8d8051,bank:0x9b8660,garden:0x906e46,paddy:0x78674b,paddyDeep:0x695842,berm:0x76874f,fringe:0x708457,ridge:0x647b65,far:0x688476
 };
 const C=Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,new T.Color(v)]));
 function brush(x,z){
@@ -45,9 +45,11 @@ export function createValleyFinish({terrain,pathDistance,shore,rootShade}){
   path*=1-Math.max(garden,paddy,sandyShore*.88);
   const brown=C.path.clone().lerp(C.pathLight,ramp(.12,.89,softBroad)*.76);
   const base=dryGrass.lerp(C.berm,berm*.7).lerp(brown,path).lerp(C.bank,sandyShore*.68).lerp(C.wet,sandyShore*.36);
-  base.lerp(C.garden,garden*.89).lerp(C.paddy,paddy*.91);
+  // Wet cultivated clay is bare soil, not a grass texture under the clear water.
+  const mud=C.paddyDeep.clone().lerp(C.paddy,ramp(.13,.9,softBroad)*.86);
+  base.lerp(C.garden,garden*.89).lerp(mud,paddy*.98);
   base.multiplyScalar((.95+.16*(softBroad-.5)+.074*(fine-.5))*terrainShade(dx,dz)*rootShade(x,z));
-  return {rgb:[base.r,base.g,base.b],mix:Math.max(path,Math.min(.85,sandyShore*.65+garden*.85))};
+  return {rgb:[base.r,base.g,base.b],mix:Math.max(path,Math.min(.85,sandyShore*.65+garden*.85),paddy*.91)};
  });
 }
 export function createFringeFinish(height,distance){

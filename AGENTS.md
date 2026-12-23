@@ -76,3 +76,4 @@
 - 水面と実際の地形三角形の高さから深度を計算し、水位が変わる場合だけ深度属性を再計算する。桟橋・橋の歩行上面を底と誤認しない。全域の反射・屈折用再描画パスや水中地形のない深海を一律半透明にはしない。
 
 - For clear shallow stream/lake beds, reuse the regional stone library sparingly, anchored to the real bed below minimum water level. Never scatter gravel into cultivated paddies or fabricate deep-ocean floors.
+- 水田は水底を裸の湿った土として描き、浅い透明水面越しに稲の根元を実際の土へ接地させる。稲の高さと畦・水位・通行判定は変更しない。

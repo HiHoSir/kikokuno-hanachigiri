@@ -64,3 +64,11 @@ test('the bund trial frames each wet plot with a raised earth crest and deepens 
  }
  assert.ok(bedHeight(after)>.17&&bedHeight(after)>bedHeight(before)*1.7);
 });
+
+test('roots of the existing rice blades reach under the clear water to the actual paddy bed',()=>{
+ const geo=ricePrototype(),ys=geo.p.filter((_,i)=>i%3===1),bottom=Math.min(...ys);
+ const plants=farmPaddyRows(t);
+ assert(bottom<-.10);
+ assert(plants.every(p=>p.y+bottom*p.scale<=height(p.x,p.z)+.02));
+ assert.ok(geo.p.length/9*plants.length<=farmBudget.riceTriangles);
+});

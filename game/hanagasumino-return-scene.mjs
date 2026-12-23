@@ -1,10 +1,10 @@
 import * as T from './assets/three.mjs';
 import {data,center,coreRoute,openCell,targets,tile} from '../prototypes/current/dist/world-study/hanamusubi.mjs?v=canon1';
 import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=treeFacing1';
+import {inkTreeLibrary} from './ink-world.mjs?v=paddyClarity1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldVolume1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';

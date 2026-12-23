@@ -56,7 +56,20 @@ ${sunOnWater}
   water += (tonal-dot(water,vec3(.27,.55,.18)))*.68;
   water+=sunOnWater(p,river?1.:.20);
   if(gate>.5 && p.z < -1.8 && p.z > -4.5)water+=.035*lace;
-  gl_FragColor=vec4(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),lace)':'1.'});
+  ${clearShallows?'float alpha=springAlpha(smoothstep(.05,1.35,vWaterDepth),lace);':''}
+  ${clearShallows?`if(!river){
+   // Quiet reflected sky and narrow moving threads at the surface; the
+   // wet soil and submerged stems remain visible instead of painted green.
+   float shallowSky=pow(1.-max(normalize(cameraPosition-p).y,0.),3.);
+   float crest=sin(p.z*9.4+p.x*.86-clock*.39+sin(p.x*2.1+p.z*.6)*.7);
+   float broken=smoothstep(.02,.82,sin(p.x*3.6+p.z*.31+clock*.23)+.34*cos(p.x*2.3-p.z*.79));
+   float waterline=smoothstep(.94,.995,crest)*broken;
+   float film=.08+.13*shallowSky;
+   water=mix(water,vec3(.57,.75,.77),film);
+   water+=vec3(.18,.22,.21)*waterline*.44;
+   alpha=clamp(alpha+.05*shallowSky+.045*waterline,.25,.48);
+  }`:''}
+  gl_FragColor=vec4(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},${clearShallows?'alpha':'1.'});
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});

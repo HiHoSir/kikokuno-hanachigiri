@@ -50,9 +50,23 @@ test('the live valley keeps its positions and water, but gives the soil continuo
   const water=s=>s.water.map(m=>digest(m.geometry.attributes.position.array));
   assert.deepEqual(ground(base),ground(finish));
   assert.deepEqual(water(base),water(finish));
+  const paddy=finish.water.find(m=>m.name==='sawane-paddy-water');
+  assert(paddy?.material.transparent&&paddy.material.depthWrite===false);
+  assert.equal(paddy.geometry.attributes.waterDepth.count,paddy.geometry.attributes.position.count);
+  assert.match(paddy.material.fragmentShader,/springAlpha/);
   assert.deepEqual(base.tree.geometry.attributes.position.array,finish.tree.geometry.attributes.position.array);
   assert.ok(finish.land.every(m=>m.geometry.attributes.soilPaint.count===m.geometry.attributes.position.count));
   assert.ok(finish.land.every(m=>m.material.name==='sawane-continuous-ground'));
   assert.notDeepEqual(base.land.map(m=>digest(m.geometry.attributes.color.array)),finish.land.map(m=>digest(m.geometry.attributes.color.array)));
  }finally{T.TextureLoader.prototype.load=load;}
+});
+
+test('clear rice paddies reveal wet earthy soil rather than grassy terrain under water',()=>{
+ const t=(x,z)=>({type:x<0?'paddy':'grass',y:x<0?.2:.35,wet:x<0?.345:undefined,rise:0});
+ const finish=createValleyFinish({terrain:t,pathDistance:()=>100,shore:()=>100,rootShade:()=>1});
+ const bed=finish(-4,4),grass=finish(4,4);
+ assert(bed.mix>.72,'flooded paddy uses soil texture, not the grass pattern');
+ assert(bed.rgb[0]>bed.rgb[1]&&bed.rgb[1]>bed.rgb[2],'bed is warm wet soil');
+ assert(grass.mix<.08,'dry green hillside unchanged');
+ assert(grass.rgb[1]>grass.rgb[0]);
 });

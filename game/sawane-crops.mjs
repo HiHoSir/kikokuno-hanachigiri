@@ -62,7 +62,8 @@ export function ricePrototype(){
   const w=.016+.009*seed(leaf,8),curl=.27+.32*seed(leaf,9);
   const vertex=(t,side)=>{
    const [x,y]=riceBlade(t,d,h,curl),wide=w*(.33+.80*Math.sin(Math.PI*t))*(1-t)**.49;
-   return [x*co-s*wide*side,y,x*s+co*wide*side];
+   // Extend only the planted base beneath the surface; blade tips stay at the approved height.
+   return [x*co-s*wide*side,t===0?-.155:y,x*s+co*wide*side];
   };
   for(let i=1;i<ranks.length;i++){
    const a=ranks[i-1],b=ranks[i],L=vertex(a,-1),R=vertex(a,1),N=vertex(b,-1),M=vertex(b,1);

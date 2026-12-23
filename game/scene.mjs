@@ -1,7 +1,7 @@
-import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=springClarity1';
+import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=paddyClarity1';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=springClarity1';
-import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneGarden1';
-import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=sawaneGround1';
+import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=paddyClarity1';
+import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=treeFacing1';
@@ -16,7 +16,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=treeFacing1';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=paddyClarity1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawaneShape2';
 import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
 import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';
@@ -36,7 +36,7 @@ const quad=(b,a,c,d,e,col)=>{tri(b,a,c,d,col);tri(b,a,d,e,col);};
 function mesh(b,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(b.mix)g.setAttribute('soilPaint',new T.Float32BufferAttribute(b.mix,1));g.computeVertexNormals();return new T.Mesh(g,mat);}
 const flat=celMaterial({vertexColors:true,side:T.DoubleSide});
 const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
-const basePalette={path:0xc4a578,bank:0x857350,paddy:0x587155,stream:0x4b7069,berm:0x7b8651,garden:0x846049,grass:0x839655,hillside:0x667e57};
+const basePalette={path:0xc4a578,bank:0x857350,paddy:0x78674b,stream:0x4b7069,berm:0x7b8651,garden:0x846049,grass:0x839655,hillside:0x667e57};
 function shadow(s,x,z,sx,sz){
  const mat=new T.MeshBasicMaterial({color:0x24331e,transparent:true,opacity:.23,depthWrite:false});
  for(let i=0;i<3;i++){const m=new T.Mesh(new T.CircleGeometry(1,28),mat.clone());m.rotation.x=-Math.PI/2;m.position.set(x,terrain(x,z).y+.022+i*.003,z);m.scale.set(sx*(1-i*.18),sz*(1-i*.18),1);m.material.opacity=.105; s.add(m);}
@@ -119,7 +119,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   if(b<.18)return;
   solid.push({x,z,rx:a*.78,rz:c*.77,angle});
  };
- const palette=ink?{path:0xc9ad72,bank:0x8b784d,paddy:0x5a8056,stream:0x547867,berm:0x68814c,garden:0x896443,grass:0x859957,hillside:0x667c50}:basePalette;
+ const palette=ink?{path:0xc9ad72,bank:0x8b784d,paddy:0x78674b,stream:0x547867,berm:0x68814c,garden:0x896443,grass:0x859957,hillside:0x667c50}:basePalette;
  scene.background=C(ink?0xe5dcc0:0xb1c7cd);scene.fog=new T.FogExp2(ink?0xe2e0cb:0xc7d7d0,.0129);
  if(!soft){
   const sky=new T.Mesh(new T.SphereGeometry(126,40,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:`
@@ -219,7 +219,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  const mountainFrame=mesh(surround,groundMat??celMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(mountainFrame);
  const water=createSawaneWater({ink,reflection:atmosphere,clearShallows:true,lightDir:sun.position});
  const bedDepth=(x,z,y=terrain(x,z).wet??terrain(x,z).y)=>Math.max(0,y-meshGroundHeight(x,z,cell));
- const waterMesh=waterFinish(mesh(surf,water),'paddy',bedDepth);waterMesh.userData.water=true;waterMesh.renderOrder=-1;paintRegionalDepth(waterMesh);scene.add(waterMesh);
+ const waterMesh=waterFinish(mesh(surf,water),'paddy',bedDepth);waterMesh.userData.water=true;waterMesh.name='sawane-paddy-water';waterMesh.renderOrder=-1;paintRegionalDepth(waterMesh);scene.add(waterMesh);
  const updatePaddyLife=scene.userData.sawaneGarden?addSawanePaddyLife(scene,{ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell)}):null;
  let brookMaterial=null;
  if(ink){
