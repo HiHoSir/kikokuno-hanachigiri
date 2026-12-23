@@ -35,6 +35,12 @@ export const EARTH_BOSS='earth-guardian';
 export const guardianArrival=(zone,p,briefed,resolved)=>zone==='clay'&&briefed&&!resolved&&p.z<=-14.55&&Math.abs(p.x)<=6.5;
 export const earthBriefedFromSave=slot=>Boolean(slot?.earthBriefed||slot?.earthBell||slot?.earthSeen||slot?.earthResolved);
 export const EARTH_BRIEFING_IDS=Object.freeze(['potter','clay-worker']);
+export const EARTH_BEFORE_BATTLE_PAGES=[
+ ['土鈴の番人','……何をしに来た。'],
+ ['緋月','里で使う粘土が採れなくなって、みんなが困っているの。何か知っている？'],
+ ['土鈴の番人','……また土か。帰れ！ もう誰もここへ来るな！'],
+ ['緋月','待って！ 話を聞かせて！']
+];
 export const EARTH_AFTER_BATTLE_PAGES=[
  ['土鈴の番人','なんで……。なんで……。なんで……。なんで……。']
 ];

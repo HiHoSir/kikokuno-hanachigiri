@@ -55,8 +55,17 @@ test('the emergence cinematic fits both characters in mobile portrait and landsc
 test('the new story and instruments have native Japanese readings',async()=>{
  const {rubySegments}=await import('../../game/furigana.mjs');
  const {BOND_INSTRUMENTS,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES}=await import('../../game/bond-instruments.mjs');
- for(const s of [...BOND_INSTRUMENTS.flatMap(p=>[p.name,p.description]),...E.EARTH_AFTER_BATTLE_PAGES.map(p=>p[1]),...WATER_INSTRUMENT_PAGES.map(p=>p[1]),...EARTH_INSTRUMENT_PAGES.map(p=>p[1])]){
+ for(const s of [...BOND_INSTRUMENTS.flatMap(p=>[p.name,p.description]),...E.EARTH_BEFORE_BATTLE_PAGES.map(p=>p[1]),...E.EARTH_AFTER_BATTLE_PAGES.map(p=>p[1]),...WATER_INSTRUMENT_PAGES.map(p=>p[1]),...EARTH_INSTRUMENT_PAGES.map(p=>p[1])]){
   assert(!rubySegments(s).some(([w,r])=>/\p{Script=Han}/u.test(w)&&!r),s);
  }
  assert.equal(rubySegments('水の竪琴').map(([s,r])=>r||s).join(''),'みずのたてごと');
+});
+
+test('guardian speaks with Hizuki before combat without revealing the cause',()=>{
+ const pages=E.EARTH_BEFORE_BATTLE_PAGES;
+ assert(Array.isArray(pages)&&pages.length>=3);
+ assert(pages.some(([speaker,line])=>speaker==='緋月'&&line.includes('粘土')));
+ assert(pages.some(([speaker,line])=>speaker==='土鈴の番人'&&line.includes('帰れ')));
+ assert(pages.every(([,line])=>!/(土鈴|祈り|縁|花結び|感謝)/.test(line)));
+ assert(E.EARTH_AFTER_BATTLE_PAGES.at(-1)[1].includes('なんで'));
 });

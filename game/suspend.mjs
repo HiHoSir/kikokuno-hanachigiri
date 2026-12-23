@@ -1,4 +1,4 @@
-import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=earthBellMemory1';
+import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=guardianTalk1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=contactLine1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=contactLine1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=mizuchiBoss1';
@@ -13,7 +13,7 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=contactLine1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=earthBellMemory1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=guardianTalk1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
