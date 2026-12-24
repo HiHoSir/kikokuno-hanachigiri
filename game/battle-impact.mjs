@@ -1,0 +1,28 @@
+// Start from the approved trial's 8% evasion rate. Speed difference matters,
+// but even a fast opponent cannot turn a fight into repeated empty turns.
+export function evasionChance(attacker,defender){
+ if(defender?.boss)return 0; // Large guardian bodies do not sidestep.
+ const a=Number.isFinite(attacker?.speed)?attacker.speed:13,d=Number.isFinite(defender?.speed)?defender.speed:13;
+ return Math.max(.03,Math.min(.13,.08+(d-a)*.003));
+}
+export const rollBattleEvasion=(attacker,defender,random=Math.random)=>random()<evasionChance(attacker,defender);
+export const BATTLE_SE=Object.freeze({
+ hit:{file:'battle-hit.mp3',lead:95,gain:.80},
+ dodge:{file:'battle-dodge.mp3',lead:120,gain:.75},
+ critical:{file:'battle-critical.mp3',lead:100,gain:.90},
+ guard:{file:'battle-guard.mp3',lead:35,gain:.82}
+});
+// Outcome is chosen once when an action starts; no hit/guard cue for an
+// enemy's empty shell turn. The recorded clip onset leads the existing hit.
+export function battleImpactCue(state,timing){
+ const m=state.mode;
+ if(state.acted||!['attack','enemy','guard'].includes(m)||!Number.isFinite(timing[m]?.impact))return null;
+ if(m!=='attack'&&state.setup?.enemy.shell&&state.turn%3===0)return null;
+ const id=state.dodged?'dodge':m==='guard'?'guard':m==='attack'&&state.critical?'critical':'hit';
+ const impact=timing[m].impact;
+ return {id,start:impact-BATTLE_SE[id].lead,impact};
+}
+export function dodgeEnvelope(elapsed,impact){
+ const u=(elapsed-impact+140)/400;
+ return u>0&&u<1?Math.sin(Math.PI*u):0;
+}

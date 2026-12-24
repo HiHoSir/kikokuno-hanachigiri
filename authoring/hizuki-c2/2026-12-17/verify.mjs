@@ -37,7 +37,7 @@ const jump=json('field/hizuki-jump.json');
 bank('field/hizuki-jump.bin','HJP1',jump.count);
 const {clips,vertexCount}=json('combat/clips.json');
 assert.equal(vertexCount,n);
-assert.equal(Object.keys(clips).length,13);
+assert.equal(Object.keys(clips).length,14);
 assert.equal(clips.katana.count,61); assert.equal(clips.katana.seconds,1.54);
 for(const [name,c] of Object.entries(clips)){
  assert.equal(c.firstFrame,0);
@@ -46,4 +46,4 @@ for(const [name,c] of Object.entries(clips)){
  assert.equal(track.length,c.count,name);
  if(name==='katana') assert.ok(track.every(x=>['handRotR','handRotL','gripR','gripL'].every(k=>Array.isArray(x[k]))));
 }
-console.log('Verified C2 mesh, field & story poses, and 13 individual combat clips.');
+console.log('Verified C2 mesh, field & story poses, and 14 individual combat clips.');

@@ -1,4 +1,5 @@
 import {playRooster} from './inn-morning.mjs?v=innMorning1';
+import {BATTLE_SE} from './battle-impact.mjs?v=battleEvade1';
 
 // Scene music loops; the opening, encounter horn and result jingles play only once.
 const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, cave: .39, boss: .60, encounter: .74, victory: .85, promotion: .80};
@@ -52,26 +53,26 @@ export function createMusic(buttons, openingSeconds) {
     return hornLoad;
   }
 
-  const criticalHit = new URL('./assets/se/critical-hit.mp3?v=criticalSlash1', import.meta.url);
-  let criticalBuffer, criticalLoad;
-  function loadCriticalHit() {
-    if (criticalBuffer) return Promise.resolve(criticalBuffer);
-    criticalLoad ??= fetch(criticalHit).then(response => {
-      if (!response.ok) throw new Error('SE HTTP ' + response.status);
+  const effectBuffers=new Map(),effectLoads=new Map();
+  function loadBattleSE(id){
+    if(effectBuffers.has(id))return Promise.resolve(effectBuffers.get(id));
+    if(effectLoads.has(id))return effectLoads.get(id);
+    const url=new URL('./assets/se/'+BATTLE_SE[id].file+'?v=battleEvade1',import.meta.url);
+    const task=fetch(url).then(response=>{
+      if(!response.ok)throw Error('SE HTTP '+response.status);
       return response.arrayBuffer();
-    }).then(data => context.decodeAudioData(data)).then(data => criticalBuffer = data)
-      .catch(error => { criticalLoad = null; throw error; });
-    return criticalLoad;
+    }).then(data=>context.decodeAudioData(data)).then(buffer=>{
+      effectBuffers.set(id,buffer);return buffer;
+    }).finally(()=>effectLoads.delete(id));
+    effectLoads.set(id,task);return task;
   }
-
-  function playCriticalHit() {
-    // Drop a missing cue rather than playing a late sound out of sync.
-    if (!enabled || document.hidden || context?.state !== 'running' || !criticalBuffer) return;
-    const source = context.createBufferSource(), gain = context.createGain();
-    source.buffer = criticalBuffer;
-    gain.gain.value = .64;
+  function playBattleSE(id){
+    const buffer=effectBuffers.get(id);
+    if(!enabled||document.hidden||context?.state!=='running'||!buffer)return;
+    const source=context.createBufferSource(),gain=context.createGain();
+    source.buffer=buffer;gain.gain.value=BATTLE_SE[id].gain;
     source.connect(gain).connect(context.destination);
-    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.onended=()=>{source.disconnect();gain.disconnect();};
     source.start(context.currentTime);
   }
 
@@ -261,7 +262,7 @@ export function createMusic(buttons, openingSeconds) {
         context.onstatechange = () => { updateButtons(); void play(); };
       }
       void loadHorn().catch(() => {});
-      void loadCriticalHit().catch(() => {});
+      for(const id of Object.keys(BATTLE_SE))void loadBattleSE(id).catch(()=>{});
       for(const key of ['victory','promotion'])void loadJingle(key).catch(()=>{});
       if (context.state === 'running') { void play(); return; }
       const resuming=context.resume();
@@ -306,5 +307,5 @@ export function createMusic(buttons, openingSeconds) {
     else unlock();
   });
   updateButtons();
-  return {select, playCriticalHit, playInnCrow, playClayBell, playEarthRumble, playWaterHarp};
+  return {select, playBattleSE, playInnCrow, playClayBell, playEarthRumble, playWaterHarp};
 }

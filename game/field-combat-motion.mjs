@@ -1,10 +1,10 @@
 import * as T from './assets/three.mjs';
 import {readLeapTip} from './field-leap-brush.mjs?v=doreiGuardian1';
 import {celActor} from './character-cel.mjs';
-import {archiveBase,archiveTiming,fieldBattleClips,decodeCombatClip,sampleCombatClip,motionForBattle,composeGuardedStep,battleGripAnchor,battleGripLift,displaceBattleGrip,expressiveAttackTime,windupDrop} from './field-combat-plan.mjs?v=rigleap3';
+import {archiveBase,archiveTiming,fieldBattleClips,decodeCombatClip,sampleCombatClip,motionForBattle,composeGuardedStep,battleGripAnchor,battleGripLift,displaceBattleGrip,expressiveAttackTime,windupDrop} from './field-combat-plan.mjs?v=battleEvade1';
 
 const fetchAsset=async name=>{
- const r=await fetch(new URL(archiveBase+'combat/'+name,import.meta.url));
+ const r=await fetch(new URL(archiveBase+'combat/'+name+(name==='clips.json'?'?v=battleEvade1':''),import.meta.url));
  if(!r.ok)throw new Error('Missing 3D motion: '+name);
  return r;
 };

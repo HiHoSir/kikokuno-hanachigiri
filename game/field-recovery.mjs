@@ -1,4 +1,4 @@
-import {itemHeal,tsumugiCost,tsumugiHeal} from '../prototypes/combat-lab/dist/state.mjs?v=doreiGuardian1';
+import {itemHeal,tsumugiCost,tsumugiHeal} from '../prototypes/combat-lab/dist/state.mjs?v=battleEvade1';
 
 // Both menus use the live encounter vitals. Never spend a resource for zero recovery.
 export function fieldRecovery(kind,hero,vitals){

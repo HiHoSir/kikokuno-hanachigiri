@@ -1,7 +1,8 @@
+import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=battleEvade1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=encounterRoster1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=treeUnity1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=battleEvade1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=guardianRise1';
 import {walkingTransition} from './map-transitions.mjs?v=inspectReach1';
@@ -9,12 +10,12 @@ import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=inspectReach1';
 import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=encounterRoster1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=encounterRoster1';
 import {loadClayTextures} from './clay-scenery.mjs?v=inspectReach1';
-import {buildEarthScene} from './earth-scene.mjs?v=encounterRoster1';
+import {buildEarthScene} from './earth-scene.mjs?v=battleEvade1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=encounterRoster1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=battleEvade1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=inspectReach1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=inspectReach1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=battleEvade1';
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=doreiGuardian1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=inspectReach1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=inspectReach1';
@@ -26,20 +27,20 @@ import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=rea
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=inspectReach1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
-import {fieldRecovery} from './field-recovery.mjs?v=doreiGuardian1';
+import {fieldRecovery} from './field-recovery.mjs?v=battleEvade1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=encounterRoster1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=inspectReach1';
+import {createLakeRooms} from './lake-rooms.mjs?v=battleEvade1';
 import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=encounterRoster1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
-import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=doreiGuardian1';
-import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
+import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=battleEvade1';
+import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=mizuchiBoss1';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=doreiGuardian1';
-import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=earthChapter1';
-import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleShared1';
+import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=battleEvade1';
+import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleEvade1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=inspectReach1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=encounterRoster1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=encounterRoster1';
@@ -54,7 +55,7 @@ import {fieldNatureAction} from './overland-nature.mjs?v=inspectReach1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=inspectReach1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
-import {buildLakeside} from './lakeside-scene.mjs?v=inspectReach1';
+import {buildLakeside} from './lakeside-scene.mjs?v=battleEvade1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=inspectReach1';
 import {residentTalk} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
@@ -82,11 +83,11 @@ import {loadMaterials} from './materials.mjs?v=naturalForest1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {createMusic,sceneMusic} from './bgm.mjs?v=battleReturnMusic1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=battleEvade1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=inspectReach1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=doreiGuardian1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=battleEvade1';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 installFurigana(document);
@@ -314,8 +315,8 @@ function beginLoadedCombat(event,sprite){
  })():null;
  scene.add(foe.root);
  const beforeFace=event.originalPosition?.face??face;
- const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1);clock(performance.now(),'field');
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equippedHero(heart,equipment),enemy,vitals:combatVitals,timing:campaignBattleTiming,rollCritical:rollBattleCritical}},0);
+ const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1,180);clock(performance.now(),'field');
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equippedHero(heart,equipment),enemy,vitals:combatVitals,timing:campaignBattleTiming,rollCritical:rollBattleCritical,rollEvasion:rollBattleEvasion}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
  for(let n=0;n<(stoneBoss?90:gap>3.7?62:46);n++){
@@ -388,6 +389,13 @@ function advanceCombat(event,now){
  if(!skirmish)return;
  const {clock,state}=skirmish;
  skirmish.t=clock(now,document.hidden?'cinematicPause':state.mode);
+ if(event.type==='tick'){
+  const cue=battleImpactCue(state,campaignBattleTiming),age=skirmish.t-state.phaseAt;
+  const key=state.mode+':'+state.phaseAt+':'+state.turn;
+  if(cue&&age>=cue.start&&skirmish.impactSoundKey!==key){
+   skirmish.impactSoundKey=key;music.playBattleSE(cue.id);
+  }
+ }
  const next=dispatchLab(state,event,skirmish.t);
  if(state.mode==='enter'){
   if(next.mode==='enter')encounterIntro.update(skirmish.t-state.phaseAt,reduce);
@@ -396,9 +404,8 @@ function advanceCombat(event,now){
  if(next.fieldResult){resolveCombat(next.fieldResult,now);return;}
  if(next!==state){
   if(next.mode!=='attack')delete skirmish.criticalAt;
-  else if(next.critical&&next.acted&&!state.acted){
+  else if(next.critical&&next.acted&&!state.acted&&!next.dodged){
    skirmish.criticalAt=skirmish.t;
-   music.playCriticalHit();
   }
   if(next.mode!=='ready')skirmish.menu='root';
   skirmish.state=next;showCombat();
@@ -1150,7 +1157,7 @@ function frame(now){
    combatDisplay={x:ax,z:az,y:height(ax,az),lift:combatJump.lift};
    const criticalAge=skirmish.criticalAt===undefined?Infinity:skirmish.t-skirmish.criticalAt;
    if((elapsed>=attackCue-94&&elapsed<attackCue+132)||criticalAge<CRITICAL_BRUSH_MS){
-    const hit=state.acted;
+    const hit=state.acted&&!state.dodged;
     const tipAt=ms=>{
      if(!hero3d.leapBladeAt(ms/1000,beamTip))return null;
      const sample=jumpAttackPose(ms,skirmish.gap,skirmish.clearAdvance,reduce,skirmish.stoneBoss?4.5:3.08);
@@ -1172,13 +1179,15 @@ function frame(now){
     game.dataset.leapTravel=d.toFixed(3);
    }
   }
-  const impact=m==='attack'&&state.acted?Math.max(0,1-(elapsed-attackCue)/235):0;
+  const impact=m==='attack'&&state.acted&&!state.dodged?Math.max(0,1-(elapsed-attackCue)/235):0;
   const retreat=m==='win'?Math.min(1,elapsed/540):0;
   const emerge=fieldEnemyReveal(m,elapsed,reduce);
-  const recoilHop=fieldEnemyHitHop({mode:m,elapsed,acted:state.acted,reduced:reduce,timing:jumpBattleTiming});
-  const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+recoilHop+Math.sin(Math.PI*retreat)*.10:0;
-  const reaction=fieldEnemyReaction({mode:m,elapsed,acted:state.acted,hero,foe:{x:fx,z:fz},clearance:skirmish.clearRecoil,reduced:reduce,timing:jumpBattleTiming});
-  const x=reaction.x-strike*.96*face[0],z=reaction.z-strike*.96*face[1];
+  const recoilHop=fieldEnemyHitHop({mode:m,elapsed,acted:state.acted&&!state.dodged,reduced:reduce,timing:jumpBattleTiming});
+  const dodge=m==='attack'&&state.dodged&&!reduce?dodgeEnvelope(elapsed,attackCue):0;
+  const hop=!reduce?m==='enter'?Math.sin(Math.PI*emerge)*.18:strike*.13+recoilHop+dodge*.12+Math.sin(Math.PI*retreat)*.10:0;
+  const reaction=fieldEnemyReaction({mode:m,elapsed,acted:state.acted&&!state.dodged,hero,foe:{x:fx,z:fz},clearance:skirmish.clearRecoil,reduced:reduce,timing:jumpBattleTiming});
+  const retreatDodge=Math.min(.56,skirmish.clearRecoil)*dodge;
+  const x=reaction.x+(retreatDodge-strike*.96)*face[0],z=reaction.z+(retreatDodge-strike*.96)*face[1];
   if(skirmish.boss){const yaw=foe.root.rotation.y;foe.root.position.set(MIZUCHI_POOL.x-Math.cos(yaw)*.39,streamY(MIZUCHI_POOL.x)-.08,MIZUCHI_POOL.z+Math.sin(yaw)*.39);}
   else if(skirmish.stoneBoss)foe.root.position.set(GUARDIAN_AT.x,height(GUARDIAN_AT.x,GUARDIAN_AT.z),GUARDIAN_AT.z);
   else foe.root.position.set(x,height(x,z),z);
@@ -1266,8 +1275,11 @@ function frame(now){
   hero3d.root.position.set(display.x,floor+.026+(combatDisplay?.lift??0),display.z);
   const standPhase=reduce?0:(now-start)/4100;
   const jumpClip=combatJump&&hero3d.battleJump(combatJump,bearing,now);
-  const battleClip=jumpClip||(skirmish&&hero3d.battle(skirmish.state.mode,Math.max(0,skirmish.t-skirmish.state.phaseAt-(skirmish.state.mode==='enemy'?ENEMY_ANTICIPATION:0)),skirmish.state.acted,bearing,now,reduce));
-  if(skirmish)game.dataset.battleMotion=battleClip?skirmish.state.mode:'world';
+  const battleAge=skirmish?skirmish.t-skirmish.state.phaseAt:0;
+  const dodgeStart=campaignBattleTiming.enemy.impact-320;
+  const heroDodging=skirmish?.state.mode==='enemy'&&skirmish.state.dodged&&battleAge>=dodgeStart;
+  const battleClip=jumpClip||(skirmish&&hero3d.battle(heroDodging?'dodge':skirmish.state.mode,heroDodging?battleAge-dodgeStart:Math.max(0,battleAge-(skirmish.state.mode==='enemy'?ENEMY_ANTICIPATION:0)),skirmish.state.acted&&!skirmish.state.dodged,bearing,now,reduce));
+  if(skirmish)game.dataset.battleMotion=battleClip?(heroDodging?'dodge':skirmish.state.mode):'world';
   if(battleClip){
    game.dataset.battleClip=jumpClip?'leap-'+combatJump.stage:battleClip;
   }else if(teaPose!==null){

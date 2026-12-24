@@ -1,4 +1,4 @@
-import {setRubyText} from './furigana.mjs?v=guardianTalk1';
+import {setRubyText} from './furigana.mjs?v=battleEvade1';
 
 export const ARRIVAL_CAPTION_MS=2350;
 const areaNames={

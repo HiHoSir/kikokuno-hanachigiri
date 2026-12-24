@@ -10,7 +10,7 @@ import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {placeShopSigns} from './shop-signs.mjs?v=guardianTalk1';
+import {placeShopSigns} from './shop-signs.mjs?v=battleEvade1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=lakeDoorSpace1';

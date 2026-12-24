@@ -1,4 +1,4 @@
-import {archiveTiming} from './field-combat-plan.mjs?v=rigleap3';
+import {archiveTiming} from './field-combat-plan.mjs?v=battleEvade1';
 const unit=x=>Math.max(0,Math.min(1,x));
 const arc=u=>4*u*(1-u);
 export const jumpBattleTiming=Object.freeze({...archiveTiming,attack:Object.freeze({

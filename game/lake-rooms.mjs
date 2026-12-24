@@ -1,5 +1,5 @@
-import {createArrivalCaption} from './arrival-caption.mjs?v=treeUnity1';
-import {installFurigana} from './furigana.mjs?v=guardianTalk1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=battleEvade1';
+import {installFurigana} from './furigana.mjs?v=battleEvade1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=inspectReach1';

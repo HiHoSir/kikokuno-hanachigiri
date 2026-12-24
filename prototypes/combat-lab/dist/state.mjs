@@ -29,11 +29,11 @@ const timeFor=s=>s.setup?.timing?.[s.mode]?.length??(whiteIsTarget(s)?whiteEnemy
 
 export const start=(biome='grass')=>({biome,originBiome:biome,position:0,mode:'field',phaseAt:0,
  victoryAt:null,boss:false,items:2,rankTrial:'',rankActor:'',rankUpAt:null,enemy:100,hizuki:100,white:100,turn:0,log:'',returnLog:'',
- picker:'',queue:[null,null],queueIndex:-1,acted:false,enemyTarget:''});
+ picker:'',queue:[null,null],queueIndex:-1,acted:false,dodged:false,enemyTarget:''});
 
 function nextInput(s,now,log=s.log){
  return {...s,mode:s.hizuki||s.white?'ready':'lose',phaseAt:now,
-   picker:s.hizuki>0?'hizuki':s.white>0?'white':'',queue:[null,null],queueIndex:-1,acted:false,enemyTarget:'',log};
+   picker:s.hizuki>0?'hizuki':s.white>0?'white':'',queue:[null,null],queueIndex:-1,acted:false,dodged:false,enemyTarget:'',log};
 }
 function endEnemy(s,now){return nextInput({...s,turn:s.turn+1},now);}
 function enemyTurn(s,now){
@@ -43,14 +43,17 @@ function enemyTurn(s,now){
  const defend=s.queue[party.indexOf(enemyTarget)];
  const mode=defend==='guard'||defend==='whiteGuard'?defend:'enemy';
  const log=mode==='whiteGuard'?'白妙が紙人形の盾を張る。':mode==='guard'?'緋月が攻撃に備える。':(s.setup?.enemy.name??'土鈴の番人')+'は'+names[enemyTarget]+'に狙いを定めた。';
- return {...s,mode,phaseAt:now,enemyTarget,acted:false,log};
+ const shell=s.setup?.enemy.shell&&s.turn%3===0;
+ const dodged=Boolean(mode==='enemy'&&!shell&&s.setup?.rollEvasion?.(s.setup.enemy,s.setup.hero));
+ return {...s,mode,phaseAt:now,enemyTarget,acted:false,dodged,log};
 }
 function nextAlly(s,i,now){
  while(i<party.length&&(!s.queue[i]||s[party[i]]<=0))i++;
  if(i>=party.length)return enemyTurn(s,now);
  const command=s.queue[i],strike=strikes[command],item=isItem(command);
- return {...s,mode:strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,
-  critical:command==='attack'&&s.setup?.rollCritical?.()===true,
+ const critical=command==='attack'&&s.setup?.rollCritical?.()===true;
+ const dodged=Boolean(command==='attack'&&!critical&&s.setup?.rollEvasion?.(s.setup.hero,s.setup.enemy));
+ return {...s,mode:strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
   log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が回復団子を取り出した。':'が防御に構えた。')};
 }
 const victoryLog=s=>(s.setup?.enemy.name??'土鈴の番人')+'は改心した。';
@@ -98,6 +101,8 @@ export function dispatch(s,event,now){
    const power=s.setup.hero.spellPower??10;
    const amount=Math.min(tsumugiHeal(power),s.setup.hero.hp-s.hizuki);
    s={...s,hizuki:s.hizuki+amount,mp:s.mp-tsumugiCost,acted:true,log:'つむぎ。体力が '+amount+' 戻った。'};
+  }else if(s.setup&&s.mode==='attack'&&s.dodged){
+   s={...s,acted:true,log:s.setup.enemy.name+'は攻撃をかわした。'};
   }else if(s.setup&&s.mode==='attack'){
    const amount=Math.max(1,Math.floor(s.setup.hero.atk/2-(s.setup.enemy.def+(s.setup.enemy.shell&&s.turn%3===1?4:0))/4));
    const dealt=s.critical?amount*2:amount;
@@ -115,9 +120,10 @@ export function dispatch(s,event,now){
    const target=s.enemyTarget;
    const base=s.setup?Math.max(1,Math.floor(s.setup.enemy.atk/2-s.setup.hero.def/4)):11;
    const shell=s.setup?.enemy.shell&&s.turn%3===0;
-   const damage=Math.min(s[target],shell?0:s.mode==='guard'?(s.setup?Math.ceil(base/2):guardDamage):s.mode==='whiteGuard'?whiteGuardDamage:base);
+   const dodged=s.mode==='enemy'&&s.dodged&&!shell;
+   const damage=Math.min(s[target],shell||dodged?0:s.mode==='guard'?(s.setup?Math.ceil(base/2):guardDamage):s.mode==='whiteGuard'?whiteGuardDamage:base);
    const log=(s.mode==='whiteGuard'?'紙人形の盾が攻撃を受け止めた。':guarded?'緋月が攻撃を受け止めた。':names[target]+'が衝撃を受けた。')+'ダメージ '+damage+'。';
-   s={...s,[target]:s[target]-damage,acted:true,log:shell?s.setup.enemy.name+'は甲羅に引っ込んだ。':s.setup&&!guarded?s.setup.enemy.hit+' ダメージ '+damage+'。':log};
+   s={...s,[target]:s[target]-damage,acted:true,log:shell?s.setup.enemy.name+'は甲羅に引っ込んだ。':dodged?names[target]+'は攻撃をかわした。':s.setup&&!guarded?s.setup.enemy.hit+' ダメージ '+damage+'。':log};
   }
  }
  if(!Object.hasOwn(durations,s.mode)||elapsed<timeFor(s))return s;

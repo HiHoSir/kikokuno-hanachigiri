@@ -30,7 +30,7 @@ export function sampleCombatClip(bank, clip, elapsed, dst) {
 }
 
 export const archiveBase='../authoring/hizuki-c2/2026-12-17/';
-export const fieldBattleClips=['draw','katana','leap','cast','hit','fall','victory'];
+export const fieldBattleClips=['draw','katana','leap','cast','hit','dodge','fall','victory'];
 // Field presentation opts into the timings of the archived 3D motion banks.
 // Standalone combat-lab keeps its own original timing and presentation.
 export const archiveTiming=Object.freeze({
@@ -39,7 +39,7 @@ export const archiveTiming=Object.freeze({
 });
 export const motionForBattle=(mode,acted)=>({
  enter:'draw',ready:'ready',attack:'katana',heroCast:'cast',prepareGuard:'ready',
- guard:'guard',useItem:'ready',enemy:acted?'hit':'ready',win:'victory',lose:'fall'
+ guard:'guard',useItem:'ready',dodge:'dodge',enemy:acted?'hit':'ready',win:'victory',lose:'fall'
 })[mode];
 const unit=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const q=unit(x);return q*q*(3-2*q);};
