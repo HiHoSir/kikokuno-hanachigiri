@@ -57,7 +57,7 @@ import {showLakeInnDetail} from './lake-inn-detail.mjs?v=contactLine1';
 import {residentTalk} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=contactLine1';
-import {buildOverland} from './overland-scene.mjs?v=waterSky1';
+import {buildOverland} from './overland-scene.mjs?v=mapAmbience1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
 import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,walkOverland,lookOverland} from './overland.mjs?v=fieldSkyView1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=waterSky1';
@@ -80,9 +80,9 @@ import {loadMaterials} from './materials.mjs?v=naturalForest1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {createMusic,sceneMusic} from './bgm.mjs?v=guardianRise1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=mapAmbience1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=fieldSkyView1';
+import {ambience} from './ambience.mjs?v=mapAmbience1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=doreiGuardian1';
 import {celSprite} from './character-cel.mjs?v=valley16';
@@ -959,8 +959,8 @@ if(earthPreview){
 if(boatPreview){applyCheckpoint({zone:'lake',...WEST_DOCK,face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss']});endOpening();}
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
- if(lakeRooms.active){requestAnimationFrame(frame);return;}
- if(earthMovie){playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
+ if(lakeRooms.active){sound.silence();requestAnimationFrame(frame);return;}
+ if(earthMovie){sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
  if(cinema==='waiting'){music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
  if(earthCutaway?.ringAge!=null&&talk&&!earthSceneFade&&!document.hidden){earthCutaway.ringAge+=dt;if(earthCutaway.ringAge>=EARTH_BELL_RING_SECONDS){earthCutaway.ringAge=null;closeDialog();}}
@@ -970,7 +970,7 @@ function frame(now){
   void warmBattle().catch(()=>{encounterDelay=performance.now()+3000;});
  }
  if(skirmish)advanceCombat({type:'tick'},now);
- music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone));
+ music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone,Boolean(skirmish?.state.boss)));
  suspendButton.disabled=!canUseMenu();statusButton.disabled=!canInspect();
  if(frameProbe){
   frameProbe.push(elapsed);
@@ -1274,7 +1274,7 @@ function frame(now){
  stage.updateGuardian?.(sceneClock,display,Boolean(skirmish?.stoneBoss),bondSince?(now-bondSince)/1000:Infinity,reduce,skirmish?.stoneBoss&&['enemy','guard'].includes(skirmish.state.mode)?(skirmish.t-skirmish.state.phaseAt-campaignBattleTiming[skirmish.state.mode].impact)/1000:-Infinity,earthEmergence?.age??-Infinity,earthAwake);
  stage.updateMizuchi?.(sceneClock,display,skirmish?.boss?0:mizuchiReveal(mizuchiSeen,mizuchiSince?now-mizuchiSince:Infinity,reduce),reduce,bondSince?(now-bondSince)/1000:Infinity);
  stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||voyage||showIsland||millShot),mizuchiResolved,boatFrame?.boat);
- sound.update(listen,zone==='tenyo'?SHRINE_YAW:initialYaw,opened,sceneClock,zone);
+ sound.update(listen,zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw,opened,sceneClock,zone,skirmish ? .18:1);
  const s=teaAction||connection||skirmish||voyage||earthEmergence||earthSceneFade||earthCutaway?null:actionTarget();
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
  const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];

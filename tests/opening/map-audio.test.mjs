@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Scene} from '../../game/assets/three.mjs';
+import {buildOverlandNature,NATURE_HINT,fieldNatureAction} from '../../game/overland-nature.mjs';
+import {BROOK_FORD} from '../../game/northeast-field.mjs';
+const source=f=>readFileSync(new URL('../../game/'+f+'.mjs',import.meta.url),'utf8');
+test('each map has its own mix, water follows actual geography, and cave contains no insect chorus',async()=>{
+ const {acousticZoneMix,acousticMix}=await import('../../game/ambience.mjs');
+ const point={x:0,z:10};const zones=['valley','field','world','lake','earth','clay','tenyo','island'];
+ const all=zones.map(z=>acousticZoneMix(z,point,.43));
+ assert.equal(new Set(all.map(p=>JSON.stringify(p))).size,zones.length);
+ for(const mix of all)for(const k of ['water','insects','cut','waterPan','forestPan'])assert.ok(Number.isFinite(mix[k]),k);
+ assert.deepEqual(all[0],acousticMix(point,.43));
+ assert.ok(acousticZoneMix('field',BROOK_FORD,.43).water>acousticZoneMix('field',{x:10,z:0},.43).water*2);
+ assert.ok(acousticZoneMix('clay',{x:13.35,z:6.85},.43).water>acousticZoneMix('clay',{x:0,z:-14},.43).water);
+ assert.equal(acousticZoneMix('clay',{x:13.35,z:6.85},.43).insects,0);
+ assert.equal(acousticZoneMix('clay',{x:0,z:-14},.43).water,0);
+ assert.equal(acousticZoneMix('earth',point,.43).water,0);
+ assert.equal(acousticZoneMix('room',point,.43).insects,0);
+});
+test('separate logical cave and boss slots preserve ordinary encounters and resolve to available existing files until new tracks are supplied',async()=>{
+ const {sceneMusic,availableMusic}=await import('../../game/bgm.mjs');
+ assert.equal(sceneMusic('off',false,'clay'),'cave');
+ assert.equal(sceneMusic('off','enter','clay',true),'encounter');
+ assert.equal(sceneMusic('off','ready','clay',true),'boss');
+ assert.equal(sceneMusic('off','ready','lake',true),'boss');
+ assert.equal(sceneMusic('off','ready','clay',false),'battle');
+ assert.equal(sceneMusic('off',false,'lake'),'lake');
+ assert.equal(availableMusic('cave'),'field');
+ assert.equal(availableMusic('boss'),'battle');
+ assert.equal(availableMusic('encounter'),'encounter');
+ for(const key of ['cave','boss','battle','field'])assert.doesNotThrow(()=>readFileSync(new URL('../../game/assets/bgm/'+availableMusic(key)+'.mp3',import.meta.url)));
+ assert.match(source('app'),/sceneMusic\(cinema,skirmish\?\.state\.mode\?\?false,zone,Boolean\(skirmish\?\.state\.boss\)\)/);
+ assert.match(source('app'),/if\(lakeRooms\.active\)\{sound\.silence\(\)/);
+});
+test('normal broad field no longer creates proximity flowers, wind stone remains inspectable',()=>{
+ assert.match(source('overland-scene'),/atmosphere=true,plants=false/);
+ const scene=new Scene(),update=buildOverlandNature(scene,()=>1,true);
+ update(10,NATURE_HINT);
+ assert.equal(scene.getObjectByName('overland-nature').children.length,0);
+ assert.ok(scene.getObjectByName('wind-stone'));
+ assert.equal(fieldNatureAction(NATURE_HINT).id,'wind-stone');
+});

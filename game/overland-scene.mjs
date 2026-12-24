@@ -86,7 +86,7 @@ function littleGate(g,x,y,z,w,k){
  box(g,x,y+.84,z,w+.35,.13,.13,k);
  box(g,x,y+1.02,z,w+.49,.15,.26,0x685a4d);
 }
-export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
+export function buildOverland(scene,soft,ink,atmosphere=true,plants=false){
  let restored=false;
  const step=overlandGrid(soft),h=(x,z)=>overlandFloor(x,z,step,restored),terrain=meshData(),fissured=meshData(),mended=meshData(),waters=meshData(),pond=meshData(),objects=meshData(),islands=meshData();
  const solids=[],trees=[],rocks=[];

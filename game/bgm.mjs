@@ -1,14 +1,19 @@
 import {playRooster} from './inn-morning.mjs?v=innMorning1';
 
 // Each MP3 covers one complete musical cycle, except the opening and the short encounter horn.
-const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, encounter: .74};
+const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, cave: .39, boss: .60, encounter: .74};
 const preference = 'hanachigiri-bgm-enabled';
 
-export function sceneMusic(cinema, battling, zone) {
+// Separate music slots. Until dedicated audio is provided, use the existing approved files.
+const temporaryTracks={cave:'field',boss:'battle'};
+export const availableMusic=track=>temporaryTracks[track]??track;
+
+export function sceneMusic(cinema, battling, zone, boss=false) {
   if (cinema === 'waiting') return 'menu';
   if (cinema === 'playing') return 'opening';
   if (battling === 'enter') return 'encounter';
-  if (battling) return 'battle';
+  if (battling) return boss?'boss':'battle';
+  if (zone === 'clay') return 'cave';
   if (zone === 'lake'||zone==='earth') return 'lake';
   return zone === 'valley' ? 'home' : 'field';
 }
@@ -107,6 +112,7 @@ export function createMusic(buttons, openingSeconds) {
   }
 
   function select(track) {
+    track=availableMusic(track);
     if (selected === track) return;
     selected = track;
     pending?.abort();

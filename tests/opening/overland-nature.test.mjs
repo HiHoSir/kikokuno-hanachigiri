@@ -13,7 +13,7 @@ test('only the wind clue can be examined and only in its near circle',()=>{
 });
 test('plant geometry is only visible near the hero, and detailed motion belongs to one inspectable spot',()=>{
  for(const soft of [true,false]){
-  const scene=new Scene(), stage=buildOverland(scene,soft,true), group=scene.getObjectByName('overland-nature');
+  const scene=new Scene(), stage=buildOverland(scene,soft,true,true,true), group=scene.getObjectByName('overland-nature');
   const draw=()=>group.children.filter(o=>o.visible);
   stage.update(1,false,null,{x:100,z:100});
   assert.equal(draw().length,0);
@@ -39,8 +39,8 @@ test('plant geometry is only visible near the hero, and detailed motion belongs 
   assert.equal(draw().length,0);
  }
 });
-test('comparison switch leaves the same stone and water, without flower geometry',()=>{
- const scene=new Scene(), stage=buildOverland(scene,false,true,true,false);
+test('default field leaves the same stone and water, without proximity flower geometry',()=>{
+ const scene=new Scene(), stage=buildOverland(scene,false,true);
  stage.update(2,false,null,NATURE_HINT);
  assert.equal(scene.getObjectByName('overland-nature').children.length,0);
  assert.ok(scene.getObjectByName('wind-stone').visible);
