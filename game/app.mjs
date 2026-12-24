@@ -80,7 +80,7 @@ import {loadMaterials} from './materials.mjs?v=naturalForest1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {createMusic,sceneMusic} from './bgm.mjs?v=natureVictory1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=victorySeam1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=natureVictory1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
@@ -971,7 +971,7 @@ function frame(now){
   void warmBattle().catch(()=>{encounterDelay=performance.now()+3000;});
  }
  if(skirmish)advanceCombat({type:'tick'},now);
- music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone,Boolean(skirmish?.state.boss),Boolean(skirmish?.promoted)));
+ music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone,Boolean(skirmish?.state.boss),Boolean(skirmish?.promoted)),skirmish?.state.mode==='win'?sceneMusic(cinema,false,zone):null);
  suspendButton.disabled=!canUseMenu();statusButton.disabled=!canInspect();
  if(frameProbe){
   frameProbe.push(elapsed);

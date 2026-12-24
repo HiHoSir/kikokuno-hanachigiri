@@ -74,7 +74,7 @@ test('all eight formally approved Sound BGM files are present and routed togethe
   ['off','enter','clay',true,'encounter'],['off','ready','clay',false,'battle'],
   ['off','ready','clay',true,'boss']
  ]) assert.equal(sceneMusic(cinema,mode,zone,boss),want);
- assert.ok(source('bgm').includes('.mp3?v=natureVictory1'));
+ assert.ok(source('bgm').includes('.mp3?v=victorySeam1'));
  assert.ok(source('bgm').includes("source.loop = isLoopingMusic(track)"));
 });
 

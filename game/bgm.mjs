@@ -24,14 +24,14 @@ export function createMusic(buttons, openingSeconds) {
   let enabled = true;
   try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
   let context, current, pending, active, failed = false;
-  let selected = 'menu';
+  let selected = 'menu', resultCue=null, queued=null;
   // Keep the last region available when returning from a short battle.
   const buffers = new Map();
   const jingles=new Map();
   const isJingle=track=>track==='victory'||track==='promotion';
   function loadJingle(track){
     if(!jingles.has(track)){
-      const url=new URL('./assets/bgm/'+track+'.mp3?v=natureVictory1',import.meta.url);
+      const url=new URL('./assets/bgm/'+track+'.mp3?v=victorySeam1',import.meta.url);
       const promise=fetch(url).then(response=>{if(!response.ok)throw Error('Jingle HTTP '+response.status);return response.arrayBuffer();}).then(data=>context.decodeAudioData(data)).catch(error=>{jingles.delete(track);throw error;});
       jingles.set(track,promise);
     }
@@ -113,24 +113,85 @@ export function createMusic(buttons, openingSeconds) {
     }
   }
 
-  function fadeOut() {
-    if (!active) return;
+  function fadeOut(quick=false) {
+    if (!active) return context?.currentTime??0;
     const {source, gain} = active, now = context.currentTime;
+    const fade=quick?.006:.12, stopAt=now+fade+(quick?.002:.01);
     gain.gain.cancelScheduledValues(now);
     gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(0, now + .12);
-    source.stop(now + .13);
+    gain.gain.linearRampToValueAtTime(0, now + fade);
     active = null;
+    source.stop(stopAt);
+    return stopAt;
   }
 
-  function select(track) {
+  function cancelReturn(){
+    resultCue?.returnRequest?.abort();
+    if(!queued)return;
+    const node=queued;queued=null;
+    node.source.stop(context.currentTime);
+  }
+
+  function remember(track,buffer){
+    buffers.delete(track);buffers.set(track,buffer);
+    if(buffers.size>2)buffers.delete(buffers.keys().next().value);
+  }
+
+  function queueReturn(cue,endAt){
+    if(!cue?.after)return;
+    function arm(buffer){
+      if(resultCue!==cue||cue.finished||!enabled||document.hidden||context.state!=='running'||selected!==cue.track||queued||context.currentTime>=endAt)return;
+      remember(cue.after,buffer);
+      const source=context.createBufferSource(),gain=context.createGain();
+      source.buffer=buffer;source.loop=true;
+      source.connect(gain).connect(context.destination);
+      gain.gain.setValueAtTime(0,endAt);
+      gain.gain.linearRampToValueAtTime(levels[cue.after],endAt+.025);
+      source.onended=()=>{source.disconnect();gain.disconnect();if(active?.source===source)active=null;};
+      queued={source,gain,track:cue.after};
+      // Schedule on the audio clock rather than waiting for the result screen or a frame callback.
+      source.start(endAt,0);
+    }
+    const cached=buffers.get(cue.after);
+    if(cached){arm(cached);return;}
+    const request=new AbortController();cue.returnRequest=request;
+    const url=new URL('./assets/bgm/'+cue.after+'.mp3?v=victorySeam1',import.meta.url);
+    void fetch(url,{signal:request.signal}).then(response=>{
+      if(!response.ok)throw Error('BGM HTTP '+response.status);
+      return response.arrayBuffer();
+    }).then(data=>context.decodeAudioData(data)).then(buffer=>{
+      if(!request.signal.aborted&&resultCue===cue){remember(cue.after,buffer);arm(buffer);}
+    }).catch(()=>{}).finally(()=>{if(cue.returnRequest===request)cue.returnRequest=null;});
+  }
+
+  function finishResult(cue){
+    if(resultCue!==cue||!cue.after||selected!==cue.track)return;
+    cue.finished=true;selected=cue.after;current=null;
+    if(queued?.track===selected){active=queued;queued=null;current=selected;}
+    else void play();
+    if(cue.closed)resultCue=null;
+  }
+
+  function select(track,after=null) {
     track=availableMusic(track);
+    if(isJingle(track)&&after){
+      // A win is displayed across many frames. Neither the sting nor the return may restart.
+      if(resultCue?.track===track&&resultCue.after===after)return;
+      cancelReturn();resultCue={track,after,finished:false,closed:false,cutAt:0};
+    }else if(resultCue){
+      if(track===resultCue.after&&!resultCue.finished&&enabled){
+        // Allow the player to close the result without cutting the sting short.
+        resultCue.closed=true;return;
+      }
+      cancelReturn();resultCue=null;
+    }
     if (selected === track) return;
     selected = track;
     pending?.abort();
     pending = null;
     failed = false;
-    fadeOut();
+    const stoppedAt=fadeOut(isJingle(track));
+    if(resultCue?.track===track)resultCue.cutAt=stoppedAt;
     current = null;
     void play();
   }
@@ -142,16 +203,14 @@ export function createMusic(buttons, openingSeconds) {
     try {
       let buffer = track === 'encounter' ? await loadHorn() : isJingle(track) ? await loadJingle(track) : buffers.get(track);
       if (!buffer) {
-        const url = new URL('./assets/bgm/' + track + '.mp3?v=natureVictory1', import.meta.url);
+        const url = new URL('./assets/bgm/' + track + '.mp3?v=victorySeam1', import.meta.url);
         const response = await fetch(url, {signal: request.signal});
         if (!response.ok) throw new Error('BGM HTTP ' + response.status);
         buffer = await context.decodeAudioData(await response.arrayBuffer());
       }
       if (request.signal.aborted || !enabled || document.hidden || context.state !== 'running') return;
       if (track !== 'encounter' && !isJingle(track)) {
-        buffers.delete(track);
-        buffers.set(track, buffer);
-        if (buffers.size > 2) buffers.delete(buffers.keys().next().value);
+        remember(track,buffer);
       }
       current = track;
       const offset = track === 'opening' ? openingSeconds() : 0;
@@ -160,22 +219,28 @@ export function createMusic(buttons, openingSeconds) {
       source.buffer = buffer;
       source.loop = isLoopingMusic(track);
       source.connect(gain).connect(context.destination);
-      const now = context.currentTime;
+      const cue=resultCue?.track===track?resultCue:null;
+      const now = Math.max(context.currentTime,cue?.cutAt??0);
       gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(levels[track], now + (track === 'encounter' ? .008 : .12));
+      gain.gain.linearRampToValueAtTime(levels[track], now + (track === 'encounter'||isJingle(track) ? .008 : .12));
       source.onended = () => {
         source.disconnect();
         gain.disconnect();
-        if (active?.source === source) active = null;
+        if (active?.source !== source) return;
+        active = null;
+        if(cue)finishResult(cue);
       };
       active = {source, gain};
       source.start(now, offset);
+      if(cue)queueReturn(cue,now+buffer.duration-offset);
       failed = false;
     } catch (err) {
       if (!request.signal.aborted) {
         current = null;
         failed = true;
         console.warn('BGM:', track, err);
+        const cue=resultCue?.track===track?resultCue:null;
+        if(cue){pending=null;finishResult(cue);}
       }
     } finally {
       if (pending === request) pending = null;
@@ -221,6 +286,7 @@ export function createMusic(buttons, openingSeconds) {
       pending?.abort();
       pending = null;
       current = null;
+      cancelReturn();
       fadeOut();
     }
     updateButtons();
