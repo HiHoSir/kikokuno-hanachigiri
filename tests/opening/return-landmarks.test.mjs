@@ -15,7 +15,8 @@ test('the return to the foothills has a smaller farmhouse but no sign in the pho
   const approach={x:7,z:12.7};
   for(const hero of [OVERLAND_START,approach])for(const aspect of [390/844,844/390]){
    const camera=new T.PerspectiveCamera(aspect<1?62:52,aspect,.09,160);
-   const {eye,focus}=lookOverland(hero,stage.height(hero.x,hero.z),aspect);
+   const {eye,focus,fov}=lookOverland(hero,stage.height(hero.x,hero.z),aspect);
+   camera.fov=fov??camera.fov;camera.updateProjectionMatrix();
    camera.position.set(...eye);camera.lookAt(...focus);camera.updateMatrixWorld();
    for(const name of ['mirror-valley-farmhouse']){
     const object=scene.getObjectByName(name);

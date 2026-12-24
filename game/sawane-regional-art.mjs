@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=contactLine1';
-import {geography,SEA,RETURN_FARM} from './overland.mjs?v=contactLine1';
+import {geography,SEA,RETURN_FARM} from './overland.mjs?v=fieldSkyView1';
 import {forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=contactLine1';
 

@@ -152,8 +152,13 @@ export const travelAt=(zone,p,cross=false,heading,front=false)=>travelOptions(zo
  Math.hypot(at.x-p.x,at.z-p.z)<(cross?trigger:trigger+.62)
  &&(!cross||!through||!heading||heading[0]*through[0]+heading[1]*through[1]>.26));
 
+// Shared broad-field rig: the distant-sky reveal from the world-study
+// is kept separate from the normal local exploration camera. The yaw and
+// terrain-relative tracking do not change between positions or directions.
 export function lookOverland(p,y,aspect){
- const a=Math.max(.52,Math.min(2.5,aspect)),d=a<.82?16.2:15.0,H=a<.82?16:14.3;
- const u=Math.sin(OVERLAND_YAW),v=-Math.cos(OVERLAND_YAW);
- return {eye:[p.x-u*d,y+H,p.z-v*d],focus:[p.x+u*5.4,y-.55,p.z+v*5.4]};
+ const portrait=aspect<.82,d=portrait?19:20,H=portrait?17.2:18;
+ const u=Math.sin(OVERLAND_YAW),v=-Math.cos(OVERLAND_YAW),reach=30;
+ const pitch=(portrait?22:24)*Math.PI/180,fov=portrait?74:70;
+ const eye=[p.x-u*d,y+H,p.z-v*d];
+ return {eye,focus:[eye[0]+u*reach,eye[1]-Math.tan(pitch)*reach,eye[2]+v*reach],fov};
 }

@@ -9,7 +9,7 @@ import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=doreiGuardian1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=contactLine1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=contactLine1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=fieldSkyView1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=contactLine1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';

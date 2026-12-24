@@ -56,3 +56,14 @@ test('lens offset shifts the projected subject without rotating, moving or zoomi
  applyWalkingLens(camera,0);
  assert.ok(q.clone().project(camera).distanceTo(base)<1e-8);
 });
+
+test('wide field camera has an open sky ray and keeps the hero in the safe lower-middle frame',()=>{
+ for(const aspect of [.46,2.16]){
+  const hero={x:7.25,z:15.25},ground=2,pose=lookOverland(hero,ground,aspect);
+  const cam=cameraFor(pose,aspect,pose.fov??(aspect<1?62:52));
+  const top=new Vector3(0,1,.5).unproject(cam).sub(cam.position).normalize();
+  const anchor=new Vector3(hero.x,ground+.7,hero.z).project(cam);
+  assert.ok(top.y>Math.sin(10*Math.PI/180),'top rays must look up so sky can be seen');
+  assert.ok(anchor.y<-.25&&anchor.y>-.65,'hero remains in the lower middle, away from bottom controls');
+ }
+});
