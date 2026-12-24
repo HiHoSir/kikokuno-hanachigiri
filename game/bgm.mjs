@@ -4,9 +4,8 @@ import {playRooster} from './inn-morning.mjs?v=innMorning1';
 const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, cave: .39, boss: .60, encounter: .74};
 const preference = 'hanachigiri-bgm-enabled';
 
-// Separate music slots. Until dedicated audio is provided, use the existing approved files.
-const temporaryTracks={cave:'field',boss:'battle'};
-export const availableMusic=track=>temporaryTracks[track]??track;
+// Every scene now has its approved dedicated track. Keep the lookup as a common routing point.
+export const availableMusic=track=>track;
 
 export function sceneMusic(cinema, battling, zone, boss=false) {
   if (cinema === 'waiting') return 'menu';
@@ -130,7 +129,7 @@ export function createMusic(buttons, openingSeconds) {
     try {
       let buffer = track === 'encounter' ? await loadHorn() : buffers.get(track);
       if (!buffer) {
-        const url = new URL('./assets/bgm/' + track + '.mp3?v=orchbgm1', import.meta.url);
+        const url = new URL('./assets/bgm/' + track + '.mp3?v=soundBossCave1', import.meta.url);
         const response = await fetch(url, {signal: request.signal});
         if (!response.ok) throw new Error('BGM HTTP ' + response.status);
         buffer = await context.decodeAudioData(await response.arrayBuffer());

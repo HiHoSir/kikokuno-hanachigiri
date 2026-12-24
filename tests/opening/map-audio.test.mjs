@@ -19,7 +19,7 @@ test('each map has its own mix, water follows actual geography, and cave contain
  assert.equal(acousticZoneMix('earth',point,.43).water,0);
  assert.equal(acousticZoneMix('room',point,.43).insects,0);
 });
-test('separate logical cave and boss slots preserve ordinary encounters and resolve to available existing files until new tracks are supplied',async()=>{
+test('separate logical cave and boss slots preserve ordinary encounters and play their own approved tracks without fallback',async()=>{
  const {sceneMusic,availableMusic}=await import('../../game/bgm.mjs');
  assert.equal(sceneMusic('off',false,'clay'),'cave');
  assert.equal(sceneMusic('off','enter','clay',true),'encounter');
@@ -27,10 +27,15 @@ test('separate logical cave and boss slots preserve ordinary encounters and reso
  assert.equal(sceneMusic('off','ready','lake',true),'boss');
  assert.equal(sceneMusic('off','ready','clay',false),'battle');
  assert.equal(sceneMusic('off',false,'lake'),'lake');
- assert.equal(availableMusic('cave'),'field');
- assert.equal(availableMusic('boss'),'battle');
+ assert.equal(availableMusic('cave'),'cave');
+ assert.equal(availableMusic('boss'),'boss');
  assert.equal(availableMusic('encounter'),'encounter');
- for(const key of ['cave','boss','battle','field'])assert.doesNotThrow(()=>readFileSync(new URL('../../game/assets/bgm/'+availableMusic(key)+'.mp3',import.meta.url)));
+ const clips=Object.fromEntries(['cave','boss','battle','field'].map(key=>[key,readFileSync(new URL('../../game/assets/bgm/'+availableMusic(key)+'.mp3',import.meta.url))]));
+ for(const clip of Object.values(clips))assert.ok(clip.length>100000);
+ assert.ok(!clips.cave.equals(clips.field));
+ assert.ok(!clips.boss.equals(clips.battle));
+ assert.ok(!clips.cave.equals(clips.boss));
+ assert.match(source('bgm'), /source\.loop = track !== 'opening' && track !== 'encounter'/);
  assert.match(source('app'),/sceneMusic\(cinema,skirmish\?\.state\.mode\?\?false,zone,Boolean\(skirmish\?\.state\.boss\)\)/);
  assert.match(source('app'),/if\(lakeRooms\.active\)\{sound\.silence\(\)/);
 });
