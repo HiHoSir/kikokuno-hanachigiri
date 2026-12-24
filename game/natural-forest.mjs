@@ -2,8 +2,8 @@
 // No per-frame generation, collision primitives, or new render targets.
 import * as T from './assets/three.mjs';
 import {maps} from './materials.mjs?v=naturalForest1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=foregroundUnity1';
-import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
 const clamp=x=>Math.max(0,Math.min(1,x));
 export const ease=(a,b,v)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u);};
 const hash=(i,j,k=0)=>{const n=Math.sin(i*97.31+j*69.57+k*28.91)*43758.5453;return n-Math.floor(n);};

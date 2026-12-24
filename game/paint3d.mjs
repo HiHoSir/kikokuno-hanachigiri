@@ -27,7 +27,10 @@ function cacheShape(mesh,cache){
  const idx=g.index?.array, f=g.getAttribute('foliagePiece'),tris=[];const c=mesh.material.color??{r:1,g:1,b:1};
  for(let i=0;i<(idx?.length??p.count);i+=3){
   const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,d=idx?idx[i+2]:i+2;
-  const rr=col?.getX(a)??c.r, gg=col?.getY(a)??c.g, bb=col?.getZ(a)??c.b;
+  const paint=mesh.material.userData.rockPaint&&col;
+  const rr=paint?(col.getX(a)+col.getX(b)+col.getX(d))/3:col?.getX(a)??c.r,
+        gg=paint?(col.getY(a)+col.getY(b)+col.getY(d))/3:col?.getY(a)??c.g,
+        bb=paint?(col.getZ(a)+col.getZ(b)+col.getZ(d))/3:col?.getZ(a)??c.b;
   const nx=n?.getX(a)??0,ny=n?.getY(a)??1,nz=n?.getZ(a)??0;
   const shade=mesh.material.isMeshBasicMaterial?1:shadeBand(nx,ny,nz);
   const tone=rgb(rr*shade,gg*shade,bb*shade);

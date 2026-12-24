@@ -1,6 +1,6 @@
-import {createSeaWater} from './sawane-water-surface.mjs?v=waterSky1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
 import * as T from './assets/three.mjs';
-import {face,geometryFor,meshData} from './ink-props.mjs';
+import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {atlas} from './hanagasumino-relief.mjs?v=valley28';
 import {enterLake} from './lakeside.mjs?v=inspectReach1';
 import {OVERLAND_START} from './overland.mjs?v=inspectReach1';

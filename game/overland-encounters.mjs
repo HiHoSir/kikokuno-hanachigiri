@@ -1,6 +1,6 @@
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=inspectReach1';
 import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=inspectReach1';
-import {NATURE_HINT} from './overland-nature.mjs?v=inspectReach1';
+import {NATURE_HINT} from './overland-nature.mjs?v=rockPaint1';
 import {createFoothillPace} from './random-foothill.mjs?v=enemyScale1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=enemyScale1';
 

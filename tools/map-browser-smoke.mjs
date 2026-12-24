@@ -123,3 +123,5 @@ await import("./foreground-browser-smoke.mjs");
 await import('./ink-browser-smoke.mjs');
 // Terrain blend endpoint gating and steep-slope texture continuity.
 await import('./terrain-browser-smoke.mjs');
+// Weathered stone material and small-stone instancing.
+await import('./rock-browser-smoke.mjs');

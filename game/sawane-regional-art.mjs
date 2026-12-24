@@ -1,9 +1,9 @@
 import {contactShadeIndex} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=terrainWork1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=inspectReach1';
 import {geography,SEA,RETURN_FARM} from './overland.mjs?v=inspectReach1';
-import {forestSurface} from './natural-forest.mjs?v=terrainWork1';
+import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=inspectReach1';
 
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};

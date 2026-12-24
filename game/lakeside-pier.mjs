@@ -1,6 +1,6 @@
 import {FAR_PIER,FAR_BOAT,farDockHalfWidth,farDockHeight} from './lake-voyage.mjs?v=contactLine1';
 import * as T from './assets/three.mjs';
-import {face,geometryFor,meshData} from './ink-props.mjs';
+import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=inspectReach1';
 

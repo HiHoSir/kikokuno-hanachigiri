@@ -1,17 +1,17 @@
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=terrainWork1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=terrainWork1';
+import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance,createObjectFade,foregroundOpacity} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=foregroundUnity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=foregroundUnity1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=foregroundUnity1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=terrainWork1';
+import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
+import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=rockPaint1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {placeShopSigns} from './shop-signs.mjs?v=foregroundUnity1';
+import {placeShopSigns} from './shop-signs.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=contactGrade1';
@@ -19,10 +19,10 @@ import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=treasure1';
-import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=inspectReach1';
+import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=rockPaint1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
-import {mountClayMiningEquipment} from './mining-props.mjs?v=mineProps1';
+import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
 const C=x=>new T.Color(x),clamp=x=>Math.min(1,Math.max(0,x));
 const hash=(i,j)=>{const v=Math.sin(i*73.62+j*19.87)*43758.545;return v-Math.floor(v);};
 const quad=(m,a,b,c,d,k)=>{face(m,a,b,c,k);face(m,a,c,d,k);};
@@ -332,7 +332,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    if(groundRocks.length)scene.add(placeLibrary(inkRockLibrary(),groundRocks,soft,'cave-floor-rocks'));
    for(const [key,items] of groups){
     const group=placeLibrary(inkRockLibrary(),items,soft,'cave-wall-rocks-'+key),objects=[];
-    group.traverse(o=>{if(o.isMesh){o.material=o.material.clone();objects.push(o);}});
+    group.traverse(o=>{if(o.isMesh){const original=o.material;o.material=original.clone();o.material.onBeforeCompile=original.onBeforeCompile;o.material.customProgramCacheKey=original.customProgramCacheKey;objects.push(o);}});
     if(!broken.sections.has(key))broken.sections.set(key,{objects:[],opacity:1});
     broken.sections.get(key).objects.push(...objects);scene.add(group);
    }

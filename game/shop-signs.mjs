@@ -1,6 +1,6 @@
 import {furiganaEnabled} from './furigana.mjs?v=battleEvade1';
 import * as T from './assets/three.mjs';
-import {face,geometryFor,meshData} from './ink-props.mjs';
+import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 
 // Hand-cut strokes in local 0–1 coordinates; they stay legible without

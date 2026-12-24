@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {meshData,geometryFor,face} from './ink-props.mjs';
+import {meshData,geometryFor,face} from './ink-props.mjs?v=rockPaint1';
 
 const unit=v=>Math.min(1,Math.max(0,v));
 const mix=(a,b,t)=>a+(b-a)*t;

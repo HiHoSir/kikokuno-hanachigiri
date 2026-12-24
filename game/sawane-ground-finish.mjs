@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {maps} from './materials.mjs?v=naturalForest1';
-import {forestSurface} from './natural-forest.mjs?v=terrainWork1';
+import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
 
 const ramp=(lo,hi,x)=>{const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));return t*t*(3-2*t);};
 const colors={

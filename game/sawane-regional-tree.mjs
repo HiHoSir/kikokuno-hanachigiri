@@ -1,6 +1,6 @@
 import {FOREGROUND_OPACITY,makeForegroundPasses,setForegroundOrder} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {createCanopyForegroundIndex} from './canopy-foreground-index.mjs?v=foregroundUnity1';
-import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=fieldVolume1';
+import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=rockPaint1';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeUnity1';

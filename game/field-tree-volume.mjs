@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
-import {geometryFor,meshData} from './ink-props.mjs';
-import {fitBoughMesh} from './sawane-painted.mjs?v=sawanePaint1';
+import {geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
+import {fitBoughMesh} from './sawane-painted.mjs?v=rockPaint1';
 
 export const FIELD_TREE_VOLUME_BUDGET=11;
 const TAU=Math.PI*2;

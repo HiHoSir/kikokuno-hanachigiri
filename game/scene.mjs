@@ -1,16 +1,16 @@
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=terrainWork1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=terrainWork1';
+import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {fixedPose} from './fixed-view.mjs';
 import {VALLEY_RETURN} from './northeast-field.mjs?v=inspectReach1';
 import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=inspectReach1';
 import {spawn} from './world.mjs';
-import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterSky1';
+import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=rockPaint1';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=springClarity1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=paddyClarity1';
-import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=terrainWork1';
+import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=treeUnity1';
@@ -22,17 +22,18 @@ import {SLUICE,onSluiceDeck,deckWest,deckEast,gateFarmer} from './sluice.mjs?v=v
 import * as T from './assets/three.mjs';
 import {canWalk,base,pathDistance,streamX,streamWidth,house,shrine,inside,route,bands,paddyLip} from './world.mjs?v=valley20';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
-import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
+import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=rockPaint1';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=foregroundUnity1';
-import {fitBankPlants} from './sawane-painted.mjs?v=sawaneShape2';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=rockPaint1';
+import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
 import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
-import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';
+import {inkRockLibrary,paletteMesh,placeLibrary,appendWeatheredStone,geometryFor} from './ink-props.mjs?v=rockPaint1';
+import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompare2';
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
 import {buildWaterwork} from './valley-work.mjs?v=valley17';
-import {elderGaze} from './elders.mjs?v=cast5';
+import {elderGaze} from './elders.mjs?v=rockPaint1';
 import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
 import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=carpentry5';
 import {celMaterial,inkTexture} from './toon.mjs';
@@ -56,8 +57,9 @@ function billboard(tex,s,x,y,z,w,h){
  m.position.set(x,y+h/2,z);s.add(m);return m;
 }
 function rock(s,x,y,z,a,b,c,col){
- const m=new T.Mesh(new T.IcosahedronGeometry(1,0),celMaterial({color:col}));
- m.position.set(x,y,z);m.scale.set(a,b,c);m.rotation.y=rnd()*Math.PI;s.add(m);
+ const data=pts(),extent=.8506508;
+ appendWeatheredStone(data,{x,y:y-b*extent,z,rx:a*extent,height:2*b*extent,rz:c*extent,angle:rnd()*Math.PI,color:C(col)});
+ const m=new T.Mesh(geometryFor(data),rockPaintMaterial());m.name='sawane-weathered-rock';m.userData.inkForm=1;s.add(m);
 }
 function box(s,x,y,z,w,h,d,col){const m=new T.Mesh(new T.BoxGeometry(w,h,d),celMaterial({color:col}));m.position.set(x,y,z);s.add(m);return m;}
 function seatedStone(s,f){
@@ -343,7 +345,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    const t=terrain(x,z);if(t.type!=='berm'||z>13.8||rnd()>.46)continue;
    const low=terrain(x,z+.33); if(low.type==='berm'||low.type==='paddy')continue;
    const a=.13+rnd()*.18, y=t.y-.07,pos=[x+(rnd()-.5)*.1,y,z+.09],c=C(rnd()<.45?0x778063:0x909178).multiplyScalar(.83+rnd()*.26);
-   for(let j=0;j<rr.count;j+=3){const at=k=>[pos[0]+rr.getX(k)*a,pos[1]+rr.getY(k)*a*.76,pos[2]+rr.getZ(k)*a*.81];tri(banks,at(j),at(j+1),at(j+2),c);}
+   appendWeatheredStone(banks,{x:pos[0],y:pos[1]-a*.76*.8506508,z:pos[2],rx:a*.8506508,height:a*.76*1.7013016,rz:a*.81*.8506508,color:c,micro:true});
  }
  // Contoured retaining stones under each downhill lip. Soil, rock and moss
  // form separate uneven courses instead of using the triangular land silhouette as a wall.
@@ -358,14 +360,15 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
     const xx=x+((row%2)*.16-.08)+(rnd()-.5)*.10,zz=z-row*.072+(rnd()-.5)*.12,yy=top-rise+(row+.5)*rise/layers;
     const w=.13+rnd()*.14,h=rise/layers*(.64+rnd()*.20),r=.15+rnd()*.12;
     const co=C([0x7c7e66,0x98937d,0x71775f,0x877d69,0x9da08a][(i+row*3)%5]).multiplyScalar(.85+rnd()*.25);
-    for(let v=0;v<rr.count;v+=3){
-     const at=k=>[xx+rr.getX(k)*w,yy+rr.getY(k)*h,zz+rr.getZ(k)*r];
-     tri(banks,at(v),at(v+1),at(v+2),row===layers-1&&rnd()<.23?C(0x79854a):co);
-    }
+    let moss=0;
+    // Consume the original number of seeded draws, preserving later placements.
+    if(row===layers-1)for(let v=0;v<rr.count;v+=3)if(rnd()<.23)moss++;
+    const tint=co.clone().lerp(C(0x79854a),moss/(rr.count/3)*.36);
+    appendWeatheredStone(banks,{x:xx,y:yy-h*.8506508,z:zz,rx:w*.8506508,height:h*1.7013016,rz:r*.8506508,color:tint,micro:true});
    }
   }
  }
- const retaining=mesh(banks,ink?flat:surface('stonemat',.62,.86));retaining.userData.inkForm=1;scene.add(retaining);
+ const retaining=new T.Mesh(geometryFor(banks),rockPaintMaterial());retaining.name='sawane-painted-retaining-stones';retaining.userData.inkForm=1;scene.add(retaining);
  const clearance=[building(scene,house,true,ink),building(scene,shrine,false,ink)];
  const buildingFade=createForegroundClearance(scene.userData.foregroundBuildings,{soft});
  // Keep the actual arrival lenses clear in portrait and landscape. Preserve

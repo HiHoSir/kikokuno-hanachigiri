@@ -1,0 +1,4 @@
+# Weathered rocks and pebbles
+Approved concept: docs/art/weathered-rocks-approved.webp (2026-12-25, with smaller stones also included).
+
+Use the shared rock library across outdoor maps, with smooth continuous shaded color, gently irregular rounded stone silhouettes, subtle hand-painted mineral texture and softly tinted moss. Preserve existing placement, three height profiles, original bounding envelopes, water levels/terrain/collision and scene framing. Keep stone batches instanced, no extra shadows or render passes. Lower triangle count for very small stones; use the same appearance for the village gravel and cave spring stones. Preserve authored structural masonry and distinct crystals. Texture failure must retain painted vertex colors, and CPU fallback remains functional. Keep the shared sky/water and foreground behavior unchanged.

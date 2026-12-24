@@ -2,7 +2,7 @@
 // The same models are used in the map and the close-up review.
 import * as T from './assets/three.mjs';
 import {celMaterial} from './toon.mjs';
-import {face,geometryFor,meshData,paletteMesh} from './ink-props.mjs';
+import {face,geometryFor,meshData,paletteMesh} from './ink-props.mjs?v=rockPaint1';
 
 const pal={
  farmer:{skin:0xc59b78,blush:0xb18466,crease:0xa47961,hair:0x8a877d,silver:0xb3ad9e,cloth:0x465b64,light:0x65767e,shade:0x364950,trim:0x9b9c79,belt:0x5f5140},

@@ -1,8 +1,9 @@
 import * as T from './assets/three.mjs';
-import {meshData,face,geometryFor} from './ink-props.mjs';
+import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {mountGateRope} from './tenyo-sacred.mjs?v=inspectReach1';
-import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=waterSky1';
+import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
+import {mountGateRope} from './tenyo-sacred.mjs?v=rockPaint1';
+import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=rockPaint1';
 import {clayTerrain,clayLight,CLAY_TORCHES,CLAY_SPRING,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 const textures={};
 export async function loadClayTextures(){
@@ -138,10 +139,9 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
   if(t.wall>.34||t.pool<.25||reject(x,z,.55))continue;
   const r=.055+hash(i,23)**2*.24,sz=r*(.62+.42*hash(i,9)),y=height(x,z)-.018,h=.025+r*.20;
   const col=cavePaint(x,z,t).lerp(C(t.pool<1?0x647c7e:0xa0917c),.25+.30*hash(i,26));
-  const pt=(j,l)=>{const a=j*Math.PI/3+i*.73,rr=(.84+.27*hash(i+j,7))*l;return [x+r*Math.cos(a)*rr,y+(l<1?h:0),z+sz*Math.sin(a)*rr];};
-  for(let k=0;k<6;k++){const a=pt(k,1),b=pt(k+1,1),c=pt(k+1,.66),d=pt(k,.66);tri(stones,a,b,c,col.clone().multiplyScalar(.73));tri(stones,a,c,d,col.clone().multiplyScalar(.8));tri(stones,d,c,[x,y+h+.018,z],col);}
+  appendWeatheredStone(stones,{x,y,z,rx:r,height:h+.018,rz:sz,angle:i*.73,color:col});
  }
- mesh(scene,stones,'clay-painted-floor-stones');
+ mesh(scene,stones,'clay-painted-floor-stones',rockPaintMaterial());
  // Curving edges: concentrated calcite and banks at the spring, lower
  // formations on dry paths. Uneven layered colours express the real rock.
  for(let i=0;i<(soft?120:215);i++){
@@ -188,9 +188,9 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
   const a=hash(i,67)*Math.PI*2,r=.40+.58*hash(i,76),x=CLAY_SPRING.x+Math.cos(a)*CLAY_SPRING.rx*r,z=CLAY_SPRING.z+Math.sin(a)*CLAY_SPRING.rz*r,Y=height(x,z);
   if(Y>CLAY_SPRING.y-.075)continue;
   const size=.10+.16*hash(i,87);
-  rockForm(bed,x,Y-.05,z,size,.10+size*.30,size*.72,i+684,C([0x78786d,0x8d8b78,0x9b9986,0x62665f][i%4]));
+  appendWeatheredStone(bed,{x,y:Y-.05,z,rx:size,height:.10+size*.30,rz:size*.72,angle:i*.68,color:C([0x78786d,0x8d8b78,0x9b9986,0x62665f][i%4])});
  }
- mesh(scene,bed,'clay-spring-submerged-stones');
+ mesh(scene,bed,'clay-spring-submerged-stones',rockPaintMaterial());
  mesh(scene,calcite,'cave-calcite-formations',calciteMaterial());
  // Solid layered buttresses project from the wall into its forbidden
  // shoulder, with a broad anchored base and overlapping polygonal strata.

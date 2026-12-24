@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {meshData,face,geometryFor} from './ink-props.mjs';
+import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 
 // Small static, reusable work tools. Each finished prop is one colored mesh;

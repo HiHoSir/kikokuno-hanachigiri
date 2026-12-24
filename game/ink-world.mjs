@@ -1,4 +1,4 @@
-import {regionalClearance} from './sawane-regional-tree.mjs?v=foregroundUnity1';
+import {regionalClearance} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {gardenTreePosition} from './sawane-crops.mjs?v=paddyClarity1';
 import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
@@ -7,9 +7,9 @@ import * as T from './assets/three.mjs';
 import {seatedTerrain} from './foundation.mjs';
 import {fringe} from './fringe.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {placeLibrary,pose} from './ink-props.mjs';
+import {placeLibrary,pose} from './ink-props.mjs?v=rockPaint1';
 import {sawaneCrown} from './sawane-plant-shapes.mjs?v=sawane1';
-import {paintedBoughs,sawanePaintCandidate,sawanePaintBudget,fitBoughMesh} from './sawane-painted.mjs?v=sawanePaint1';
+import {paintedBoughs,sawanePaintCandidate,sawanePaintBudget,fitBoughMesh} from './sawane-painted.mjs?v=rockPaint1';
 const C=x=>new T.Color(x);
 const store=()=>({p:[],c:[]});
 function tri(b,a,c,d,col){b.p.push(...a,...c,...d);const co=col.isColor?col:C(col);for(let i=0;i<3;i++)b.c.push(co.r,co.g,co.b);}

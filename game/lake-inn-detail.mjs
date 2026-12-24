@@ -1,7 +1,8 @@
 import * as T from './assets/three.mjs';
-import {face,geometryFor,inkRockLibrary,meshData,placeLibrary,pose,putMesh,paletteMesh} from './ink-props.mjs';
+import {face,geometryFor,inkRockLibrary,meshData,placeLibrary,pose,putMesh,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {LAKE_PLOTS,LAKE_ROOM_PLOTS,ROAD,VILLAGER,WATER,terrain,walkable} from './lakeside.mjs?v=inspectReach1';
-import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
+import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
+import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
 
 const inn=LAKE_PLOTS.find(p=>p.id==='inn');
 const noise=(i,j)=>{const v=Math.sin(i*29.737+j*89.119)*49217.518;return v-Math.floor(v);};
@@ -105,19 +106,13 @@ export function addLakeInnDetail(scene,height,soft){
  const {chips,bank,plants}=lakeInnGroundDetail({height,soft});
  const gravel=meshData();
  for(const {x,z,i,angle,size} of chips){
-  const c=groundHue[i%groundHue.length],n=i%4===2?5:4;
-  const V=(u,v,lift)=>{
-   const a=x+u*Math.cos(angle)-v*Math.sin(angle),b=z+u*Math.sin(angle)+v*Math.cos(angle);
-   return [a,height(a,b)+lift,b];
-  };
-  const ring=Array.from({length:n},(_,j)=>{
-   const v=j/n*6.283,k=size*(.76+.35*noise(i,j+22));
-   return V(k*Math.cos(v),k*Math.sin(v)*.66,.016);
-  });
-  const center=V(-size*.10,0,.025+size*.19);
-  for(let j=0;j<n;j++)face(gravel,center,ring[j],ring[(j+1)%n],c.clone().multiplyScalar(j===1?.80:j===2?.91:1.04));
+  const c=groundHue[i%groundHue.length];
+  const start=gravel.p.length,base=height(x,z);
+  appendWeatheredStone(gravel,{x,y:base+.016,z,rx:size*.99,height:.009+size*.19,rz:size*.66,angle,color:c});
+  // Keep each little pebble seated on the actual road slope.
+  for(let k=start;k<gravel.p.length;k+=3)gravel.p[k+1]+=height(gravel.p[k],gravel.p[k+2])-base;
  }
- const gravelMesh=new T.Mesh(geometryFor(gravel),chipMaterial);
+ const gravelMesh=new T.Mesh(geometryFor(gravel),rockPaintMaterial());
  gravelMesh.name='lake-inn-path-wear';
  scene.add(gravelMesh,placeLibrary(inkRockLibrary(),bank,soft,'lake-inn-bank-stones'));
 
@@ -149,6 +144,6 @@ export function addLakeInnFooting(scene,h,base){
   const z=front+.46+Math.floor(i/3)*.211+noise(i,6)*.06;
   putMesh(foundation,proto.brook.parts.stone,pose({x,y:h(x,z)-.008,z,sx:.153,sy:.116,sz:.125,angle:noise(i,7)*1.20}),1.22+.16*noise(i,9));
  }
- const m=new T.Mesh(geometryFor(foundation),paletteMesh);
+ const m=new T.Mesh(geometryFor(foundation),rockPaintMaterial());
  m.name='lake-inn-stone-footing';scene.add(m);
 }

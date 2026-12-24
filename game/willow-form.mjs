@@ -1,6 +1,6 @@
-import {regionalClearance} from './sawane-regional-tree.mjs?v=foregroundUnity1';
+import {regionalClearance} from './sawane-regional-tree.mjs?v=rockPaint1';
 import * as T from './assets/three.mjs';
-import {face,geometryFor,meshData} from './ink-props.mjs';
+import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {inkTexture} from './toon.mjs';
 
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);

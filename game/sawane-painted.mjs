@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {pose} from './ink-props.mjs';
+import {pose} from './ink-props.mjs?v=rockPaint1';
 
 // Pieces of foliage, not crossed silhouettes of whole trees. The branch axis
 // stays in world space; two softly pitched surfaces give each bough a top and side.
