@@ -1,10 +1,11 @@
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import * as T from './assets/three.mjs';
 import {data,center,coreRoute,openCell,targets,tile} from '../prototypes/current/dist/world-study/hanamusubi.mjs?v=canon1';
 import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
@@ -87,7 +88,7 @@ function tint(x,z,t,shade){
  return {col,soil:Math.max(path,beach*.60)};
 }
 function buildLand(scene){
- const [ox,oz]=ISLAND_ORIGIN,[sx,sz]=ISLAND_GRID,n=80*ISLAND_DIV,g=meshData(),soil=[],V=[];
+ const [ox,oz]=ISLAND_ORIGIN,[sx,sz]=ISLAND_GRID,n=80*ISLAND_DIV,g=meshData(),soil=[],forest=[],V=[];
  // Samples align exactly with islandHeight(). Land ends below sea instead
  // of leaving a square cliff edge at the atlas boundary.
  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
@@ -100,14 +101,15 @@ function buildLand(scene){
   Object.assign(a,tint(a.p[0],a.p[2],a.t,1+.13*Math.tanh(dx*.65-dz*.85)));
  }
  function tri(a,b,c){
-  for(const d of [a,b,c]){g.p.push(...d.p);g.c.push(d.col.r,d.col.g,d.col.b);soil.push(d.soil);}
+  for(const d of [a,b,c]){g.p.push(...d.p);g.c.push(d.col.r,d.col.g,d.col.b);soil.push(d.soil);forest.push(forestSurface({density:d.t.forest,road:1-sm(.12,.85,d.t.path),protectedLand:d.t.y<ISLAND_SEA+.15?1:Math.max(d.t.sand,d.t.rock*.85,1-d.t.land),moisture:.55}).forest);}
  }
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
   const k=j*(n+1)+i,a=V[k],b=V[k+1],c=V[k+n+2],d=V[k+n+1];
   if(Math.max(a.p[1],b.p[1],c.p[1],d.p[1])<ISLAND_SEA-.01)continue;
   tri(a,c,b);tri(a,d,c);
  }
- const o=mesh(g,'hanagasumino-return-land',groundFinishMaterial());
+ const o=mesh(g,'hanagasumino-return-land',groundFinishMaterial({forest:true}));
+ o.geometry.setAttribute('forestCover',new T.Float32BufferAttribute(forest,1));
  o.geometry.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));o.userData.surface=true;scene.add(o);
 }
 function buildWater(scene,atmosphere){

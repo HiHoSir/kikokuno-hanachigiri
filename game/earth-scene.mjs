@@ -1,3 +1,4 @@
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=sharedLocal1';
@@ -5,7 +6,7 @@ import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {placeShopSigns} from './shop-signs.mjs?v=guardianTalk1';
 import {celMaterial} from './toon.mjs';
@@ -56,7 +57,7 @@ function caveClearance(obj){
 
 const add=(scene,g,name,material=painted)=>{const o=new T.Mesh(geometryFor(g),material);o.name=name;scene.add(o);return o;};
 function meshGround(zone,soft,restored){
- const b=earthBounds(zone),cave=zone==='clay',step=cave?(soft?.52:.32):(soft?.65:.42),margin=cave?3:10,n=Math.ceil((b.e-b.w+2*margin)/step),m=Math.ceil((b.s-b.n+(cave?6:15))/step),origin=[b.w-margin,b.n-(cave?3:8)],g=meshData(),mix=[],wallData=new Map();
+ const b=earthBounds(zone),cave=zone==='clay',step=cave?(soft?.52:.32):(soft?.65:.42),margin=cave?3:10,n=Math.ceil((b.e-b.w+2*margin)/step),m=Math.ceil((b.s-b.n+(cave?6:15))/step),origin=[b.w-margin,b.n-(cave?3:8)],g=meshData(),mix=[],forest=[],wallData=new Map();
  const nodes=Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>{
   const x=origin[0]+i*step,z=origin[1]+j*step,t=earthTerrain(zone,x,z,restored);
   const broad=.5+.24*Math.sin(x*.47+z*.38)+.14*Math.cos(z*.78-x*.55),path=1-clamp((t.path-.8)/1.12);
@@ -70,7 +71,7 @@ function meshGround(zone,soft,restored){
   }
   if(cave)c=cavePaint(x,z,t);
   c.multiplyScalar(.96+.08*Math.sin(x*2.18+z*1.91));
-  return {p:[x,t.y,z],c,m:Math.max(path,zone==='clay'?.82:0,t.crack),wall:t.wall};
+  return {p:[x,t.y,z],c,m:Math.max(path,zone==='clay'?.82:0,t.crack),wall:t.wall,forest:cave?0:forestSurface({density:ease(1.0,3.5,t.wall),road:path,protectedLand:restored?0:t.crack,moisture:.55}).forest};
  }));
  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
   const [a,b,c,d]=[nodes[j][i],nodes[j][i+1],nodes[j+1][i+1],nodes[j+1][i]];
@@ -81,11 +82,12 @@ function meshGround(zone,soft,restored){
     if(!wallData.has(key))wallData.set(key,{geom:meshData(),mix:[]});
     const w=wallData.get(key);target=w.geom;paint=w.mix;
    }
-   for(const t of q){target.p.push(...t.p);target.c.push(t.c.r,t.c.g,t.c.b);paint.push(t.m);}
+   for(const t of q){target.p.push(...t.p);target.c.push(t.c.r,t.c.g,t.c.b);paint.push(t.m);if(!cave)forest.push(t.forest);}
   }
  }
  const geom=geometryFor(g);geom.setAttribute('soilPaint',new T.Float32BufferAttribute(mix,1));
- const o=new T.Mesh(geom,cave?caveGroundMaterial():groundFinishMaterial());o.name=restored?'earth-healed-terrain':'earth-broken-terrain';
+ if(!cave)geom.setAttribute('forestCover',new T.Float32BufferAttribute(forest,1));
+ const o=new T.Mesh(geom,cave?caveGroundMaterial():groundFinishMaterial({forest:true}));o.name=restored?'earth-healed-terrain':'earth-broken-terrain';
  const sections=new Map();
  for(const [key,{geom:source,mix:paint}] of wallData){
   const geo=geometryFor(source);geo.setAttribute('soilPaint',new T.Float32BufferAttribute(paint,1));
@@ -318,7 +320,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    const at=(j,i)=>{const u=j/5,a=i*Math.PI*2/16,r=(1-u)*(1+.13*Math.sin(a*4+x));return [x+Math.cos(a)*w*r+u*1.5,u*H*(.92+.08*Math.sin(a*2)),z+Math.sin(a)*d*r];};
    for(let j=0;j<5;j++)for(let i=0;i<16;i++)quad(ridge,at(j,i),at(j,i+1),at(j+1,i+1),at(j+1,i),C(tint).multiplyScalar(.96+hash(i,j)*.1));
   }
-  add(scene,ridge,'distant-earth-mountains',new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  add(scene,ridge,'distant-earth-mountains',canopyFinishMaterial());
   for(let i=0;i<(soft?110:175);i++){
    const x=b.w-7+hash(i,14)*(b.e-b.w+14),z=b.n-6+hash(i,9)*(b.s-b.n+12),t=earthTerrain(zone,x,z,true);
    if(t.path<2.55||village&&crackDist(x,z)<1.65||solids.some(p=>Math.hypot(x-p.x,z-p.z)<Math.max(p.rx,p.rz)+1.1)||village&&EARTH_HOUSES.some(p=>Math.abs(x-p.door.x)<1.1&&z>p.door.z&&z<p.door.z+6.3)||village&&Math.hypot(x-CLAY_GATE.x,z-CLAY_GATE.z)<4.1)continue;
@@ -330,6 +332,9 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   }
   const group=(scene.userData.sawaneRegional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'earth-woodland',{height,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>earthTerrain(zone,x,z,true).path):undefined}):null)??placeLibrary(inkTreeLibrary(soft,true),trees,soft,'earth-woodland');
   group.userData.natureCanopies=trees;scene.add(group);
+  if(scene.userData.sawaneRegional)mountDenseForest(scene,{bounds:[b.w-7,b.e+7,b.n-6,b.s+6],spacing:1.7,limit:WOODLAND_LIMITS.earth,seed:71,existing:trees,height,eligible:(x,z)=>{
+   const t=earthTerrain(zone,x,z,true);return t.wall>2.6&&t.path>3.2&&!earthWalkable(zone,x,z,.18,true)&&(!village||crackDist(x,z)>2.4)&&Math.hypot(x-CLAY_GATE.x,z-CLAY_GATE.z)>4.6&&solids.every(p=>Math.hypot(x-p.x,z-p.z)>Math.max(p.rx,p.rz)+2);
+  }},'earth-dense-forest');
   for(let i=0;i<80;i++){const x=b.w+hash(i,22)*(b.e-b.w),z=b.n+hash(i,23)*(b.s-b.n),t=earthTerrain(zone,x,z,true);if(t.path<1.68||village&&crackDist(x,z)<1.8||solids.some(p=>Math.hypot(x-p.x,z-p.z)<Math.max(p.rx,p.rz)+.55))continue;
    const s=.22+hash(i,25)**2*.85;rocks.push({kind:i%2?'moss':'bank',x,z,y:height(x,z)-.10,sx:s,sy:s*.82,sz:s*.7,angle:hash(i,26)*6.28,tone:.90});if(s>.60)solids.push({x,z,rx:s*.64,rz:s*.5});}
  }

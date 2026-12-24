@@ -1,3 +1,4 @@
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {fixedPose} from './fixed-view.mjs';
 import {VALLEY_RETURN} from './northeast-field.mjs?v=contactLine1';
 import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=foothillRevisit1';
@@ -5,7 +6,7 @@ import {spawn} from './world.mjs';
 import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=paddyClarity1';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=springClarity1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=paddyClarity1';
-import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=paddyClarity1';
+import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=treeUnity1';
@@ -15,7 +16,7 @@ import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {SLUICE,onSluiceDeck,deckWest,deckEast,gateFarmer} from './sluice.mjs?v=valley17';
 import * as T from './assets/three.mjs';
-import {base,pathDistance,streamX,streamWidth,house,shrine,inside,route,bands,paddyLip} from './world.mjs?v=valley20';
+import {canWalk,base,pathDistance,streamX,streamWidth,house,shrine,inside,route,bands,paddyLip} from './world.mjs?v=valley20';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
@@ -31,13 +32,13 @@ import {elderGaze} from './elders.mjs?v=cast5';
 import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=valley12';
 import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=carpentry5';
 import {celMaterial,inkTexture} from './toon.mjs';
-import {surface,tone} from './materials.mjs?v=terrace3';
+import {surface,tone} from './materials.mjs?v=naturalForest1';
 let seed=818, rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const pts=()=>({p:[],c:[]});
 const C=s=>new T.Color(s);
 function tri(b,a,c,d,color){if(typeof color==="number")color=C(color);b.p.push(...a,...c,...d);for(let i=0;i<3;i++)b.c.push(color.r,color.g,color.b);}
 const quad=(b,a,c,d,e,col)=>{tri(b,a,c,d,col);tri(b,a,d,e,col);};
-function mesh(b,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(b.mix)g.setAttribute('soilPaint',new T.Float32BufferAttribute(b.mix,1));g.computeVertexNormals();return new T.Mesh(g,mat);}
+function mesh(b,mat){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(b.mix)g.setAttribute('soilPaint',new T.Float32BufferAttribute(b.mix,1));if(b.forest)g.setAttribute('forestCover',new T.Float32BufferAttribute(b.forest,1));g.computeVertexNormals();return new T.Mesh(g,mat);}
 const flat=celMaterial({vertexColors:true,side:T.DoubleSide});
 const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 const basePalette={path:0xc4a578,bank:0x857350,paddy:0x78674b,stream:0x4b7069,berm:0x7b8651,garden:0x846049,grass:0x839655,hillside:0x667e57};
@@ -145,8 +146,8 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   terrain,pathDistance,shore:(x,z)=>Math.abs(x-streamX(z))-streamWidth(z),
   rootShade:(x,z)=>composedRootShade(x,z,Boolean(scene.userData.sawaneUprightCedar),scene.userData.sawaneFarm?gardenTreePosition:null)
  }):null;
- const groundMat=finish?groundFinishMaterial():null;
- if(finish){land.mix=[];dirt.mix=[];}
+ const groundMat=finish?groundFinishMaterial({forest:true}):null;
+ if(finish){land.mix=[];dirt.mix=[];land.forest=[];dirt.forest=[];}
  for(let z=-24;z<25;z+=dx)for(let x=-27;x<23;x+=dx){
    const center=terrain(x+dx/2,z+dx/2), p=[x,z,x+dx,z+dx], vs=[[p[0],p[1]],[p[2],p[1]],[p[2],p[3]],[p[0],p[3]]];
    const kind=center.type;
@@ -205,7 +206,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  const trail=mesh(dirt,groundMat??(ink?flat:surface('pathmat',.62,.83)));trail.userData.surface=true;trail.receiveShadow=true;scene.add(trail);
  const surround=pts(),edge=FRINGE_EDGES;
  const farFinish=finish?createFringeFinish(fringe,(x,z)=>Math.max(edge.w-x,x-edge.e,edge.n-z,z-edge.s,0)):null;
- if(farFinish)surround.mix=[];
+ if(farFinish){surround.mix=[];surround.forest=[];}
  // Four strips share their exact inside edge with the playable mesh.
  const axis=(a,b,s)=>{const k=Math.ceil((b-a)/s);return Array.from({length:k+1},(_,i)=>a+(b-a)*i/k);};
  const size=FRINGE_SIZE;
@@ -220,7 +221,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    else quad(surround,...corners,col);
   }
  }
- const mountainFrame=mesh(surround,groundMat??celMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(mountainFrame);
+ const mountainFrame=mesh(surround,finish?canopyFinishMaterial():celMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(mountainFrame);
  const water=createSawaneWater({ink,reflection:atmosphere,clearShallows:true,lightDir:sun.position});
  const bedDepth=(x,z,y=terrain(x,z).wet??terrain(x,z).y)=>Math.max(0,y-meshGroundHeight(x,z,cell));
  const waterMesh=waterFinish(mesh(surf,water),'paddy',bedDepth);waterMesh.userData.water=true;waterMesh.name='sawane-paddy-water';waterMesh.renderOrder=-1;paintRegionalDepth(waterMesh);scene.add(waterMesh);
@@ -435,6 +436,14 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   scene.add(forest);if(harmony)solid.push(...forest.userData.trunks);
  }
  else for(const [x,z,h,m] of exitGrove)canopy.push(billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,h*(m?1.15:.70),h));
+ if(ink&&scene.userData.sawaneStyle&&scene.userData.sawaneUprightCedar){
+  scene.userData.regionalTreeAtlas={middle:scene.userData.sawaneStyle,cedar:scene.userData.sawaneUprightCedar};
+  scene.userData.regionalHerbAtlas=scene.userData.sawanePainted?.herbs;
+  const height=(x,z)=>surfaceHeight(x,z,cell),occupied=forms.concat(slopeTrees,exitGrove).map(([x,z])=>({x,z}));
+  const viewClear=(x,z,h=6.1)=>!woodlandClearance.some(b=>b.intersectsBox(new T.Box3(new T.Vector3(x-1.8,height(x,z),z-1.8),new T.Vector3(x+1.8,height(x,z)+h,z+1.8))));
+  mountDenseForest(scene,{bounds:[-27,25,-24,25],spacing:1.8,limit:WOODLAND_LIMITS.valley,seed:56,existing:occupied,height,eligible:(x,z)=>terrain(x,z).type==='hillside'&&pathDistance(x,z)>3.4&&!canWalk(x,z,.16,scene.userData.sawaneGarden)&&viewClear(x,z)},'sawane-dense-forest');
+  mountForestUnderstory(scene,{bounds:[-24,24,-22,23],spacing:.75,limit:125,seed:57,height,eligible:(x,z)=>terrain(x,z).type==='hillside'&&pathDistance(x,z)>1.6&&pathDistance(x,z)<5.1&&viewClear(x,z,.7)},'sawane-forest-understory');
+ }
  const priorSeed=seed;
  for(const [x,z,w,h,d] of [[-6.27,20.19,.72,.47,.58],[-5.29,21.65,1.05,.59,.70],[-2.47,19.63,.56,.42,.48],[-1.73,20.74,1.03,.72,.65],[-.33,21.49,.86,.82,.61]]){
   rock(scene,x,terrain(x,z).y+.13,z,w,h,d,0x71806a);

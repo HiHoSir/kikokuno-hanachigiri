@@ -1,3 +1,4 @@
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {createFissureRepair} from './earth-repair.mjs?v=contactLine1';
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=guardianTalk1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=contactLine1';
@@ -16,7 +17,7 @@ import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=contactLine1';
+import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=contactLine1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const hash=(i,j)=>{const f=Math.sin(71.169*i+37.411*j)*43758.545;return f-Math.floor(f);};
 const Q=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
@@ -172,7 +173,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   const p=(j,i)=>{const s=j/5,a=i/17*6.283,n=(1-s)*(1+.16*Math.sin(a*4+x));return [x+w*n*Math.cos(a)+s*w*.13,SEA+.05+H*s*(.89+.11*Math.sin(a*2+x)),z+d*n*Math.sin(a)-s*d*.13];};
   for(let j=0;j<5;j++)for(let i=0;i<17;i++)Q(islands,p(j,i),p(j,i+1),p(j+1,i+1),p(j+1,i),col(k).multiplyScalar(.89+.16*hash(i,x)));
  }
- scene.add(mesh(islands,flat));
+ scene.add(mesh(islands,canopyFinishMaterial()));
  // Readable, small landmark models on the zoomed-out world, not building interiors.
  littleGate(objects,VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
  // A small lakeshore landing marks the new approach at the same scale
@@ -309,6 +310,10 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
   ??makeForestCards(trees,scene.userData.natureCards,'overland-forest')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'overland-forest');
  forest.userData.natureCanopies=trees;
  scene.add(mesh(objects),forest,placeLibrary(inkRockLibrary(),rocks,soft,'overland-banks'));
+ if(regional)mountDenseForest(scene,{bounds:[-54,72,-58,22],spacing:2.4,limit:WOODLAND_LIMITS.world,seed:21,existing:trees,height:h,eligible:(x,z)=>{
+  const t=geography(x,z,false,true);
+  return t.s>3.2&&t.l>2.2&&Math.max(t.hills,t.ridge,t.foothill)>3.0&&Math.min(t.road,t.side,t.east)>3.2&&worldCrackDist(x,z)>2.2&&t.mineRise<1.8&&!overlandWalkable(x,z,.16,false,true)&&[PASS_GATE,VILLAGE_GATE,EARTH_WORLD_GATE,CLAY_WORLD_GATE].every(p=>Math.hypot(x-p.x,z-p.z)>5.0);
+ }},'overland-dense-forest');
  if(regional){
   const margin=meshData();fieldMargins(margin,h);
   if(margin.p.length){const m=mesh(margin,flat);m.name='overland-field-margins';scene.add(m);}

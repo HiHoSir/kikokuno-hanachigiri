@@ -5,7 +5,7 @@ import {SUN} from './valley-life.mjs?v=valley12';
 import {eyePatchWeight} from './hizuki-eye-paint.mjs?v=valley23';
 import {celTone,heroBattleFill} from './character-cel.mjs?v=griplight1';
 import {shadeBand,outlineOpacity} from './toon.mjs';
-import {maps} from './materials.mjs?v=terrace3';
+import {maps} from './materials.mjs?v=naturalForest1';
 import {clipNear,sampleCoord,depthOver} from './raster-math.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,f)=>a+(b-a)*f;
 const srgb=v=>255*(v<=.0031308?12.92*v:1.055*v**.41666667-.055);

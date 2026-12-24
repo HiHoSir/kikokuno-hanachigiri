@@ -1,3 +1,4 @@
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=naturalForest1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
 import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=nature2';
@@ -44,7 +45,7 @@ function horizon(scene,ink){
   }
  }
  peaks.forEach((p,i)=>ridge(...p,[0x84978a,0x859586,0x7e9489,0x879b8c,0x8e9e91,0x829285,0x8f9e8d][i],i+4));
- scene.add(mesh(bands,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
+ const distant=mesh(bands,canopyFinishMaterial());distant.name='foothill-forested-horizon';scene.add(distant);
 }
 export function foothillPlanting(terrain=fieldTerrain,height=fieldGround){
  const rows=[];
@@ -159,6 +160,11 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  const forest=(regional?regionalWoodland(nature,scene.userData.regionalTreeAtlas,'mainland-woodland',{height:yAt,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>{const p=fieldTerrain(x,z);return Math.min(p.road,p.lookout);}):undefined,volumeBudget:10}):null)??makeForestCards(nature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
 
+ if(regional&&scene.userData.regionalTreeAtlas){
+  mountDenseForest(scene,{bounds:[-32,33,-26,12],spacing:1.55,limit:WOODLAND_LIMITS.foothill,seed:8,
+   existing:nature,height:yAt,eligible:(x,z)=>{const t=fieldTerrain(x,z);return t.type==='slope'&&t.road>=3&&t.lookout>=2.2&&t.shore>2.6&&!t.brook.wet&&Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)>5.4&&Math.hypot(x-18.7,z+9.91)>5.4;}},'foothill-dense-forest');
+  mountForestUnderstory(scene,{bounds:[-17,24,-14,13],spacing:.60,limit:WOODLAND_LIMITS.understory,seed:11,height:yAt,eligible:(x,z)=>{const t=fieldTerrain(x,z);return !t.brook.wet&&t.shore>1.75&&t.road>1.12&&t.lookout>.67&&Math.min(t.road,t.lookout)<5.4&&Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)>2;}},'foothill-forest-understory');
+ }
  if(!regional||!scene.userData.regionalTreeAtlas)addForestDepth(scene,[[-17,-16.5,11,8.2,102,3.3],[3,-19,12,7.4,126,3.75],[20,-14,9,10,78,3.6]],(x,z)=>{
   const p=fieldTerrain(x,z);return p.type==='slope'&&p.road>4.1&&p.shore>5.0&&!p.brook.wet?yAt(x,z):null;
  },nature,soft);
@@ -187,7 +193,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   const x=-23+hash(i,14)*47,z=-16+hash(i,20)*28,g=fieldTerrain(x,z);
   if(g.brook.wet||g.road<1.55||g.lookout<1.11||g.shore<.02)continue;
   const s=.15+hash(i,17)**1.55*.77;
-  rock(x,z,s,s*(.5+hash(i,21)),s*.8,i%4===0?'moss':'bank');
+  rock(x,z,s,s*(.5+hash(i,21)),s*.8,(i%4===0||g.brook.active&&g.brook.distance<g.brook.width+2.4||g.type==='slope'&&i%3===0)?'moss':'bank');
  }
  scene.add(placeLibrary(inkRockLibrary(),rocks,soft,'mainland-rock'));
  for(let i=0;i<(soft?450:730);i++){

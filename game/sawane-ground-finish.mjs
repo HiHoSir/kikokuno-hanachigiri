@@ -1,5 +1,6 @@
 import * as T from './assets/three.mjs';
-import {maps} from './materials.mjs?v=terrace3';
+import {maps} from './materials.mjs?v=naturalForest1';
+import {forestSurface} from './natural-forest.mjs?v=naturalForest1';
 
 const ramp=(lo,hi,x)=>{const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));return t*t*(3-2*t);};
 const colors={
@@ -49,7 +50,11 @@ export function createValleyFinish({terrain,pathDistance,shore,rootShade}){
   const mud=C.paddyDeep.clone().lerp(C.paddy,ramp(.13,.9,softBroad)*.86);
   base.lerp(C.garden,garden*.89).lerp(mud,paddy*.98);
   base.multiplyScalar((.95+.16*(softBroad-.5)+.074*(fine-.5))*terrainShade(dx,dz)*rootShade(x,z));
-  return {rgb:[base.r,base.g,base.b],mix:Math.max(path,Math.min(.85,sandyShore*.65+garden*.85),paddy*.91)};
+  const nativeForest=(center.type==='hillside'?1:ramp(.55,2.4,center.rise??0)*.90)*ramp(1.3,3.0,pathDistance(x,z));
+  const groundProtected=['paddy','garden','berm','stream'].includes(center.type)?1:Math.max(garden,paddy,berm,sandyShore);
+  const {forest,moss}=forestSurface({density:nativeForest,road:path,protectedLand:groundProtected,moisture:(1-ramp(.3,3.6,shoreDistance))});
+  base.lerp(C.hillside,moss*.32);
+  return {rgb:[base.r,base.g,base.b],mix:Math.max(path,Math.min(.85,sandyShore*.65+garden*.85),paddy*.91),forest};
  });
 }
 export function createFringeFinish(height,distance){
@@ -60,25 +65,25 @@ export function createFringeFinish(height,distance){
   const color=C.fringe.clone().lerp(C.hillside,ramp(0,9,y)*.70)
    .lerp(C.ridge,ramp(7,25,d)*.84).lerp(C.far,ramp(23,43,d)*.64);
   color.multiplyScalar((.94+(b-.5)*.19)*terrainShade(dx,dz));
-  return {rgb:[color.r,color.g,color.b],mix:0};
+  return {rgb:[color.r,color.g,color.b],mix:0,forest:.96};
  });
 }
 export function paintPatch(buffer,points,sample){
  for(const p of points){
-  const f=sample(p[0],p[2]);buffer.p.push(...p);buffer.c.push(...f.rgb);buffer.mix.push(f.mix);
+  const f=sample(p[0],p[2]);buffer.p.push(...p);buffer.c.push(...f.rgb);buffer.mix.push(f.mix);buffer.forest?.push(f.forest??0);
  }
 }
-export function groundFinishMaterial(){
+export function groundFinishMaterial({forest=false}={}){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
- const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx;
+ const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx,forestMap=forest?maps.forestmat?.tx:null;
  m.name='sawane-continuous-ground';
  if(!grass||!dirt)return m;
- m.customProgramCacheKey=()=> 'sawane-terrain-paper-1';
+ m.customProgramCacheKey=()=> 'sawane-terrain-paper-3-'+Boolean(forestMap);
  m.onBeforeCompile=s=>{
-  s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};
-  s.vertexShader='attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;');
-  s.fragmentShader='uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};if(forestMap)s.uniforms.forestFloor={value:forestMap};
+  s.vertexShader=(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(forestMap?'vForestCover=forestCover;':''));
+  s.fragmentShader=(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 k=vec2(vTerrainPaper.x,vTerrainPaper.z+vTerrainPaper.y*.47);
    vec3 g=texture2D(valleyGrass,k*.58).rgb;
    vec3 d=texture2D(valleyDirt,vec2(k.x*.68,k.y*.81)).rgb;
@@ -86,6 +91,23 @@ export function groundFinishMaterial(){
    float dirtDetail=dot(d,vec3(.31,.52,.17));
    float fine=mix((grassDetail-.29)*.43,(dirtDetail-.29)*.43,clamp(vSoilPaint,0.,1.));
    diffuseColor.rgb*=clamp(1.+fine,.83,1.14);
+   ${forestMap?`
+   vec3 q=vTerrainPaper*.29;
+   vec3 n=abs(normalize(cross(dFdx(vTerrainPaper),dFdy(vTerrainPaper))));
+   vec3 w=pow(n,vec3(4.));
+   w/=max(.0001,w.x+w.y+w.z);
+   vec3 vegetation=texture2D(forestFloor,q.xz).rgb;
+   // On steep terrain use the vertical surface too, rather than stretching
+   // a top-down fern pattern into long stripes across the mountain.
+   if(w.y<.98&&vForestCover>.02){
+    vegetation*=w.y;
+    if(w.x>.003)vegetation+=texture2D(forestFloor,vec2(q.z,-q.y)).rgb*w.x;
+    if(w.z>.003)vegetation+=texture2D(forestFloor,vec2(q.x,-q.y)).rgb*w.z;
+   }
+   float baseL=dot(diffuseColor.rgb,vec3(.29,.55,.16));
+   float light=clamp(.64+baseL*1.42,.67,1.15);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vegetation*light,clamp(vForestCover,0.,1.)*.90);
+   `:''}
   `);
  };
  return m;

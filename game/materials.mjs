@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {celMaterial} from './toon.mjs';
-const keys=['grassmat','pathmat','stonemat'];
+const keys=['grassmat','pathmat','stonemat','forestmat','canopymat'];
 export const maps=Object.create(null);
 export async function loadMaterials(){
  await Promise.all(keys.map(async k=>{

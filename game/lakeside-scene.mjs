@@ -1,3 +1,4 @@
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {FAR_STONE,farClear} from './lake-voyage.mjs?v=contactLine1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=paddyClarity1';
 import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
@@ -96,7 +97,7 @@ function horizon(scene){
   const p=(i,j)=>{const a=i/18*6.283,t=j/6,n=(1-t)*(1+.16*Math.cos(a*4+x)+.10*Math.sin(a*6+z));return [x+w*n*Math.cos(a)+w*.13*t,-1+H*t*(.90+.10*Math.cos(a*3+x)),z+d*n*Math.sin(a)-d*.11*t];};
   for(let j=0;j<6;j++)for(let i=0;i<18;i++)quad(g,p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),col(c).multiplyScalar(.84+.14*rnd(i,x)+.14*j/6));
  }
- scene.add(mesh(g,basic));
+ scene.add(mesh(g,canopyFinishMaterial()));
 }
 // Low, uneven landforms behind the playable lake. Each range is a continuous
 // depth mesh with saddles and shoulders, rather than a fan to a conical summit.
@@ -121,7 +122,7 @@ function layeredLakeRidges(scene,soft){
    quad(range,a,b,c,d,c0);
   }
  }
- const hillsMesh=mesh(range,basic);hillsMesh.name='layered-lake-ridges';scene.add(hillsMesh);
+ const hillsMesh=mesh(range,canopyFinishMaterial());hillsMesh.name='layered-lake-ridges';scene.add(hillsMesh);
 }
 export const LAKESIDE_WILLOWS=Object.freeze([
  {x:-2.36,z:-13.406,height:3.74,angle:.48,lean:Object.freeze([0,-1])},
@@ -421,6 +422,14 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   ??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');
  grove.userData.natureCanopies=trees;
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
+ if(polish){
+  mountDenseForest(scene,{bounds:[-36,38,-47,17],spacing:2.0,limit:WOODLAND_LIMITS.lake,seed:39,existing:trees,height:h,eligible:(x,z)=>{
+   const t=terrain(x,z);return t.rise>3.9&&t.edge>3&&t.stream>t.width+1.4&&Math.min(t.road,t.detour,t.access,t.oldTrail)>3&&clear(x,z,2.2)&&lakeDoorViewClear(x,z,1.5)&&!walkable(x,z,.16,true);
+  }},'lakeside-dense-forest');
+  mountForestUnderstory(scene,{bounds:[-29,30,-29,14],spacing:.82,limit:145,seed:40,height:h,eligible:(x,z)=>{
+   const t=terrain(x,z),d=Math.min(t.road,t.detour,t.access,t.oldTrail);return t.rise>1.8&&t.edge>2.6&&t.stream>t.width+.7&&d>1.5&&d<4.7&&clear(x,z,.65);
+  }},'lakeside-forest-understory');
+ }
  if(innDetail)addLakeInnDetail(scene,h,soft);
  const updateBoat=addLakesidePier(scene,(x,z)=>terrain(x,z).y);
  // A weathered roadside stele, two incised petals on the front. Keep
