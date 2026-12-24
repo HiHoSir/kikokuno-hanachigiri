@@ -50,7 +50,9 @@ export const EARTH_BELL_RING_SECONDS=2.6;
 // Two supplies on the separate mining and spring routes.
 export const CLAY_CACHES=Object.freeze([
  {id:'clay-money',x:9.25,z:13.15,r:1.14,kind:'money'},
- {id:'clay-dumpling',x:-7.9,z:13.1,r:1.16,kind:'item'}
+ {id:'clay-dumpling',x:-7.9,z:13.1,r:1.16,kind:'item'},
+ {id:'clay-water',x:15.9,z:9.2,r:1.16,kind:'item'},
+ {id:'clay-brace',x:-15.3,z:13.9,r:1.16,kind:'gear'}
 ].map(Object.freeze));
 export const EARTH_HOUSES=Object.freeze([
  {id:'inn',title:'土鈴の宿',x:-4.75,z:6.3,w:3.8,d:2.6,h:1.97},

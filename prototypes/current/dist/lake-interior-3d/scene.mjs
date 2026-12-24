@@ -200,6 +200,8 @@ export function buildInterior(s,plan){
    box(X,Y+.151,Z-D*.27,W*.95,.053,D*.12,0x99917e);
    oval(X,Y+.175,Z-D*.37,W*.32,.063,D*.087,0xd6c8aa);
    for(const side of [-1,1])box(X+side*W*.43,Y+.154,Z+D*.076,.026,.015,D*.66,0x686256);
+  }else if(type==='storageJar'){
+   oval(X,Y+.25,Z,W*.46,.25,D*.46,0x92704e);round(X,Y+.47,Z,W*.24,.16,D*.24,0x826148);round(X,Y+.558,Z,W*.28,.04,D*.28,0xb18a61);round(X,Y+.58,Z,W*.20,.018,D*.20,0x4c3a2a);
   }else if(type==='grill'||type==='stove'||type==='pot'||type==='washTub'){
    if(type==='grill'){
     box(X,Y+.29,Z,W,.58,D,0x665043);box(X,Y+.584,Z,W*.94,.04,D*.95,0x383332);

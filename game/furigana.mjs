@@ -1,7 +1,7 @@
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
 import {PHRASES,WORDS} from './furigana-data.mjs?v=guardianTalk1';
-import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=battleArts1';
+import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=treasure1';
 const HAN=/[\p{Script=Han}々〆]/u;
 const trie={children:new Map()};
 function insert(text,segments){

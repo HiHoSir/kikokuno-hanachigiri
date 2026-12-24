@@ -149,3 +149,5 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 #game>header{justify-content:flex-end}
 .arrival-caption{position:absolute;z-index:12;top:max(5.1rem,calc(env(safe-area-inset-top) + 3rem));left:50%;transform:translateX(-50%);margin:0;padding:.45rem .95rem;border:1px solid #e8d9ac55;border-radius:.28rem;background:#202820ce;color:#f1e8ce;font-size:.9rem;letter-spacing:.13em;font-weight:normal;white-space:normal;text-align:center;line-height:1.6;width:max-content;max-width:90%;pointer-events:none}
 .arrival-caption[hidden],#game:not([data-cinema=done])>.arrival-caption{display:none}
+
+[data-inventory-list] .inventory-row{padding:.5rem .2rem;border-bottom:1px solid #bba56a44;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}[data-inventory-list] .inventory-row p{flex:1 1 100%;margin:.1rem 0}[data-inventory-list] .inventory-row button{flex:1 1 38%;min-height:44px}[data-field-menu-consume][hidden]{display:none}

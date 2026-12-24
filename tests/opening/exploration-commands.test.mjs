@@ -16,7 +16,7 @@ test('UI has an enabled equipment page and explicit recovery actions',()=>{
  const commands=[...html.matchAll(/data-field-command="(\w+)"([^>]*)>/g)];
  assert.deepEqual(commands.map(x=>x[1]),FIELD_COMMANDS);
  assert.doesNotMatch(commands[4][2],/\bdisabled\b/);
- assert.match(html,/data-field-menu-consume>使う/);
+ assert.match(html,/data-inventory-list/);
  assert.match(html,/data-field-menu-cast>使う/);
  assert.match(html,/id="suspend"[^>]*>中断する/);
  assert.match(html,/id="write-record"[^>]*>記録する/);

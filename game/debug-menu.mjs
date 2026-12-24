@@ -1,6 +1,6 @@
-import {ENEMIES} from './opening-encounters.mjs?v=battleArts1';
-import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=battleArts1';
-import {setRubyText} from './furigana.mjs?v=battleArts1';
+import {ENEMIES} from './opening-encounters.mjs?v=treasure1';
+import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=treasure1';
+import {setRubyText} from './furigana.mjs?v=treasure1';
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
 p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');
 let config=readDebugConfig(p.toString());

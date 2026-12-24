@@ -1,17 +1,18 @@
+import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=treasure1';
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=doreiGuardian1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=contactLine1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=waterSky1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=contactLine1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=contactLine1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=guardianTalk1';
+import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=treasure1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=treasure1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=treasure1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=contactLine1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
 if(live)document.documentElement.dataset.live=live.room;
-const seed=new URL('../home-study/plans.json',import.meta.url);
+const seed=new URL('../home-study/plans.json?v=treasure1',import.meta.url);
 async function boot(){
  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
@@ -83,7 +84,9 @@ async function boot(){
  wideButton.onclick=()=>{wide=!wide;snap=true;syncCameraMode();};
  function target(){
   if(current==='outside')return null;
-  return roomTarget(plans[current],p,rooms.get(current).residents.cast);
+  const existing=roomTarget(plans[current],p,rooms.get(current).residents.cast);
+  if(existing?.resident||atService(existing))return existing;
+  return (live?roomLootTarget(plans[current],p,heading,live.bridge.zone):null)??existing;
  }
  const snapshot=()=>({x:p.x,z:p.z,heading});
  live?.bridge.connectMenu?.(()=>{
@@ -108,6 +111,7 @@ async function boot(){
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':current==='gear'?'兵具の受付':null);
  act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
+  if(t.lootId&&live?.bridge.inspectLoot){speech.textContent=live.bridge.inspectLoot(t.lootId);speechUntil=performance.now()+4800;speech.hidden=false;return;}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。',兵具の受付:'旅の装備は揃えておくといいぞ。',胴の見本:'藍緒で綴じた胴が並んでいる。',刀の見本:'鞘に納めた太刀が並んでいる。',籠手の見本:'革を重ねた籠手が置かれている。'};
   speech.textContent=t.resident?t.title+'「'+t.resident.line+'」':notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
   speechUntil=performance.now()+4200;speech.hidden=false;

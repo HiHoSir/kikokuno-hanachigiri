@@ -1,12 +1,15 @@
+import {migrateInventory,canUseItem,ITEM_DEFS} from './inventory.mjs?v=treasure1';
 import {artAvailable} from './combat-arts.mjs?v=battleArts1';
 export const OPENING_ITEMS=2;
-export const openingVitals=hero=>({hp:hero.hp,mp:hero.mp,items:OPENING_ITEMS});
+export const openingVitals=hero=>migrateInventory({hp:hero.hp,mp:hero.mp,items:OPENING_ITEMS});
 export const ITEM_NAME='回復団子';
 export const SPELL_NAME='つむぎ';
-export const commandGroup=Object.freeze({attack:'root',spells:'root',items:'root',guard:'root',flee:'root',heal:'spells',flowerBlade:'spells',flowerStorm:'spells',dumpling:'items',back:'child'});
+export const commandGroup=Object.freeze({attack:'root',spells:'root',items:'root',guard:'root',flee:'root',heal:'spells',flowerBlade:'spells',flowerStorm:'spells',dumpling:'items',herb:'items',medicine:'items',spiritWater:'items',guardCharm:'items',back:'child'});
 export function commandEnabled(state,command){
  const damaged=state.hizuki<state.setup.hero.hp;
  if(command==='flee'&&state.boss)return false;
+ if(command==='guardCharm'&&state.guardTurns>0)return false;
+ if(Object.hasOwn(ITEM_DEFS,command))return canUseItem({...state,hp:state.hizuki},state.setup.hero,command,'hizuki',true);
  if(['flowerBlade','flowerStorm'].includes(command))return artAvailable(state.setup.hero,state.mp,command);
  return command==='heal'?damaged&&state.mp>=5:command==='dumpling'?damaged&&state.items>0:true;
 }
@@ -17,5 +20,5 @@ export function commandChoice(menu,button,state){
  if(button==='spells'||button==='items')return {menu:button};
  if(button==='back')return {menu:'root'};
  if(button==='flee')return {event:{type:'flee'}};
- return {event:{type:'action',value:{heal:'heroCast',dumpling:'itemH'}[button]??button}};
+ return {event:{type:'action',value:{heal:'heroCast',dumpling:'itemH'}[button]??(Object.hasOwn(ITEM_DEFS,button)?'item:'+button:button)}};
 }

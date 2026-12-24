@@ -37,7 +37,7 @@ test('old saves are accepted and rank-two max vitals depend on the new threshold
  assert.deepEqual(loadSuspend(disk),grown);
  for(const heart of [25,-1,MAX_HEART+1])assert.equal(writeSuspend(disk,{...grown,heart}),false);
 });
-test('fights retain the previously tested damage and attack counts',()=>{
+test('ordinary fights retain their damage; the approved crab shell adds a defensive turn',()=>{
  function fight(id,hp){
   let s=dispatch(start(),{type:'encounter',atPosition:true,setup:{hero:heroGrowth(0),enemy:ENEMIES[id],vitals:{hp,mp:15}}},0);
   let t=0,attacks=0;
@@ -51,5 +51,5 @@ test('fights retain the previously tested damage and attack counts',()=>{
  const mouse=fight('mouse',39);
  assert.deepEqual(mouse,{hp:31,attacks:3});
  assert.deepEqual(fight('mouse',mouse.hp),{hp:23,attacks:3});
- assert.deepEqual(fight('crab',39),{hp:33,attacks:3});
+ assert.deepEqual(fight('crab',39),{hp:27,attacks:4});
 });

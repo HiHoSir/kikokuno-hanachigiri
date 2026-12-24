@@ -1,10 +1,10 @@
 // Debug settings are carried in the URL only; never mutate a player's save.
-import {ENEMY_SIZES} from './enemy-sizes.mjs?v=battleArts1';
-import {ENEMIES} from './opening-encounters.mjs?v=battleArts1';
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=treasure1';
+import {ENEMIES} from './opening-encounters.mjs?v=treasure1';
 import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
 import {travelProceeds} from './lake-economy.mjs?v=encounterRoster1';
-import {evasionChance,rollBattleEvasion} from './battle-impact.mjs?v=battleArts1';
-import {rollBattleCritical} from './battle-window.mjs?v=battleArts1';
+import {evasionChance,rollBattleEvasion} from './battle-impact.mjs?v=treasure1';
+import {rollBattleCritical} from './battle-window.mjs?v=treasure1';
 export const DEBUG_ZONES=Object.freeze({frog:'field',mouse:'field',crab:'field',kodama:'field',kawahime:'field',susuki:'world',tanuki:'world',nurikabe:'world',moguri:'clay',mirrorSpirit:'field',stonePrincess:'clay',mizuchi:'lake',guardian:'clay'});
 export const DEBUG_RANKS=Object.freeze({frog:1,mouse:1,crab:2,kodama:2,kawahime:3,susuki:3,tanuki:4,nurikabe:5,moguri:6,mirrorSpirit:3,stonePrincess:7,mizuchi:5,guardian:8});
 export const DEBUG_AREAS=Object.freeze({field:'山裾',world:'フィールド',clay:'粘土の洞窟',lake:'蛟の淵'});
@@ -58,5 +58,5 @@ export function debugBattleRolls(config,hero,enemy,random=Math.random){
  };
 }
 const params=c=>new URLSearchParams({enemy:c.enemy,rank:String(c.rank),roll:c.roll,foeArt:c.foeArt??'normal',promotion:c.promotion?'1':'0'});
-export const debugMenuURL=c=>'./debug.html?'+params(c)+'&v=battleArts1';
-export const debugGameURL=c=>'./index.html?debug=1&'+params(c)+'&v=battleArts1';
+export const debugMenuURL=c=>'./debug.html?'+params(c)+'&v=treasure1';
+export const debugGameURL=c=>'./index.html?debug=1&'+params(c)+'&v=treasure1';

@@ -1,3 +1,4 @@
+import {ITEM_DEFS,grantItem,countItem,BAG_LIMIT} from './inventory.mjs?v=treasure1';
 import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
 export const MAX_MONEY=99999;
 export const DUMPLING_PRICE=8;
@@ -20,4 +21,13 @@ export function villagerRelief(money,vitals,hero){
  if(money>=INN_PRICE)return vitals;
  const hp=Math.max(vitals.hp,Math.ceil(hero.hp/2)),mp=Math.max(vitals.mp,Math.ceil(hero.mp/2));
  return hp===vitals.hp&&mp===vitals.mp?vitals:{...vitals,hp,mp};
+}
+
+// Live shop uses the shared bag. The old single-item helper is for legacy tests.
+export const shopItems=(vitals,region='lake')=>Object.entries(ITEM_DEFS).filter(([id])=>region==='earth'||id!=='medicine').map(([id,d])=>({id,...d,owned:countItem(vitals,'bag',id),max:BAG_LIMIT}));
+export function buyShopItem(money,vitals,id,region='lake'){
+ const item=shopItems(vitals,region).find(d=>d.id===id);
+ if(!item||money<item.price)return {money,vitals,notice:'所持金が足りません。'};
+ const next=grantItem(vitals,id);
+ return next?{money:money-item.price,vitals:next,notice:item.name+'をひとつ買い、ふくろに入れた。'}:{money,vitals,notice:'ふくろがいっぱいです。'};
 }

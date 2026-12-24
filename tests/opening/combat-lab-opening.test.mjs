@@ -49,7 +49,7 @@ test('spell and item menus route to the original reducer and the dumpling count 
  assert.equal(s.mode,'useItem');
  assert.equal(dispatch(s,{type:'tick'},1904).items,2);
  s=dispatch(s,{type:'tick'},1905);
- assert.equal(s.items,1);assert.equal(s.hizuki,38);
+ assert.equal(s.items,1);assert.equal(s.hizuki,42);
  s=dispatch(s,{type:'tick'},2260);
  s=dispatch(s,{type:'tick'},3460);
  s=dispatch(s,commandChoice('root','flee',s).event,3470);
