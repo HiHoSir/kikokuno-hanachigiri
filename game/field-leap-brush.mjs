@@ -85,7 +85,7 @@ export function createLeapBrush(canvas){
   if(!ctx)return false;
   const cue=frame?.cue,hit=cue?.hit>0&&frame?.contact;
   const critical=frame?.criticalCue&&frame?.criticalTips?.length>=3;
-  if(!cue||(!hit&&!critical&&cue.slash<=0)){
+  if(!cue||(!hit&&!critical&&cue.slash<=0&&!frame?.art)){
    if(last){canvas.hidden=true;last=false;}
    return false;
   }
@@ -107,6 +107,13 @@ export function createLeapBrush(canvas){
   }else if(hit){
    const [x,y]=project(frame.contact);
    ctx.save();spark(ctx,x,y,size*(frame.reduced?.80:1),cue,frame.reduced);ctx.restore();
+  }
+  if(frame.art){
+   const [x,y]=project(frame.art.at),t=clamp(frame.art.age/560),heal=['heal','ally-heal'].includes(frame.art.kind),def=['guard','charge'].includes(frame.art.kind);
+   const alpha=(1-t)*.88,r=size*(.55+t*1.25),color=heal?'#d6f7b5':def?'#ffdfa1':frame.art.kind==='ally-spell'?'#ffd2e7':'#c4eaff';
+   ctx.save();ctx.translate(x,y);ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(0,0,r,r*.62,0,0,Math.PI*2);ctx.stroke();
+   if(!frame.reduced){for(let i=0;i<12;i++){const a=i*Math.PI/6+t*1.4,px=Math.cos(a)*r,py=Math.sin(a)*r*.7-(heal?t*size:0);ctx.globalAlpha=alpha*(1-.04*(i%4));ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(px,py,2.3,4.2,a,0,Math.PI*2);ctx.fill();}}
+   ctx.restore();
   }
   ctx.globalAlpha=1;
   return true;

@@ -1,3 +1,4 @@
+import {enemyArtAttacks} from './combat-arts.mjs?v=battleArts1';
 // Start from the approved trial's 8% evasion rate. Speed difference matters,
 // but even a fast opponent cannot turn a fight into repeated empty turns.
 export function evasionChance(attacker,defender){
@@ -16,8 +17,9 @@ export const BATTLE_SE=Object.freeze({
 // enemy's empty shell turn. The recorded clip onset leads the existing hit.
 export function battleImpactCue(state,timing){
  const m=state.mode;
- if(state.acted||!['attack','enemy','guard'].includes(m)||!Number.isFinite(timing[m]?.impact))return null;
- if(m!=='attack'&&state.setup?.enemy.shell&&state.turn%3===0)return null;
+ if(state.acted||!['attack','enemy','guard','heroCast'].includes(m)||!Number.isFinite(timing[m]?.impact))return null;
+ if(m==='heroCast'&&(!state.heroArt||state.heroArt==='heroCast'))return null;
+ if(['enemy','guard'].includes(m)&&(!enemyArtAttacks(state.enemyAction)||state.setup?.enemy.shell&&state.turn%3===0))return null;
  const id=state.dodged?'dodge':m==='guard'?'guard':m==='attack'&&state.critical?'critical':'hit';
  const impact=timing[m].impact;
  return {id,start:impact-BATTLE_SE[id].lead,impact};

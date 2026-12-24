@@ -1,13 +1,17 @@
+import {HERO_ARTS} from './combat-arts.mjs?v=battleArts1';
 // Short action calls are presented before contact. Result text takes over at impact.
 export function battleCall(state,elapsed=Infinity){
  if(state.acted)return null;
  const {mode,setup}=state;
  if(mode==='attack')return {side:'ally',text:'緋月の攻撃！'};
- if(mode==='heroCast')return {side:'ally',text:'緋月の術「つむぎ」！'};
+ if(mode==='heroCast')return {side:'ally',text:'緋月の術「'+(HERO_ARTS[state.heroArt]?.name??'つむぎ')+'」！'};
  if(mode==='enemy'||mode==='guard'||mode==='whiteGuard'){
   const enemy=setup?.enemy;
   if(!enemy)return null;
-  if(enemy.shell&&state.turn%3===0)return {side:'foe',text:enemy.name+'は身を守った！'};
+  const art=state.enemyAction;
+  if(art?.kind==='guard'||enemy.shell&&state.turn%3===0)return {side:'foe',text:enemy.name+'は身を守った！'};
+  if(art?.kind==='charge')return {side:'wait',text:enemy.name+'が'+art.name+'……'};
+  if(art&&art.kind!=='attack')return {side:'foe',text:enemy.name+'の'+art.name+'！'};
   if(mode==='enemy'&&elapsed<ENEMY_ANTICIPATION)return {side:'wait',text:enemy.name+(enemy.anticipation??(enemy.boss?'が水を集めている……':'が身構えた……'))};
   if(enemy.boss||enemy.attackName)return {side:'foe',text:enemy.name+'の'+(enemy.attackName??'水撃')+'！'};
   return {side:'foe',text:enemy.name+'の攻撃！'};
