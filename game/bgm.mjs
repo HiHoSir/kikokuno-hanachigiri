@@ -129,7 +129,7 @@ export function createMusic(buttons, openingSeconds) {
     try {
       let buffer = track === 'encounter' ? await loadHorn() : buffers.get(track);
       if (!buffer) {
-        const url = new URL('./assets/bgm/' + track + '.mp3?v=soundBossCave1', import.meta.url);
+        const url = new URL('./assets/bgm/' + track + '.mp3?v=soundAll1', import.meta.url);
         const response = await fetch(url, {signal: request.signal});
         if (!response.ok) throw new Error('BGM HTTP ' + response.status);
         buffer = await context.decodeAudioData(await response.arrayBuffer());

@@ -47,3 +47,33 @@ test('normal broad field no longer creates proximity flowers, wind stone remains
  assert.ok(scene.getObjectByName('wind-stone'));
  assert.equal(fieldNatureAction(NATURE_HINT).id,'wind-stone');
 });
+
+test('all eight formally approved Sound BGM files are present and routed together',async()=>{
+ const {createHash}=await import('node:crypto');
+ const {sceneMusic,availableMusic}=await import('../../game/bgm.mjs');
+ const approved={
+  menu:'ff9d334f0a8e88f87f1bbba7375326ce728833f0',
+  opening:'d3828ea9b73f867dc54cfe062fff421a1e3c07e7',
+  home:'2db5e89006b37dcf98dc3f53257611addff2cac0',
+  field:'6e1e2bd2609c81b39c68edcd2063bc35843547ca',
+  lake:'8dd1f4a560cf80b04e3b646d8fe0dda0a18ad565',
+  battle:'32fe6e2bd68bfa32b6d62dc8441dd911b24a9d99',
+  cave:'72654413a8dc8d42e4f96c0d72ec4c8c667441d8',
+  boss:'d0f4602e84adf54b6b2f1963f28f18870c98caed'
+ };
+ for(const [key,hash] of Object.entries(approved)){
+  assert.equal(availableMusic(key),key);
+  const bytes=readFileSync(new URL('../../game/assets/bgm/'+key+'.mp3',import.meta.url));
+  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),hash,key);
+ }
+ for(const [cinema,mode,zone,boss,want] of [
+  ['waiting',false,'valley',false,'menu'],['playing',false,'valley',false,'opening'],
+  ['off',false,'valley',false,'home'],['off',false,'field',false,'field'],
+  ['off',false,'world',false,'field'],['off',false,'lake',false,'lake'],
+  ['off',false,'earth',false,'lake'],['off',false,'clay',false,'cave'],
+  ['off','enter','clay',true,'encounter'],['off','ready','clay',false,'battle'],
+  ['off','ready','clay',true,'boss']
+ ]) assert.equal(sceneMusic(cinema,mode,zone,boss),want);
+ assert.ok(source('bgm').includes('.mp3?v=soundAll1'));
+ assert.ok(source('bgm').includes("source.loop = track !== 'opening' && track !== 'encounter'"));
+});
