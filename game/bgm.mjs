@@ -9,11 +9,14 @@ export const availableMusic=track=>track;
 
 export const isLoopingMusic=track=>!['opening','encounter','victory','promotion'].includes(track);
 
-export function sceneMusic(cinema, battling, zone, boss=false, promoted=false) {
+export function sceneMusic(cinema, battling, zone, boss=false, promoted=false, exitResult=null) {
   if (cinema === 'waiting') return 'menu';
   if (cinema === 'playing') return 'opening';
   if (battling === 'enter') return 'encounter';
-  if (battling === 'win') return promoted?'promotion':'victory';
+  // The camera keeps the combat state alive while it returns to exploration.
+  // Keep the result cue (and its queued map track) intact across that phase.
+  if (battling === 'win' || (battling === 'leave' && exitResult === 'win')) return promoted?'promotion':'victory';
+  if (battling === 'leave') battling=false;
   if (battling) return boss?'boss':'battle';
   if (zone === 'clay') return 'cave';
   if (zone === 'lake'||zone==='earth') return 'lake';

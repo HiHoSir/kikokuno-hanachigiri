@@ -36,7 +36,7 @@ test('separate logical cave and boss slots preserve ordinary encounters and play
  assert.ok(!clips.boss.equals(clips.battle));
  assert.ok(!clips.cave.equals(clips.boss));
  assert.match(source('bgm'), /source\.loop = isLoopingMusic\(track\)/);
- assert.match(source('app'),/sceneMusic\(cinema,skirmish\?\.state\.mode\?\?false,zone,Boolean\(skirmish\?\.state\.boss\),Boolean\(skirmish\?\.promoted\)\)/);
+ assert.match(source('app'),/sceneMusic\(cinema,skirmish\?\.state\.mode\?\?false,zone,Boolean\(skirmish\?\.state\.boss\),Boolean\(skirmish\?\.promoted\),skirmish\?\.state\.exitResult\)/);
  assert.match(source('app'),/if\(lakeRooms\.active\)\{sound\.silence\(\)/);
 });
 test('normal broad field no longer creates proximity flowers, wind stone remains inspectable',()=>{
@@ -114,5 +114,6 @@ test('victory and rank-up use distinct single-play tracks and do not change enco
  for(const key of ['victory','promotion','opening','encounter'])assert.equal(isLoopingMusic(key),false);
  for(const key of ['menu','home','field','lake','cave','battle','boss'])assert.equal(isLoopingMusic(key),true);
  for(const key of ['victory','promotion'])assert.ok(readFileSync(new URL('../../game/assets/bgm/'+key+'.mp3',import.meta.url)).length>50000);
- assert.match(source('app'),/skirmish\.promoted=Boolean\(reward\?\.promotedTo\)/);
+ assert.match(source('app'),/if\(state.mode==='win'\)skirmish\.promoted=Boolean\(reward\?\.promotedTo\)/);
+ assert.match(source('app'),/music\.select\(score,score==='victory'\|\|score==='promotion'\?sceneMusic\(cinema,false,zone\):null\)/);
 });
