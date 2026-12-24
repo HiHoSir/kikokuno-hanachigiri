@@ -1,0 +1,35 @@
+import {ENEMIES} from './opening-encounters.mjs?v=encounterRoster1';
+import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=battleDebug1';
+import {setRubyText} from './furigana.mjs?v=battleEvade1';
+const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
+p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');
+let config=readDebugConfig(p.toString());
+const rank=$('debug-rank'),promotion=$('debug-promotion'),roll=$('debug-roll'),roster=$('debug-roster');
+for(const [key,label] of Object.entries(DEBUG_ROLLS)){const opt=document.createElement('option');opt.value=key;opt.textContent=label;roll.append(opt)}
+const cards=new Map();
+for(const [id,e] of Object.entries(ENEMIES)){
+ const button=document.createElement('button'),name=document.createElement('b'),label=document.createElement('small'),stats=document.createElement('span');
+ button.type='button';button.dataset.enemy=id;setRubyText(name,e.name);label.textContent=DEBUG_AREAS[DEBUG_ZONES[id]]+(e.boss?' / ボス':isRareDebug(id)?' / レア':'');
+ stats.className='debug-compact';stats.textContent='体 '+e.hp+'　攻 '+e.atk+'　守 '+e.def+'　速 '+e.speed;
+ button.append(name,label,stats);roster.append(button);cards.set(id,button);
+ button.onclick=()=>{config={...config,enemy:id,rank:DEBUG_RANKS[id],zone:DEBUG_ZONES[id],promotion:false,roll:e.boss&&config.roll==='foe-dodge'?'normal':config.roll};render()};
+}
+$('debug-enemy-count').textContent=cards.size+'種';
+function dl(target,rows){const items=rows.map(([label,value])=>{const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);row.append(dt,dd);return row;});target.replaceChildren(...items);}
+const percent=x=>(x*100).toFixed(1)+'%';
+function render(){
+ for(const [id,button] of cards)button.setAttribute('aria-pressed',String(id===config.enemy));
+ rank.value=config.rank;promotion.checked=config.promotion;promotion.disabled=config.rank===99;
+ roll.querySelector('[value=foe-dodge]').disabled=Boolean(ENEMIES[config.enemy].boss);
+ roll.value=config.roll;
+ const {enemy,hero,heart,heartGain,moneyGain,heroDodge,foeDodge}=debugBattleStats(config);
+ setRubyText($('debug-selection-name'),enemy.name+' / '+DEBUG_AREAS[config.zone]);
+ dl($('debug-enemy-stats'),[['体力',enemy.hp],['攻',enemy.atk],['守',enemy.def],['はやさ',enemy.speed],['心',heartGain],['両',moneyGain],['回避率',percent(foeDodge)]]);
+ dl($('debug-hero-stats'),[['段位',hero.level],['体力',hero.hp],['技',hero.mp],['攻',hero.atk],['守',hero.def],['はやさ',hero.speed],['術力',hero.spellPower],['回避率',percent(heroDodge)]]);
+ $('debug-rate').textContent='現在の心 '+heart+'　次の段まで '+(hero.next??'上限')+(enemy.shell?'　甲羅に引っ込むターンあり':'');
+ $('debug-start').href=debugGameURL(config);
+}
+rank.onchange=()=>{if(rank.value.trim()===''){render();return;}config={...config,rank:Math.max(1,Math.min(99,Math.trunc(Number(rank.value))||1))};if(config.rank===99)config.promotion=false;render()};
+promotion.onchange=()=>{config={...config,promotion:promotion.checked&&config.rank<99};render()};
+roll.onchange=()=>{config={...config,roll:roll.value};render()};
+render();

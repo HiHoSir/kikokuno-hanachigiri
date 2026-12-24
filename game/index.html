@@ -2,7 +2,7 @@
 #leap-brush[hidden]{display:none}
 #game[data-earth-movie=playing] :is(header,footer,#pad,#buttons){visibility:hidden}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
-</style><link rel="stylesheet" href="./exploration-menu.css?v=lakeArmory1"></head>
+</style><link rel="stylesheet" href="./exploration-menu.css?v=lakeArmory1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
 <canvas id="view" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></canvas>
@@ -70,6 +70,10 @@
 <p id="opening-line" aria-live="polite"></p>
 <button id="opening-skip">スキップ</button>
 </section>
+<aside id="debug-hud" class="debug-hud" hidden aria-label="戦闘検査">
+ <b>戦闘検査 / セーブには影響しません</b><nav><a id="debug-back" href="./debug.html">検査メニュー</a><a id="debug-retry" href="./debug.html">再戦</a></nav>
+ <div id="debug-live"></div><details><summary>パラメータを表示</summary><div id="debug-live-detail"></div></details>
+</aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=battleEvade1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=battleDebug1"></script></body></html>

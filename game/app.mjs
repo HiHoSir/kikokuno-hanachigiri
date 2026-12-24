@@ -1,3 +1,5 @@
+import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=battleDebug1';
+import {debugBattleArena} from './debug-arena.mjs?v=battleDebug1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=battleEvade1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=encounterRoster1';
@@ -103,6 +105,9 @@ if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftw
 if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
 renderer.setPixelRatio(Math.min(devicePixelRatio??1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
 const openingPick=true,openingStory=true;
+const debugConfig=readDebugConfig(location.search);
+if(new URLSearchParams(location.search).get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=battleDebug1');
+if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
 const boatPreview=new URLSearchParams(location.search).get('preview')==='boat';
 const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(new URLSearchParams(location.search).get('preview'))?new URLSearchParams(location.search).get('preview'):null;
 const tenyoPreview=new URLSearchParams(location.search).get('preview')==='tenyo';
@@ -256,12 +261,13 @@ function showCombat(){
   const move=e.dataset.move,group=commandGroup[move];
   e.hidden=move==='close'?!result:!ready||move==='flee'&&state.boss||!(group===menu||group==='child'&&menu!=='root');
   e.disabled=move==='close'?false:!commandEnabled(state,move);
-  if(move==='close')setRubyText(e,state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':event.id===EARTH_BOSS?'番人に近づく':'探索に戻る'));
+  if(move==='close')setRubyText(e,debugConfig?'検査を終える':state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':event.id===EARTH_BOSS?'番人に近づく':'探索に戻る'));
   if(move==='heal')setRubyText(e,SPELL_NAME+'　技5');
   if(move==='dumpling')setRubyText(e,ITEM_NAME+' ×'+state.items);
  }
  commands.dataset.menu=menu;
  game.dataset.encounter=event.id;game.dataset.encounterState=state.mode;
+ if(debugConfig)renderDebugStats(state);
 }
 function warmBattle(){
  if(!hero3d)return Promise.reject(Error('Missing 3D model'));
@@ -293,7 +299,8 @@ function startCombat(event){
   stopEncounterWalk();
   if(event.id===EARTH_BOSS)earthAwake=false;
   console.warn(error);encounterDelay=performance.now()+3000;
-  dialog('緋月',['戦闘データを読み込めなかった。少し離れてから、もう一度近づいてください。']);
+  if(debugConfig){$('debug-launch-note').textContent='戦闘素材が読み込めませんでした。再戦してください。';$('debug-launch').hidden=false;$('debug-launch-button').disabled=false;}
+  else dialog('緋月',['戦闘データを読み込めなかった。少し離れてから、もう一度近づいてください。']);
  }).finally(()=>{battleLoading=false;delete game.dataset.encounterLoading;});
 }
 function beginLoadedCombat(event,sprite){
@@ -316,7 +323,9 @@ function beginLoadedCombat(event,sprite){
  scene.add(foe.root);
  const beforeFace=event.originalPosition?.face??face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1,180);clock(performance.now(),'field');
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equippedHero(heart,equipment),enemy,vitals:combatVitals,timing:campaignBattleTiming,rollCritical:rollBattleCritical,rollEvasion:rollBattleEvasion}},0);
+ const equipped=equippedHero(heart,equipment);
+ const rolls=debugConfig?debugBattleRolls(debugConfig,equipped,enemy):{rollCritical:rollBattleCritical,rollEvasion:rollBattleEvasion};
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equipped,enemy,vitals:combatVitals,timing:campaignBattleTiming,...rolls}},0);
  face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
  for(let n=0;n<(stoneBoss?90:gap>3.7?62:46);n++){
@@ -353,6 +362,7 @@ function resolveCombat(result,now){
  scene.remove(foe.root);foe.dispose();hero3d.endBattle();face=skirmish.beforeFace;foe=null;skirmish=null;combatPanel.hidden=true;
  actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;shadow.visible=true;
  delete game.dataset.encounter;delete game.dataset.encounterState;delete game.dataset.battleMotion;delete game.dataset.battleClip;delete game.dataset.battleShot;clear();
+ if(debugConfig){showDebugRestart();return;}
  if(result.outcome==='lose')returnAfterDefeat();
  else if(earthRedeemed){
   earthAwake=true;dialogue(EARTH_AFTER_BATTLE_PAGES,beginEarthCutaway,true);
@@ -561,7 +571,7 @@ function updateConnection(now,dt){
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
-const browserStorage=()=>{if(tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
+const browserStorage=()=>{if(debugConfig||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
 const lakeRooms=createLakeRooms(game,{
  readGear:()=>gearShopView(money,heart,equipment),
  transactGear:(id,mode)=>{
@@ -597,7 +607,7 @@ const lakeRooms=createLakeRooms(game,{
  }
 });
 const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
-const canInspect=()=>!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
+const canInspect=()=>!debugConfig&&!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
 const fieldMenu=bindExplorationMenu(statusPanel),menuNotice=statusPanel.querySelector('[data-menu-note]');
 const menuParty=statusPanel.querySelector('[data-menu-party]');
 let roomMenu=null;
@@ -822,6 +832,7 @@ async function startTea(beat){
 }
 function finishTea(beat){teaState=beat.next;game.dataset.teaStory=teaState;dialogue(beat.dialogue);}
 function action(){
+ if(debugConfig)return;
  if(lakeRooms.active||battleLoading||statusPanel.open||earthMovie||earthEmergence||earthSceneFade)return;
  if(teaAction||connection||skirmish||shrineRetreat||voyage)return;
  if(talk){if(earthCutaway?.ringAge!=null)return;if(talk.pages[talk.i]?.[2]==='flower-bond'&&performance.now()-bondSince<(reduce?650:BOND_SECONDS*1000))return;if(lookMizuchi&&!mizuchiSeen&&talk.i===0){mizuchiSeen=true;mizuchiSince=performance.now();}if(++talk.i<talk.pages.length)show();else closeDialog();return;}
@@ -977,6 +988,36 @@ if(earthPreview){
  if(bond){earthAwake=true;dialogue(EARTH_AFTER_BATTLE_PAGES,beginEarthCutaway,true);}
 }
 if(boatPreview){applyCheckpoint({zone:'lake',...WEST_DOCK,face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss']});endOpening();}
+let debugArenaPlan=null;
+function renderDebugStats(state=null){
+ if(!debugConfig)return;
+ const v=debugLiveStats(debugConfig,state),e=v.enemy,h=v.hero,vitals=v.vitals;
+ $('debug-live').textContent=e.name+'　体 '+v.enemyHP+'/'+e.hp+'　｜　緋月 '+h.level+'段　体 '+vitals.hp+'/'+h.hp+'　技 '+vitals.mp+'/'+h.mp;
+ $('debug-live-detail').textContent='敵：攻 '+e.atk+'／守 '+e.def+'／速 '+e.speed+'　緋月：攻 '+h.atk+'／守 '+h.def+'／速 '+h.speed+'／術力 '+h.spellPower+'　心 '+v.heartGain+'・'+v.moneyGain+'両　条件：'+DEBUG_ROLLS[debugConfig.roll];
+}
+function prepareDebugBattle(){
+ const v=debugBattleStats(debugConfig);
+ const point=debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:CLAY_START;
+ applyCheckpoint({zone:debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay',heart:v.heart,money:100,combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3}});
+ debugArenaPlan??=debugBattleArena(debugConfig.enemy,stage);
+ endOpening();
+ $('debug-hud').hidden=false;$('debug-back').href=debugMenuURL(debugConfig);$('debug-retry').href=debugGameURL(debugConfig);
+ $('debug-launch').hidden=false;
+ const button=$('debug-launch-button');
+ if(!debugArenaPlan){$('debug-launch-note').textContent='このマップに安全な戦闘位置が見つかりません。検査メニューへ戻ってください。';button.disabled=true;return;}
+ hero.x=debugArenaPlan.at.x;hero.z=debugArenaPlan.at.z;face=[...debugArenaPlan.face];first=true;arrivalCaption.hide();
+ renderDebugStats();$('debug-launch-note').textContent=v.enemy.name+'との戦闘を検査します。';
+ button.textContent='戦闘検査を開始';button.disabled=false;button.onclick=launchDebugBattle;
+}
+function launchDebugBattle(){
+ if(!debugArenaPlan||battleLoading||skirmish)return;
+ $('debug-launch').hidden=true;$('debug-launch-button').disabled=true;startCombat(debugArenaPlan.event);
+}
+function showDebugRestart(){
+ $('debug-launch').hidden=false;$('debug-launch-note').textContent='戦闘検査終了。セーブデータは変更されません。';
+ const button=$('debug-launch-button');button.disabled=false;button.textContent='同じ条件で再戦';button.onclick=()=>{prepareDebugBattle();launchDebugBattle();};
+}
+if(debugConfig)prepareDebugBattle();
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
  if(lakeRooms.active){sound.silence();requestAnimationFrame(frame);return;}
@@ -1021,7 +1062,7 @@ function frame(now){
    if(speed<.0001&&dt>.001)stopEncounterWalk();
   }
  }
- if(intent&&!voyage&&!retreating&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!earthEmergence&&!earthSceneFade&&!earthCutaway&&cinema==='off'){
+ if(!debugConfig&&intent&&!voyage&&!retreating&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!earthEmergence&&!earthSceneFade&&!earthCutaway&&cinema==='off'){
    const yaw=zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw;
    const [wx,wz]=relativeMotion(intent.x,intent.z,yaw);
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
@@ -1076,7 +1117,7 @@ function frame(now){
     }
    }
  }
- if(cinema==='off'&&!talk&&!connection&&!battleLoading&&!skirmish&&!earthEmergence&&!earthAwake&&!earthSceneFade&&!statusPanel.open&&now>=encounterDelay&&guardianArrival(zone,hero,earthBriefed,earthResolved))startEarthEmergence();
+ if(!debugConfig&&cinema==='off'&&!talk&&!connection&&!battleLoading&&!skirmish&&!earthEmergence&&!earthAwake&&!earthSceneFade&&!statusPanel.open&&now>=encounterDelay&&guardianArrival(zone,hero,earthBriefed,earthResolved))startEarthEmergence();
  let teaPose=null,heldTea=null;
  if(teaAction?.ready){
   const shot=teaAction;
