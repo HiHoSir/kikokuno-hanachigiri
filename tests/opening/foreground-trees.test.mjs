@@ -10,8 +10,9 @@ test('only foreground canopies add a half-opacity draw over the hero, without st
  const main=foliage.children[0],depth=main.getObjectByName('grove-branches-fade-depth'),color=main.getObjectByName('grove-branches-fade-color');
  assert.ok(depth&&color,'the foreground needs both depth and blended color');
  assert.equal(main.material.transparent,false);
- assert.equal(depth.geometry,main.geometry);
- assert.equal(color.geometry,main.geometry);
+ assert.equal(depth.geometry,color.geometry);
+ assert.equal(depth.geometry.attributes.position,main.geometry.attributes.position);
+ assert.equal(color.geometry.attributes.treeAnchor,main.geometry.attributes.treeAnchor);
  assert.equal(depth.material.colorWrite,false);
  assert.equal(color.material.transparent,true);
  assert.equal(color.material.depthWrite,false);

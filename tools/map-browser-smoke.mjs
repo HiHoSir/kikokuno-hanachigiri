@@ -116,3 +116,6 @@ for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  await browser.close();
 }
 fs.writeFileSync('test-results/browser-report.json',JSON.stringify({pass:true,results},null,2));console.log(JSON.stringify(results));
+
+// Exercise the production Three.js foreground shaders as well.
+await import("./foreground-browser-smoke.mjs");

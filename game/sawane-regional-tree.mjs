@@ -1,9 +1,10 @@
+import {FOREGROUND_OPACITY,makeForegroundPasses,setForegroundOrder} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createCanopyForegroundIndex} from './canopy-foreground-index.mjs?v=foregroundUnity1';
 import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=fieldVolume1';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeUnity1';
 
-const CANOPY_OPACITY=.46;
 export function regionalClearance(mesh,surfaces,precise=false){
  const focus={value:new T.Vector3(1e5,1e5,1e5)},opponent={value:new T.Vector3(1e5,1e5,1e5)},opponentActive={value:0},active={value:0},trees=[];
  for(const q of surfaces){
@@ -12,7 +13,7 @@ export function regionalClearance(mesh,surfaces,precise=false){
  mesh.geometry.setAttribute('treeAnchor',new T.Float32BufferAttribute(trees,4));
  const brush=(mesh.userData.solidTrees||mesh.userData.foregroundPaint)?mesh.material.onBeforeCompile:null;
  const volume=Boolean(mesh.userData.solidTrees||mesh.userData.detailSprays);
- const opacity=CANOPY_OPACITY;
+ const opacity=FOREGROUND_OPACITY;
  const shade=(material,pass)=>{
   material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(mesh.userData.foregroundPaint?'-leaf-paint':brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'');
   material.onBeforeCompile=(s,r)=>{
@@ -50,37 +51,21 @@ export function regionalClearance(mesh,surfaces,precise=false){
  };
  shade(mesh.material,'solid');
  mesh.material.userData.regionalFocus=focus.value;
- const depthMat=mesh.material.clone(),colorMat=mesh.material.clone();
- for(const m of [depthMat,colorMat]){m.transparent=true;m.forceSinglePass=true;delete m.userData.regionalFocus;}
- depthMat.colorWrite=false;
- colorMat.depthWrite=false;colorMat.depthFunc=T.EqualDepth;colorMat.userData.foregroundOpacity=opacity;
- // RGB uses normal alpha. Mark blended pixels in the ink render target's
- // alpha channel so its depth-outline pass will not draw an opaque leaf edge.
- colorMat.blending=T.CustomBlending;colorMat.blendSrc=T.SrcAlphaFactor;colorMat.blendDst=T.OneMinusSrcAlphaFactor;
- colorMat.blendEquationAlpha=T.AddEquation;colorMat.blendSrcAlpha=T.ZeroFactor;colorMat.blendDstAlpha=volume?T.ZeroFactor:T.OneMinusSrcAlphaFactor;
+ const {depth:depthMat,color:colorMat}=makeForegroundPasses(mesh.material,{alphaDestination:volume?T.ZeroFactor:T.OneMinusSrcAlphaFactor});
+ for(const m of [depthMat,colorMat])delete m.userData.regionalFocus;
  shade(depthMat,'depth');shade(colorMat,'color');
  if(mesh.userData.canopyCameraFacing)for(const m of [mesh.material,depthMat,colorMat])installCanopyFacing(m,mesh.userData.canopyCameraFacing);
- const depth=new T.Mesh(mesh.geometry,depthMat),color=new T.Mesh(mesh.geometry,colorMat);
+ const subset=createCanopyForegroundIndex(mesh.geometry,surfaces,{precise,volume});
+ const depth=new T.Mesh(subset.geometry,depthMat),color=new T.Mesh(subset.geometry,colorMat);
  depth.name=mesh.name+'-fade-depth';color.name=mesh.name+'-fade-color';
- // All foliage writes its nearest depth before blending. Crossed cards do not
- // compound their alpha, so a thick crown leaves the character equally visible.
- depth.renderOrder=24;color.renderOrder=25;
- depth.visible=color.visible=false;mesh.add(depth,color);
+ setForegroundOrder(depth,color);mesh.add(depth,color);
  mesh.userData.updateOccludingCanopy=(hero,cam,enemy=null)=>{
-  if(!hero){active.value=0;depth.visible=color.visible=false;return;}
+  if(!hero){active.value=0;depth.visible=color.visible=false;subset.update(null,cam);return;}
   focus.value.copy(hero);opponentActive.value=enemy?1:0;if(enemy)opponent.value.copy(enemy);
-  const covers=subject=>{
-  const rx=subject.x-cam.x,rz=subject.z-cam.z,len=Math.max(.0001,rx*rx+rz*rz);
-  return surfaces.some(({anchor:[x,y,z,h]})=>{
-   const bx=x-cam.x,bz=z-cam.z,t=(bx*rx+bz*rz)/len;
-   // Broad-phase only; the GPU uses the narrower whole-tree mask.
-   return ((t>-.076&&t<1.041)&&Math.hypot(bx-rx*Math.max(0,Math.min(1,t)),bz-rz*Math.max(0,Math.min(1,t)))<Math.max(.83,h*(precise?.58:.44)))
-    || (Math.hypot(bx,bz)<(volume?1.96:1.18)+h*.62&&cam.y>y-1.08&&cam.y<y+h+1.15);
-  });
-  };
-  const needed=covers(hero)||Boolean(enemy&&covers(enemy));
+  const needed=subset.update(hero,cam,enemy);
   active.value=needed?1:0;depth.visible=color.visible=needed;
  };
+
 }
 export function regionalWoodland(placements,atlas,name,{height,volumeDistance,volumeBudget,boughAtlas}={}){
  const middle=atlas?.middle,cedar=atlas?.cedar;

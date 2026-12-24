@@ -1,12 +1,13 @@
+import {createForegroundClearance,createBatchedForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterSky1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=foregroundUnity1';
 import * as T from './assets/three.mjs';
 import {data,center,coreRoute,openCell,targets,tile} from '../prototypes/current/dist/world-study/hanamusubi.mjs?v=canon1';
 import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
+import {inkTreeLibrary} from './ink-world.mjs?v=foregroundUnity1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=foregroundUnity1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
@@ -146,7 +147,8 @@ function routeClearance(){
  return cells;
 }
 function landmarks(scene,m,solids){
- const reserved=[];
+ const reserved=[],foregroundRanges=[];
+ const place=(id,draw)=>{const start=m.p.length/3,result=draw();foregroundRanges.push({id:id+'-'+foregroundRanges.length,start,count:m.p.length/3-start});return result;};
  const avoid=(x,z,r)=>reserved.push({x,z,r});
  const village=(p,styles)=>{
   // Use the three canonical settlement centers; a cluster is a field-scale
@@ -157,7 +159,7 @@ function landmarks(scene,m,solids){
   for(let i=0;i<offsets.length;i++){
    const [x0,z0,k]=offsets[i],x=base.x+x0,z=base.z+z0;
    if(islandSample(x,z).land<.57)continue;
-   solids.push(house(m,x,z,k,styles[i%styles.length]));
+   solids.push(place('house',()=>house(m,x,z,k,styles[i%styles.length])));
   }
   avoid(base.x,base.z,1.48);
  };
@@ -169,28 +171,28 @@ function landmarks(scene,m,solids){
  foundation(m,mx,mz,1.1,1.5,wy);solids.push({x:mx,z:mz,rx:.43,rz:.62});
  // At the head of the canonical strip a small torii marks the actual mirror.
  const tx=mx+.89,tz=mz;
- const gate=meshData();torii(gate,0,0,0,.68,true);putMesh(m,gate,pose({x:tx,y:islandHeight(tx,tz),z:tz,angle:Math.PI/2}));
+ const gate=meshData();torii(gate,0,0,0,.68,true);place('torii',()=>putMesh(m,gate,pose({x:tx,y:islandHeight(tx,tz),z:tz,angle:Math.PI/2})));
  avoid(mx,mz,1.65);
  const fox=ISLAND_LANDMARKS.fox.center,fx=fox.x+.39,fz0=fox.z;
  const fy=groundAtFoot(fx,fz0,1.35,1.0);
  shrine(scene,fx,fz0,fy,.76,false,Math.PI);foundation(m,fx,fz0,1.4,1.,fy);
- torii(m,fx,fz0-.90,islandHeight(fx,fz0-.90),.68,true);solids.push({x:fx,z:fz0,rx:.60,rz:.41});avoid(fx,fz0,1.55);
+ place('torii',()=>torii(m,fx,fz0-.90,islandHeight(fx,fz0-.90),.68,true));solids.push({x:fx,z:fz0,rx:.60,rz:.41});avoid(fx,fz0,1.55);
  const cove=ISLAND_LANDMARKS.homePort.center;
- solids.push(house(m,cove.x-.65,cove.z,.33,'home'));avoid(cove.x-.65,cove.z,1.1);
+ solids.push(place('house',()=>house(m,cove.x-.65,cove.z,.33,'home')));avoid(cove.x-.65,cove.z,1.1);
  const spring=ISLAND_LANDMARKS.hotspring.center;
- solids.push(house(m,spring.x+.6,spring.z+.6,.36,'inn'));avoid(spring.x+.6,spring.z+.6,1.1);
+ solids.push(place('house',()=>house(m,spring.x+.6,spring.z+.6,.36,'inn')));avoid(spring.x+.6,spring.z+.6,1.1);
  const forest=ISLAND_LANDMARKS.originalForest.center;
- torii(m,forest.x,forest.z+.39,islandHeight(forest.x,forest.z+.39),.72,true);avoid(forest.x,forest.z,.75);
+ place('torii',()=>torii(m,forest.x,forest.z+.39,islandHeight(forest.x,forest.z+.39),.72,true));avoid(forest.x,forest.z,.75);
  for(const [name,cell] of data.restStops){
   const p=cp(cell),x=p.x,z=p.z-.78;
-  if(islandSample(x,z).land>.58){solids.push(house(m,x,z,.30,'tea'));avoid(x,z,.88);}
+  if(islandSample(x,z).land>.58){solids.push(place('house',()=>house(m,x,z,.30,'tea')));avoid(x,z,.88);}
  }
  for(const id of ['cave','tunnelEast','tunnelWest']){
   const p=ISLAND_LANDMARKS[id].at;
   // Face each entrance toward its original approach, leaving the interaction
   // position clear even if the neighboring tile is a steep mountain.
   const z=p.z-(id==='tunnelWest'?0:.64),x=p.x+(id==='tunnelWest'?.78:0),angle=id==='tunnelWest'?-Math.PI/2:0;
-  cave(m,x,z,islandHeight(x,z),.95,angle);avoid(x,z,.9);
+  place('cave-mouth',()=>cave(m,x,z,islandHeight(x,z),.95,angle));avoid(x,z,.9);
   solids.push({x,z,rx:.42,rz:.24,angle});
  }
  // Canonical North/South bridge: three cells, physical solid deck, no river walk.
@@ -203,7 +205,7 @@ function landmarks(scene,m,solids){
   if(n<3)box(m,x,y+.25,z+(b.rz*2-.16)/6,.067,.073,(b.rz*2-.16)/3,0x856748);
  }
  avoid(b.x,b.z,1.7);
- return {reserved,light};
+ return {reserved,light,foregroundRanges};
 }
 
 function waterfall(scene){
@@ -283,10 +285,14 @@ export function buildHanagasumino(scene,soft,ink,atmosphere=true){
  sun.position.set(-26,40,31);scene.add(sky,sun);
  buildLand(scene);
  const water=buildWater(scene,atmosphere,soft),falls=waterfall(scene);
- const {reserved,light}=landmarks(scene,objects,solids);
- scene.add(mesh(objects,'hanagasumino-return-landmarks',cel));stairs(scene);buildForest(scene,soft,reserved,solids);
+ const {reserved,light,foregroundRanges}=landmarks(scene,objects,solids);
+ const landmarkMesh=mesh(objects,'hanagasumino-return-landmarks',cel);scene.add(landmarkMesh);stairs(scene);buildForest(scene,soft,reserved,solids);
+ const landmarkFade=createBatchedForegroundClearance(foregroundRanges.map(({id,start,count})=>({id,ranges:[{source:landmarkMesh,start,count}]})),{soft});
+ const shrineFade=createForegroundClearance(['hanagasumino-water-mirror','hanagasumino-fox-shrine'].map(name=>scene.getObjectByName(name)).filter(Boolean),{soft});
  let last=-1;
  function update(t,_opened,_camera,_hero){
+  const targets=scene.userData.foregroundTargets??(_hero?[_hero]:[]),clock=scene.userData.foregroundClock??t;
+  landmarkFade(clock,_camera,targets,islandHeight);shrineFade(clock,_camera,targets,islandHeight);
   if(last>=0&&Math.abs(t-last)<.075)return;last=t;water(t);falls(t);
   if(light)light.material.opacity=.45+.13*Math.sin(t*1.22);
  }

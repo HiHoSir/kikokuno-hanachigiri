@@ -1,7 +1,8 @@
+import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=foregroundUnity1';
 import {fixedPose} from './fixed-view.mjs';
 import {VALLEY_RETURN} from './northeast-field.mjs?v=inspectReach1';
 import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=inspectReach1';
@@ -24,7 +25,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=nature2';
 import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
-import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=treeUnity1';
+import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=foregroundUnity1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawaneShape2';
 import {addSawanePlant} from './sawane-plant-shapes.mjs?v=sawane1';
 import {inkRockLibrary,paletteMesh,placeLibrary} from './ink-props.mjs';
@@ -104,6 +105,7 @@ function building(s,_,isHouse,ink){
  seatedStone(s,f);
  if(isHouse)entryStone(s,f);
  const g=isHouse?buildFarmhouse(f):buildMirrorShrine(f);s.add(ink?inkArchitecture(g):g);
+ (s.userData.foregroundBuildings??=[]).push(g);
  // Keep other scenery's seeded variation and placement stable across architecture edits.
  seed=state;for(let n=0;n<(isHouse?280:92)*5;n++)rnd();
  return new T.Box3().setFromObject(g);
@@ -365,6 +367,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  const retaining=mesh(banks,ink?flat:surface('stonemat',.62,.86));retaining.userData.inkForm=1;scene.add(retaining);
  const clearance=[building(scene,house,true,ink),building(scene,shrine,false,ink)];
+ const buildingFade=createForegroundClearance(scene.userData.foregroundBuildings,{soft});
  // Keep the actual arrival lenses clear in portrait and landscape. Preserve
  // the approved camera and terrain instead of moving either to dodge trees.
  const arrivalClearance=[spawn,VALLEY_RETURN,VALLEY_MIRROR_RETURN].flatMap(at=>[.46,1.78].map(aspect=>{
@@ -579,5 +582,5 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  },soft);
  const foamMat=basic.clone();foamMat.transparent=true;foamMat.depthWrite=false;const foam=mesh(gateFoam,foamMat);foam.visible=false;scene.add(foam);
  let gateLift=0,lastUpdate=null;
- return {castPositions,architectureBounds:clearance,obstacles:buildObstacleIndex(solid),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null){const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift);}};
+ return {castPositions,architectureBounds:clearance,obstacles:buildObstacleIndex(solid),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null){buildingFade(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),(x,z)=>surfaceHeight(x,z,cell));const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift);}};
 }

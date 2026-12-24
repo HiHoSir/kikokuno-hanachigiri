@@ -1,17 +1,17 @@
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=foregroundUnity1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
 import * as T from './assets/three.mjs';
-import {createForegroundClearance} from './foreground-clearance.mjs?v=sharedLocal1';
+import {createForegroundClearance,createObjectFade,foregroundOpacity} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs';
-import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
+import {inkTreeLibrary} from './ink-world.mjs?v=foregroundUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=foregroundUnity1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=foregroundUnity1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {placeShopSigns} from './shop-signs.mjs?v=battleEvade1';
+import {placeShopSigns} from './shop-signs.mjs?v=foregroundUnity1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=contactGrade1';
@@ -33,30 +33,6 @@ function box(g,x,y,z,w,h,d,color){
  for(const [a,b,e,f,k] of [[4,7,6,5,1.06],[0,1,5,4,.73],[1,2,6,5,.83],[2,3,7,6,1],[3,0,4,7,.9]])quad(g,p[a],p[b],p[e],p[f],c.clone().multiplyScalar(k));
 }
 const wallKey=(x,z)=>Math.floor(x/4)+":"+Math.floor(z/5);
-// Fade the obstructing rock section as one object. An opaque depth-only
-// pass followed by the single nearest blended surface avoids layering multiple
-// translucent walls; there is no player-shaped hole or second reveal effect.
-const CAVE_FOREGROUND_OPACITY=.46;
-function caveClearance(obj){
- const source=obj.material,base={colorWrite:source.colorWrite,depthWrite:source.depthWrite,opacity:source.opacity};
- const depthMat=source.clone(),colorMat=source.clone();
- for(const m of [depthMat,colorMat]){
-  m.transparent=true;m.forceSinglePass=true;
-  m.onBeforeCompile=source.onBeforeCompile;m.customProgramCacheKey=source.customProgramCacheKey;
- }
- depthMat.colorWrite=false;depthMat.depthWrite=true;
- colorMat.depthWrite=false;colorMat.depthFunc=T.EqualDepth;
- colorMat.blending=T.CustomBlending;colorMat.blendSrc=T.SrcAlphaFactor;colorMat.blendDst=T.OneMinusSrcAlphaFactor;
- colorMat.blendEquationAlpha=T.AddEquation;colorMat.blendSrcAlpha=T.ZeroFactor;colorMat.blendDstAlpha=T.OneMinusSrcAlphaFactor;
- const depth=obj.clone(false),color=obj.clone(false);depth.material=depthMat;color.material=colorMat;
- depth.name='cave-fade-depth';color.name='cave-fade-color';depth.renderOrder=24;color.renderOrder=25;
- depth.visible=color.visible=false;obj.parent.add(depth,color);
- return opacity=>{
-  const faded=opacity<.995;
-  source.colorWrite=!faded&&base.colorWrite;source.depthWrite=!faded&&base.depthWrite;
-  depth.visible=color.visible=faded&&obj.visible;colorMat.opacity=opacity*base.opacity;
- };
-}
 
 const add=(scene,g,name,material=painted)=>{const o=new T.Mesh(geometryFor(g),material);o.name=name;scene.add(o);return o;};
 function meshGround(zone,soft,restored){
@@ -366,7 +342,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  if(chimneys.length){const geometry=new T.SphereGeometry(.17,6,5);chimneys.forEach(chimney=>{for(let i=0;i<6;i++){const m=new T.MeshBasicMaterial({color:0xaaa699,transparent:true,opacity:0,depthWrite:false});const o=new T.Mesh(geometry,m);scene.add(o);smoke.push({o,chimney,i});}});}
  const basicObstacles=buildObstacleIndex(solids),bossObstacle=buildObstacleIndex([{x:GUARDIAN_AT.x,z:GUARDIAN_AT.z,rx:1.60,rz:.80}]);
  const obstacles={size:basicObstacles.size+(cave?1:0),blocks(...args){return basicObstacles.blocks(...args)||(cave&&guardianSolid&&bossObstacle.blocks(...args));}},buildingClearance=createForegroundClearance(buildings,{soft,attachments:buildingAttachments});
- if(cave&&!soft)for(const s of broken.sections.values())s.passes=s.objects.map(caveClearance);
+ if(cave)for(const s of broken.sections.values())s.passes=s.objects.map(obj=>createObjectFade(obj,{soft,depthName:'cave-fade-depth',colorName:'cave-fade-color'}));
  let lastCut=-1;
  function updateCaveOcclusion(t,cam,targets){
   if(!cave||!cam||!targets.length||t-lastCut<.045&&t>=lastCut)return;lastCut=t;
@@ -381,14 +357,8 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    }
   }
   for(const [key,s] of broken.sections){
-   const wanted=obscured.has(key)?CAVE_FOREGROUND_OPACITY:1;s.opacity+=(wanted-s.opacity)*.36;
-   if(Math.abs(wanted-s.opacity)<.025)s.opacity=wanted;
-   if(!soft){for(const pass of s.passes)pass(s.opacity);continue;}
-   for(const obj of s.objects){
-    const material=obj.material,fade=s.opacity<.995;
-    if(material.transparent!==fade){material.transparent=fade;material.depthWrite=!fade;material.needsUpdate=true;}
-    material.opacity=s.opacity;
-   }
+   const next=foregroundOpacity(s.opacity,obscured.has(key));
+   if(next===s.opacity)continue;s.opacity=next;for(const apply of s.passes)apply(next);
   }
  }
  if(village&&!soft){
@@ -402,7 +372,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   update(t,_opened,cam,hero){
    if(typeof signUpdate==='function')signUpdate();
    caveDetails?.(t,cam);caveTorches?.(t,guardianLit?{x:GUARDIAN_AT.x,z:GUARDIAN_AT.z+2}:hero);caveSanctuary?.(t);
-   if(village&&hero)buildingClearance(t,cam,[hero],height);
+   if(village)buildingClearance(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),height);
    for(const {model,p,shadow} of people){
     placeContactShadow(shadow,p.x,p.z,model.position.y,height);
     if(storyConversation&&(p.id==='potter'||p.id==='earth-traveller')){

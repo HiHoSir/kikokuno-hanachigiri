@@ -1,12 +1,13 @@
+import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=foregroundUnity1';
 import {createFissureRepair} from './earth-repair.mjs?v=inspectReach1';
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=inspectReach1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=contactLine1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=treeUnity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=foregroundUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=foregroundUnity1';
 import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterSky1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
@@ -17,7 +18,7 @@ import {buildOverlandNature} from './overland-nature.mjs?v=inspectReach1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
+import {inkTreeLibrary} from './ink-world.mjs?v=foregroundUnity1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=inspectReach1';
@@ -252,6 +253,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false){
  hamletHouse(farmhouse,0,0,0,W,D,.56,0xb89260,0x624b3b,.36,regional);
  const house=mesh(farmhouse);
  house.name='mirror-valley-farmhouse';house.position.set(homeX,homeY,homeZ);scene.add(house);
+ const landmarkFade=createForegroundClearance([house],{soft});
  solids.push({x:homeX,z:homeZ,rx:1.36,rz:.98});
  // Water-dark bands with discrete bunds echo the valley's stepped paddies.
  const paddy=meshData(),paddyGlints=[];
@@ -346,6 +348,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false){
  const nature=buildOverlandNature(scene,h,soft,plants);
  let last=-1;
  function update(t,_opened,_camera,hero){
+  landmarkFade(scene.userData.foregroundClock??t,_camera,scene.userData.foregroundTargets??(hero?[hero]:[]),h);
   nature(t,hero);
   if(last>=0&&Math.abs(t-last)<.075)return;
   last=t;updateRegionalWater(lakeWater.material,t);lines.forEach(({x,z,y:surfaceY,lake,a,w},i)=>{

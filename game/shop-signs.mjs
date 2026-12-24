@@ -67,9 +67,10 @@ function solid(m,x,y,z,w,h,d,k){
 }
 
 export function placeShopSigns(scene,frontages){
- const result=meshData(), specs=[],rubyOverlays=[];
+ const result=meshData(), specs=[],rubyOverlays=[],foregroundRanges=[];
  for(const {kind,x,eaves,wallFront,mount=.094} of frontages){
   const style=signs[kind];if(!style)continue;
+  const start=result.p.length/3;
   const w=style.label.length>1?1.14:1.00,h=.49,y=eaves+.31,z=wallFront+mount;
   specs.push({kind,label:style.label,x,y,z,w,h});
   for(const sign of [-1,1])solid(result,x+sign*(w/2-.115),y,wallFront+mount*.36,.11,.35,.142+(mount-.094)*1.3,C(0x52382a));
@@ -97,8 +98,9 @@ export function placeShopSigns(scene,frontages){
    ruby.position.set(x+(kind==='inn'?.145:.079),y+.185,front+.003);ruby.name='shop-sign-ruby-'+kind;ruby.visible=furiganaEnabled();scene.add(ruby);rubyOverlays.push(ruby);
   }
   for(const s of [-1,1])solid(result,x+s*(w/2-.063),y+h*.32,z+.046,.030,.030,.025,C(0xcba265));
+  foregroundRanges.push({kind,start,count:result.p.length/3-start});
  }
  if(!specs.length)return ()=>{};
  const m=new T.Mesh(geometryFor(result),celMaterial({vertexColors:true,side:T.DoubleSide}));
- m.name='shop-signs';m.userData.shopSigns=specs;scene.add(m);return ()=>{for(const ruby of rubyOverlays)ruby.visible=furiganaEnabled();};
+ m.name='shop-signs';m.userData.shopSigns=specs;m.userData.foregroundRanges=foregroundRanges;scene.add(m);return ()=>{for(const ruby of rubyOverlays)ruby.visible=furiganaEnabled();};
 }

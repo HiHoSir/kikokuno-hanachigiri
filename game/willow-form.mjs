@@ -1,4 +1,4 @@
-import {regionalClearance} from './sawane-regional-tree.mjs?v=enemyScale1';
+import {regionalClearance} from './sawane-regional-tree.mjs?v=foregroundUnity1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {inkTexture} from './toon.mjs';
