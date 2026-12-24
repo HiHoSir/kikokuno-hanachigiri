@@ -1,4 +1,4 @@
-import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=contactLine1';
+import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=inspectReach1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;

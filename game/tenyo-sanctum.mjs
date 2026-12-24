@@ -1,8 +1,9 @@
+import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
-import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=contactLine1';
+import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 // Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
 // Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
-import {ISLAND_GATE} from './hanagasumino-return.mjs?v=tenyoReturn1';
+import {ISLAND_GATE} from './hanagasumino-return.mjs?v=inspectReach1';
 const freeze=Object.freeze;
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -104,9 +105,10 @@ export function shrinePose(p,ground,aspect,fov=44){
  const x=p.x*.74-.24,z=p.z-d,y=ground+(narrow?3.45:3.12);
  return {eye:[x,y,z],focus:[x*.68,ground+.48,p.z+3.45],fov:narrow?Math.max(fov,49):fov};
 }
-export function shrineAction(p){
+export const shrineMarkers=p=>[...(markerNear(p,SHRINE_GATES[0],MARK_REACH.shrine)?['water-gate']:[]),...(markerNear(p,SHIROTAE_POSITION,SHIROTAE_POSITION.talkRadius)?['shirotae']:[])];
+export function shrineAction(p,face){
  if(Math.hypot(p.x-SHIROTAE_POSITION.x,p.z-SHIROTAE_POSITION.z)<=SHIROTAE_POSITION.talkRadius)return {id:'tenyo-shirotae',label:'白妙と話す',title:'白妙'};
- if(Math.hypot(p.x,p.z-SHRINE_GATES[0].z)<1.65)return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
+ if(markedReach(p,SHRINE_GATES[0],MARK_REACH.shrine,face,1.65,{x:0,z:SHRINE_GATES[0].z+.12}))return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
  return null;
 }
 // The island is still authored for a later chapter. At this point of the

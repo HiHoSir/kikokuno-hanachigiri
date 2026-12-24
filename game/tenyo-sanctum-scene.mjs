@@ -1,9 +1,9 @@
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {furiganaEnabled} from './furigana.mjs?v=guardianTalk1';
-import {mountShirotae} from './tenyo-shirotae.mjs?v=contactLine1';
-import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=waterSky1';
-import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=waterSky1';
+import {mountShirotae} from './tenyo-shirotae.mjs?v=inspectReach1';
+import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=inspectReach1';
+import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=inspectReach1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
@@ -15,7 +15,7 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {canopyShade} from './nature-polish.mjs?v=waterSky1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=contactLine1';
+import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=inspectReach1';
 
 const C=n=>new T.Color(n),clamp=v=>Math.max(0,Math.min(1,v));
 const rnd=(i,j)=>{const a=Math.sin(i*36.17+j*79.73)*43758.545;return a-Math.floor(a);};

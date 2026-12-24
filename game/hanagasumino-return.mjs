@@ -1,3 +1,4 @@
+import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 // A playable view of the same imported Flower Mist atlas used by the distant
 // island shot and the world-study. Local origin is the island's geographic
 // center; scale and orientation agree with hanagasuminoPoint().
@@ -141,18 +142,18 @@ const notes={
  cave:'社西の洞窟。冷たい風が吹き出している。',hotspring:'月見の湯。湯けむりがほのかに漂う。',
  fox:'九尾の祠。はるか昔から祈りの場所だった。'
 };
-export function islandAction(p){
+export function islandAction(p,face){
  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return null;
  const dist=q=>Math.hypot(p.x-q.x,p.z-q.z);
  const candidates=Object.values(ISLAND_LANDMARKS).map(s=>[s,Math.min(...s.touch.map(dist),dist(s.at))])
- .filter(([s,d])=>d<(s.id==='shrine'?1.38:.72)).sort((a,b)=>a[1]-b[1]);
+ .filter(([s,d])=>face?markedReach(p,s.at,MARK_REACH.island,face):d<(s.id==='shrine'?1.38:.72)).sort((a,b)=>a[1]-b[1]);
  const s=candidates[0]?.[0];if(!s)return null;
- if(s.id==='shrine')return {id:'island-mirror',label:'天妖の社へ',title:s.name,at:s.at};
+ if(s.id==='shrine')return {id:'island-mirror',label:'天妖の社へ',title:s.name,markerId:s.id,at:s.at};
  if(s.id==='tunnelEast'||s.id==='tunnelWest'){
   const other=s.id==='tunnelEast'?'tunnelWest':'tunnelEast';
-  return {id:'island-tunnel',label:'山越えの洞窟を通る',title:s.name,at:s.at,destination:ISLAND_LANDMARKS[other].at,face:s.id==='tunnelEast'?[-1,0]:[0,1]};
+  return {id:'island-tunnel',label:'山越えの洞窟を通る',title:s.name,markerId:s.id,at:s.at,destination:ISLAND_LANDMARKS[other].at,face:s.id==='tunnelEast'?[-1,0]:[0,1]};
  }
- return {id:'island-landmark',label:s.name,title:s.name,at:s.at,text:notes[s.id]};
+ return {id:'island-landmark',label:s.name,title:s.name,markerId:s.id,at:s.at,text:notes[s.id]};
 }
 export function islandPose(hero,ground,aspect){
  const narrow=aspect<.82,d=narrow?13.7:12.9,H=narrow?13.8:12.3,u=Math.sin(ISLAND_YAW),v=-Math.cos(ISLAND_YAW);

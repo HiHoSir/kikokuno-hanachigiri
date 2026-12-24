@@ -12,7 +12,7 @@ import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {waterTint} from './nature-polish.mjs?v=waterSky1';
-import {ISLAND_LANDMARKS,ISLAND_GATE,ISLAND_ORIGIN,ISLAND_GRID,ISLAND_DIV,ISLAND_SEA,ISLAND_BRIDGE,ISLAND_STAIRS,stairTread,islandHeight,islandPoint,islandSample,islandRoadDistance} from './hanagasumino-return.mjs';
+import {ISLAND_LANDMARKS,ISLAND_GATE,ISLAND_ORIGIN,ISLAND_GRID,ISLAND_DIV,ISLAND_SEA,ISLAND_BRIDGE,ISLAND_STAIRS,stairTread,islandHeight,islandPoint,islandSample,islandRoadDistance} from './hanagasumino-return.mjs?v=inspectReach1';
 
 const C=x=>new T.Color(x),clamp=x=>Math.max(0,Math.min(1,x));
 const sm=(a,b,x)=>{const k=clamp((x-a)/(b-a));return k*k*(3-2*k);};

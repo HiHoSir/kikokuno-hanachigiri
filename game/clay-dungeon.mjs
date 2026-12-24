@@ -1,5 +1,5 @@
-import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=guardianTalk1';
-import {createFoothillPace} from './random-foothill.mjs?v=contactLine1';
+import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=inspectReach1';
+import {createFoothillPace} from './random-foothill.mjs?v=inspectReach1';
 import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
 import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
 export const createClayPace=random=>createFoothillPace(random,9,15);

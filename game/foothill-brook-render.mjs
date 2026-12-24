@@ -2,7 +2,7 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
 import * as T from './assets/three.mjs';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterSky1';
-import {fieldBrook,fieldShore,fieldGround,fieldGrid} from './northeast-field.mjs?v=contactLine1';
+import {fieldBrook,fieldShore,fieldGround,fieldGrid} from './northeast-field.mjs?v=inspectReach1';
 import {face,geometryFor} from './ink-props.mjs';
 
 export function addFieldBrook(scene,ink,soft,atmosphere){

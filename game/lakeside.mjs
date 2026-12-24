@@ -1,3 +1,4 @@
+import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,onFarPier,farPath} from './lake-voyage.mjs?v=contactLine1';
 export {PIER,LAKE_BOAT,PIER_LOOK} from './lake-voyage.mjs?v=contactLine1';
@@ -178,13 +179,14 @@ const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
 export function crossedLakeRoom(from,to){
  return LAKE_ROOM_PLOTS.find(({door})=>crossesLine(from,to,{x:door.x,z:door.front+.43},[0,-1],.38));
 }
-export function lakeAction(p,expanded=false,positions,restored=false){
- if(restored&&onFarPier(p.x,p.z)&&at(p,FAR_LOOK))return {id:'boat-return',label:'舟に乗る'};
+export function lakeAction(p,expanded=false,positions,restored=false,face){
+ const inspect=(a,look=a)=>markedReach(p,a,MARK_REACH.lake,face,a.r,look);
+ if(restored&&onFarPier(p.x,p.z)&&inspect(FAR_LOOK))return {id:'boat-return',label:'舟に乗る'};
  if(restored&&at(p,FAR_STONE))return {id:'far-trace',label:'石を調べる'};
- if(at(p,MIZUCHI_LOOK))return {id:'mizuchi-pool',label:'淵を調べる'};
- if(at(p,OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
+ if(inspect(MIZUCHI_LOOK,{x:MIZUCHI_LOOK.x,z:MIZUCHI_LOOK.z-.82}))return {id:'mizuchi-pool',label:'淵を調べる'};
+ if(inspect(OBSERVE))return {id:'upstream',label:'水の流れを調べる'};
  const person=residentTarget(p,expanded,positions);
  if(person)return {id:person.id,label:'話す'};
- if(at(p,PIER_LOOK)&&onPier(p.x,p.z))return restored?{id:'boat-cross',label:'舟に乗る'}:{id:'pier-boat',label:'舟を見下ろす'};
+ if(inspect(PIER_LOOK)&&onPier(p.x,p.z))return restored?{id:'boat-cross',label:'舟に乗る'}:{id:'pier-boat',label:'舟を見下ろす'};
  if(at(p,STONE))return {id:'petal-stone',label:'石を調べる'};
 }

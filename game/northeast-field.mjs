@@ -1,5 +1,6 @@
+import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake} from './lakeside.mjs?v=contactLine1';
+import {enterLake,returnFromLake} from './lakeside.mjs?v=inspectReach1';
 export const FOOTHILL_PASS=mountainPass(enterLake,returnFromLake);
 export const FIELD_BOUNDS=Object.freeze({w:-17,e:24,n:-16,s:16});
 export const FIELD_ROAD=Object.freeze([[-17,4],[-14,3.4],[-10,2.0],[-5,.8],[-1,2.1],[4,1.5],[8,-1.6],[13,-4.4],[17,-6.7],[18.8,-10.1]].map(Object.freeze));
@@ -98,6 +99,6 @@ export function trailTravelOptions(zone){
  if(zone==='field')return [{...mapConnection(zone),id:'return-valley',at:FIELD_RETURN,through:[-1,0],halfWidth:.97}];
  return [];
 }
-export function fieldInteraction(p){
- if(Math.hypot(p.x-FIELD_OVERLOOK.x,p.z-FIELD_OVERLOOK.z)<FIELD_OVERLOOK.r)return {id:'overlook',label:'海を見渡す'};
+export function fieldInteraction(p,face){
+ if(markedReach(p,FIELD_OVERLOOK,MARK_REACH.foothill,face))return {id:'overlook',label:'海を見渡す'};
 }

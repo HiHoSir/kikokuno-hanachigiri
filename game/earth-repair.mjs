@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {worldCrackCenter} from './overland.mjs?v=fieldSkyView1';
+import {worldCrackCenter} from './overland.mjs?v=inspectReach1';
 const clamp=t=>Math.min(1,Math.max(0,t));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 export const REPAIR_SECONDS=6.4;

@@ -2,7 +2,7 @@ import {FAR_PIER,FAR_BOAT,farDockHalfWidth,farDockHeight} from './lake-voyage.mj
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {celMaterial} from './toon.mjs';
-import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=contactLine1';
+import {LAKE_BOAT,PIER,WATER,lakeWaterLevel,pierHeight} from './lakeside.mjs?v=inspectReach1';
 
 const timber=celMaterial({vertexColors:true,side:T.DoubleSide});
 const tau=2*Math.PI;

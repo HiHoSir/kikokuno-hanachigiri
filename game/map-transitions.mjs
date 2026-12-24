@@ -1,8 +1,8 @@
 import {crossedRoute} from './contact-line.mjs?v=contactLine1';
-import {earthTravelOptions} from './earth-journey.mjs?v=guardianTalk1';
+import {earthTravelOptions} from './earth-journey.mjs?v=inspectReach1';
 import {farTravelOptions} from './lake-voyage.mjs?v=contactLine1';
-import {travelOptions} from './overland.mjs?v=fieldSkyView1';
-import {trailTravelOptions} from './northeast-field.mjs?v=contactLine1';
+import {travelOptions} from './overland.mjs?v=inspectReach1';
+import {trailTravelOptions} from './northeast-field.mjs?v=inspectReach1';
 
 // Normal map connections and their story locks use one crossing contract.
 export function walkingRoutes(zone,{lakeCrossed=false,earthResolved=false,front=true}={}){
