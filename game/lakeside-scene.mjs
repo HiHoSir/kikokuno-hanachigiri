@@ -1,3 +1,4 @@
+import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {FAR_STONE,farClear} from './lake-voyage.mjs?v=contactLine1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=paddyClarity1';
@@ -91,39 +92,6 @@ function house(g,x,y,z,w,d,h,i,refined=false,polish=false){
  }
 
 }
-function horizon(scene){
- const g=meshData();
- for(const [x,z,w,d,H,c] of [[-43,-40,23,18,18,0x758878],[-28,-59,26,22,22,0x82958b],[-7,-70,23,24,29,0x829586],[19,-70,27,25,24,0x8b9e8d],[48,-60,29,20,30,0x7e9386],[61,-33,25,24,22,0x8a9a8d]]){
-  const p=(i,j)=>{const a=i/18*6.283,t=j/6,n=(1-t)*(1+.16*Math.cos(a*4+x)+.10*Math.sin(a*6+z));return [x+w*n*Math.cos(a)+w*.13*t,-1+H*t*(.90+.10*Math.cos(a*3+x)),z+d*n*Math.sin(a)-d*.11*t];};
-  for(let j=0;j<6;j++)for(let i=0;i<18;i++)quad(g,p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),col(c).multiplyScalar(.84+.14*rnd(i,x)+.14*j/6));
- }
- scene.add(mesh(g,canopyFinishMaterial()));
-}
-// Low, uneven landforms behind the playable lake. Each range is a continuous
-// depth mesh with saddles and shoulders, rather than a fan to a conical summit.
-function layeredLakeRidges(scene,soft){
- const range=meshData(),end=6,from=-108,to=103,dx=soft?3.3:2.4;
- const bell=(x,c,w)=>Math.exp(-(((x-c)/w)**2));
- const hills=[
-  {z:-93,depth:24,seed:.43,crest:0x8da9ad,base:0x69878c,peaks:[[-73,19,30],[-33,14,33],[9,23,31],[58,20,34],[92,12,28]]},
-  {z:-72,depth:20,seed:1.92,crest:0x88a59b,base:0x617e75,peaks:[[-93,13,24],[-51,16,24],[-13,10,19],[29,18,26],[72,15,24]]},
-  {z:-56,depth:15,seed:3.18,crest:0x789584,base:0x526b60,peaks:[[-74,10,20],[-45,10,21],[-12,8,17],[23,9,20],[65,13,26],[92,13,24]]}
- ];
- for(const {z,depth,seed,crest,base,peaks} of hills){
-  const apex=x=>3.85+peaks.reduce((sum,[X,H,w])=>sum+H*bell(x,X,w),0)
-   +1.27*Math.sin(x*.144+seed)+.49*Math.sin(x*.287-2.2*seed);
-  const ridge=x=>z+1.8*Math.sin(x*.052+seed)+1.3*Math.cos(x*.119-seed);
-  const point=(x,j)=>{const s=j/end,q=(1-Math.cos(s*Math.PI))*.5,Y=.22+apex(x)*q;
-   const lump=Math.sin(x*.42+s*6.8+seed)*1.1*q*(1-q)+Math.sin(x*.08+s*11+seed)*.55;
-   return [x,Y+lump,ridge(x)+depth*(1-s)];};
-  for(let x=from;x<to;x+=dx)for(let j=0;j<end;j++){
-   const q=j/end,a=point(x,j),b=point(x+dx,j),c=point(x+dx,j+1),d=point(x,j+1);
-   const c0=col(base).lerp(col(crest),q*.88).multiplyScalar(.97+.071*Math.sin(x*.12+q*4.2+seed)+.029*Math.cos(x*.42+q*5.2));
-   quad(range,a,b,c,d,c0);
-  }
- }
- const hillsMesh=mesh(range,canopyFinishMaterial());hillsMesh.name='layered-lake-ridges';scene.add(hillsMesh);
-}
 export const LAKESIDE_WILLOWS=Object.freeze([
  {x:-2.36,z:-13.406,height:3.74,angle:.48,lean:Object.freeze([0,-1])},
  {x:-.54,z:-22.48,height:3.47,angle:1.52,lean:Object.freeze([.97,-.24])}
@@ -139,7 +107,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
  scene.add(new T.HemisphereLight(scenery?0xf6f2d7:0xfff5d9,scenery?0x566f62:0x596a54,scenery?1.19:1.29));
  const sun=new T.DirectionalLight(scenery?0xffedc2:0xffe5af,scenery?1.55:1.42);sun.position.set(-22,28,14);scene.add(sun);
- if(scenery)layeredLakeRidges(scene,soft);else horizon(scene);
+ mountNaturalRidges(scene,'lake',soft);
  const rich=scene.userData.natureCraft,pathHue=col(scenery?0xc2a773:0xc6ae7b);
  const [gridX,oz]=origin,ox=gridX-Math.ceil(12/cell)*cell,W=Math.ceil((40-ox)/cell)+1,D=Math.ceil((22-oz)/cell)+1;
  // The bed is the terrain triangle, never the bridge/dock walking surface.

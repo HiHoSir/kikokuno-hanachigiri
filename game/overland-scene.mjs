@@ -1,3 +1,4 @@
+import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {createFissureRepair} from './earth-repair.mjs?v=contactLine1';
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=guardianTalk1';
@@ -168,12 +169,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  const lakeWater=waterFinish(mesh(pond,createRegionalWater('lake',sun.position,{clearShallows:true,springClarity:true})),'lake',lakeDepth);
  lakeWater.name='walking-lake';lakeWater.renderOrder=-1;paintRegionalDepth(lakeWater);
  scene.add(localSea,lakeWater);
- // Continental ridges. The separate flower-mist island uses the atlas placement.
- for(const [x,z,w,d,H,k] of [[-45,-58,26,17,21,0x799084],[16,-68,29,18,25,0x84998c],[53,-59,33,20,29,0x7e9488]]){
-  const p=(j,i)=>{const s=j/5,a=i/17*6.283,n=(1-s)*(1+.16*Math.sin(a*4+x));return [x+w*n*Math.cos(a)+s*w*.13,SEA+.05+H*s*(.89+.11*Math.sin(a*2+x)),z+d*n*Math.sin(a)-s*d*.13];};
-  for(let j=0;j<5;j++)for(let i=0;i<17;i++)Q(islands,p(j,i),p(j,i+1),p(j+1,i+1),p(j+1,i),col(k).multiplyScalar(.89+.16*hash(i,x)));
- }
- scene.add(mesh(islands,canopyFinishMaterial()));
+ mountNaturalRidges(scene,'world',soft);
  // Readable, small landmark models on the zoomed-out world, not building interiors.
  littleGate(objects,VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
  // A small lakeshore landing marks the new approach at the same scale

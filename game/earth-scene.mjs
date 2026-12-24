@@ -1,3 +1,4 @@
+import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
 import * as T from './assets/three.mjs';
@@ -315,12 +316,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  mountPots(scene,pots,soft);
  if(!cave){
   const b=earthBounds(zone);
-  const ridge=meshData();
-  for(const [x,z,w,d,H,tint] of [[-29,-38,17,13,17,0x7b8e75],[-12,-49,19,15,24,0x82978a],[10,-48,17,15,20,0x91a293],[34,-37,20,16,21,0x7b8b72],[-34,-6,14,14,13,0x73846d]]){
-   const at=(j,i)=>{const u=j/5,a=i*Math.PI*2/16,r=(1-u)*(1+.13*Math.sin(a*4+x));return [x+Math.cos(a)*w*r+u*1.5,u*H*(.92+.08*Math.sin(a*2)),z+Math.sin(a)*d*r];};
-   for(let j=0;j<5;j++)for(let i=0;i<16;i++)quad(ridge,at(j,i),at(j,i+1),at(j+1,i+1),at(j+1,i),C(tint).multiplyScalar(.96+hash(i,j)*.1));
-  }
-  add(scene,ridge,'distant-earth-mountains',canopyFinishMaterial());
+  mountNaturalRidges(scene,'earth',soft);
   for(let i=0;i<(soft?110:175);i++){
    const x=b.w-7+hash(i,14)*(b.e-b.w+14),z=b.n-6+hash(i,9)*(b.s-b.n+12),t=earthTerrain(zone,x,z,true);
    if(t.path<2.55||village&&crackDist(x,z)<1.65||solids.some(p=>Math.hypot(x-p.x,z-p.z)<Math.max(p.rx,p.rz)+1.1)||village&&EARTH_HOUSES.some(p=>Math.abs(x-p.door.x)<1.1&&z>p.door.z&&z<p.door.z+6.3)||village&&Math.hypot(x-CLAY_GATE.x,z-CLAY_GATE.z)<4.1)continue;

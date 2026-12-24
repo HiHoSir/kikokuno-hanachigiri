@@ -1,3 +1,4 @@
+import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=naturalForest1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=nature1';
@@ -27,26 +28,7 @@ const solidColor=(ink,kind)=>({
  grass:ink?0x849554:0x81965b, slope:ink?0x586c51:0x5c7661, path:ink?0xc9ae77:0xba9e70,
  shore:0xab9f77,sea:0x486862
 })[kind];
-function horizon(scene,ink){
- const bands=points();
- // Landward peaks in overlapping silhouettes; keep the southwestern view open to sea.
- const peaks=[[-74,-56,32,20,22],[-36,-58,27,16,22],[3,-67,44,22,28],[42,-57,30,22,23],[67,-36,29,23,23],[73,-1,24,18,14],[58,22,24,18,9]];
- function ridge(cx,cz,w,d,h,tint,seed,base=SHORE_LEVEL){
-  const ring=(j,i)=>{
-   const a=i/14*Math.PI*2,s=j/6;
-   const scallop=1+.18*Math.sin(a*4+seed)+.11*Math.sin(a*7-seed);
-   const px=cx+Math.cos(a)*w*(1-s)*scallop+s*.16*w;
-   const pz=cz+Math.sin(a)*d*(1-s)*scallop-s*.12*d;
-   return [px,base+h*s*(.78+.22*Math.cos(a*2+seed))+.11*h*Math.sin(a*3+seed)*Math.sin(s*Math.PI),pz];
-  };
-  for(let j=0;j<6;j++)for(let i=0;i<14;i++){
-   const c=C(tint).multiplyScalar(.83+.10*hash(j+i,seed)+.15*j/6+.09*Math.sin(i*.53));
-   quad(bands,ring(j,i+1),ring(j,i),ring(j+1,i),ring(j+1,i+1),c);
-  }
- }
- peaks.forEach((p,i)=>ridge(...p,[0x84978a,0x859586,0x7e9489,0x879b8c,0x8e9e91,0x829285,0x8f9e8d][i],i+4));
- const distant=mesh(bands,canopyFinishMaterial());distant.name='foothill-forested-horizon';scene.add(distant);
-}
+function horizon(scene,soft){mountNaturalRidges(scene,'field',soft);}
 export function foothillPlanting(terrain=fieldTerrain,height=fieldGround){
  const rows=[];
  const add=(x,z,h,kind,i)=>{
@@ -80,7 +62,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  scene.background=C(ink?0xd9dfc1:0xb3cfca);scene.fog=new T.FogExp2(ink?0xd5debf:0xb3cdc6,.012);
  scene.add(new T.HemisphereLight(0xf4f5e4,0x53614f,1.24));
  const sun=new T.DirectionalLight(0xffffda,1.49);sun.position.set(-24,29,18);scene.add(sun);
- horizon(scene,ink);
+ horizon(scene,soft);
  const regional=ink&&!soft&&Boolean(scene.userData.sawaneRegional);
  const rich=scene.userData.natureCraft,X=-34,Z=-28;
  const pathHue=C(0xc0a777);

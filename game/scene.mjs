@@ -1,3 +1,4 @@
+import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {fixedPose} from './fixed-view.mjs';
 import {VALLEY_RETURN} from './northeast-field.mjs?v=contactLine1';
@@ -234,12 +235,9 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  mountSubmergedStones(scene,{bounds:[9,18,-12,19],spacing:.55,bed:(x,z)=>meshGroundHeight(x,z,cell),water:(x,z)=>terrain(x,z).type==='stream'?base(x,z)-.255:NaN},soft,'sawane-submerged-shallows');
  const animateBrook=ink?buildInkBrook(scene,soft):null;
  const valleyLife=atmosphere?buildValleyLife(scene,soft):null;
- for(let band=0;band<6;band++){
-  const b=pts(),zz=-31-band*12, col=C((ink?[0x6e7d6c,0x859180,0x96a28f,0xb1b7a0,0xc1c5aa,0xd4d0b4]:[0x5e7a73,0x6c8785,0x819c9d,0x8fa8ac,0xa5bbc1,0xb8ccd0])[band]);
-  const h=x=>8.8+band*.81+(3.6+band*.2)*(.6+Math.sin(x*.101+band*1.9)*.53+Math.sin(x*.23+band*.88)*.32)+(.9+band*.17)*Math.sin(x*.59+band);
-  for(let x=-105;x<105;x+=1.4)quad(b,[x,-9,zz],[x+1.4,-9,zz],[x+1.4,h(x+1.4),zz],[x,h(x),zz],col.clone().multiplyScalar(.95+rnd()*.08));
-  scene.add(mesh(b,basic));
- }
+ // Preserve the established random sequence for nearby trees, pebbles, and props.
+ for(let band=0;band<6;band++)for(let x=-105;x<105;x+=1.4)rnd();
+ mountNaturalRidges(scene,'valley',soft);
  // Gravel clustered along the trail, with low roughness still visible from shoulder height.
  const gravel=pts(), leaves=pts();
  for(let i=0;i<(soft?3800:7600);i++){
