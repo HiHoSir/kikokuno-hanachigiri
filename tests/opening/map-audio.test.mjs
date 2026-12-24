@@ -35,8 +35,8 @@ test('separate logical cave and boss slots preserve ordinary encounters and play
  assert.ok(!clips.cave.equals(clips.field));
  assert.ok(!clips.boss.equals(clips.battle));
  assert.ok(!clips.cave.equals(clips.boss));
- assert.match(source('bgm'), /source\.loop = track !== 'opening' && track !== 'encounter'/);
- assert.match(source('app'),/sceneMusic\(cinema,skirmish\?\.state\.mode\?\?false,zone,Boolean\(skirmish\?\.state\.boss\)\)/);
+ assert.match(source('bgm'), /source\.loop = isLoopingMusic\(track\)/);
+ assert.match(source('app'),/sceneMusic\(cinema,skirmish\?\.state\.mode\?\?false,zone,Boolean\(skirmish\?\.state\.boss\),Boolean\(skirmish\?\.promoted\)\)/);
  assert.match(source('app'),/if\(lakeRooms\.active\)\{sound\.silence\(\)/);
 });
 test('normal broad field no longer creates proximity flowers, wind stone remains inspectable',()=>{
@@ -74,6 +74,45 @@ test('all eight formally approved Sound BGM files are present and routed togethe
   ['off','enter','clay',true,'encounter'],['off','ready','clay',false,'battle'],
   ['off','ready','clay',true,'boss']
  ]) assert.equal(sceneMusic(cinema,mode,zone,boss),want);
- assert.ok(source('bgm').includes('.mp3?v=soundAll1'));
- assert.ok(source('bgm').includes("source.loop = track !== 'opening' && track !== 'encounter'"));
+ assert.ok(source('bgm').includes('.mp3?v=natureVictory1'));
+ assert.ok(source('bgm').includes("source.loop = isLoopingMusic(track)"));
+});
+
+test('Sound environment layers follow their real terrain with a mobile-safe mix budget',async()=>{
+ const {recordedAmbienceMix,AMBIENCE_SOURCES}=await import('../../game/ambience.mjs');
+ const {fieldShore}=await import('../../game/northeast-field.mjs');
+ const {bands}=await import('../../game/world.mjs');
+ const get=(zone,p)=>recordedAmbienceMix(zone,p,.43);
+ const beach={x:16,z:fieldShore(16)-.3},inland={x:16,z:-10};
+ assert.ok(get('field',beach).surf.gain>get('field',inland).surf.gain*2);
+ assert.ok(get('field',BROOK_FORD).stream.gain>get('field',{x:10,z:0}).stream.gain);
+ assert.ok(get('valley',bands[2]).paddy.gain>get('valley',{x:12,z:-8}).paddy.gain);
+ assert.ok(get('lake',{x:4.24,z:-34.86}).lake.gain>0);
+ assert.equal(get('earth',{x:0,z:0}).surf.gain,0);
+ assert.ok(get('clay',{x:13.35,z:6.85}).cave.gain>get('clay',{x:0,z:-14}).cave.gain);
+ for(const key of ['forest','wind','paddy','surf','lake'])assert.equal(get('clay',{x:0,z:0})[key].gain,0);
+ for(const [zone,p] of [['valley',bands[2]],['field',beach],['world',{x:7,z:15}],['lake',{x:4.24,z:-34.86}],['earth',{x:0,z:0}],['clay',{x:13.35,z:6.85}],['tenyo',{x:0,z:0}],['island',{x:0,z:0}],['room',{x:0,z:0}]]){
+  const layers=Object.values(get(zone,p));
+  assert.equal(layers.length,7);
+  assert.ok(layers.every(l=>Number.isFinite(l.gain)&&l.gain>=0&&l.gain<=1&&Math.abs(l.pan)<=1));
+  assert.ok(layers.filter(l=>l.gain>0).length<=3);
+  assert.ok(layers.reduce((s,l)=>s+l.gain,0)<=1.301);
+ }
+ assert.ok(Object.values(get('room',{x:0,z:0})).every(l=>l.gain===0));
+ assert.equal(Object.keys(AMBIENCE_SOURCES).length,7);
+ for(const file of Object.values(AMBIENCE_SOURCES))assert.ok(readFileSync(new URL('../../game/assets/ambience/'+file+'.mp3',import.meta.url)).length>100000);
+});
+
+test('victory and rank-up use distinct single-play tracks and do not change encounter or defeat',async()=>{
+ const {sceneMusic,isLoopingMusic}=await import('../../game/bgm.mjs');
+ assert.equal(sceneMusic('off','win','clay',true,false),'victory');
+ assert.equal(sceneMusic('off','win','clay',true,true),'promotion');
+ assert.equal(sceneMusic('off','win','field',false,false),'victory');
+ assert.equal(sceneMusic('off','win','field',false,true),'promotion');
+ assert.equal(sceneMusic('off','lose','clay',true,true),'boss');
+ assert.equal(sceneMusic('off','enter','clay',true,true),'encounter');
+ for(const key of ['victory','promotion','opening','encounter'])assert.equal(isLoopingMusic(key),false);
+ for(const key of ['menu','home','field','lake','cave','battle','boss'])assert.equal(isLoopingMusic(key),true);
+ for(const key of ['victory','promotion'])assert.ok(readFileSync(new URL('../../game/assets/bgm/'+key+'.mp3',import.meta.url)).length>50000);
+ assert.match(source('app'),/skirmish\.promoted=Boolean\(reward\?\.promotedTo\)/);
 });

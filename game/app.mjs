@@ -80,9 +80,9 @@ import {loadMaterials} from './materials.mjs?v=naturalForest1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=valley14';
-import {createMusic,sceneMusic} from './bgm.mjs?v=soundAll1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=natureVictory1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=mapAmbience1';
+import {ambience} from './ambience.mjs?v=natureVictory1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=doreiGuardian1';
 import {celSprite} from './character-cel.mjs?v=valley16';
@@ -238,6 +238,7 @@ function showCombat(){
  const spent={hp:state.hizuki,mp:state.mp,items:state.items};
  const preview=state.mode==='win'?settleBattleGrowth(heart,event.enemy,'win',spent):null;
  const reward=preview?.reward;
+ skirmish.promoted=Boolean(reward?.promotedTo);
  const proceeds=preview?travelProceeds(money,event.enemy,'win').gain:0;
  const rescue=state.mode==='lose'?innCheckpoint(lastInn):null;
  const lost=state.mode==='lose'?settleDefeat(money,spent,state.setup.hero).lost:0;
@@ -970,7 +971,7 @@ function frame(now){
   void warmBattle().catch(()=>{encounterDelay=performance.now()+3000;});
  }
  if(skirmish)advanceCombat({type:'tick'},now);
- music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone,Boolean(skirmish?.state.boss)));
+ music.select(sceneMusic(cinema,skirmish?.state.mode??false,zone,Boolean(skirmish?.state.boss),Boolean(skirmish?.promoted)));
  suspendButton.disabled=!canUseMenu();statusButton.disabled=!canInspect();
  if(frameProbe){
   frameProbe.push(elapsed);

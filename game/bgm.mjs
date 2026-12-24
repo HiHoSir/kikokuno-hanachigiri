@@ -1,16 +1,19 @@
 import {playRooster} from './inn-morning.mjs?v=innMorning1';
 
-// Each MP3 covers one complete musical cycle, except the opening and the short encounter horn.
-const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, cave: .39, boss: .60, encounter: .74};
+// Scene music loops; the opening, encounter horn and result jingles play only once.
+const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, cave: .39, boss: .60, encounter: .74, victory: .85, promotion: .80};
 const preference = 'hanachigiri-bgm-enabled';
 
 // Every scene now has its approved dedicated track. Keep the lookup as a common routing point.
 export const availableMusic=track=>track;
 
-export function sceneMusic(cinema, battling, zone, boss=false) {
+export const isLoopingMusic=track=>!['opening','encounter','victory','promotion'].includes(track);
+
+export function sceneMusic(cinema, battling, zone, boss=false, promoted=false) {
   if (cinema === 'waiting') return 'menu';
   if (cinema === 'playing') return 'opening';
   if (battling === 'enter') return 'encounter';
+  if (battling === 'win') return promoted?'promotion':'victory';
   if (battling) return boss?'boss':'battle';
   if (zone === 'clay') return 'cave';
   if (zone === 'lake'||zone==='earth') return 'lake';
@@ -24,6 +27,16 @@ export function createMusic(buttons, openingSeconds) {
   let selected = 'menu';
   // Keep the last region available when returning from a short battle.
   const buffers = new Map();
+  const jingles=new Map();
+  const isJingle=track=>track==='victory'||track==='promotion';
+  function loadJingle(track){
+    if(!jingles.has(track)){
+      const url=new URL('./assets/bgm/'+track+'.mp3?v=natureVictory1',import.meta.url);
+      const promise=fetch(url).then(response=>{if(!response.ok)throw Error('Jingle HTTP '+response.status);return response.arrayBuffer();}).then(data=>context.decodeAudioData(data)).catch(error=>{jingles.delete(track);throw error;});
+      jingles.set(track,promise);
+    }
+    return jingles.get(track);
+  }
   const horn = new URL('./assets/se/horagai-encounter.mp3?v=horagai1', import.meta.url);
   let hornBuffer, hornLoad;
   function loadHorn() {
@@ -127,15 +140,15 @@ export function createMusic(buttons, openingSeconds) {
     const track = selected, request = new AbortController();
     pending = request;
     try {
-      let buffer = track === 'encounter' ? await loadHorn() : buffers.get(track);
+      let buffer = track === 'encounter' ? await loadHorn() : isJingle(track) ? await loadJingle(track) : buffers.get(track);
       if (!buffer) {
-        const url = new URL('./assets/bgm/' + track + '.mp3?v=soundAll1', import.meta.url);
+        const url = new URL('./assets/bgm/' + track + '.mp3?v=natureVictory1', import.meta.url);
         const response = await fetch(url, {signal: request.signal});
         if (!response.ok) throw new Error('BGM HTTP ' + response.status);
         buffer = await context.decodeAudioData(await response.arrayBuffer());
       }
       if (request.signal.aborted || !enabled || document.hidden || context.state !== 'running') return;
-      if (track !== 'encounter') {
+      if (track !== 'encounter' && !isJingle(track)) {
         buffers.delete(track);
         buffers.set(track, buffer);
         if (buffers.size > 2) buffers.delete(buffers.keys().next().value);
@@ -145,7 +158,7 @@ export function createMusic(buttons, openingSeconds) {
       if (offset >= buffer.duration) return;
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer;
-      source.loop = track !== 'opening' && track !== 'encounter';
+      source.loop = isLoopingMusic(track);
       source.connect(gain).connect(context.destination);
       const now = context.currentTime;
       gain.gain.setValueAtTime(0, now);
@@ -181,6 +194,7 @@ export function createMusic(buttons, openingSeconds) {
       }
       void loadHorn().catch(() => {});
       void loadCriticalHit().catch(() => {});
+      for(const key of ['victory','promotion'])void loadJingle(key).catch(()=>{});
       if (context.state === 'running') { void play(); return; }
       const resuming=context.resume();
       void resuming.then(play).catch(updateButtons);return resuming;

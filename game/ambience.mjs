@@ -1,7 +1,7 @@
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=contactLine1';
 import {deepLake,shore as coastEdge} from './overland.mjs?v=fieldSkyView1';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=contactLine1';
-import {streamX} from './world.mjs';
+import {streamX,bands,paddyGauge} from './world.mjs';
 import {CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';
 import {islandSample} from './hanagasumino-return.mjs?v=tenyoReturn1';
 
@@ -18,8 +18,7 @@ export function acousticMix(p,yaw){
          cut:700+1150*wet,waterPan:Math.tanh(dx/7)*Math.cos(yaw)*.74,forestPan:Math.tanh(pan/5)*.51};
 }
 
-// Use only the two existing water/insect sources. Location changes their
-// gain, pan and existing filters; no new source or procedural cue is added.
+// Baseline geographical acoustic profile (also used for the recorded mix).
 export function acousticZoneMix(zone,p,yaw){
  const near=(distance,r)=>clamp(1-distance/r,0,1);
  const pan=dx=>Math.tanh(dx/7)*Math.cos(yaw)*.72;
@@ -55,76 +54,125 @@ export function acousticZoneMix(zone,p,yaw){
  }
 }
 
-// Small groups of stridulations separated by irregular pauses rather than a steady tonal loop.
-export function chirpSamples(rate,variation=0){
- const buffer=new Float32Array(rate*17);
- const calls=variation?[.72,3.27,5.8,9.06,13.1,14.56]:[.18,2.31,4.82,7.14,7.92,11.45,15.2];
- for(const [i,start] of calls.entries()){
-  const count=2+(i+variation)%3;
-  for(let j=0;j<count;j++){
-   const startAt=Math.floor((start+j*(.060+.003*i))*rate);
-   const dur=.035+.004*((i+j)%3);
-   const speed=(variation?3370:2620)+(i%3)*130+j*32;
-   for(let n=0;n<dur*rate;n++){
-    const t=n/rate,u=t/dur,env=(Math.sin(Math.PI*u)**2)*(.76+.24*Math.sin(2*Math.PI*(70+j*6)*t));
-    const phase=2*Math.PI*(speed*t+770*t*t);
-    buffer[startAt+n]=env*(.71*Math.sin(phase)+.15*Math.sin(phase*1.14)+.08*Math.sin(phase*1.72));
-   }
+// Separate recorded loops let the sound follow the physical water and vegetation.
+// Values are gain coefficients for the already-quiet Sound files, not generated sound.
+export const AMBIENCE_SOURCES=Object.freeze({
+ stream:'stream',lake:'lake',surf:'surf',wind:'wind',forest:'forest',paddy:'paddy',cave:'drips'
+});
+export function recordedAmbienceMix(zone,p,yaw){
+ const result=Object.fromEntries(Object.keys(AMBIENCE_SOURCES).map(key=>[key,{gain:0,pan:0}]));
+ const near=(distance,r)=>clamp(1-distance/r,0,1),pan=dx=>Math.tanh(dx/7)*Math.cos(yaw)*.72;
+ const put=(key,gain,position=0)=>{result[key]={gain:clamp(gain,0,1),pan:clamp(position,-1,1)};};
+ switch(zone){
+  case 'valley':{
+   const base=acousticMix(p,yaw);
+   const paddy=Math.max(0,...bands.map(b=>near(Math.max(0,paddyGauge(b,p.x,p.z)-1)*Math.min(b.w,b.h),3)));
+   const closest=bands.reduce((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)<Math.hypot(a.x-p.x,a.z-p.z)?b:a);
+   put('stream',base.water*6,base.waterPan);put('forest',base.insects*9,base.forestPan);
+   put('paddy',.48*paddy*paddy,pan(closest.x-p.x));put('wind',.16);
+   break;
+  }
+  case 'field':{
+   const b=fieldBrook(p.x,p.z),brook=b.active?near(b.distance,9):0,sea=near(Math.abs(fieldShore(p.x)-p.z),12);
+   put('stream',.82*brook**2,pan(b.center-p.x));put('surf',.73*sea**2,.24);
+   put('forest',.27*(1-.68*sea),-.21);put('wind',.28*(1-.3*sea));break;
+  }
+  case 'world':{
+   const coast=near(Math.abs(coastEdge(p.x,p.z)),10),lake=near(Math.abs(deepLake(p.x,p.z)),8);
+   put('surf',.72*coast**2,.12);put('lake',.51*lake**2,.12);
+   put('wind',.28);put('forest',.14*(1-.6*coast),-.1);break;
+  }
+  case 'lake':{
+   const edge=near(Math.abs(lakeEdge(p.x,p.z)),10),stream=near(Math.abs(lakeStream(p.x)-p.z),9),spring=near(Math.hypot(p.x-MIZUCHI_POOL.x+2.15,p.z-MIZUCHI_POOL.z),10);
+   put('lake',.66*edge**2,.12);put('stream',.68*stream**2+.29*spring**2,.12);
+   put('forest',.22*(1-.6*Math.max(stream,spring)),-.15);put('wind',.17);break;
+  }
+  case 'earth':case 'earthland':put('wind',.23);put('forest',.15,.14);break;
+  case 'clay':{
+   const spring=near(Math.hypot(p.x-CLAY_SPRING.x,p.z-CLAY_SPRING.z),8);
+   put('cave',.12+.76*spring**2,pan(CLAY_SPRING.x-p.x));break;
+  }
+  case 'tenyo':{
+   const water=near(Math.abs(p.x),8);put('lake',.18+.43*water**2,pan(-p.x));put('wind',.08);put('forest',.045,.15);break;
+  }
+  case 'island':{
+   const island=islandSample(p.x,p.z),shore=1-clamp(island.land,0,1),forest=clamp(island.forest,0,1);
+   put('surf',.70*shore**2,.12);put('wind',.23);put('forest',.09+.37*forest,-.18);break;
   }
  }
- return buffer;
+ // Keep the three strongest sources only, with a common gain budget.
+ // Sources entering/leaving this set fade rather than jumping, even on a map boundary.
+ const ranked=Object.entries(result).sort((a,b)=>b[1].gain-a[1].gain);
+ for(const [,layer] of ranked.slice(3))layer.gain=0;
+ const total=ranked.reduce((sum,[,l])=>sum+l.gain,0),scale=total>1.3?1.3/total:1;
+ for(const layer of Object.values(result))layer.gain*=scale;
+ return result;
 }
 
 export function ambience(withInsects=true){
- let ctx,flow,side,low,chorus=[],enabled=false,silenced=true;
+ let ctx,enabled=false;
+ const active=new Map(),pending=new Map(),retryAt=new Map();
+ let wanted=new Map(),lastUpdate=-Infinity,lastZone,lastVolume;
+ const maxLayers=3;
+ function retire(key){
+  const node=active.get(key);if(!node)return;
+  active.delete(key);
+  const now=ctx.currentTime;
+  node.gain.gain.cancelScheduledValues(now);
+  node.gain.gain.setTargetAtTime(0,now,.075);
+  node.source.stop(now+.38);
+ }
  function silence(){
-  if(!ctx||silenced)return;
-  silenced=true;
-  for(const node of [flow,...chorus.map(x=>x.gain)].filter(Boolean))node.gain.setTargetAtTime(0,ctx.currentTime,.075);
+  lastUpdate=-Infinity;wanted.clear();
+  for(const [key,request] of pending){request.abort();pending.delete(key);}
+  for(const key of active.keys())retire(key);
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
- function loop(samples,hpHz,lpHz){
-  const buf=ctx.createBuffer(1,samples.length,ctx.sampleRate);buf.getChannelData(0).set(samples);
-  const source=ctx.createBufferSource();source.buffer=buf;source.loop=true;
-  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=hpHz;
-  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=lpHz;
-  const gain=ctx.createGain();gain.gain.value=0;const pan=ctx.createStereoPanner?.();
-  source.connect(hp);hp.connect(lp);lp.connect(gain);
-  if(pan){gain.connect(pan);pan.connect(ctx.destination);}else gain.connect(ctx.destination);
-  source.start();return {source,lp,gain,pan};
+ function setMix(node,layer){
+  const now=ctx.currentTime;
+  node.gain.gain.setTargetAtTime(layer.gain,now,.19);
+  node.pan?.pan.setTargetAtTime(layer.pan,now,.23);
+ }
+ async function makeLoop(key){
+  if(pending.has(key)||active.has(key)||performance.now()<(retryAt.get(key)??0))return;
+  const request=new AbortController();pending.set(key,request);
+  try{
+   const url=new URL('./assets/ambience/'+AMBIENCE_SOURCES[key]+'.mp3?v=natureVictory1',import.meta.url);
+   const response=await fetch(url,{signal:request.signal});
+   if(!response.ok)throw Error('Ambience HTTP '+response.status);
+   const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+   const layer=wanted.get(key);
+   if(request.signal.aborted||!enabled||document.hidden||ctx.state!=='running'||!layer||active.size>=maxLayers)return;
+   const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+   const gain=ctx.createGain();gain.gain.value=0;
+   const pan=ctx.createStereoPanner?.();
+   source.connect(gain);
+   if(pan){gain.connect(pan);pan.connect(ctx.destination);}else gain.connect(ctx.destination);
+   source.onended=()=>{source.disconnect();gain.disconnect();pan?.disconnect();if(active.get(key)?.source===source)active.delete(key);};
+   const node={source,gain,pan};active.set(key,node);
+   source.start();setMix(node,layer);retryAt.delete(key);
+  }catch(error){
+   if(!request.signal.aborted){retryAt.set(key,performance.now()+10000);console.warn('Ambience:',key,error);}
+  }finally{if(pending.get(key)===request)pending.delete(key);}
  }
  async function toggle(){
   if(enabled){enabled=false;silence();return false;}
   const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;
   if(!Audio)return false;
-  try{
-   if(!ctx){
-    ctx=new Audio();
-    const n=ctx.sampleRate*5,a=new Float32Array(n);let r=0,seed=971,prev=0;
-    for(let i=0;i<n;i++){
-     seed=(Math.imul(seed,1664525)+1013904223)>>>0;r=(seed/2147483648)-1;prev=.892*prev+.108*r;
-     a[i]=(prev*.55+r*.27)*(.77+.105*Math.sin(i/n*4*Math.PI)+.08*Math.cos(i/n*6*Math.PI));
-    }
-    // Taper the loop to a common zero crossing.
-    for(let i=0;i<300;i++){const t=i/300;a[i]*=t;a[n-1-i]*=t;}
-    const water=loop(a,170,1550);flow=water.gain;low=water.lp;side=water.pan;
-    if(withInsects)chorus=[loop(chirpSamples(ctx.sampleRate),1700,5900),loop(chirpSamples(ctx.sampleRate,1),2100,6400)];
-   }
-   await ctx.resume();enabled=ctx.state==='running';
-  }catch{enabled=false;}
+  try{ctx??=new Audio();await ctx.resume();enabled=ctx.state==='running';}catch{enabled=false;}
   return enabled;
  }
  function update(p,yaw,opened,t,zone,volume=1){
-  if(!enabled||!ctx||document.hidden)return;
-  silenced=false;
-  const mix=acousticZoneMix(zone,p,yaw),now=ctx.currentTime;
-  flow.gain.setTargetAtTime(mix.water*volume*(1+.08*Math.sin(t*.9)),now,.19);
-  low.frequency.setTargetAtTime(mix.cut+(opened&&zone==='valley'?100:0),now,.32);
-  side?.pan.setTargetAtTime(mix.waterPan,now,.23);
-  for(const [i,node] of chorus.entries()){
-   node.gain.gain.setTargetAtTime((i?.56:.92)*mix.insects*volume*(.91+.09*Math.cos(t*.4+i)),now,.23);
-   node.pan?.pan.setTargetAtTime(clamp(mix.forestPan+(i?.17:-.19),-1,1),now,.23);
-  }
+  if(!enabled||!ctx||document.hidden||ctx.state!=='running')return;
+  const now=ctx.currentTime;
+  // Spatial mixing need not run at the rendering frame rate. Zone/volume changes are immediate.
+  if(zone===lastZone&&volume===lastVolume&&now-lastUpdate<.085)return;
+  lastUpdate=now;lastZone=zone;lastVolume=volume;
+  const mix=recordedAmbienceMix(zone,p,yaw);
+  wanted=new Map(Object.entries(mix).filter(([key,layer])=>(withInsects||!['forest','paddy'].includes(key))&&layer.gain>(active.has(key)?.004:.007)).map(([key,layer])=>[key,{...layer,gain:layer.gain*clamp(volume,0,1)}]));
+  for(const [key,request] of pending)if(!wanted.has(key)){request.abort();pending.delete(key);}
+  for(const [key,node] of active){if(!wanted.has(key))retire(key);else setMix(node,wanted.get(key));}
+  for(const key of wanted.keys())if(!active.has(key)&&!pending.has(key))void makeLoop(key);
  }
  return {toggle,update,silence};
 }
