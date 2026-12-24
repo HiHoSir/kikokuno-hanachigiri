@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {actorLightProfile} from './contact-light.mjs';
 
 const SUN = new T.Vector3(-12,18,13).normalize();
 export function celTone(n){
@@ -28,7 +29,7 @@ function paintMaterial(eyeMap,surfaceMap){
     }`:'';
 
  return new T.ShaderMaterial({
-  vertexColors:!surfaceMap,side:T.DoubleSide,uniforms:{worldSun:{value:SUN},actorReveal:{value:1},battleFill:{value:0},...(eyeMap?{eyeMap:{value:eyeMap}}:{}),...(surfaceMap?{surfaceMap:{value:surfaceMap}}:{})},
+  vertexColors:!surfaceMap,side:T.DoubleSide,toneMapped:false,uniforms:{environmentGrade:{value:new T.Vector3(1,1,1)},worldSun:{value:SUN},actorReveal:{value:1},battleFill:{value:0},...(eyeMap?{eyeMap:{value:eyeMap}}:{}),...(surfaceMap?{surfaceMap:{value:surfaceMap}}:{})},
   vertexShader:`
     varying vec3 normalToCamera,colorBase;
     ${eyeVertex}
@@ -41,7 +42,7 @@ function paintMaterial(eyeMap,surfaceMap){
     }
   `,
   fragmentShader:`
-   uniform vec3 worldSun; uniform float actorReveal; uniform float battleFill; varying vec3 normalToCamera,colorBase;
+   uniform vec3 worldSun; uniform vec3 environmentGrade; uniform float actorReveal; uniform float battleFill; varying vec3 normalToCamera,colorBase;
    ${eyeFragment}
    ${surfaceMap?'uniform sampler2D surfaceMap; varying vec2 surfaceUV;':''}
    void main(){
@@ -58,7 +59,7 @@ function paintMaterial(eyeMap,surfaceMap){
     l=mix(l,max(l,.91),fill);
     bias=mix(bias,vec3(1.022,.995,.97),fill);
     baseTone=mix(baseTone,baseTone*vec3(1.06,.988,.952),fill*isSkin);
-    gl_FragColor=vec4(baseTone*l*bias,${ACTOR_ALPHA});
+    gl_FragColor=vec4(baseTone*l*bias*environmentGrade,${ACTOR_ALPHA});
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }
@@ -71,26 +72,29 @@ export function celActor(geometry,formId,soft=false,eyeMap=null,surfaceMap=null)
  const surface=new T.Mesh(geometry,soft?new T.MeshLambertMaterial({vertexColors:!surfaceMap,map:surfaceMap,side:T.DoubleSide}):(eyeMap||surfaceMap)?paintMaterial(eyeMap,surfaceMap):(paint??=paintMaterial()));
  if(eyeMap)surface.userData.eyeMap=eyeMap;
  surface.userData.inkForm=formId;surface.userData.characterCel=true;
- if(!soft)surface.onBeforeRender=()=>{
+ if(!soft)surface.onBeforeRender=(_renderer,scene)=>{
+  surface.material.uniforms.environmentGrade.value.fromArray(actorLightProfile(scene?.userData?.actorEnvironment));
   surface.material.uniforms.actorReveal.value=surface.userData.reveal??1;
   surface.material.uniforms.battleFill.value=heroBattleFill(surface.userData.heroInBattle);
+  surface.material.uniformsNeedUpdate=true;
  };
  group.add(surface);
  return group;
 }
 
 export function celSprite(map){
- const m=new T.SpriteMaterial({map,alphaTest:.34});
+ const m=new T.SpriteMaterial({map,alphaTest:.34,toneMapped:false});
  const revealUniform=m.userData.revealUniform={value:1};
+ const grade=m.userData.environmentGrade={value:new T.Vector3(1,1,1)};
  m.onBeforeCompile=shader=>{
-  shader.uniforms.actorReveal=revealUniform;
-  shader.fragmentShader='uniform float actorReveal;\n'+shader.fragmentShader;
+  shader.uniforms.actorReveal=revealUniform;shader.uniforms.environmentGrade=grade;
+  shader.fragmentShader='uniform float actorReveal; uniform vec3 environmentGrade;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
   ${revealCode}
   float l=dot(diffuseColor.rgb,vec3(.27,.57,.16));
   float band=floor(l*11.+.46)/11.;
-  diffuseColor.rgb=max(vec3(0.),diffuseColor.rgb+vec3((band-l)*.61));
+  diffuseColor.rgb=max(vec3(0.),diffuseColor.rgb+vec3((band-l)*.61))*environmentGrade;
   `).replace('#include <opaque_fragment>',`
    #include <opaque_fragment>
    gl_FragColor.a=${ACTOR_ALPHA};

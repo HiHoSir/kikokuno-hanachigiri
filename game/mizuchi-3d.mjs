@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {celActor} from './character-cel.mjs';
+import {celActor} from './character-cel.mjs?v=contactGrade1';
 
 const PI=Math.PI, TAU=PI*2;
 const V=(x,y,z)=>new T.Vector3(x,y,z);

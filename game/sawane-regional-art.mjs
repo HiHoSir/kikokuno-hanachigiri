@@ -1,3 +1,4 @@
+import {contactShadeIndex} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=inspectReach1';
@@ -93,7 +94,8 @@ function rootShade(scene){
 }
 export function finishRegionalGround(scene,area){
  if(!profiles[area])return;
- const shade=rootShade(scene),cache=new Map(),material=groundFinishMaterial({forest:true});
+ const roots=rootShade(scene),contact=contactShadeIndex(scene.userData.groundContacts??[]);
+ const shade=(x,z)=>Math.min(roots(x,z),contact(x,z)),cache=new Map(),material=groundFinishMaterial({forest:true});
  material.name='sawane-regional-ground-'+area;
  scene.traverse(o=>{
   const g=o.geometry,a=g?.getAttribute('position');

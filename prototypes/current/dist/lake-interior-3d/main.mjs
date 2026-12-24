@@ -1,11 +1,11 @@
 import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=treasure1';
 import * as T from '../../../../game/assets/three.mjs';
-import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=doreiGuardian1';
+import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=contactGrade1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=contactLine1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=waterSky1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=contactGrade1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=treasure1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=treasure1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=contactGrade1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=treasure1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=contactLine1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');

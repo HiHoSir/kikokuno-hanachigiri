@@ -35,6 +35,7 @@ function mesh(group,geo,mat,x,y,z,w,h,d,angle=0){
  const m=new T.Mesh(geo,typeof mat==='number'?tint(mat):mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=angle;m.castShadow=h>=.24&&w>=.13&&d>=.08;m.receiveShadow=true;group.add(m);return m;
 }
 export function lightRoom(s){
+ s.userData.actorEnvironment='interior';
  const fill=new T.HemisphereLight(0xe7e7dc,0x847663,1.87);s.add(fill);
  const sun=new T.DirectionalLight(0xffeace,1.42);sun.position.set(-5,8,6);
  sun.castShadow=true;sun.shadow.mapSize.set(768,768);

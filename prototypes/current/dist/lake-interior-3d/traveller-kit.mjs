@@ -1,5 +1,5 @@
 import * as T from '../../../../game/assets/three.mjs';
-import {celActor} from '../../../../game/character-cel.mjs?v=lakeSurface1';
+import {celActor} from '../../../../game/character-cel.mjs?v=contactGrade1';
 
 // Accessory meshes for the stationary lodging guest. The existing grandfather
 // hat's low circular reed courses (elders.mjs) are the reference for the kasa.

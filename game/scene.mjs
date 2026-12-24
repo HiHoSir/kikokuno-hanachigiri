@@ -1,3 +1,4 @@
+import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
@@ -31,7 +32,7 @@ import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompa
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
 import {buildWaterwork} from './valley-work.mjs?v=valley17';
 import {elderGaze} from './elders.mjs?v=cast5';
-import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=valley12';
+import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
 import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=carpentry5';
 import {celMaterial,inkTexture} from './toon.mjs';
 import {surface,tone} from './materials.mjs?v=naturalForest1';
@@ -44,9 +45,8 @@ function mesh(b,mat){let g=new T.BufferGeometry();g.setAttribute('position',new 
 const flat=celMaterial({vertexColors:true,side:T.DoubleSide});
 const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 const basePalette={path:0xc4a578,bank:0x857350,paddy:0x78674b,stream:0x4b7069,berm:0x7b8651,garden:0x846049,grass:0x839655,hillside:0x667e57};
-function shadow(s,x,z,sx,sz){
- const mat=new T.MeshBasicMaterial({color:0x24331e,transparent:true,opacity:.23,depthWrite:false});
- for(let i=0;i<3;i++){const m=new T.Mesh(new T.CircleGeometry(1,28),mat.clone());m.rotation.x=-Math.PI/2;m.position.set(x,terrain(x,z).y+.022+i*.003,z);m.scale.set(sx*(1-i*.18),sz*(1-i*.18),1);m.material.opacity=.105; s.add(m);}
+function shadow(s,x,z,sx,sz,cell,soft){
+ const m=makeContactShadow(sx,sz,soft);const h=(x,z)=>surfaceHeight(x,z,cell);placeContactShadow(m,x,z,h(x,z),h);s.add(m);
 }
 const loader=new T.TextureLoader();
 function texture(file){const t=loader.load('./assets/'+file);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
@@ -384,7 +384,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    trees.push([x,z,2.8+rnd()*3.8,rnd()<.2]);
  }
  const forms=trees.slice();
- for(const [x,z,h,m] of (!ink?trees:[])){const w=h*(m?1.35:.78);if(clearance.some(b=>x+w*.49>b.min.x-.32&&x-w*.49<b.max.x+.32&&z>b.min.z-.55&&z<b.max.z+.55))continue;const tree=billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,w,h);tree.rotation.y=-.1;canopy.push(tree);shadow(scene,x,z,w*.33,.77);solid.push({x,z,rx:h*.041,rz:h*.037});}
+ for(const [x,z,h,m] of (!ink?trees:[])){const w=h*(m?1.35:.78);if(clearance.some(b=>x+w*.49>b.min.x-.32&&x-w*.49<b.max.x+.32&&z>b.min.z-.55&&z<b.max.z+.55))continue;const tree=billboard(m?maple:cedar,scene,x,terrain(x,z).y,z,w,h);tree.rotation.y=-.1;canopy.push(tree);shadow(scene,x,z,w*.33,.77,cell,soft);solid.push({x,z,rx:h*.041,rz:h*.037});}
  // Ground-layer plants use separate painted foliage with real depth, clustered
  // at damp banks, shaded trunk bases and distinct turns instead of a uniform lawn.
  // Vary the forest skyline; the left-hand view must end in another wooded slope, not in a polygon edge.
@@ -538,7 +538,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   const model=placeValleyElder(work?.geometry??elderGeometry[kind],kind==='farmer'?3:4,soft);
   if(work)model.root.add(work.rake);
   model.root.position.set(x,surfaceHeight(x,z,cell)+.013,z);model.root.rotation.y=angle;scene.add(model.root);
-  shadow(scene,x,z,.53,.42); return {...model,work};
+  shadow(scene,x,z,.32,.22,cell,soft); return {...model,work};
  });
  let glance=[0,0],lastWork=-Infinity,lastWorkState=null;
  const snag=new T.Group(),snagX=10.02,snagZ=-3.93;

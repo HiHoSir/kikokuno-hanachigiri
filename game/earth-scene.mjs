@@ -1,3 +1,4 @@
+import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
@@ -12,8 +13,8 @@ import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1'
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {placeShopSigns} from './shop-signs.mjs?v=battleEvade1';
 import {celMaterial} from './toon.mjs';
-import {celActor} from './character-cel.mjs?v=lakeSurface1';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=lakeDoorSpace1';
+import {celActor} from './character-cel.mjs?v=contactGrade1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=contactGrade1';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
@@ -239,7 +240,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   solids.push({x:x+1.7,z,rx:.49,rz:.36});
   // Occupants use the established base meshes. Pose is neutral; they look toward the player.
   if(typeof document!=='undefined')for(const p of EARTH_RESIDENTS)loadLakeResidentModel(p).then(({geometry,texture})=>{
-   const model=celActor(geometry,3,p.wardrobe?false:soft,null,texture);if(p.wardrobe)fitWardrobe(model,geometry,p.wardrobe);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;scene.add(model);people.push({model,p});
+   const model=celActor(geometry,3,p.wardrobe?false:soft,null,texture);if(p.wardrobe)fitWardrobe(model,geometry,p.wardrobe);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;const shadow=makeContactShadow(.30,.20,soft);placeContactShadow(shadow,p.x,p.z,model.position.y,height);scene.add(model,shadow);people.push({model,p,shadow});
   }).catch(e=>console.warn('earth resident',e));
   for(const p of EARTH_RESIDENTS)solids.push({x:p.x,z:p.z,rx:.23,rz:.23});
  }else if(cave){
@@ -390,6 +391,10 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    }
   }
  }
+ if(village&&!soft){
+  const contacts=[...EARTH_HOUSES.map(buildingContact),...WORKSHOPS.map(buildingContact),...KILNS.flatMap(bank=>kilnCenters(bank).map(p=>buildingContact({...p,w:1.92,d:1.62}))),...rocks.filter(p=>p.sx>=.32).map(rockContact)];
+  const shade=contactShadeIndex(contacts);applyContactShade(broken.o.geometry,shade);if(healed!==broken)applyContactShade(healed.o.geometry,shade);
+ }
  return {height,obstacles,spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...trees.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:trees,castPositions:[],updateCaveOcclusion,setStoryConversation(active,tag){
    storyConversation=active;storyBellFocus=active&&['clay-discovery','clay-bell-look','clay-bell'].includes(tag);
    if(active){const a=people.find(a=>a.p.id==='potter'),b=people.find(a=>a.p.id==='earth-traveller');if(a&&b){a.model.rotation.y=Math.atan2(b.p.x-a.p.x,b.p.z-a.p.z);b.model.rotation.y=Math.atan2(a.p.x-b.p.x,a.p.z-b.p.z);}}
@@ -398,7 +403,8 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    if(typeof signUpdate==='function')signUpdate();
    caveDetails?.(t,cam);caveTorches?.(t,guardianLit?{x:GUARDIAN_AT.x,z:GUARDIAN_AT.z+2}:hero);caveSanctuary?.(t);
    if(village&&hero)buildingClearance(t,cam,[hero],height);
-   for(const {model,p} of people){
+   for(const {model,p,shadow} of people){
+    placeContactShadow(shadow,p.x,p.z,model.position.y,height);
     if(storyConversation&&(p.id==='potter'||p.id==='earth-traveller')){
      const other=storyBellFocus?EARTH_DISPLAY_BELL:EARTH_RESIDENTS.find(q=>q.id===(p.id==='potter'?'earth-traveller':'potter'));model.rotation.y=Math.atan2(other.x-p.x,other.z-p.z);
     }else if(!storyConversation&&hero&&Math.hypot(hero.x-p.x,hero.z-p.z)<1.8)model.rotation.y=Math.atan2(hero.x-p.x,hero.z-p.z);

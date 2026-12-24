@@ -1,6 +1,7 @@
+import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
 import {LAKE_PATROL,loadResidentWalk,loadResidentIdle,applyResidentIdle,startPatrol,createPatrolPacer,walkDeformer} from './lake-resident-walk.mjs?v=lakeDoorSpace1';
-import {celActor} from './character-cel.mjs?v=lakeSurface1';
+import {celActor} from './character-cel.mjs?v=contactGrade1';
 
 export const FISHER_POS=Object.freeze({x:-1.94,z:-29,r:1.25});
 const roles=[
@@ -185,8 +186,6 @@ function loadModels(mode){
  return requests.get(mode);
 }
 // Load the meshes only when the village scene is made. No title load waits on them.
-const shadowShape=new T.CircleGeometry(1,16);
-const shadowMaterial=new T.MeshBasicMaterial({color:0x303521,transparent:true,opacity:.22,depthWrite:false});
 export function mountLakeResidents(world,height,soft,read=loadModels){
  const people=[],positions=new Map(),pacer=createPatrolPacer();
  const mode=world.userData.lakeResidentMode??true;
@@ -198,9 +197,8 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
    const geometry=base.clone();
    const o=celActor(geometry,3,soft,null,texture);
    o.name='lake-resident-'+n.asset;o.position.set(n.x,height(n.x,n.z),n.z);o.rotation.y=n.yaw;
-   const shadow=new T.Mesh(shadowShape,shadowMaterial);
-   shadow.rotation.x=-Math.PI/2;shadow.scale.set(n.child?.196:.255,n.child?.132:.17,1);
-   shadow.position.set(n.x,o.position.y+.013,n.z);
+   const shadow=makeContactShadow(n.child?.22:.30,n.child?.15:.20,soft);
+   placeContactShadow(shadow,n.x,n.z,o.position.y,height);
    const patrol=mode===true?startPatrol(n):null;
    world.add(shadow,o);people.push({o,n,i,shadow,patrol,geometry,idleOffsets,deform:null,loading:false,weight:0,elapsed:0});
    positions.set(n.id,patrol??n);
@@ -230,7 +228,7 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
    o.rotation.y+=Math.atan2(Math.sin(yaw-o.rotation.y),Math.cos(yaw-o.rotation.y))*blend;
    if(patrol){
     if(x!==o.position.x||z!==o.position.z){
-     o.position.set(x,height(x,z),z);shadow.position.set(x,o.position.y+.013,z);
+     o.position.set(x,height(x,z),z);placeContactShadow(shadow,x,z,o.position.y,height);
     }
     if(a.deform){
      const old=a.weight,goal=patrol.travel>0?1:0;

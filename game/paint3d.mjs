@@ -4,7 +4,7 @@ import {daylightPanorama,daylightView} from './daylight-sky.mjs?v=waterSky1';
 import * as T from './assets/three.mjs';
 import {SUN} from './valley-life.mjs?v=valley12';
 import {eyePatchWeight} from './hizuki-eye-paint.mjs?v=valley23';
-import {celTone,heroBattleFill} from './character-cel.mjs?v=griplight1';
+import {celTone,heroBattleFill} from './character-cel.mjs?v=contactGrade1';
 import {shadeBand,outlineOpacity} from './toon.mjs';
 import {maps} from './materials.mjs?v=naturalForest1';
 import {clipNear,sampleCoord,depthOver} from './raster-math.mjs';

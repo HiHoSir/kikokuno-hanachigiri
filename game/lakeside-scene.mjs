@@ -1,3 +1,4 @@
+import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
@@ -7,7 +8,7 @@ import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=inspectReach1';
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=inspectReach1';
-import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=lakeDoorSpace1';
+import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=contactGrade1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=inspectReach1';
 import {placeShopSigns} from './shop-signs.mjs?v=battleEvade1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
@@ -24,7 +25,7 @@ import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=inspectReach1';
-import {placeValleyElder} from './valley-cast.mjs?v=valley14';
+import {placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
 const quad=(m,a,b,c,d,t)=>{face(m,a,b,c,t);face(m,a,c,d,t);};
@@ -391,6 +392,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   ??makeForestCards(planting,scene.userData.natureCards,'lakeside-grove')
   ??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'lakeside-grove');
  grove.userData.natureCanopies=trees;
+ scene.userData.groundContacts=[...houses.map(buildingContact),...stones.filter(p=>p.sx>=.32).map(rockContact)];
  scene.add(structures,grove,placeLibrary(inkRockLibrary(),stones,soft,'shore-rocks'),mesh(grass));
  if(polish){
   mountDenseForest(scene,{bounds:[-36,38,-47,17],spacing:2.0,limit:WOODLAND_LIMITS.lake,seed:39,existing:trees,height:h,eligible:(x,z)=>{

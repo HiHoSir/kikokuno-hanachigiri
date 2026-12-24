@@ -2,7 +2,7 @@ import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,onFarPier,farPath} from './lake-voyage.mjs?v=contactLine1';
 export {PIER,LAKE_BOAT,PIER_LOOK} from './lake-voyage.mjs?v=contactLine1';
-import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=lakeDoorSpace1';
+import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=contactGrade1';
 
 // Meters; X east, Z south. The creek detour rejoins the hamlet road.
 export const ROAD=[[-17,9,3.8],[-13,5,4.2],[-10,1,4.1],[-8,-3,3.4],[-6,-9,2.35],[-6,-16,2.25],[-5,-21,1.68],[-1,-25,1.28],[-1,-34,1.32],[1,-38,1.55]];

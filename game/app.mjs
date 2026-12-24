@@ -1,3 +1,4 @@
+import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=treasure1';
 import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=treasure1';
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=battleArts1';
@@ -16,7 +17,7 @@ import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=inspectReach1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=treasure1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=treasure1';
 import {loadClayTextures} from './clay-scenery.mjs?v=inspectReach1';
-import {buildEarthScene} from './earth-scene.mjs?v=treasure1';
+import {buildEarthScene} from './earth-scene.mjs?v=contactGrade1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
 import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=treasure1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
@@ -30,14 +31,14 @@ import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-st
 import {BOND_SECONDS} from './flower-bond.mjs?v=mizuchiBoss1';
 import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=inspectReach1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
-import {finishRegionalGround} from './sawane-regional-art.mjs?v=inspectReach1';
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=contactGrade1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=treasure1';
+import {createLakeRooms} from './lake-rooms.mjs?v=contactGrade1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
@@ -51,7 +52,7 @@ import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=inspectReach1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=treasure1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=enemyScale1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=enemyScale1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=enemyScale1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=contactGrade1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
@@ -61,15 +62,15 @@ import {fieldNatureAction} from './overland-nature.mjs?v=inspectReach1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=inspectReach1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
-import {buildLakeside} from './lakeside-scene.mjs?v=battleEvade1';
+import {buildLakeside} from './lakeside-scene.mjs?v=contactGrade1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=inspectReach1';
-import {residentTalk} from './lake-residents.mjs?v=lakeDoorSpace1';
+import {residentTalk} from './lake-residents.mjs?v=contactGrade1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=inspectReach1';
-import {buildOverland} from './overland-scene.mjs?v=encounterRoster1';
+import {buildOverland} from './overland-scene.mjs?v=contactGrade1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
 import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,walkOverland,overlandWalkable,lookOverland} from './overland.mjs?v=inspectReach1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=encounterRoster1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=contactGrade1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=inspectReach1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
@@ -79,22 +80,22 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaAp
 import {interactionFlags} from './valley-marker-visual.mjs?v=contactLine1';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=inspectReach1';
+import {build} from './scene.mjs?v=contactGrade1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
-import {makePaint3D} from './paint3d.mjs?v=waterSky1';
+import {makePaint3D} from './paint3d.mjs?v=contactGrade1';
 import {relativeMotion,compassDir} from './view.mjs';
 import {makeInkPass} from './ink-pass.mjs?v=valley14';
 import {fixedPose,compass as initialYaw} from './fixed-view.mjs';
 import {loadMaterials} from './materials.mjs?v=naturalForest1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
-import {loadValleyCast} from './valley-cast.mjs?v=valley14';
+import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
 import {createMusic,sceneMusic} from './bgm.mjs?v=battleEvade1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=inspectReach1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=enemyScale1';
-import {celSprite} from './character-cel.mjs?v=valley16';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=contactGrade1';
+import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 installFurigana(document);
 const rubyButton=$('furigana');
@@ -160,6 +161,7 @@ function sceneFor(area,style){
  const key=area+':'+style;
  if(!scenes.has(key)){
   const world=new T.Scene(),soft=renderer.isSoftware,ink=style==='ink';
+  world.userData.actorEnvironment=area;
   world.userData.naturePolish=naturePreview;world.userData.natureCraft=natureMode==='craft'||natureMode==='cards'||natureScenery;world.userData.natureCards=forestCards;world.userData.natureScenery=natureScenery;
   world.userData.sawaneScenery=area==='valley'&&sawaneScenery;
   world.userData.sawanePainted=area==='valley'?sawaneTexture:null;
@@ -203,7 +205,7 @@ const gardenOpen=Boolean(scene.userData.sawaneGarden);
 const hero={...spawn},eye=new T.Vector3(),look=new T.Vector3(), targetEye=new T.Vector3(), targetLook=new T.Vector3();
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=96;spriteCanvas.height=144;
 const brush=spriteCanvas.getContext('2d'), atlas=new T.CanvasTexture(spriteCanvas);atlas.colorSpace=T.SRGBColorSpace;
-const actor=new T.Sprite(celSprite(atlas));actor.userData.inkForm=2;actor.center.set(.5,12/144);actor.scale.set(1.28,1.92,1);scene.add(actor);
+const actor=new T.Sprite(celSprite(atlas));actor.onBeforeRender=(_r,world)=>actor.material.userData.environmentGrade.value.fromArray(actorLightProfile(world.userData.actorEnvironment));actor.userData.inkForm=2;actor.center.set(.5,12/144);actor.scale.set(1.28,1.92,1);scene.add(actor);
 const gardenFlag=gardenOpen?interactionFlags(cellSize,[['crop',0,0,0,'garden-crop']]):null;
 const flags=interactionFlags(cellSize),fieldFlags=interactionFlags(cellSize,[
  ['coast',FIELD_OVERLOOK.x,0+.65,FIELD_OVERLOOK.z,'overlook'],
@@ -224,8 +226,7 @@ const earthFlags=interactionFlags(cellSize,[
 const islandFlags=interactionFlags(cellSize,Object.values(ISLAND_LANDMARKS).map(p=>[p.id,p.at.x,0,p.at.z,p.id]));
 const shrineFlags=interactionFlags(cellSize,[['water-gate',0,2.18,SHRINE_GATES[0].z+.12,'tenyo-mirror'],['shirotae',SHIROTAE_POSITION.x,1.58,SHIROTAE_POSITION.z,'tenyo-shirotae']]);
 scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
-const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x263420,transparent:true,opacity:.28,depthWrite:false}));
-shadow.rotation.x=-Math.PI/2;shadow.scale.set(.31,.195,1);scene.add(shadow);
+const shadow=makeContactShadow(.34,.22,renderer.isSoftware);scene.add(shadow);
 const sound=ambience(atmosphere);
 const inputs=new Set();let touch=NEUTRAL_STICK,pid=null,phase=0,face=[Math.sin(initialYaw),-Math.cos(initialYaw)],opened=false,talk=null,prev=performance.now(),start=prev,first=true,arrived=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1274,7 +1275,7 @@ function frame(now){
    game.dataset.attackElapsed=Math.round(elapsed).toString();
   }
   const opacity=(skirmish.boss||skirmish.stoneBoss)?1:fieldFoeOpacity(state,p,elapsed,reduce);
-  foe.update({time:skirmish.t/1000,mode:m,attack:(skirmish.boss||skirmish.stoneBoss)?strike:0,hit:impact,reveal:opacity,lift:(skirmish.boss||skirmish.stoneBoss)?0:hop,squash:!reduce?(windup?Math.sin(Math.PI*elapsed/ENEMY_ANTICIPATION)*.055:m==='ready'?Math.sin(skirmish.t/360)*.019:impact*.10):0,flash:impact});
+  foe.update({groundHeight:height,time:skirmish.t/1000,mode:m,attack:(skirmish.boss||skirmish.stoneBoss)?strike:0,hit:impact,reveal:opacity,lift:(skirmish.boss||skirmish.stoneBoss)?0:hop,squash:!reduce?(windup?Math.sin(Math.PI*elapsed/ENEMY_ANTICIPATION)*.055:m==='ready'?Math.sin(skirmish.t/360)*.019:impact*.10):0,flash:impact});
   if(cut==='hero')foe.root.visible=false;
   actor.visible=false;hero3d.root.visible=true;
   const close=commands.querySelector('[data-move=close]');
@@ -1343,7 +1344,7 @@ function frame(now){
  if(!skirmish&&cinema==='off'){actor.visible=!use3D&&!earthCutaway;shadow.visible=!earthCutaway;if(hero3d)hero3d.root.visible=use3D&&!earthCutaway;}
  actor.position.set(display.x,floor+.045,display.z);
  actor.userData.reveal=reveal;actor.material.userData.revealUniform.value=reveal;
- shadow.position.set(display.x,floor+.05,display.z);shadow.material.opacity=(boatFrame?0:.28)*reveal/(1+(combatDisplay?.lift??0)*1.5);
+ placeContactShadow(shadow,display.x,display.z,floor,boatFrame?null:battleFloor);shadow.material.opacity=(boatFrame?0:shadow.userData.contact.baseOpacity)*reveal/(1+(combatDisplay?.lift??0)*1.5);
  if(use3D||skirmish){
   hero3d.root.children[0].userData.reveal=reveal;
   hero3d.root.children[0].userData.heroInBattle=!!skirmish;

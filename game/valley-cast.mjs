@@ -1,7 +1,7 @@
 // The fixed-camera review uses the actual approved Blender forms, reduced and
 // posed at export. ELD1 is a tiny little-endian mesh with no runtime dependencies.
 import * as T from './assets/three.mjs';
-import {celActor} from './character-cel.mjs?v=valley16';
+import {celActor} from './character-cel.mjs?v=contactGrade1';
 
 export const reviewSpawn=Object.freeze({x:7.1,z:-5.55});
 export {inkCast as cast,toonCast} from './valley-placements.mjs';

@@ -1,14 +1,14 @@
 import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
-import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=enemyScale1';
+import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=contactGrade1';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
 import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley21';
 // Keep one color mesh in scene space and interpolate the original C2 poses.
 // C2 geometry shares one topology across all three clips: no directional PNGs.
 import * as T from './assets/three.mjs';
-import {decodeElder} from './valley-cast.mjs?v=valley12';
+import {decodeElder} from './valley-cast.mjs?v=contactGrade1';
 
-import {celActor} from './character-cel.mjs?v=griplight1';
+import {celActor} from './character-cel.mjs?v=contactGrade1';
 
 export function decodeC2Motion(buffer,expected){
  const data=new DataView(buffer);

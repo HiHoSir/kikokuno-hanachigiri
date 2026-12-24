@@ -1,3 +1,4 @@
+import {buildingContact,rockContact} from './contact-light.mjs';
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterSky1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
@@ -181,6 +182,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   const s=.15+hash(i,17)**1.55*.77;
   rock(x,z,s,s*(.5+hash(i,21)),s*.8,(i%4===0||g.brook.active&&g.brook.distance<g.brook.width+2.4||g.type==='slope'&&i%3===0)?'moss':'bank');
  }
+ scene.userData.groundContacts=rocks.filter(p=>p.sx>=.32).map(rockContact);
  scene.add(placeLibrary(inkRockLibrary(),rocks,soft,'mainland-rock'));
  for(let i=0;i<(soft?450:730);i++){
   const x=-23+hash(i,24)*46,z=-17+hash(i,25)*30,g=fieldTerrain(x,z);

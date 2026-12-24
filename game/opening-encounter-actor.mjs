@@ -1,10 +1,11 @@
+import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 // Ordinary opponents are single cutouts in the existing 3D scene.
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyScale1';
 import * as T from './assets/three.mjs';
-import {celSprite} from './character-cel.mjs';
+import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {createMizuchiModel} from './mizuchi-3d.mjs?v=mizuchiBoss1';
+import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
  frog:{file:'mischief-frog-cel.webp',anchor:[.5,.968]},
@@ -41,19 +42,20 @@ export function createEncounterActor(kind,tex,soft=false){
  const material=celSprite(tex);
  material.transparent=false;
  const sprite=new T.Sprite(material);
+ sprite.onBeforeRender=(_r,scene)=>material.userData.environmentGrade.value.fromArray(actorLightProfile(scene.userData.actorEnvironment));
  sprite.userData.inkForm=2;sprite.center.set(anchor[0],1-anchor[1]);
  sprite.position.y=.007;
  sprite.scale.set(scaleFor(tex,height),height,1);
  const root=new T.Group();
- const contact=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x223320,transparent:true,opacity:.30,depthWrite:false}));
- contact.rotation.x=-Math.PI/2;contact.position.y=.012;contact.scale.set(sx,sz,1);
+ const contact=makeContactShadow(sx,sz,soft);
  root.add(contact,sprite);
- return {root,update({reveal,lift=0,squash=0,flash=0}){
+ return {root,update({reveal,lift=0,squash=0,flash=0,groundHeight}){
   root.visible=reveal>.02;
   sprite.material.color.setRGB(1,1-flash*.25,1-flash*.28);
   sprite.material.userData.revealUniform.value=reveal;sprite.userData.reveal=reveal;
   sprite.position.y=.007+lift;
   sprite.scale.set(scaleFor(tex,height)*(1+squash*.32),height*(1-squash),1);
-  contact.material.opacity=.30*reveal/(1+lift*3);
+  placeContactShadow(contact,root.position.x,root.position.z,root.position.y,groundHeight,true);
+  contact.material.opacity=contact.userData.contact.baseOpacity*reveal/(1+lift*3);
  },dispose(){material.dispose();contact.geometry.dispose();contact.material.dispose();}};
 }
