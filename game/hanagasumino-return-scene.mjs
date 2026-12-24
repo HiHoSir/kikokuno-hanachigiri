@@ -1,3 +1,4 @@
+import {mountDaylightSky} from './daylight-sky.mjs?v=daylightSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import * as T from './assets/three.mjs';
 import {data,center,coreRoute,openCell,targets,tile} from '../prototypes/current/dist/world-study/hanamusubi.mjs?v=canon1';
@@ -276,6 +277,7 @@ function buildForest(scene,soft,reserved,solids){
 export function buildHanagasumino(scene,soft,ink,atmosphere=true){
  const solids=[],objects=meshData();
  scene.background=C(0xd6e8e0);scene.fog=new T.FogExp2(0xc5dbd4,.0109);scene.userData.ink=ink;
+ mountDaylightSky(scene,soft);
  const sky=new T.HemisphereLight(0xfff7e2,0x66795c,1.18),sun=new T.DirectionalLight(0xffebc9,1.40);
  sun.position.set(-26,40,31);scene.add(sky,sun);
  buildLand(scene);

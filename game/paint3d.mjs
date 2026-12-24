@@ -1,3 +1,4 @@
+import {daylightPanorama,daylightView} from './daylight-sky.mjs?v=daylightSky1';
 // Depth-buffered fallback for browsers without WebGL 2. It projects the same
 // 3D surfaces and samples the same source textures; no scene screenshot is used.
 import * as T from './assets/three.mjs';
@@ -45,8 +46,18 @@ export function makePaint3D(canvas){
   const factor=Math.min(1,720/Math.max(ww,hh));w=canvas.width=Math.round(ww*factor);h=canvas.height=Math.round(hh*factor);
   pix=ctx.createImageData(w,h);depth=new Float32Array(w*h);form=new Uint8Array(w*h);
  }
- function sky(camera){
+ function sky(camera,scene){
   const p=pix.data; depth.fill(0);form.fill(0);
+  if(scene.userData.daylightSky){
+   const {data,width,height}=daylightPanorama(),{offset,span}=daylightView(camera,performance.now()/1000,globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??reduced);
+   const xs=new Uint16Array(w);
+   for(let x=0;x<w;x++){let u=(x/w-.5)*span+offset;u-=Math.floor(u);xs[x]=Math.floor(u*width);}
+   for(let y=0;y<h;y++){
+    const sy=Math.min(height-1,Math.floor((1-y/h)*height))*width;
+    for(let x=0;x<w;x++){const src=(sy+xs[x])*4,i=(y*w+x)*4;p[i]=data[src];p[i+1]=data[src+1];p[i+2]=data[src+2];p[i+3]=255;}
+   }
+   return;
+  }
   const look=-camera.matrixWorld.elements[9];
   for(let y=0;y<h;y++){
     const k=clamp(y/h*.98-look*.51-.1,0,1);
@@ -218,7 +229,7 @@ export function makePaint3D(canvas){
     ink=!!scene.userData.ink;cam.updateMatrixWorld();cameraPosition.copy(cam.position);scene.updateMatrixWorld();view.copy(cam.matrixWorldInverse);const projection=cam.projectionMatrix.elements;
     fx=w*.5*projection[0];fy=h*.5*projection[5];screenCx=w*.5*(1-projection[8]);
     xMin=(-w*.02-screenCx)/fx;xMax=(w*1.02-screenCx)/fx;
-    sky(cam);opaque.length=0;alpha.length=0;
+    sky(cam,scene);opaque.length=0;alpha.length=0;
     scene.traverseVisible(m=>{
      if(m.isSprite)opaque.push(m);
      else if(m.isMesh){if(m.userData.water||m.material.transparent)alpha.push(m);else opaque.push(m);}

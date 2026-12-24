@@ -1,3 +1,4 @@
+import {mountDaylightSky} from './daylight-sky.mjs?v=daylightSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {fixedPose} from './fixed-view.mjs';
@@ -127,18 +128,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  };
  const palette=ink?{path:0xc9ad72,bank:0x8b784d,paddy:0x78674b,stream:0x547867,berm:0x68814c,garden:0x896443,grass:0x859957,hillside:0x667c50}:basePalette;
  scene.background=C(ink?0xe5dcc0:0xb1c7cd);scene.fog=new T.FogExp2(ink?0xe2e0cb:0xc7d7d0,.0129);
- if(!soft){
-  const sky=new T.Mesh(new T.SphereGeometry(126,40,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:`
-  varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
-  `,fragmentShader:`
-  varying vec3 p;void main(){vec3 d=normalize(p);float h=max(0.,d.y);float a=atan(d.x,d.z);
-  vec3 col=mix(${ink?'vec3(.83,.79,.61),vec3(.29,.46,.44)':'vec3(.73,.82,.75),vec3(.14,.38,.55)'},smoothstep(0.,.77,h));
-  float q=sin(a*7.3+h*27.)+.6*sin(a*16.+h*31.)+.27*sin(a*44.-h*22.);float cloud=smoothstep(.77,1.9,q)*(1.-smoothstep(.31,.81,h))*smoothstep(.025,.17,h);
-  col=mix(col,vec3(.89,.91,.79),cloud*.55);gl_FragColor=vec4(col,1.);
-  #include <colorspace_fragment>
-  }`}));
-  sky.renderOrder=-50;scene.add(sky);
- }
+ mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(0xf3f1dd,0x536d60,1.19));const sun=new T.DirectionalLight(0xffefc7,1.56);sun.position.set(...SUN);
  if(!soft){sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-22,right:22,top:23,bottom:-23,near:2,far:62});sun.shadow.bias=-.0006;sun.shadow.normalBias=.055;}
  scene.add(sun);

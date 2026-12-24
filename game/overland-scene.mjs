@@ -1,3 +1,4 @@
+import {mountDaylightSky} from './daylight-sky.mjs?v=daylightSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {createFissureRepair} from './earth-repair.mjs?v=contactLine1';
@@ -90,6 +91,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=atmosphere){
  const step=overlandGrid(soft),h=(x,z)=>overlandFloor(x,z,step,restored),terrain=meshData(),fissured=meshData(),mended=meshData(),waters=meshData(),pond=meshData(),objects=meshData(),islands=meshData();
  const solids=[],trees=[],rocks=[];
  scene.background=col(0xd6e0cc);scene.fog=new T.FogExp2(0xd5dfcb,.0101);scene.userData.ink=ink;
+ mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(0xfff7dd,0x61765c,1.18));
  const sun=new T.DirectionalLight(0xffebca,1.39);sun.position.set(-26,40,31);scene.add(sun);
  const rich=scene.userData.natureCraft,regional=scene.userData.sawaneRegional,pathHue=col(0xc3ac7d);

@@ -1,3 +1,4 @@
+import {mountDaylightSky} from './daylight-sky.mjs?v=daylightSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=naturalForest1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
@@ -60,6 +61,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  const nature=[],rocks=[],solids=[];
  scene.userData.ink=ink;
  scene.background=C(ink?0xd9dfc1:0xb3cfca);scene.fog=new T.FogExp2(ink?0xd5debf:0xb3cdc6,.012);
+ mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(0xf4f5e4,0x53614f,1.24));
  const sun=new T.DirectionalLight(0xffffda,1.49);sun.position.set(-24,29,18);scene.add(sun);
  horizon(scene,soft);

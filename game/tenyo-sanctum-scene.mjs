@@ -1,3 +1,4 @@
+import {mountDaylightSky} from './daylight-sky.mjs?v=daylightSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {furiganaEnabled} from './furigana.mjs?v=guardianTalk1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=contactLine1';
@@ -283,6 +284,7 @@ function buildFalls(scene,soft,rocks){
 }
 export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  scene.background=C(0xd4e6df);scene.fog=new T.FogExp2(0xa5bfb6,.027);scene.userData.ink=ink;scene.userData.natureCraft=true;
+ mountDaylightSky(scene,soft);
  const sky=new T.HemisphereLight(0xfff4dc,0x46665d,1.12),sun=new T.DirectionalLight(0xf8eac7,1.33);sun.position.set(-14,28,-3);scene.add(sky,sun);
  const solids=[],forestData=forest(scene,soft),ancients=sacredTreePlacements();
  const shirotae=mountShirotae(scene,shrineHeight,soft);solids.push({x:shirotae.x,z:shirotae.z,rx:shirotae.r,rz:shirotae.r});

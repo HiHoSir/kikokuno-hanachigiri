@@ -1,3 +1,4 @@
+import {mountDaylightSky} from './daylight-sky.mjs?v=daylightSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
@@ -175,6 +176,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  const height=(x,z)=>(restored?healed:broken).height(x,z),g=meshData(),solids=[],pots=[],trees=[],rocks=[],people=[];
  const cave=zone==='clay',village=zone==='earth',caches=[],buildings=[],buildingAttachments=new Map();
  scene.background=C(cave?0x1b252a:0xd7e0ca);scene.fog=new T.FogExp2(cave?0x29343b:0xd7e0ca,cave?.039:.015);
+ if(!cave)mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(cave?0xb3c8d0:0xfff1d0,cave?0x4b372c:0x657551,cave?.82:1.22));
  const sun=new T.DirectionalLight(cave?0xdbe2de:0xffe6b5,cave?.34:1.42);sun.position.set(-17,28,21);scene.add(sun);
  let signUpdate=null,chimneys=[],clayBell=null,bellAt=-Infinity,guardian=null,bond=null,clayBefore=null,clayAfter=null,rumble=null,fissureTrim=null,caveDetails=null,caveTorches=null,caveSanctuary=null,guardianEffects=null,guardianLit=false,guardianShadow=null,guardianSolid=false,storyConversation=false,storyBellFocus=false;
