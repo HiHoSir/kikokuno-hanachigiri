@@ -13,7 +13,7 @@ import {placeShopSigns} from './shop-signs.mjs?v=battleEvade1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=nature2';
 import * as T from './assets/three.mjs';

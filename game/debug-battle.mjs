@@ -1,4 +1,5 @@
 // Debug settings are carried in the URL only; never mutate a player's save.
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyScale1';
 import {ENEMIES} from './opening-encounters.mjs?v=encounterRoster1';
 import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
 import {travelProceeds} from './lake-economy.mjs?v=encounterRoster1';
@@ -24,7 +25,7 @@ export function debugHeart(rank,promotion=false){
 }
 export function debugBattleStats(config){
  const heart=debugHeart(config.rank,config.promotion),hero=heroGrowth(heart),enemy=ENEMIES[config.enemy];
- return {hero,enemy,heart,heartGain:battleReward(heart,config.enemy,'win').gain,moneyGain:travelProceeds(0,config.enemy,'win').gain,
+ return {hero,enemy,heart,displayHeight:ENEMY_SIZES[config.enemy]?.height??null,heartGain:battleReward(heart,config.enemy,'win').gain,moneyGain:travelProceeds(0,config.enemy,'win').gain,
   heroDodge:evasionChance(enemy,hero),foeDodge:evasionChance(hero,enemy)};
 }
 export function debugLiveStats(config,state=null){
@@ -53,5 +54,5 @@ export function debugBattleRolls(config,hero,enemy,random=Math.random){
  };
 }
 const params=c=>new URLSearchParams({enemy:c.enemy,rank:String(c.rank),roll:c.roll,promotion:c.promotion?'1':'0'});
-export const debugMenuURL=c=>'./debug.html?'+params(c);
-export const debugGameURL=c=>'./index.html?debug=1&'+params(c)+'&v=battleDebug1';
+export const debugMenuURL=c=>'./debug.html?'+params(c)+'&v=enemyScale1';
+export const debugGameURL=c=>'./index.html?debug=1&'+params(c)+'&v=enemyScale1';

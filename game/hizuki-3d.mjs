@@ -1,6 +1,6 @@
 import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
-import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=battleEvade1';
+import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=enemyScale1';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
 import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley21';
 // Keep one color mesh in scene space and interpolate the original C2 poses.

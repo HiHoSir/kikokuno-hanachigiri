@@ -78,3 +78,17 @@ test('the Sawane valley trees use the shared foreground fade at the real road an
   }
  }finally{T.TextureLoader.prototype.load=old;}
 });
+
+test('shared foreground transparency also protects the battle opponent',()=>{
+ const tree={kind:'maple',x:0,y:0,z:5,sx:4,sy:4,sz:4,angle:0,tone:1};
+ const texture=new T.Texture(),grove=regionalWoodland([tree],{middle:texture,cedar:texture},'grove'),mesh=grove.children[0];
+ const color=mesh.getObjectByName(mesh.name+'-fade-color'),cam=new T.Vector3(0,3,9),hero=new T.Vector3(8,1,0),enemy=new T.Vector3(0,1,0);
+ mesh.userData.updateOccludingCanopy(hero,cam,enemy);
+ assert.equal(color.visible,true);
+ mesh.userData.updateOccludingCanopy(hero,cam);
+ assert.equal(color.visible,false);
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <alphatest_fragment>'};
+ color.material.onBeforeCompile(shader);
+ assert.ok(shader.uniforms.regionalOpponent);
+ assert.match(shader.fragmentShader,/regionalOpponent/);
+});

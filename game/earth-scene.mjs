@@ -6,7 +6,7 @@ import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=sharedLocal1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';

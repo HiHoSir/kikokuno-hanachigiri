@@ -1,5 +1,5 @@
 import {ENEMIES} from './opening-encounters.mjs?v=encounterRoster1';
-import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=battleDebug1';
+import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=enemyScale1';
 import {setRubyText} from './furigana.mjs?v=battleEvade1';
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
 p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');
@@ -22,10 +22,10 @@ function render(){
  rank.value=config.rank;promotion.checked=config.promotion;promotion.disabled=config.rank===99;
  roll.querySelector('[value=foe-dodge]').disabled=Boolean(ENEMIES[config.enemy].boss);
  roll.value=config.roll;
- const {enemy,hero,heart,heartGain,moneyGain,heroDodge,foeDodge}=debugBattleStats(config);
+ const {enemy,hero,heart,displayHeight,heartGain,moneyGain,heroDodge,foeDodge}=debugBattleStats(config);
  setRubyText($('debug-selection-name'),enemy.name+' / '+DEBUG_AREAS[config.zone]);
- dl($('debug-enemy-stats'),[['体力',enemy.hp],['攻',enemy.atk],['守',enemy.def],['はやさ',enemy.speed],['心',heartGain],['両',moneyGain],['回避率',percent(foeDodge)]]);
- dl($('debug-hero-stats'),[['段位',hero.level],['体力',hero.hp],['技',hero.mp],['攻',hero.atk],['守',hero.def],['はやさ',hero.speed],['術力',hero.spellPower],['回避率',percent(heroDodge)]]);
+ dl($('debug-enemy-stats'),[['体力',enemy.hp],['攻',enemy.atk],['守',enemy.def],['はやさ',enemy.speed],['心',heartGain],['両',moneyGain],['回避率',percent(foeDodge)],['表示高',displayHeight===null?'3D固有':displayHeight.toFixed(2)]]);
+ dl($('debug-hero-stats'),[['段位',hero.level],['体力',hero.hp],['技',hero.mp],['攻',hero.atk],['守',hero.def],['はやさ',hero.speed],['術力',hero.spellPower],['回避率',percent(heroDodge)],['モデル高','1.58']]);
  $('debug-rate').textContent='現在の心 '+heart+'　次の段まで '+(hero.next??'上限')+(enemy.shell?'　甲羅に引っ込むターンあり':'');
  $('debug-start').href=debugGameURL(config);
 }

@@ -8,7 +8,7 @@ import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=inspectReach1';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=inspectReach1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
 import {embedDryStone} from './sawane-harmony.mjs?v=sawaneHarmony1';

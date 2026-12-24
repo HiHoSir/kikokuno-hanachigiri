@@ -7,7 +7,7 @@ import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,plac
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=treeUnity1';
 import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=naturalForest1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=waterSky1';

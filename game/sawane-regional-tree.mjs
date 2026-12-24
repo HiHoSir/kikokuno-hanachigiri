@@ -5,7 +5,7 @@ import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeUni
 
 const CANOPY_OPACITY=.46;
 export function regionalClearance(mesh,surfaces,precise=false){
- const focus={value:new T.Vector3(1e5,1e5,1e5)},active={value:0},trees=[];
+ const focus={value:new T.Vector3(1e5,1e5,1e5)},opponent={value:new T.Vector3(1e5,1e5,1e5)},opponentActive={value:0},active={value:0},trees=[];
  for(const q of surfaces){
   for(let i=0;i<q.p.length;i+=3)trees.push(...q.anchor);
  }
@@ -17,17 +17,20 @@ export function regionalClearance(mesh,surfaces,precise=false){
   material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(mesh.userData.foregroundPaint?'-leaf-paint':brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'');
   material.onBeforeCompile=(s,r)=>{
    brush?.call(material,s,r);
-   s.uniforms.regionalFocus=focus;s.uniforms.regionalFadeActive=active;
+   s.uniforms.regionalFocus=focus;s.uniforms.regionalOpponent=opponent;s.uniforms.regionalOpponentActive=opponentActive;s.uniforms.regionalFadeActive=active;
    s.vertexShader='attribute vec4 treeAnchor; varying vec4 linkTree;\n'+s.vertexShader.replace(
     '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;');
-   s.fragmentShader='uniform vec3 regionalFocus; uniform float regionalFadeActive; varying vec4 linkTree;\n'+s.fragmentShader.replace(
+   s.fragmentShader='uniform vec3 regionalFocus; uniform vec3 regionalOpponent; uniform float regionalOpponentActive; uniform float regionalFadeActive; varying vec4 linkTree;\n'+s.fragmentShader.replace(
     '#include <alphatest_fragment>',`#include <alphatest_fragment>
     float fade=0.;
     if(regionalFadeActive>.5){
-     vec2 ray=regionalFocus.xz-cameraPosition.xz;
+     for(int k=0;k<2;k++){
+     if(k==1&&regionalOpponentActive<.5)continue;
+     vec3 subject=k==0?regionalFocus:regionalOpponent;
+     vec2 ray=subject.xz-cameraPosition.xz;
      float t=dot(linkTree.xz-cameraPosition.xz,ray)/max(dot(ray,ray),.0001);
      vec2 nearest=cameraPosition.xz+ray*clamp(t,0.,1.);
-     float yy=mix(cameraPosition.y,regionalFocus.y,clamp(t,0.,1.));
+     float yy=mix(cameraPosition.y,subject.y,clamp(t,0.,1.));
      float cover=(1.-smoothstep(.23,max(.82,linkTree.w*${precise?'.48':'.40'}),distance(nearest,linkTree.xz)))
       *smoothstep(-.075,.17,t)*(1.-smoothstep(.91,1.04,t))
       *smoothstep(linkTree.y-.20,linkTree.y+.30,yy)
@@ -37,7 +40,8 @@ export function regionalClearance(mesh,surfaces,precise=false){
      float nearEye=(1.-smoothstep(lensRange*.54,lensRange,distance(cameraPosition.xz,linkTree.xz)))
       *smoothstep(linkTree.y-1.05,linkTree.y-.15,cameraPosition.y)
       *(1.-smoothstep(linkTree.y+linkTree.w,linkTree.y+linkTree.w+1.05,cameraPosition.y));
-     fade=max(smoothstep(.34,.66,cover),nearEye);
+     fade=max(fade,max(smoothstep(.34,.66,cover),nearEye));
+     }
     }
     ${pass==='solid'?'if(fade>.001)discard;':`if(fade<=.001)discard;
     ${pass==='color'?`diffuseColor.a=mix(1.,${opacity},fade);`:''}`}
@@ -62,16 +66,19 @@ export function regionalClearance(mesh,surfaces,precise=false){
  // compound their alpha, so a thick crown leaves the character equally visible.
  depth.renderOrder=24;color.renderOrder=25;
  depth.visible=color.visible=false;mesh.add(depth,color);
- mesh.userData.updateOccludingCanopy=(hero,cam)=>{
+ mesh.userData.updateOccludingCanopy=(hero,cam,enemy=null)=>{
   if(!hero){active.value=0;depth.visible=color.visible=false;return;}
-  focus.value.copy(hero);
-  const rx=hero.x-cam.x,rz=hero.z-cam.z,len=Math.max(.0001,rx*rx+rz*rz);
-  const needed=surfaces.some(({anchor:[x,y,z,h]})=>{
+  focus.value.copy(hero);opponentActive.value=enemy?1:0;if(enemy)opponent.value.copy(enemy);
+  const covers=subject=>{
+  const rx=subject.x-cam.x,rz=subject.z-cam.z,len=Math.max(.0001,rx*rx+rz*rz);
+  return surfaces.some(({anchor:[x,y,z,h]})=>{
    const bx=x-cam.x,bz=z-cam.z,t=(bx*rx+bz*rz)/len;
    // Broad-phase only; the GPU uses the narrower whole-tree mask.
    return ((t>-.076&&t<1.041)&&Math.hypot(bx-rx*Math.max(0,Math.min(1,t)),bz-rz*Math.max(0,Math.min(1,t)))<Math.max(.83,h*(precise?.58:.44)))
     || (Math.hypot(bx,bz)<(volume?1.96:1.18)+h*.62&&cam.y>y-1.08&&cam.y<y+h+1.15);
   });
+  };
+  const needed=covers(hero)||Boolean(enemy&&covers(enemy));
   active.value=needed?1:0;depth.visible=color.visible=needed;
  };
 }

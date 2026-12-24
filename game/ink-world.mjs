@@ -1,4 +1,4 @@
-import {regionalClearance} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {regionalClearance} from './sawane-regional-tree.mjs?v=enemyScale1';
 import {gardenTreePosition} from './sawane-crops.mjs?v=paddyClarity1';
 import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';

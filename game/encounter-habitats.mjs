@@ -1,3 +1,4 @@
+import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyScale1';
 // Ordinary foes use geography in front of the player; rare foes require BOTH a
 // small mapped footing and the direction of actual accepted movement.
 const pools={
@@ -8,8 +9,7 @@ const pools={
 };
 // Conservative swept horizontal radius (half sprite width + motion margin).
 // Never use the narrower contact shadow as the visible body radius.
-const footprints={frog:.52,mouse:.42,crab:.64,susuki:.55,tanuki:.60,kodama:.65,nurikabe:.78,kawahime:.73,moguri:.69,mirrorSpirit:.78,stonePrincess:.77};
-export const encounterRadius=id=>footprints[id]??.80;
+export const encounterRadius=enemySizeRadius;
 export function chooseHabitatEnemy(region,habitat,random=Math.random){
  const entries=pools[region]?.[habitat]??pools[region]?.grass??pools.clay.clay;
  let n=Math.max(0,Math.min(.999999,random()))*entries.reduce((s,e)=>s+e[1],0);

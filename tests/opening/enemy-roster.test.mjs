@@ -19,7 +19,7 @@ test('approved 7 foes use their own names, stats and rewards',()=>{
 });
 test('new 2D sprites have a sensible grounded size and approved tanuki is reused intact',()=>{
  for(const id of Object.keys(roster)){
-  const s=enemySpriteSpec(id);assert.ok(s,id);assert.ok(s.height>.45&&s.height<1.3);assert.equal(s.anchor[0],.5);assert.ok(s.anchor[1]>.94);assert.ok(s.shadow.every(x=>x>.15));
+  const s=enemySpriteSpec(id);assert.ok(s,id);assert.ok(s.height>.45&&s.height<2.0);assert.equal(s.anchor[0],.5);assert.ok(s.anchor[1]>.94);assert.ok(s.shadow.every(x=>x>.15));
   if(id==='tanuki')assert.ok(existsSync(new URL('../../game/'+s.asset,import.meta.url)));else assert.equal(s.file,id+'.webp');
  }
 });

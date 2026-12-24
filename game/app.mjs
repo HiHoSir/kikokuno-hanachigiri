@@ -1,15 +1,16 @@
-import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=battleDebug1';
-import {debugBattleArena} from './debug-arena.mjs?v=battleDebug1';
+import {enemySpriteFrame} from './enemy-sizes.mjs?v=enemyScale1';
+import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=enemyScale1';
+import {debugBattleArena} from './debug-arena.mjs?v=enemyScale1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=battleEvade1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
-import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=encounterRoster1';
+import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyScale1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=battleEvade1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=guardianRise1';
 import {walkingTransition} from './map-transitions.mjs?v=inspectReach1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=inspectReach1';
-import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=encounterRoster1';
+import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=enemyScale1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=encounterRoster1';
 import {loadClayTextures} from './clay-scenery.mjs?v=inspectReach1';
 import {buildEarthScene} from './earth-scene.mjs?v=battleEvade1';
@@ -41,13 +42,13 @@ import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} fr
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=mizuchiBoss1';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=doreiGuardian1';
-import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=battleEvade1';
-import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleEvade1';
+import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemyScale1';
+import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=enemyScale1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=inspectReach1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=encounterRoster1';
-import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=encounterRoster1';
-import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=encounterRoster1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=encounterRoster1';
+import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=enemyScale1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=enemyScale1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=enemyScale1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
@@ -89,7 +90,7 @@ import {createMusic,sceneMusic} from './bgm.mjs?v=battleEvade1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=inspectReach1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=battleEvade1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=enemyScale1';
 import {celSprite} from './character-cel.mjs?v=valley16';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 installFurigana(document);
@@ -106,7 +107,7 @@ if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type
 renderer.setPixelRatio(Math.min(devicePixelRatio??1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
 const openingPick=true,openingStory=true;
 const debugConfig=readDebugConfig(location.search);
-if(new URLSearchParams(location.search).get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=battleDebug1');
+if(new URLSearchParams(location.search).get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=enemyScale1');
 if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
 const boatPreview=new URLSearchParams(location.search).get('preview')==='boat';
 const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(new URLSearchParams(location.search).get('preview'))?new URLSearchParams(location.search).get('preview'):null;
@@ -319,7 +320,7 @@ function beginLoadedCombat(event,sprite){
  const foeFraming=foe.framingBounds?(()=>{
   const {min,max}=foe.framingBounds.clone().expandByScalar(.18),yaw=foe.root.rotation.y;
   return [min.x,max.x].flatMap(x=>[min.y,max.y].flatMap(y=>[min.z,max.z].map(z=>[foe.root.position.x+x*Math.cos(yaw)+z*Math.sin(yaw),foe.root.position.y+y,foe.root.position.z-x*Math.sin(yaw)+z*Math.cos(yaw)])));
- })():null;
+ })():enemySpriteFrame(event.enemy,{x:fx,y,z:fz});
  scene.add(foe.root);
  const beforeFace=event.originalPosition?.face??face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1,180);clock(performance.now(),'field');
@@ -1176,7 +1177,7 @@ function frame(now){
   const blocked=(x,z)=>zone==='clay'&&height(x,z)>ground+1.1||stage.obstacles.blocks(x,z,x,z,.06)||stage.architectureBounds?.some(b=>
    x>=b.min.x-.12&&x<=b.max.x+.12&&z>=b.min.z-.12&&z<=b.max.z+.12);
   pose=fieldCombatShot({base:{...pose,fov:pose.fov??playLens()},hero:{...hero,y:ground},foe:{x:fx,y:foeY,z:fz},
-   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,leap:m==='attack',foeFraming:skirmish.foeFraming});
+   mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,leap:m==='attack',foeFraming:skirmish.foeFraming,billboardFit:Boolean(skirmish.foeFraming&&!skirmish.boss&&!skirmish.stoneBoss)});
   const elapsed=skirmish.t-state.phaseAt,attackCue=jumpBattleTiming.attack.impact;
   const cut=fieldBattleCut(m);
   if(cut==='hero'){
@@ -1344,7 +1345,8 @@ function frame(now){
  }
  if(scene.userData.regionalFoliageFocus){
   walkAnchor.set(display.x,floor+.72,display.z);
-  for(const update of scene.userData.regionalFoliageFocus)update(walkAnchor,cam.position);
+  const opponent=skirmish?new T.Vector3(skirmish.fx,skirmish.foeY+(skirmish.boss?1.15:skirmish.stoneBoss?1.25:enemySpriteSpec(skirmish.event.enemy).height*.48),skirmish.fz):null;
+  for(const update of scene.userData.regionalFoliageFocus)update(walkAnchor,cam.position,opponent);
  }
  const sceneClock=(now-start)/1000;
  stage.updateCaveOcclusion?.(now/1000,cam,[display,skirmish?{x:skirmish.fx,z:skirmish.fz}:earthEmergence||earthAwake&&talk&&!earthResolved?GUARDIAN_AT:null].filter(Boolean));

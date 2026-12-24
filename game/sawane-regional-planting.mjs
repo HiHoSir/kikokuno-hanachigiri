@@ -1,6 +1,6 @@
 import {addForestDepth,addUnderstory,forestSeeds} from './nature-craft.mjs?v=nature2';
 import {fitBankPlants} from './sawane-painted.mjs?v=sawanePaint1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=treeUnity1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=enemyScale1';
 
 const noise=(x,z)=>{const a=Math.sin(x*65.2+z*28.7)*43758.54;return a-Math.floor(a);};
 export function addRegionalForestDepth(scene,pockets,ground,nearby,soft,limit=78){

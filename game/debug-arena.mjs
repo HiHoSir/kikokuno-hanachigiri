@@ -1,8 +1,8 @@
-import {DEBUG_ZONES} from './debug-battle.mjs?v=battleDebug1';
-import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=encounterRoster1';
-import {foothillEncounterSite} from './random-foothill.mjs?v=encounterRoster1';
-import {overlandEncounterSite} from './overland-encounters.mjs?v=encounterRoster1';
-import {clayEncounterSite} from './clay-dungeon.mjs?v=encounterRoster1';
+import {DEBUG_ZONES} from './debug-battle.mjs?v=enemyScale1';
+import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=enemyScale1';
+import {foothillEncounterSite} from './random-foothill.mjs?v=enemyScale1';
+import {overlandEncounterSite} from './overland-encounters.mjs?v=enemyScale1';
+import {clayEncounterSite} from './clay-dungeon.mjs?v=enemyScale1';
 import {FIELD_ROAD,fieldWalkable} from './northeast-field.mjs?v=inspectReach1';
 import {OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,overlandWalkable} from './overland.mjs?v=inspectReach1';
 import {CLAY_ROUTES} from './clay-layout.mjs?v=caveNetwork1';
@@ -24,7 +24,7 @@ export function debugBattleArena(id,stage){
  for(const [x,z] of points)for(const off of [-.5,.5,0]){
   const at={x:x+off,z};
   if(!walkable(at.x,at.z,.24)||stage.obstacles?.blocks(at.x,at.z,at.x,at.z,.24))continue;
-  for(const face of [[1,0],[-1,0],[0,1],[0,-1]])for(const roll of [0,.4,.7,.8,.98,.2,.6,.9]){
+  for(const face of [[1,0],[-1,0],[0,1],[0,-1],[Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2],[-Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2]])for(const roll of [0,.4,.7,.8,.98,.2,.6,.9]){
    const event=seek(at,face,{...stage,handled:RARE_ENCOUNTERS.map(r=>r.id),random:()=>roll});
    if(event?.enemy===id)return {at,face,event};
   }

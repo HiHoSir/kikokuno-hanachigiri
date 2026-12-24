@@ -121,13 +121,16 @@ export function encounterRetreat(hero,center,minGap,walk){
  return best;
 }
 const largeShotCache=new WeakMap();
-export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduced=false,command=0,leap=false,blocked=()=>false,foeFraming=null}){
+export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduced=false,command=0,leap=false,blocked=()=>false,foeFraming=null,billboardFit=false}){
  const share=fieldCombatWeight(mode,progress,reduced);
  if(share===0)return base;
  const portrait=aspect<.8,dx=foe.x-hero.x,dz=foe.z-hero.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
  const sideX=-uz,sideZ=ux;
  const stableSide=((base.eye[0]-hero.x)*sideX+(base.eye[2]-hero.z)*sideZ)>=0?1:-1;
- const back=leap?(portrait?3.36:-d*.49):portrait?3.22:2.77,bias=leap?(portrait?3.65:4.03):portrait?1.93:1.49;
+ // Large painted figures need the same shared wide shot with less exaggerated
+ // foreground perspective. Keep the original boss and small-foe compositions.
+ const back=billboardFit?(portrait?.85:.25):leap?(portrait?3.36:-d*.49):portrait?3.22:2.77,
+  bias=billboardFit?(portrait?4.15:4.8):leap?(portrait?3.65:4.03):portrait?1.93:1.49;
  const lineCost=(x,z)=>{
   let n=0;
   for(const point of [hero,foe]){
@@ -146,7 +149,7 @@ export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduc
   const ex=hero.x-ux*back+sideX*b*direction,ez=hero.z-uz*back+sideZ*b*direction;
   return bambooView({eye:base.eye,target:base.focus,focal:base.fov},{...hero,foot:hero.y},foe,weight,{
    back,side:b*direction,eyeY:Math.max(portrait?1.86:1.70,height(ex,ez)-hero.y+1.20),
-   aim:leap?d*(portrait?.425:.52):Math.max(.44,Math.min(d*.61,1.68)),aimSide:leap?0:(portrait?-.22:-.075)*direction,aimY:leap?(portrait?.83:1.01):portrait?.49:.83,focal:fov
+   aim:billboardFit?d*.50:leap?d*(portrait?.425:.52):Math.max(.44,Math.min(d*.61,1.68)),aimSide:billboardFit||leap?0:(portrait?-.22:-.075)*direction,aimY:billboardFit?.92:leap?(portrait?.83:1.01):portrait?.49:.83,focal:fov
   });
  };
  const push=(portrait?3.2:5)*smooth(command);
@@ -155,7 +158,7 @@ export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduc
  // fitted wide shot; the normal enter/leave blend is still evaluated per frame.
  let cache=largeShotCache.get(foeFraming);
  if(!cache){cache=new Map();largeShotCache.set(foeFraming,cache);}
- const key=[aspect,leap,base.fov,...base.eye,...base.focus,hero.x,hero.y,hero.z,foe.x,foe.z,push].join(',');
+ const key=[aspect,leap,billboardFit,base.fov,...base.eye,...base.focus,hero.x,hero.y,hero.z,foe.x,foe.z,push].join(',');
  const cached=cache.get(key);
  const blend=best=>({eye:base.eye.map((v,i)=>mix(v,best.eye[i],share)),focus:base.focus.map((v,i)=>mix(v,best.focus[i],share)),fov:mix(base.fov,best.fov,share)});
  if(cached)return blend(cached);
@@ -171,11 +174,14 @@ export function fieldCombatShot({base,hero,foe,aspect,mode,progress,height,reduc
  let best=null,bestScore=Infinity;
  // Use both existing sides, checking the actual fitted camera position. A
  // narrower shoulder offset is available for every large model in dense terrain.
- for(const direction of [side,-side])for(const factor of [1,.54,.18,.06]){
+ for(const direction of [side,-side])for(const factor of billboardFit?[1,.8,.60,.42]:[1,.54,.18,.06]){
   const wideFov=portrait?Math.max(fov,64):fov;
   const candidate=fitCombatSubjects(frameFor(direction,bias*factor,1),hero,foeFraming,aspect,height,wideFov-push);
   const distance=Math.hypot(...sub(candidate.eye,candidate.focus));
-  const score=obstruction(candidate.eye)*3+distance*.90+(direction!==side?.15:0)+(1-factor)*.40;
+  const heroDepth=Math.hypot(candidate.eye[0]-hero.x,candidate.eye[2]-hero.z);
+  const foeDepth=Math.hypot(candidate.eye[0]-foe.x,candidate.eye[2]-foe.z);
+  const depthPenalty=billboardFit?Math.max(0,foeDepth/(heroDepth||1)-1.14)*8+(1-factor)*2:0;
+  const score=obstruction(candidate.eye)*3+distance*.90+(direction!==side?.15:0)+(1-factor)*.40+depthPenalty;
   if(score<bestScore){bestScore=score;best=candidate;}
  }
  cache.set(key,best);return blend(best);
