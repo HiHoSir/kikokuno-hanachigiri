@@ -18,12 +18,12 @@ test('the overland pace accumulates real walking metres, not stationary frames',
 });
 
 test('overland sites select by destination habitat and skip gates, water, and obstructions',()=>{
- const stage=buildOverland(new T.Scene(),false,true,false,false);
+ const stage={...buildOverland(new T.Scene(),false,true,false,false),random:()=>0};
  const grass={x:6,z:5}, grassEvent=encounter.overlandEncounterSite(grass,[0,-1],stage);
  assert.equal(grassEvent?.enemy,'susuki');
  assert.equal(grassEvent.zone,'world');
  assert.equal(grassEvent.repeatable,true);
- const hero={x:-1,z:-10},lake=encounter.overlandEncounterSite(hero,[.8,-.6],stage);
+ const hero={x:-3,z:-10},lake=encounter.overlandEncounterSite(hero,[.8,-.6],stage);
  assert.equal(lake?.enemy,'crab');
  for(const [p,e] of [[grass,grassEvent],[hero,lake]]){
   const dx=e.x-p.x,dz=e.z-p.z,gap=Math.hypot(dx,dz);

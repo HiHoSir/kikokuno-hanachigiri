@@ -1,7 +1,8 @@
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=inspectReach1';
 import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=inspectReach1';
 import {NATURE_HINT} from './overland-nature.mjs?v=inspectReach1';
-import {createFoothillPace} from './random-foothill.mjs?v=inspectReach1';
+import {createFoothillPace} from './random-foothill.mjs?v=encounterRoster1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=encounterRoster1';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
 const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...CLAY_WORLD_GATE,r:3.2},{...EARTH_WORLD_CRACK,r:3},{...EARTH_WORLD_NORTH,r:2.4},{...EARTH_NEXT_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
@@ -9,7 +10,7 @@ const safe=p=>safeSites.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<s.r);
 export const createOverlandPace=random=>createFoothillPace(random,12,19);
 export const isOverlandEncounterSafe=(p,restored=false)=>safe(p)||!overlandWalkable(p.x,p.z,.24,false,restored);
 
-export function overlandEncounterSite(hero,heading,{height,obstacles,isResolved}){
+export function overlandEncounterSite(hero,heading,{height,obstacles,spawnObstacles,encounterTrees,isResolved,random=Math.random}){
  const restored=isResolved?.()??false;
  if(isOverlandEncounterSafe(hero,restored))return null;
  const len=Math.hypot(...heading);
@@ -26,7 +27,10 @@ export function overlandEncounterSite(hero,heading,{height,obstacles,isResolved}
    }))continue;
    const next={...hero},walked=walkOverland(next,dx,dz,gap,obstacles,restored);
    if(walked<gap-.02||Math.hypot(next.x-x,next.z-z)>.02)continue;
-   const here=geography(x,z),enemy=here.l<2.9?'crab':'susuki';
+   const here=geography(x,z,false,restored),region=x>=17?'east':'world';
+   const habitat=here.l<3.4||here.s<3.2?'water':cliffAhead(p,heading,height,(X,Z)=>{const q=geography(X,Z,false,restored);return q.ridge>2.35||q.mineRise>1.6||q.hills>3.8&&Math.min(q.road,q.side,q.east)>2.4;})?'cliff':forwardWood(hero,p,heading,encounterTrees)?'wood':'grass';
+   const enemy=chooseHabitatEnemy(region,habitat,random);
+   if(!clearEncounterFootprint(p,{height,walkable:(X,Z,r)=>overlandWalkable(X,Z,r,false,restored),obstacles,spawnObstacles,radius:encounterRadius(enemy),safe:q=>isOverlandEncounterSafe(q,restored)}))continue;
    return {id:'overland-random-'+enemy,enemy,zone:'world',x,z,repeatable:true};
   }
  }

@@ -1,16 +1,17 @@
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
+import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=encounterRoster1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=treeUnity1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=guardianRise1';
 import {walkingTransition} from './map-transitions.mjs?v=inspectReach1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=inspectReach1';
-import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=inspectReach1';
-import {isEarthZone,earthAction,walkEarth,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=inspectReach1';
+import {createClayPace,claySafe,clayEncounterSite,claimClayCache} from './clay-dungeon.mjs?v=encounterRoster1';
+import {isEarthZone,earthAction,walkEarth,earthWalkable,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=encounterRoster1';
 import {loadClayTextures} from './clay-scenery.mjs?v=inspectReach1';
-import {buildEarthScene} from './earth-scene.mjs?v=inspectReach1';
+import {buildEarthScene} from './earth-scene.mjs?v=encounterRoster1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=guardianTalk1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=encounterRoster1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=inspectReach1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=inspectReach1';
@@ -27,12 +28,12 @@ import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=doreiGuardian1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
-import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=earthChapter1';
+import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=encounterRoster1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
 import {createLakeRooms} from './lake-rooms.mjs?v=inspectReach1';
-import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=earthChapter1';
+import {DUMPLING_PRICE,INN_PRICE,travelProceeds,buyLakeDumpling,restAtLakeInn,villagerRelief} from './lake-economy.mjs?v=encounterRoster1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
-import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=doreiGuardian1';
+import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab,itemHeal} from '../prototypes/combat-lab/dist/state.mjs?v=doreiGuardian1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=griplight1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=mizuchiBoss1';
@@ -40,14 +41,14 @@ import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUS
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=earthChapter1';
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleShared1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=inspectReach1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=doreiGuardian1';
-import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=inspectReach1';
-import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=inspectReach1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=earthChapter1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=encounterRoster1';
+import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=encounterRoster1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=encounterRoster1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=encounterRoster1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=inspectReach1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=encounterRoster1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=inspectReach1';
 import {fieldNatureAction} from './overland-nature.mjs?v=inspectReach1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=inspectReach1';
@@ -58,11 +59,11 @@ import {showLakeInnDetail} from './lake-inn-detail.mjs?v=inspectReach1';
 import {residentTalk} from './lake-residents.mjs?v=lakeDoorSpace1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=inspectReach1';
-import {buildOverland} from './overland-scene.mjs?v=inspectReach1';
+import {buildOverland} from './overland-scene.mjs?v=encounterRoster1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
-import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,walkOverland,lookOverland} from './overland.mjs?v=inspectReach1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=inspectReach1';
-import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldInteraction} from './northeast-field.mjs?v=inspectReach1';
+import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,walkOverland,overlandWalkable,lookOverland} from './overland.mjs?v=inspectReach1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=encounterRoster1';
+import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=inspectReach1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
 import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
@@ -328,7 +329,9 @@ function beginLoadedCombat(event,sprite){
   const dist=n*.04,x=fx+face[0]*dist,z=fz+face[1]*dist;
   const floor=battleFloor(x,z);
   if(zone==='world'&&isOverlandEncounterSafe({x,z},earthResolved))break;
+  const walkable=zone==='world'?(X,Z,r)=>overlandWalkable(X,Z,r,false,earthResolved):zone==='field'?fieldWalkable:zone==='clay'?(X,Z,r)=>earthWalkable('clay',X,Z,r):null;
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
+  if(walkable&&!clearEncounterFootprint({x,z},{height:battleFloor,walkable,obstacles:stage.obstacles,spawnObstacles:stage.spawnObstacles,radius:encounterRadius(event.enemy),slope:.30}))break;
   clearRecoil=dist;
  }
  skirmish={event,state,clock,boss,stoneBoss,foeFraming,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil};
@@ -830,7 +833,7 @@ function action(){
   if(!openingStory){dialog('おじいさん',[opened?'水が通ったな。ありがとよ。':'沢の水を下の田にも回しとるんだ。']);return;}
   if(gateStory==='helped'){
    if(!thanked){thanked=true;const beat=sluiceBeat('asked');dialog(beat.who,beat.lines);}
-   else dialog('おじいさん',['そこの縁側で休んでいくといい。']);
+   else dialog('おじいさん',['そこの縁側で休んでいくといい。','山裾の沢ではな、苔むした石のそばから上流を見ると、水面に知らぬ人影が映るそうだ。']);
    return;
   }
   if(gateStory==='asked'){dialog('おじいさん',['板はそっちだ。持ち上げてくれるかい。']);return;}
@@ -1030,10 +1033,17 @@ function frame(now){
      const mx=hero.x-prevX,mz=hero.z-prevZ,moved=Math.hypot(mx,mz);
      if(zone==='field'){
       const safe=p=>!!travelAt('field',p)||Math.hypot(p.x-FIELD_RETURN.x,p.z-FIELD_RETURN.z)<2.1||!!fieldInteraction(p);
-      if(!safe(hero)&&foothillPace.step(moved)){
-       const event=foothillEncounterSite(hero,[mx,mz],{height:stage.height,obstacles:stage.obstacles,safe});
-       if(event){foothillPace.reset();startCombat(event);}
-       else foothillPace.defer();
+      if(!safe(hero)){
+       const options={...stage,safe,handled};
+       // Rare first discovery respects the exact footing and actual heading,
+       // rather than requiring an unrelated random-distance threshold.
+       const rare=foothillEncounterSite(hero,[mx,mz],{...options,onlyRare:true});
+       if(rare){foothillPace.reset();startCombat(rare);}
+       else if(foothillPace.step(moved)){
+        const event=foothillEncounterSite(hero,[mx,mz],options);
+        if(event){foothillPace.reset();startCombat(event);}
+        else foothillPace.defer();
+       }
       }
      }else if(zone==='world'){
       if(!(lakeCrossed&&nearby(FAR_WORLD,3.2))&&!isOverlandEncounterSafe(hero,earthResolved)&&overlandPace.step(moved)){
@@ -1042,9 +1052,14 @@ function frame(now){
        else overlandPace.defer();
       }
      }else if(zone==='clay'){
-      if(!claySafe(hero)&&clayPace.step(moved)){
-       const event=clayEncounterSite(hero,[mx,mz],stage);
-       if(event){clayPace.reset();startCombat(event);}else clayPace.defer();
+      if(!claySafe(hero)){
+       const options={...stage,handled};
+       const rare=clayEncounterSite(hero,[mx,mz],{...options,onlyRare:true});
+       if(rare){clayPace.reset();startCombat(rare);}
+       else if(clayPace.step(moved)){
+        const event=clayEncounterSite(hero,[mx,mz],options);
+        if(event){clayPace.reset();startCombat(event);}else clayPace.defer();
+       }
       }
      }else{
       const event=findEncounter(zone,hero,moved,mx/(moved||1),mz/(moved||1),handled);

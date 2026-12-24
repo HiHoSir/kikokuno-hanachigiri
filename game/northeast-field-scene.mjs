@@ -17,7 +17,7 @@ import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=treeUnity1';
 import {celMaterial} from './toon.mjs';
-import {buildObstacleIndex} from './walk-obstacles.mjs';
+import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=inspectReach1';
 
 const C=n=>new T.Color(n), points=()=>({p:[],c:[]});
@@ -170,6 +170,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  // Exposed rock shoulders make the arrival cut read as the other end of a pass.
  for(const p of [[-16.0,1.7,1.2,2.05,1.0,'moss'],[-16.0,6.02,1.20,1.63,.84,'bank'],[-16.85,1.03,2.1,3.16,1.55,'bank'],[-16.93,6.85,2.0,2.68,1.63,'moss'],[1.63,9.59,.64,.75,.61,'moss'],[2.31,9.82,.93,.42,.64,'bank'],[11.85,-2.22,.83,1.1,.74,'moss']])rock(...p);
+ rock(-7.1,5.45,.46,.30,.38,'moss'); // Small natural landmark for the upstream reflection.
  for(const [along,across,sx,sy,sz,kind] of PASS_OUTCROPS){
   const {x,z}=FOOTHILL_PASS.at(along,across);
   rock(x,z,sx,sy*.88,sz,kind);
@@ -198,7 +199,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  scene.add(mesh(sprigs,celMaterial({vertexColors:true,side:T.DoubleSide})));
  let last=-1;
- return {showHanagasumino,castPositions:[],obstacles:buildObstacleIndex(solids),height:yAt,update(t,_opened,_camera,player){
+ return {showHanagasumino,castPositions:[],obstacles:buildObstacleIndex(solids),spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...nature.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:nature,height:yAt,update(t,_opened,_camera,player){
   stream.update(t,player);
   if(last>=0&&Math.abs(t-last)<.055)return;
   last=t;

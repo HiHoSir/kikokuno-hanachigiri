@@ -9,6 +9,13 @@ const specs=Object.freeze({
  frog:{file:'mischief-frog-cel.webp',height:.62,anchor:[.5,.968],shadow:[.33,.23]},
  crab:{file:'river-stone-crab-cel.webp',height:.69,anchor:[.5,.968],shadow:[.42,.24]},
  susuki:{file:'susuki-kaburi.webp',asset:'../prototypes/combat-lab/dist/review/grassland-enemy/susuki-kaburi.webp',height:.76,anchor:[.5,.981],shadow:[.28,.19]},
+ kodama:{file:'kodama.webp',height:.91,anchor:[.5,.981],shadow:[.36,.23]},
+ kawahime:{file:'kawahime.webp',height:1.04,anchor:[.5,.981],shadow:[.33,.22]},
+ tanuki:{file:'tanuki-front.webp',asset:'../prototypes/combat-lab/dist/review/legacy-tanuki/tanuki-front.webp',height:.78,anchor:[.5,.981],shadow:[.31,.21]},
+ nurikabe:{file:'nurikabe.webp',height:.84,anchor:[.5,.981],shadow:[.41,.26]},
+ moguri:{file:'moguri.webp',height:.66,anchor:[.5,.981],shadow:[.36,.23]},
+ mirrorSpirit:{file:'mirrorSpirit.webp',height:1.12,anchor:[.5,.981],shadow:[.36,.25]},
+ stonePrincess:{file:'stonePrincess.webp',height:1.12,anchor:[.5,.981],shadow:[.39,.25]},
  mouse:{file:'sasa-mouse-cel.webp',height:.46,anchor:[.5,.968],shadow:[.20,.13]},
 });
 export const enemySpriteSpec=id=>specs[id];

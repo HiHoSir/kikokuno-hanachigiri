@@ -14,7 +14,16 @@ export function buildObstacleIndex(bodies){
   }
  }
  return Object.freeze({size:bodies.length,blocks(ax,az,x,z,r=.16){
-  for(const b of bins.get(key(x,z))??[]){
+  // Walking radii fit the pre-indexed .24 margin. A broad sprite may
+  // reach a body indexed in an adjacent cell, so query the entire footprint.
+  const candidates=r<=.24?(bins.get(key(x,z))??[]):new Set();
+  if(r>.24){
+   const extra=r-.24;
+   for(let ix=Math.floor((x-extra)/cell);ix<=Math.floor((x+extra)/cell);ix++)
+    for(let iz=Math.floor((z-extra)/cell);iz<=Math.floor((z+extra)/cell);iz++)
+     for(const b of bins.get(ix+','+iz)??[])candidates.add(b);
+  }
+  for(const b of candidates){
    const d=(px,pz)=>{
     const xx=px-b.x,zz=pz-b.z;
     return ((xx*b.c-zz*b.s)/(b.rx+r))**2+((xx*b.s+zz*b.c)/(b.rz+r))**2;

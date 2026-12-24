@@ -14,7 +14,7 @@ import {placeShopSigns} from './shop-signs.mjs?v=guardianTalk1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=lakeSurface1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=lakeDoorSpace1';
-import {buildObstacleIndex} from './walk-obstacles.mjs';
+import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=inspectReach1';
@@ -248,6 +248,15 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   const addWall=(key,o)=>{if(!broken.sections.has(key))broken.sections.set(key,{objects:[],opacity:1});broken.sections.get(key).objects.push(o);};
   caveDetails=mountClayDetails(scene,{height,solids,soft,addWall});
   caveTorches=mountClayTorches(scene,{height,solids,soft});
+  // A natural mineral cluster near the western spring path is a sightline
+  // clue, not a floating UI marker or an interactable.
+  const crystalX=7.48,crystalZ=8.58,crystalY=height(crystalX,crystalZ);
+  const mineral=new T.Group();mineral.name='spring-mineral-flowers';
+  const crystalMaterial=new T.MeshStandardMaterial({color:0xc8a86b,roughness:.55,emissive:0x68431c,emissiveIntensity:.24,flatShading:true});
+  for(const [dx,dz,h,r,turn] of [[0,0,.24,.12,.2],[-.10,.08,.17,.09,-.34],[.09,.075,.19,.085,.47]]){
+   const crystal=new T.Mesh(new T.ConeGeometry(r,h,5),crystalMaterial);crystal.rotation.z=turn;crystal.position.set(dx,h*.45,dz);mineral.add(crystal);
+  }
+  mineral.position.set(crystalX,crystalY,crystalZ);scene.add(mineral);solids.push({x:crystalX,z:crystalZ,rx:.18,rz:.18});
   caveSanctuary=mountClaySanctuary(scene,{height,solids,soft});
   // Optional side galleries contain actual supply chests, reusable on future cave maps.
   for(const c of CLAY_CACHES){
@@ -381,7 +390,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    }
   }
  }
- return {height,obstacles,castPositions:[],updateCaveOcclusion,setStoryConversation(active,tag){
+ return {height,obstacles,spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...trees.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:trees,castPositions:[],updateCaveOcclusion,setStoryConversation(active,tag){
    storyConversation=active;storyBellFocus=active&&['clay-discovery','clay-bell-look','clay-bell'].includes(tag);
    if(active){const a=people.find(a=>a.p.id==='potter'),b=people.find(a=>a.p.id==='earth-traveller');if(a&&b){a.model.rotation.y=Math.atan2(b.p.x-a.p.x,b.p.z-a.p.z);b.model.rotation.y=Math.atan2(a.p.x-b.p.x,a.p.z-b.p.z);}}
   },ringClayBell(){bellAt=performance.now()/1000;if(clayBell)clayBell.visible=true;},setHandled(ids){for(const c of caches)c.top.rotation.x=ids.includes(c.id)?-1.25:0;},setResolved(value){restored=Boolean(value);if(guardian){guardianSolid=restored;guardian.root.visible=restored;guardian.root.position.y=height(GUARDIAN_AT.x,GUARDIAN_AT.z);}if(fissureTrim)fissureTrim.visible=!restored;if(clayBefore){clayBefore.visible=!restored;clayAfter.visible=restored;}if(healed!==broken){broken.o.visible=!restored;healed.o.visible=restored;}},

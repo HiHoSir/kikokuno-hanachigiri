@@ -1,4 +1,5 @@
 import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=inspectReach1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=encounterRoster1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;
@@ -20,11 +21,13 @@ export function foothillHabitat(p){
 // Try the straight approach first; narrow detours can avoid a tree or rock.
 const ANGLES=[0,.24,-.24,.45,-.45,.64,-.64];
 const GAPS=[3.65,3.4,3.2];
-export function foothillEncounterSite(hero,heading,{obstacles,height,safe}){
+export function foothillEncounterSite(hero,heading,{obstacles,spawnObstacles,encounterTrees,height,safe=()=>false,random=Math.random,handled=[],onlyRare=false}){
  if(safe(hero)||fieldBrook(hero.x,hero.z).wet)return null;
  const len=Math.hypot(...heading);
  if(len<1e-6)return null;
  const ux=heading[0]/len,uz=heading[1]/len,y=height(hero.x,hero.z);
+ const rare=encounterRareChoice('field',hero,heading,{handled,random,onlyRare});
+ if(onlyRare&&!rare)return null;
  for(const angle of ANGLES){
   const c=Math.cos(angle),s=Math.sin(angle),dx=ux*c-uz*s,dz=ux*s+uz*c;
   for(const gap of GAPS){
@@ -36,8 +39,10 @@ export function foothillEncounterSite(hero,heading,{obstacles,height,safe}){
    const dest={...hero};
    const travelled=stepField(dest,dx,dz,gap,obstacles);
    if(travelled<gap-.02||Math.hypot(dest.x-x,dest.z-z)>.02)continue;
-   const enemy=habitat==='water-edge'?'crab':'mouse';
-   return {id:'foothill-random-'+enemy,enemy,zone:'field',x,z,repeatable:true};
+   const kind=habitat==='water-edge'?'water':forwardWood(hero,p,heading,encounterTrees)?'wood':'grass';
+   const enemy=rare?.enemy??chooseHabitatEnemy('field',kind,random);
+   if(!clearEncounterFootprint(p,{height,walkable:fieldWalkable,obstacles,spawnObstacles,radius:encounterRadius(enemy),safe}))continue;
+   return rare?rareEvent(rare,p):{id:'foothill-random-'+enemy,enemy,zone:'field',x,z,repeatable:true};
   }
  }
  return null;

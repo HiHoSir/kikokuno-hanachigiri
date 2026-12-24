@@ -28,7 +28,7 @@ test('dry travel and opposite directions select habitat from candidate, not from
  assert.equal(foothillHabitat(water),'water-edge');
  assert.equal(foothillHabitat(dry),'dry');
  for(const ink of [true,false]){
-  const s=buildNorthEastField(new T.Scene(),false,ink,true),o={obstacles:s.obstacles,height:s.height,safe:()=>false};
+  const s=buildNorthEastField(new T.Scene(),false,ink,true),o={obstacles:s.obstacles,height:s.height,safe:()=>false,random:()=>0};
   const hero={x:-2.05,z:3.3};
   const a=foothillEncounterSite(hero,[-1,0],o),b=foothillEncounterSite(hero,[1,0],o);
   assert.equal(a?.enemy,'crab');

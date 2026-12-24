@@ -80,7 +80,7 @@ test('both mining galleries and boss are reachable with actual cave props and sp
    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])q.push([ix+dx,iz+dz]);
   }
   for(const p of [...E.CLAY_CACHES,E.GUARDIAN_LOOK,E.CLAY_SITE,E.CLAY_TRACE,E.CLAY_ENTRY])assert([...cells].some(k=>{const [x,z]=k.split(',').map(Number);return Math.hypot(x*step-p.x,z*step-p.z)<p.r;}),JSON.stringify(p));
-  assert(combat?.repeatable);assert(['mouse','crab'].includes(combat.enemy));assert(combat.zone==='clay');
+  assert(combat?.repeatable);assert(['moguri','nurikabe','crab','kawahime'].includes(combat.enemy));assert(combat.zone==='clay');
   stage.setHandled(['clay-money']);assert.equal(stage.setHandled!==undefined,true);
  }
 });

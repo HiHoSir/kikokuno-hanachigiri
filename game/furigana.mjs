@@ -1,6 +1,7 @@
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
 import {PHRASES,WORDS} from './furigana-data.mjs?v=guardianTalk1';
+import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=encounterRoster1';
 const HAN=/[\p{Script=Han}々〆]/u;
 const trie={children:new Map()};
 function insert(text,segments){
@@ -13,10 +14,11 @@ function insert(text,segments){
 }
 for(const [word,reading] of Object.entries(WORDS))insert(word,[[word,reading]]);
 for(const [phrase,segments] of Object.entries(PHRASES))insert(phrase,segments);
+for(const [phrase,segments] of Object.entries(ENCOUNTER_RUBY))insert(phrase,segments);
 export function rubySegments(value){
  const text=String(value??'');
  if(!HAN.test(text))return [[text,'']];
- const exact=PHRASES[text];
+ const exact=ENCOUNTER_RUBY[text]??PHRASES[text];
  if(exact)return exact.map(x=>x.slice());
  const out=[],chars=Array.from(text);
  let pending='';

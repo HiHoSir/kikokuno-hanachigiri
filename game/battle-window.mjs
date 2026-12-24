@@ -8,8 +8,8 @@ export function battleCall(state,elapsed=Infinity){
   const enemy=setup?.enemy;
   if(!enemy)return null;
   if(enemy.shell&&state.turn%3===0)return {side:'foe',text:enemy.name+'は身を守った！'};
-  if(mode==='enemy'&&elapsed<ENEMY_ANTICIPATION)return {side:'wait',text:enemy.boss?enemy.name+(enemy.anticipation??'が水を集めている……'):enemy.name+'が身構えた……'};
-  if(enemy.boss)return {side:'foe',text:enemy.name+'の'+(enemy.attackName??'水撃')+'！'};
+  if(mode==='enemy'&&elapsed<ENEMY_ANTICIPATION)return {side:'wait',text:enemy.name+(enemy.anticipation??(enemy.boss?'が水を集めている……':'が身構えた……'))};
+  if(enemy.boss||enemy.attackName)return {side:'foe',text:enemy.name+'の'+(enemy.attackName??'水撃')+'！'};
   return {side:'foe',text:enemy.name+'の攻撃！'};
  }
  return null;
