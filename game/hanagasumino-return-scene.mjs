@@ -1,4 +1,5 @@
-import {mountDaylightSky} from './daylight-sky.mjs?v=daylightSky1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterSky1';
+import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=naturalForest1';
 import * as T from './assets/three.mjs';
 import {data,center,coreRoute,openCell,targets,tile} from '../prototypes/current/dist/world-study/hanamusubi.mjs?v=canon1';
@@ -10,7 +11,7 @@ import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1'
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {waterTint} from './nature-polish.mjs?v=nature1';
+import {waterTint} from './nature-polish.mjs?v=waterSky1';
 import {ISLAND_LANDMARKS,ISLAND_GATE,ISLAND_ORIGIN,ISLAND_GRID,ISLAND_DIV,ISLAND_SEA,ISLAND_BRIDGE,ISLAND_STAIRS,stairTread,islandHeight,islandPoint,islandSample,islandRoadDistance} from './hanagasumino-return.mjs';
 
 const C=x=>new T.Color(x),clamp=x=>Math.max(0,Math.min(1,x));
@@ -113,7 +114,7 @@ function buildLand(scene){
  o.geometry.setAttribute('forestCover',new T.Float32BufferAttribute(forest,1));
  o.geometry.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));o.userData.surface=true;scene.add(o);
 }
-function buildWater(scene,atmosphere){
+function buildWater(scene,atmosphere,soft){
  const g=meshData();
  // Same palette as the other region's sea. Geometry spans the whole camera
  // horizon; the canonical island is the only exposed land in this stage.
@@ -121,7 +122,7 @@ function buildWater(scene,atmosphere){
   const t=islandSample(x+2.25,z+2.25),depth=t.land>.16?Math.max(0,(1-t.land)*7):t.shore>.1?6:28;
   quad(g,[x,ISLAND_SEA,z],[x,ISLAND_SEA,z+4.5],[x+4.5,ISLAND_SEA,z+4.5],[x+4.5,ISLAND_SEA,z],waterTint('sea',depth,x,z));
  }
- scene.add(mesh(g,'hanagasumino-return-water',flat));
+ scene.add(mesh(g,'hanagasumino-return-water',soft?flat:createSeaWater()));
  const a=[],q=meshData();
  // Only shore glints and a few open-water lines, batched into one dynamic mesh.
  for(let i=0;i<(atmosphere?1000:350);i++){
@@ -281,7 +282,7 @@ export function buildHanagasumino(scene,soft,ink,atmosphere=true){
  const sky=new T.HemisphereLight(0xfff7e2,0x66795c,1.18),sun=new T.DirectionalLight(0xffebc9,1.40);
  sun.position.set(-26,40,31);scene.add(sky,sun);
  buildLand(scene);
- const water=buildWater(scene,atmosphere),falls=waterfall(scene);
+ const water=buildWater(scene,atmosphere,soft),falls=waterfall(scene);
  const {reserved,light}=landmarks(scene,objects,solids);
  scene.add(mesh(objects,'hanagasumino-return-landmarks',cel));stairs(scene);buildForest(scene,soft,reserved,solids);
  let last=-1;

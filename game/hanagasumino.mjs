@@ -1,3 +1,4 @@
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterSky1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs';
 import {atlas} from './hanagasumino-relief.mjs?v=valley28';
@@ -73,7 +74,7 @@ export function addHanagasumino(scene,area,sea,ink,localSea){
  const island=new T.Mesh(islandGeometry(),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));
  island.name='hanagasumino-island';island.position.set(x,sea+.025,z);island.userData.distanceFog=.47;
  const waves=meshData(), strips=[-700,-480,-365,-275,-201,-143,-97,-64,-45,-28,-16,0,25,70,230], ys=[-660,-340,-190,-100,-41,12,45,78,110,165,260,430,725];
- const near=new T.Color(ink?0x679a96:0x659eab), afar=new T.Color(ink?0x9bb5ad:0x9bb8c1);
+ const near=new T.Color(0x287eac), afar=new T.Color(0xa0c9dd);
  for(let i=0;i+1<strips.length;i++)for(let j=0;j+1<ys.length;j++){
   const a=strips[i],b=strips[i+1],c=ys[j],d=ys[j+1],y=sea-.003;
   const distance=Math.min(1,Math.hypot((a+b)*.5,(c+d)*.22)/420);
@@ -81,7 +82,7 @@ export function addHanagasumino(scene,area,sea,ink,localSea){
   const A=[a,y,c],B=[b,y,c],C=[b,y,d],D=[a,y,d];
   face(waves,A,D,C,tint);face(waves,A,C,B,tint);
  }
- const ocean=new T.Mesh(geometryFor(waves),new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}));
+ const ocean=new T.Mesh(geometryFor(waves),createSeaWater({fog:false}));
  ocean.name='vista-open-sea';ocean.userData.distanceFog=.52;
  group.add(ocean,island);scene.add(group);
  return show=>{group.visible=show;if(localSea)localSea.visible=!show;};

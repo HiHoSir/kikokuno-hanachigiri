@@ -53,7 +53,7 @@ export function mountDaylightSky(scene,soft=false){
  if(scene.userData.daylightSky)return scene.userData.daylightSkyMesh??null;
  scene.userData.daylightSky=true;
  if(soft)return null;
- const uniforms={panorama:{value:sharedTexture()},offset:{value:0},span:{value:.23}};
+ const uniforms={panorama:{value:sharedTexture()},offset:{value:0},span:{value:.23},phase:{value:0},waterTime:{value:0}};
  const mat=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.9999,1.);}',
   fragmentShader:`uniform sampler2D panorama;uniform float offset,span;varying vec2 q;
@@ -65,8 +65,27 @@ export function mountDaylightSky(scene,soft=false){
  sky.userData.daylightSky=true;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  sky.onBeforeRender=(_renderer,_scene,camera)=>{
-  const view=daylightView(camera,performance.now()/1000,Boolean(reduced?.matches));
+  const seconds=performance.now()/1000,still=Boolean(reduced?.matches);
+  const view=daylightView(camera,seconds,still);
+  uniforms.phase.value=daylightPhase(seconds,still);uniforms.waterTime.value=still?0:seconds;
   uniforms.offset.value=view.offset;uniforms.span.value=view.span;
  };
  scene.userData.daylightSkyMesh=sky;scene.add(sky);return sky;
+}
+
+// Bind after building the scene (including cloned stream materials).
+// Sky and water share a texture and a phase, not a second scene render.
+export function bindDaylightWater(scene){
+ const sky=scene.userData.daylightSkyMesh;
+ if(!sky)return 0;
+ const source=sky.material.uniforms,seen=new Set();
+ scene.traverse(o=>{
+  for(const material of Array.isArray(o.material)?o.material:[o.material]){
+   const u=material?.uniforms;
+   if(!u?.daylightReflection||u.caveStill?.value>.5||material.userData.waterKind==='spring'||seen.has(material))continue;
+   u.daylightPanorama=source.panorama;u.daylightPhase=source.phase;u.daylightTime=source.waterTime;
+   u.daylightReflection.value=1;seen.add(material);
+  }
+ });
+ return seen.size;
 }

@@ -1,4 +1,4 @@
-import {daylightPanorama,daylightView} from './daylight-sky.mjs?v=daylightSky1';
+import {daylightPanorama,daylightView} from './daylight-sky.mjs?v=waterSky1';
 // Depth-buffered fallback for browsers without WebGL 2. It projects the same
 // 3D surfaces and samples the same source textures; no scene screenshot is used.
 import * as T from './assets/three.mjs';

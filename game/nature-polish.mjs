@@ -10,7 +10,7 @@ const profile={
 };
 const waters=Object.fromEntries(Object.entries({
  lake:[0x8dbca5,0x417e87,6.5],
- sea:[0x8bbfae,0x487f91,28],
+ sea:[0x8bc9be,0x267eac,28],
  brook:[0xacbb8f,0x558982,1.35],
  pool:[0xacbb8f,0x315f69,2.1],
  paddy:[0xa8b894,0x668c79,1.0]

@@ -1,7 +1,7 @@
-import {regionalWaterQuad} from './sawane-regional-water.mjs?v=sawaneRegions1';
-import {waterFinish} from './nature-polish.mjs?v=nature1';
+import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
+import {waterFinish} from './nature-polish.mjs?v=waterSky1';
 import * as T from './assets/three.mjs';
-import {createRegionalWater,paintRegionalDepth,updateRegionalWater,mountSubmergedStones} from './sawane-water-surface.mjs?v=paddyClarity1';
+import {createRegionalWater,paintRegionalDepth,updateRegionalWater,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterSky1';
 import {fieldBrook,fieldShore,fieldGround,fieldGrid} from './northeast-field.mjs?v=contactLine1';
 import {face,geometryFor} from './ink-props.mjs';
 

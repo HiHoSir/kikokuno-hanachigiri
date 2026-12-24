@@ -1,6 +1,63 @@
 import * as T from './assets/three.mjs';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs';
 
+// Shared reflected sky approximation, using the exact visible panorama and
+// cloud phase. The reflected view ray is distorted by small surface waves.
+// It is an environment lookup, not a planar reflection render target.
+const daylightUniforms=()=>({daylightPanorama:{value:null},daylightPhase:{value:0},daylightTime:{value:0},daylightReflection:{value:0}});
+const daylightReflectionGLSL=`
+ uniform sampler2D daylightPanorama;
+ uniform float daylightPhase,daylightTime,daylightReflection;
+ vec3 daylightWater(vec3 body,vec3 p,float strength,float roughness){
+  if(daylightReflection<.5)return body;
+  vec3 viewDir=normalize(cameraPosition-p);
+  float t=daylightTime;
+  float rip=sin(p.z*5.8+p.x*1.1-t*.85);
+  float fine=sin(p.x*4.3-p.z*1.7+t*.49);
+  float rippleFade=1.-.64*smoothstep(16.,65.,distance(cameraPosition,p));
+  vec3 n=normalize(vec3(fine*.013*roughness*rippleFade,1.,rip*.021*roughness*rippleFade));
+  vec3 ray=reflect(-viewDir,n);
+  float u=atan(ray.x,-ray.z)/6.2831853-daylightPhase;
+  float v=clamp(.44+asin(clamp(ray.y,0.,1.))*.80,0.,.985);
+  vec3 skyColor=texture2D(daylightPanorama,vec2(u,v)).rgb;
+  float fresnel=pow(1.-clamp(viewDir.y,0.,1.),3.);
+  return mix(body,skyColor,clamp(strength*(.34+.63*fresnel),0.,.84));
+ }
+`;
+export function createSeaWater({fog=true}={}){
+ const material=new T.ShaderMaterial({
+  side:T.DoubleSide,vertexColors:true,fog,depthWrite:true,transparent:false,
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms()},
+  vertexShader:`
+   varying vec3 p,col;
+   #include <fog_pars_vertex>
+   void main(){
+    p=(modelMatrix*vec4(position,1.)).xyz;col=color;
+    vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+    #include <fog_vertex>
+   }`,
+  fragmentShader:`
+   varying vec3 p,col;
+   #include <fog_pars_fragment>
+   ${daylightReflectionGLSL}
+   void main(){
+    float t=daylightTime;
+    float wave=sin(p.z*5.4+p.x*.28+sin(p.x*.73+p.z*.19)*1.7-t*.8);
+    float ripplePatch=.5+.5*sin(p.x*1.35+p.z*.41+t*.23);
+    float nearDetail=1.-smoothstep(22.,80.,distance(cameraPosition,p));
+    float wavelet=smoothstep(.69,.995,wave)*ripplePatch*nearDetail;
+    vec3 body=col*(.96+.045*wave*nearDetail);
+    vec3 water=daylightWater(body,p,.83,1.);
+    water=mix(water,vec3(.73,.89,.96),wavelet*.075);
+    gl_FragColor=vec4(water,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+   }`
+ });
+ material.userData.waterFamily='sawane';material.userData.waterKind='sea';return material;
+}
+
 // The original Sawane material and the regional surfaces share the same
 // painted water palette, directional glints and sun response.
 // No reflection render pass or additional render targets.
@@ -24,13 +81,14 @@ const springTransmission=`float springAlpha(float depthMix,float lace){
  return mix(.25,.70,depthMix)+.11*lace;
 }`;
 export function createSawaneWater({ink=false,reflection=true,clearShallows=false,lightDir=new T.Vector3(-22,28,14)}={}){
- const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,transparent:clearShallows,depthWrite:!clearShallows,opacity:clearShallows?.72:1,uniforms:{clock:{value:0},gate:{value:0},brook:{value:0},reflection:{value:reflection?1:0},lightDir:{value:lightDir.clone().normalize()}},vertexShader:`
+ const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,transparent:clearShallows,depthWrite:!clearShallows,opacity:clearShallows?.72:1,uniforms:{...daylightUniforms(),clock:{value:0},gate:{value:0},brook:{value:0},reflection:{value:reflection?1:0},lightDir:{value:lightDir.clone().normalize()}},vertexShader:`
  varying vec3 p; varying vec3 col;
  ${clearShallows?'attribute float waterDepth; varying float vWaterDepth;':''}
  void main(){p=position;col=color;${clearShallows?'vWaterDepth=waterDepth;':''}gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
  `,fragmentShader:`
  uniform float clock,gate,brook,reflection;uniform vec3 lightDir;varying vec3 p,col;
 ${sunOnWater}
+ ${daylightReflectionGLSL}
  ${clearShallows?'varying float vWaterDepth; '+springTransmission:''}
  void main(){
   bool river=p.x>10.9;
@@ -38,7 +96,7 @@ ${sunOnWater}
    float curl=sin(p.z*.89+p.x*1.74+sin(p.z*1.21)*.65);
    float glimmer=smoothstep(.37,.96,sin(p.z*1.21-clock*1.8+p.x*4.6));
    vec3 baseWet=mix(vec3(.048,.18,.163),vec3(.15,.34,.283),.52+.34*curl);
-   gl_FragColor=vec4(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),glimmer*.5)':'1.'});
+   gl_FragColor=vec4(daylightWater(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),p,.50,1.35),${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),glimmer*.5)':'1.'});
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    return;
@@ -69,7 +127,8 @@ ${sunOnWater}
    water+=vec3(.18,.22,.21)*waterline*.44;
    alpha=clamp(alpha+.05*shallowSky+.045*waterline,.25,.48);
   }`:''}
-  gl_FragColor=vec4(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},${clearShallows?'alpha':'1.'});
+  water=daylightWater(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},p,river?.54:.56,river?1.3:.45);
+  gl_FragColor=vec4(water,${clearShallows?'alpha':'1.'});
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
@@ -86,9 +145,9 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
  const fall=kind==='spring',clear=!fall&&options.clearShallows===true,clarity=clear&&options.springClarity===true;
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexColors:true,transparent:fall||clear,depthWrite:!fall&&!clear,opacity:clarity?.72:1,fog:true,
-  uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{
+  uniforms:{...daylightUniforms(),...T.UniformsUtils.merge([T.UniformsLib.fog,{
    clock:{value:0},reflection:{value:1},restored:{value:0},clearShallows:{value:Number(clear)},springClarity:{value:Number(clarity)},flowZ:{value:Number(options.flowAxis==='z')},caveStill:{value:Number(kind==='pool'&&options.caveStill===true)},lightDir:{value:lightDir.clone().normalize()}
-  }]),
+  }])},
   defines:{WATER_MODE:modes[kind]},
   vertexShader:`
    varying vec3 p,col;
@@ -123,6 +182,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
    #endif
    #include <fog_pars_fragment>
    ${sunOnWater}
+   ${daylightReflectionGLSL}
    ${springTransmission}
    void main(){
     vec3 water;
@@ -186,6 +246,10 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
       // Preserve the cave's clear transmission near the visible bed; over
       // genuinely deep water return to a solid body instead of showing void.
       if(springClarity>.5)alpha=mix(springAlpha(depthMix,lace),1.,smoothstep(1.35,2.8,vWaterDepth));
+     }
+     if(caveStill<.5){
+      float deepReflection=smoothstep(.03,1.5,vWaterDepth);
+      water=daylightWater(water,p,mix(.43,.82,deepReflection),mix(.55,1.25,fast));
      }
     #endif
     gl_FragColor=vec4(water,alpha);
