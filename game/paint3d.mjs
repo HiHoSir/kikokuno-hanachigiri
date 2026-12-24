@@ -5,7 +5,8 @@ import * as T from './assets/three.mjs';
 import {SUN} from './valley-life.mjs?v=valley12';
 import {eyePatchWeight} from './hizuki-eye-paint.mjs?v=valley23';
 import {celTone,heroBattleFill} from './character-cel.mjs?v=contactGrade1';
-import {shadeBand,outlineOpacity} from './toon.mjs';
+import {shadeBand} from './toon.mjs';
+import {INK_STYLE,inkSampling,inkDepth,inkEdgeWeight} from './ink-style.mjs?v=inkScale1';
 import {maps} from './materials.mjs?v=naturalForest1';
 import {clipNear,sampleCoord,depthOver} from './raster-math.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,f)=>a+(b-a)*f;
@@ -40,10 +41,11 @@ function cacheShape(mesh,cache){
 }
 export function makePaint3D(canvas){
  const ctx=canvas.getContext('2d',{alpha:false}), view=new T.Matrix4(), temp=new T.Matrix4(), spriteWorld=new T.Matrix4(), imgCache=new WeakMap(), geoCache=new WeakMap();
- let w=576,h=324, pix, depth, form, ink=false, prev=0, clock=0, frameMS=0, fx=0,fy=0,screenCx=0,xMin=0,xMax=0, reduced=false;
+ let w=576,h=324, pix, depth, form, ink=false, prev=0, clock=0, frameMS=0, fx=0,fy=0,screenCx=0,xMin=0,xMax=0, reduced=false,stroke=inkSampling(576,324,576,324);
  const opaque=[],alpha=[],cameraPosition=new T.Vector3(),sun=new T.Vector3(...SUN).normalize();
  function resize(ww,hh){
   const factor=Math.min(1,720/Math.max(ww,hh));w=canvas.width=Math.round(ww*factor);h=canvas.height=Math.round(hh*factor);
+  stroke=inkSampling(ww,hh,w,h);
   pix=ctx.createImageData(w,h);depth=new Float32Array(w*h);form=new Uint8Array(w*h);
  }
  function sky(camera,scene){
@@ -199,19 +201,12 @@ export function makePaint3D(canvas){
   }
  }
  function outline(){
-  const p=pix.data;
-  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-   const i=x+y*w,d=depth[i]; if(d<=.039)continue;
-   const l=depth[i-1],r=depth[i+1],u=depth[i-w],b=depth[i+w],q=Math.min(l||d,r||d,u||d,b||d);
-   let g=outlineOpacity(d,q,u||d,b||d,l||d,r||d);
-   const id=form[i];
-   if(id>=2)continue;
-   if(ink&&id&&d>.029){
-    const edge=(form[i-1]!==form[i]&&d>l+.009)||(form[i+1]!==form[i]&&d>r+.009)||(form[i-w]!==form[i]&&d>u+.009)||(form[i+w]!==form[i]&&d>b+.009);
-    if(edge)g=Math.max(g,.67);
-    else if(d-q>.031)g=Math.max(g,.37);
-   }
-   if(g){const j=i*4;p[j]=lerp(p[j],36,g);p[j+1]=lerp(p[j+1],49,g);p[j+2]=lerp(p[j+2],39,g);}
+  const p=pix.data,s=INK_STYLE,dx=stroke.xTexels,dy=stroke.yTexels*w;
+  for(let y=stroke.yTexels;y<h-stroke.yTexels;y++)for(let x=dx;x<w-dx;x++){
+   const i=x+y*w;if(form[i]>=2)continue; // preserve actors and markers
+   const d=inkDepth(depth[i]);if(d<=s.nearStart)continue;
+   const g=inkEdgeWeight(d,inkDepth(depth[i-dx]),inkDepth(depth[i+dx]),inkDepth(depth[i-dy]),inkDepth(depth[i+dy]))*s.opacity*stroke.strength;
+   if(g){const j=i*4;p[j]=lerp(p[j],s.cpuColor[0],g);p[j+1]=lerp(p[j+1],s.cpuColor[1],g);p[j+2]=lerp(p[j+2],s.cpuColor[2],g);}
   }
  }
  const point=new T.Vector3();

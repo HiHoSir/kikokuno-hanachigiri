@@ -38,7 +38,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=foregroundUnity1';
+import {createLakeRooms} from './lake-rooms.mjs?v=inkScale1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
@@ -82,9 +82,10 @@ import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
 import {build} from './scene.mjs?v=foregroundUnity1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=sawanePaint1';
-import {makePaint3D} from './paint3d.mjs?v=contactGrade1';
+import {makePaint3D} from './paint3d.mjs?v=inkScale1';
 import {relativeMotion,compassDir} from './view.mjs';
-import {makeInkPass} from './ink-pass.mjs?v=valley14';
+import {makeInkPass} from './ink-pass.mjs?v=inkScale1';
+import {renderPixelRatio} from './ink-style.mjs?v=inkScale1';
 import {fixedPose,compass as initialYaw} from './fixed-view.mjs';
 import {loadMaterials} from './materials.mjs?v=naturalForest1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
@@ -108,7 +109,9 @@ let renderer;
 try{const context=screen.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(context)renderer=new T.WebGLRenderer({canvas:screen,context});}catch{}
 if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftware?'cpu3d':'webgl2';
 if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
-renderer.setPixelRatio(Math.min(devicePixelRatio??1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
+const graphicsProfile=new URLSearchParams(location.search).get('graphics')==='balanced'?'balanced':'standard';
+let drawDpr=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
+renderer.setPixelRatio(drawDpr);renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
 const openingPick=true,openingStory=true;
 const debugConfig=readDebugConfig(location.search);
 if(new URLSearchParams(location.search).get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=enemyScale1');
@@ -801,7 +804,7 @@ function renderTitle(now,dt){
  if(inkPass)inkPass(demo.scene,cam);else renderer.render(demo.scene,cam);
 }
 const playLens=()=>explorationLens(cam.aspect);
-function resize(){const w=Math.max(1,game.clientWidth),h=Math.max(1,game.clientHeight);cam.aspect=w/h;cam.fov=playLens();cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
+function resize(){const ratio=renderPixelRatio(devicePixelRatio??1,graphicsProfile);if(ratio!==drawDpr){drawDpr=ratio;renderer.setPixelRatio(ratio);}game.dataset.graphics=graphicsProfile;game.dataset.drawDpr=renderer.isSoftware?'cpu':String(drawDpr);const w=Math.max(1,game.clientWidth),h=Math.max(1,game.clientHeight);cam.aspect=w/h;cam.fov=playLens();cam.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(game);resize();
 const pad=$('pad'), knob=pad.querySelector('span');
 function joystick(e){

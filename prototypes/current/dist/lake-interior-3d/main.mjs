@@ -1,3 +1,4 @@
+import {renderPixelRatio} from '../../../../game/ink-style.mjs?v=inkScale1';
 import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=treasure1';
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=contactGrade1';
@@ -16,7 +17,7 @@ const seed=new URL('../home-study/plans.json?v=treasure1',import.meta.url);
 async function boot(){
  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
- r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.outputColorSpace=T.SRGBColorSpace;
+ let drawDpr=renderPixelRatio(devicePixelRatio??1,params.get('graphics'));r.setPixelRatio(drawDpr);r.outputColorSpace=T.SRGBColorSpace;
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.06;
  const data=await fetch(seed).then(r=>{if(!r.ok)throw Error('間取りを読み込めませんでした');return r.json();});
  const plans=makePlans(data.fish,data),rooms=new Map(),outside=live?null:new T.Scene();
@@ -54,7 +55,7 @@ async function boot(){
   for(const e of document.querySelectorAll('nav [data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
   $('#exit').hidden=!!live||id==='outside';
  };
- function resize(){const b=view.getBoundingClientRect();r.setSize(Math.round(b.width),Math.round(b.height),false);}
+ function resize(){const ratio=renderPixelRatio(devicePixelRatio??1,params.get('graphics'));if(ratio!==drawDpr){drawDpr=ratio;r.setPixelRatio(ratio);}canvas.dataset.drawDpr=String(drawDpr);const b=view.getBoundingClientRect();r.setSize(Math.round(b.width),Math.round(b.height),false);}
  new ResizeObserver(resize).observe(view);resize();
  function resetPad(){pid=null;stick=NEUTRAL_STICK;pad.querySelector('i').style.transform='';}
  const onPad=e=>{

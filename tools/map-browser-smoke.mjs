@@ -119,3 +119,5 @@ fs.writeFileSync('test-results/browser-report.json',JSON.stringify({pass:true,re
 
 // Exercise the production Three.js foreground shaders as well.
 await import("./foreground-browser-smoke.mjs");
+// CSS-space contour and actor-mask checks in the production ink shader.
+await import('./ink-browser-smoke.mjs');
