@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {maps} from './materials.mjs?v=naturalForest1';
-import {forestSurface} from './natural-forest.mjs?v=naturalForest1';
+import {forestSurface} from './natural-forest.mjs?v=terrainWork1';
 
 const ramp=(lo,hi,x)=>{const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));return t*t*(3-2*t);};
 const colors={
@@ -78,35 +78,46 @@ export function groundFinishMaterial({forest=false}={}){
  const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx,forestMap=forest?maps.forestmat?.tx:null;
  m.name='sawane-continuous-ground';
  if(!grass||!dirt)return m;
- m.customProgramCacheKey=()=> 'sawane-terrain-paper-3-'+Boolean(forestMap);
+ m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap);
  m.onBeforeCompile=s=>{
   s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};if(forestMap)s.uniforms.forestFloor={value:forestMap};
   s.vertexShader=(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(forestMap?'vForestCover=forestCover;':''));
   s.fragmentShader=(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 k=vec2(vTerrainPaper.x,vTerrainPaper.z+vTerrainPaper.y*.47);
-   vec3 g=texture2D(valleyGrass,k*.58).rgb;
-   vec3 d=texture2D(valleyDirt,vec2(k.x*.68,k.y*.81)).rgb;
-   float grassDetail=dot(g,vec3(.28,.56,.16));
-   float dirtDetail=dot(d,vec3(.31,.52,.17));
-   float fine=mix((grassDetail-.29)*.43,(dirtDetail-.29)*.43,clamp(vSoilPaint,0.,1.));
+   vec2 kdx=dFdx(k),kdy=dFdy(k);
+   float soilWeight=clamp(vSoilPaint,0.,1.);
+   float grassDetail=0.,dirtDetail=0.;
+   // Explicit gradients keep mip selection stable across blend boundaries.
+   if(soilWeight<1.)grassDetail=dot(textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb,vec3(.28,.56,.16));
+   vec2 dirtScale=vec2(.68,.81);
+   if(soilWeight>0.)dirtDetail=dot(textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb,vec3(.31,.52,.17));
+   float fine=mix((grassDetail-.29)*.43,(dirtDetail-.29)*.43,soilWeight);
    diffuseColor.rgb*=clamp(1.+fine,.83,1.14);
    ${forestMap?`
    vec3 q=vTerrainPaper*.29;
-   vec3 n=abs(normalize(cross(dFdx(vTerrainPaper),dFdy(vTerrainPaper))));
-   vec3 w=pow(n,vec3(4.));
-   w/=max(.0001,w.x+w.y+w.z);
-   vec3 vegetation=texture2D(forestFloor,q.xz).rgb;
-   // On steep terrain use the vertical surface too, rather than stretching
-   // a top-down fern pattern into long stripes across the mountain.
-   if(w.y<.98&&vForestCover>.02){
-    vegetation*=w.y;
-    if(w.x>.003)vegetation+=texture2D(forestFloor,vec2(q.z,-q.y)).rgb*w.x;
-    if(w.z>.003)vegetation+=texture2D(forestFloor,vec2(q.x,-q.y)).rgb*w.z;
+   vec3 paperDx=dFdx(vTerrainPaper),paperDy=dFdy(vTerrainPaper);
+   vec3 qdx=paperDx*.29,qdy=paperDy*.29;
+   float forestWeight=clamp(vForestCover,0.,1.);
+   // Water beds, cultivated ground and clear trails need no forest lookup.
+   if(forestWeight>0.){
+    vec3 n=abs(normalize(cross(paperDx,paperDy)));
+    vec3 w=pow(n,vec3(4.));
+    w/=max(.0001,w.x+w.y+w.z);
+    vec3 vegetation=vec3(0.);
+    // Preserve the previous horizontal-only rule on flat terrain and the
+    // original weighted side projections on steep, densely forested terrain.
+    if(w.y<.98&&vForestCover>.02){
+     if(w.y>0.)vegetation=textureGrad(forestFloor,q.xz,qdx.xz,qdy.xz).rgb*w.y;
+     if(w.x>.003)vegetation+=textureGrad(forestFloor,vec2(q.z,-q.y),vec2(qdx.z,-qdx.y),vec2(qdy.z,-qdy.y)).rgb*w.x;
+     if(w.z>.003)vegetation+=textureGrad(forestFloor,vec2(q.x,-q.y),vec2(qdx.x,-qdx.y),vec2(qdy.x,-qdy.y)).rgb*w.z;
+    }else{
+     vegetation=textureGrad(forestFloor,q.xz,qdx.xz,qdy.xz).rgb;
+    }
+    float baseL=dot(diffuseColor.rgb,vec3(.29,.55,.16));
+    float light=clamp(.64+baseL*1.42,.67,1.15);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vegetation*light,forestWeight*.90);
    }
-   float baseL=dot(diffuseColor.rgb,vec3(.29,.55,.16));
-   float light=clamp(.64+baseL*1.42,.67,1.15);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vegetation*light,clamp(vForestCover,0.,1.)*.90);
    `:''}
   `);
  };

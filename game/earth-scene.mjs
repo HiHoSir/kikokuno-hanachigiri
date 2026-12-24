@@ -1,7 +1,7 @@
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=naturalRidges1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=foregroundUnity1';
+import {mountNaturalRidges} from './natural-ridges.mjs?v=terrainWork1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=terrainWork1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance,createObjectFade,foregroundOpacity} from './foreground-clearance.mjs?v=foregroundUnity1';
@@ -9,7 +9,7 @@ import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=foregroundUnity1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=foregroundUnity1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=foregroundUnity1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=naturalForest1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=terrainWork1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {placeShopSigns} from './shop-signs.mjs?v=foregroundUnity1';
 import {celMaterial} from './toon.mjs';

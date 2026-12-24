@@ -1,6 +1,6 @@
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=foregroundUnity1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=terrainWork1';
 import {furiganaEnabled} from './furigana.mjs?v=battleEvade1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=inspectReach1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=inspectReach1';
@@ -10,7 +10,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=foregroundUnity1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=foregroundUnity1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=foregroundUnity1';
-import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=naturalForest1';
+import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=terrainWork1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=waterSky1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {canopyShade} from './nature-polish.mjs?v=waterSky1';

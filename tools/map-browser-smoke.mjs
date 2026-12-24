@@ -121,3 +121,5 @@ fs.writeFileSync('test-results/browser-report.json',JSON.stringify({pass:true,re
 await import("./foreground-browser-smoke.mjs");
 // CSS-space contour and actor-mask checks in the production ink shader.
 await import('./ink-browser-smoke.mjs');
+// Terrain blend endpoint gating and steep-slope texture continuity.
+await import('./terrain-browser-smoke.mjs');

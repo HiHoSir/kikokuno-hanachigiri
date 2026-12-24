@@ -14,13 +14,35 @@ export function forestSurface({density=1,road=0,track=0,protectedLand=0,moisture
  const moss=clamp(moisture)*cover*(1-.6*clamp(track));
  return {forest:cover,moss};
 }
+// The exclusion radius is smaller than or equal to one cell; only the
+// surrounding nine cells can contain an overlapping tree. Keep the same
+// strict distance comparison and rank ordering as the original scan.
+function exclusionGrid(gap,initial=[]){
+ const cells=new Map(),key=(i,j)=>i+','+j;
+ const cell=v=>Math.floor(v/gap);
+ const add=p=>{
+  const k=key(cell(p.x),cell(p.z));
+  let bucket=cells.get(k);if(!bucket)cells.set(k,bucket=[]);
+  bucket.push(p);
+ };
+ for(const p of initial)add(p);
+ return {add,near(x,z){
+  const i=cell(x),j=cell(z);
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+   for(const p of cells.get(key(i+dx,j+dz))??[]){
+    if(Math.hypot(x-p.x,z-p.z)<gap)return true;
+   }
+  }
+  return false;
+ }};
+}
 export function denseForestSites({bounds,spacing=1.6,limit,eligible,height,existing=[],seed=0}){
  const [west,east,north,south]=bounds,candidates=[];
- const gap=spacing*.60;
+ const gap=spacing*.60, occupied=exclusionGrid(gap,existing);
  for(let j=0;north+j*spacing<south;j++)for(let i=0;west+i*spacing<east;i++){
   // Variable cell jitter and height produce contiguous but uneven crown cover.
   const x=west+(i+.18+.64*hash(i,j,1+seed))*spacing,z=north+(j+.18+.64*hash(i,j,2+seed))*spacing;
-  if(!eligible(x,z)||existing.some(p=>Math.hypot(x-p.x,z-p.z)<gap))continue;
+  if(!eligible(x,z)||occupied.near(x,z))continue;
   const y=height(x,z);if(!Number.isFinite(y))continue;
   const h=3.7+2.35*hash(i,j,3+seed),k=hash(i,j,4+seed);
   const kind=k<.54?'cedar-far':k<.90?'maple-far':'pine-far';
@@ -28,11 +50,11 @@ export function denseForestSites({bounds,spacing=1.6,limit,eligible,height,exist
  }
  // Select spatially throughout the region, never just the first grid rows.
  candidates.sort((a,b)=>a.rank-b.rank);
- const plants=[];
+ const plants=[],selected=exclusionGrid(gap);
  for(const {rank,...p} of candidates){
   if(plants.length>=limit)break;
-  if(plants.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<gap))continue;
-  plants.push(p);
+  if(selected.near(p.x,p.z))continue;
+  plants.push(p);selected.add(p);
  }
  return plants;
 }
@@ -71,18 +93,21 @@ export function canopyFinishMaterial(){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),map=maps.canopymat?.tx;
  m.name='distant-forest-canopy';
  if(!map)return m;
- m.customProgramCacheKey=()=> 'distant-forest-canopy-v2';
+ m.customProgramCacheKey=()=> 'distant-forest-canopy-v3';
  m.onBeforeCompile=s=>{
   s.uniforms.forestCanopy={value:map};
   s.vertexShader='varying vec3 vCanopyGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCanopyGround=position;');
   s.fragmentShader='uniform sampler2D forestCanopy; varying vec3 vCanopyGround;\n'+s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
    vec3 q=vCanopyGround*.035;
-   vec3 n=abs(normalize(cross(dFdx(vCanopyGround),dFdy(vCanopyGround))));
+   vec3 groundDx=dFdx(vCanopyGround),groundDy=dFdy(vCanopyGround);
+   vec3 qdx=groundDx*.035,qdy=groundDy*.035;
+   vec3 n=abs(normalize(cross(groundDx,groundDy)));
    vec3 w=pow(n,vec3(4.));
    w/=max(.0001,w.x+w.y+w.z);
-   vec3 crown=texture2D(forestCanopy,q.xz).rgb*w.y;
-   if(w.x>.003)crown+=texture2D(forestCanopy,vec2(q.z,-q.y)).rgb*w.x;
-   if(w.z>.003)crown+=texture2D(forestCanopy,vec2(q.x,-q.y)).rgb*w.z;
+   vec3 crown=vec3(0.);
+   if(w.y>0.)crown=textureGrad(forestCanopy,q.xz,qdx.xz,qdy.xz).rgb*w.y;
+   if(w.x>.003)crown+=textureGrad(forestCanopy,vec2(q.z,-q.y),vec2(qdx.z,-qdx.y),vec2(qdy.z,-qdy.y)).rgb*w.x;
+   if(w.z>.003)crown+=textureGrad(forestCanopy,vec2(q.x,-q.y),vec2(qdx.x,-qdx.y),vec2(qdy.x,-qdy.y)).rgb*w.z;
    float detail=dot(crown,vec3(.29,.55,.16));
    diffuseColor.rgb*=clamp(.72+detail*1.68,.64,1.18);
    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.92,1.02,.90),.35);`);

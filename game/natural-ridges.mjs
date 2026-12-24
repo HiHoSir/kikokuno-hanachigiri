@@ -2,7 +2,7 @@
 // camera targets; each range is a continuous, non-radial 3D surface.
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs';
-import {canopyFinishMaterial} from './natural-forest.mjs?v=naturalForest1';
+import {canopyFinishMaterial} from './natural-forest.mjs?v=terrainWork1';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
