@@ -1,7 +1,7 @@
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=localCastShadow1';
-import {buildConnectedWind,buildWindField} from './wind-field-scene.mjs?v=windRoadStops1';
+import {buildConnectedWind,buildWindField} from './wind-field-scene.mjs?v=windWeather1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=windRoadStops1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=windRoadStops1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=windWeather1';
 import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,windTeaAction} from './wind-field-text.mjs?v=windRoadStops1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
@@ -258,7 +258,7 @@ const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
 let voyage=null,lakeCrossed=false,farStoneSeen=false,earthSeen=false,earthResolved=false,earthTrace=false,earthBell=false,earthBriefed=false,earthEmergence=null,earthAwake=false,earthCutaway=null,earthSceneFade=null,earthMovie=null,shirotaeFlags=0,shrineRetreat=null,teaAction=null,islandShot=false,lookMill=false,lookMizuchi=false,mizuchiSeen=false,mizuchiSince=0,mizuchiResolved=false,bondSince=0,stoneSeen=false,lakeClues=0,connection=null;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
-const foothillPace=createFoothillPace(),overlandPace=createOverlandPace(),clayPace=createClayPace(),windPace=createOverlandPace();
+const foothillPace=createFoothillPace(),overlandPace=createOverlandPace(),clayPace=createClayPace(),windPace=createOverlandPace();let windWasSafe=false;
 const campaignBattleTiming=encounterTiming(addBattleBreathingRoom(jumpBattleTiming));
 const battleFloor=(x,z)=>zone==='valley'?surfaceHeight(x,z,cellSize):stage.height(x,z);
 let battleLoading=false,battleSpacing=null,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,equipment=equipmentEmpty(),lastInn,encounterDelay=0;
@@ -493,8 +493,8 @@ function loadRegion(){
  arrivalCaption.hide();lastAreaCaption=null;
  shrineRetreat=null;
  if(zone==='field')foothillPace.reset();
- if(zone==='world'){overlandPace.reset();windPace.reset();}
- if(zone==='windfield')windPace.reset();
+ if(zone==='world'){overlandPace.reset();windPace.reset();windWasSafe=false;}
+ if(zone==='windfield'){windPace.reset();windWasSafe=false;}
  if(zone==='clay')clayPace.reset();
  const previousScene=scene;
  ({scene,stage}=sceneFor(zone,variant));
@@ -1231,7 +1231,8 @@ function frame(now){
        const p=toWindAtlas(hero),shift=(x,z)=>toContinuousWorld({x,z});
        const translateIndex=index=>({blocks(ox,oz,x,z,r){const a=shift(ox,oz),b=shift(x,z);return index.blocks(a.x,a.z,b.x,b.z,r);}});
        const translated={height:(x,z)=>{const q=shift(x,z);return stage.height(q.x,q.z);},obstacles:translateIndex(stage.obstacles),spawnObstacles:translateIndex(stage.spawnObstacles)};
-       if(!windEncounterSafe(p)&&windPace.step(moved)){
+       const safe=windEncounterSafe(p);if(safe&&!windWasSafe)windPace.reset();windWasSafe=safe;
+       if(!safe&&windPace.step(moved)){
         const event=windEncounterSite(p,[mx,mz],translated);
         if(event){windPace.reset();startCombat({...toContinuousWorld(event),zone:'world'});}else windPace.defer();
        }
@@ -1241,7 +1242,8 @@ function frame(now){
        else overlandPace.defer();
       }
      }else if(zone==='windfield'){
-      if(!windEncounterSafe(hero)&&windPace.step(moved)){
+      const safe=windEncounterSafe(hero);if(safe&&!windWasSafe)windPace.reset();windWasSafe=safe;
+      if(!safe&&windPace.step(moved)){
        const event=windEncounterSite(hero,[mx,mz],stage);
        if(event){windPace.reset();startCombat(event);}else windPace.defer();
       }
@@ -1551,7 +1553,7 @@ function frame(now){
  islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>markerNear(hero,p.at,MARK_REACH.island)).map(p=>p.id):[],s?.markerId??s?.id);
  if(frameProbe){game.dataset.markers=flagIds.join(',');game.dataset.worldMarkers=worldFlags.root.children.filter(n=>worldFlags.root.visible&&n.visible).map(n=>n.name).join(',');game.dataset.windMarkers=windFlags.root.children.filter(n=>windFlags.root.visible&&n.visible).map(n=>n.name).join(',');}
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
- if(frameProbe){game.dataset.roadResidents=String(stage.windRoadReady?.()??0);game.dataset.roadWallet=String(money);game.dataset.roadHp=String(combatVitals.hp);game.dataset.roadMp=String(combatVitals.mp);game.dataset.roadDumpling=String(countItem(combatVitals,'bag','dumpling'));game.dataset.roadChest=String(handled.includes('wind-cape-chest'));game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
+ if(frameProbe){game.dataset.windSwayTime=(stage.windTime?.value??0).toFixed(2);game.dataset.windSafe=String(zone==='world'&&inWindRegion(hero)?windEncounterSafe(toWindAtlas(hero)):zone==='windfield'?windEncounterSafe(hero):false);game.dataset.roadResidents=String(stage.windRoadReady?.()??0);game.dataset.roadWallet=String(money);game.dataset.roadHp=String(combatVitals.hp);game.dataset.roadMp=String(combatVitals.mp);game.dataset.roadDumpling=String(countItem(combatVitals,'bag','dumpling'));game.dataset.roadChest=String(handled.includes('wind-cape-chest'));game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=viewYaw.toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  const paceWind=(zone==='windfield'||zone==='world'&&inWindRegion(hero))&&!skirmish;if(!paceWind)windPacer.reset();

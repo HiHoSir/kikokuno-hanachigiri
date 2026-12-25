@@ -88,7 +88,7 @@ for(const [name,engine] of engines){
    console.log(name+' fresh independent test: '+label);
   };
   const windStart=async spot=>{
-   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=roadsideView1');
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=windWeather1');
    await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
    console.log(name+' wind start '+spot,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z})));
   };
@@ -184,11 +184,13 @@ for(const [name,engine] of engines){
   await page.locator('#line').tap();await page.locator('#story').waitFor({state:'hidden'});
   await page.waitForTimeout(220);
   await page.keyboard.press('e');await page.locator('#story').waitFor();
-  assert.match(await page.locator('#line').textContent(),/空っぽ/);
+  assert.match(await page.locator('#line').evaluate(e=>{const n=e.cloneNode(true);n.querySelectorAll('rt,rp').forEach(r=>r.remove());return n.textContent;}),/空っぽ/);
   await page.locator('#line').tap();
-  await freshWindPage('roadside tea purchase');await windStart('windtea');
+  await freshWindPage('roadside tea purchase');await page.emulateMedia({reducedMotion:'no-preference'});await windStart('windtea');
   await page.locator('#game[data-at="wind-tea-host"][data-road-wallet="100"]').waitFor({timeout:90000});
   await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.roadResidents)>=2,{},{timeout:90000});await assertLocalRoadView();
+  assert.equal(await game.getAttribute('data-wind-safe'),'true');
+  const windClock=Number(await game.getAttribute('data-wind-sway-time'));await page.waitForFunction(t=>Number(document.querySelector('#game').dataset.windSwayTime)>t+.25,windClock,{timeout:30000});
   await page.screenshot({path:'test-results/'+name+'-wind-teahouse-wide.png'});
   const teaLoads=await game.getAttribute('data-scene-loads');
   // Actual field dialogue advances on text-panel taps; #next is intentionally hidden.
@@ -242,7 +244,7 @@ for(const [name,engine] of engines){
   await page.locator('#game[data-at="wind-bridge-monument"]').waitFor({timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-monument.png'});
   await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
-  assert.match(await page.locator('#line').textContent(),/石碑/);
+  assert.match(await page.locator('#line').evaluate(e=>{const n=e.cloneNode(true);n.querySelectorAll('rt,rp').forEach(r=>r.remove());return n.textContent;}),/石碑/);
   await page.locator('#line').tap();
   assert.deepEqual(errors,[]);
   console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');

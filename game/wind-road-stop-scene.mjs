@@ -6,8 +6,8 @@ import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {WIND_STOPS} from './wind-road-stops.mjs?v=windRoadStops1';
-import {windFloor} from './wind-field-model.mjs?v=windRoadStops1';
+import {WIND_STOPS} from './wind-road-stops.mjs?v=windWeather1';
+import {windFloor} from './wind-field-model.mjs?v=windWeather1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const o=new T.Mesh(geometryFor(g),wood);o.name=name;return o;};
@@ -35,14 +35,15 @@ function stone(g,x,z,r,height,rz,c=0x878778){
  appendWeatheredStone(g,{x,y:floor(x,z)-.10,z,rx:r,height,rz,angle:.2,color:color(c)});
 }
 function greenery(g,x,z,seed=0){
- const y=floor(x,z)-.025;
+ const y=floor(x,z)-.025,beforeAll=g.p.length;
  for(let i=0;i<6;i++){
   const a=i*2.399+seed,h=.16+.11*Math.sin(i*2.2+seed)**2,dx=Math.cos(a),dz=Math.sin(a),mid=[x+dx*h*.55,y+h*.5,z+dz*h*.55],tip=[x+dx*h,y+h*.8,z+dz*h],c=color([0x829451,0x617e4c,0xa1a76a][i%3]);
   face(g,[x,y,z],[mid[0]+dz*.055,mid[1],mid[2]-dx*.055],tip,c);
   face(g,[x,y,z],tip,[mid[0]-dz*.055,mid[1],mid[2]+dx*.055],c.clone().multiplyScalar(.83));
  }
+ g.anchors??=[];for(let i=beforeAll;i<g.p.length;i+=3)g.anchors.push(x,y,z,.32);
 }
-function landscaping(root,s){
+function landscaping(root,s,wind){
  const g=meshData(),rocks=meshData();
  for(const b of s.solids.filter(q=>/rock|boulder/.test(q.id))){
   stone(rocks,b.x,b.z,b.w*.5,b.id.includes('boulder')?1.17:.64,b.d*.5);
@@ -52,7 +53,20 @@ function landscaping(root,s){
  if(s.id==='ridge-teahouse')for(const [x,z] of [[190.7,135.2],[190.5,136.7],[196.4,135.7],[196.1,140.1],[192.5,140.8]])greenery(g,x,z,z);
  if(s.id==='bridge-monument')for(const [x,z] of [[189.8,101.5],[190.0,104.1],[191.3,101.0]])greenery(g,x,z,x);
  if(rocks.p.length){const o=new T.Mesh(geometryFor(rocks),rockPaintMaterial());o.name='wind-stop-weathered-rock-'+s.id;root.add(o);}
- if(g.p.length)root.add(mesh(g,'wind-stop-natural-detail-'+s.id));
+ if(g.p.length){const o=mesh(g,'wind-stop-natural-detail-'+s.id);o.material=wood.clone();wind?.grass(o,g.anchors);root.add(o);}
+ // Shallow embedded stepping stones along the established branch path;
+ // each vertex follows the real triangle-sampled terrain.
+ const path=meshData();
+ for(let j=1;j<s.path.length;j++){
+  const a=s.path[j-1],b=s.path[j],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
+  for(let i=1;i<len/.65;i++){
+   const t=i*.65/len,x=a.x+dx*t,z=a.z+dz*t,rad=.18+.045*Math.sin(i*2.4)**2;
+   const points=Array.from({length:6},(_,k)=>{const th=k*Math.PI/3,xx=x+Math.cos(th)*rad,zz=z+Math.sin(th)*rad*.73;return [xx,floor(xx,zz)+.019,zz];});
+   const center=[x,floor(x,z)+.027,z],col=color([0x969584,0xa2a18a,0x888c7a][i%3]);
+   for(let k=0;k<6;k++)face(path,center,points[k],points[(k+1)%6],col.clone().multiplyScalar(.92+k*.018));
+  }
+ }
+ if(path.p.length)root.add(mesh(path,'wind-stop-stepping-stones-'+s.id));
 }
 function chest(root){
  const at=WIND_STOPS[0].solids[0],x=at.x,z=at.z,y=floor(x,z);
@@ -123,7 +137,7 @@ function actorModel(n){
  const key=n.asset;if(!modelCache.has(key))modelCache.set(key,import('./lake-residents.mjs?v=lakeDoorSpace1').then(m=>m.loadLakeResidentModel(n,true)).catch(e=>{console.warn('Roadside resident',n.id,e);return null;}));
  return modelCache.get(key);
 }
-export function mountWindRoadStops(scene,soft,{ox=0,oz=0}={}){
+export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null}={}){
  const parent=new T.Group();parent.name='wind-road-stops';parent.position.set(ox,0,oz);scene.add(parent);
  const rows=WIND_STOPS.map(s=>{
   const root=new T.Group();root.name='wind-stop-'+s.id;parent.add(root);
@@ -136,7 +150,7 @@ export function mountWindRoadStops(scene,soft,{ox=0,oz=0}={}){
    const [house,noren]=teaHouse(root);
    fade=createForegroundClearance([house],{soft,attachments:new Map([[house,noren]])});
   }else monument(root);
-  landscaping(root,s);
+  landscaping(root,s,wind);
   return {s,root,lid,fade,people:s.people.map(n=>({n,loaded:false,o:null}))};
  });
  const positions=new Map(WIND_STOPS.flatMap(s=>s.people.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}])));

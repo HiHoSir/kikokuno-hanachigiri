@@ -1,12 +1,12 @@
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=windRoadStops1';
-import {stopClearance} from './wind-road-stops.mjs?v=windRoadStops1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=windWeather1';
+import {stopClearance} from './wind-road-stops.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat} from './world-expedition-scene.mjs?v=windRoadStops1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=windWeather1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=rockPaint1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable} from './wind-field-model.mjs?v=windRoadStops1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable} from './wind-field-model.mjs?v=windWeather1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -18,8 +18,8 @@ function box(g,x,y,z,w,h,d,col){
 const mesh=(g,mat=wood)=>new T.Mesh(geometryFor(g),mat);
 // Use the identical textured rock library as the existing field. Grass and
 // dwarf shrubs are one small batch per real chunk, not per-object draws.
-function decorateChunk(group,{x0,z0,x1,z1,soft}){
- const rocks=[],grass=meshData(),step=3.0;
+function decorateChunk(group,{x0,z0,x1,z1,soft,wind,seaY=0}){
+ const rocks=[],grass=meshData(),anchors=[],foam=meshData(),step=2.75;
  const owns=(x,z)=>x>=x0&&x<x1&&z>=z0&&z<z1;
  for(let i=Math.floor(x0/WIND_ROCK_SPACING);i<=Math.ceil(x1/WIND_ROCK_SPACING);i++)for(let j=Math.floor(z0/WIND_ROCK_SPACING);j<=Math.ceil(z1/WIND_ROCK_SPACING);j++){
   const q=windRockSite(i,j);if(q&&owns(q.x,q.z))rocks.push(q);
@@ -27,16 +27,44 @@ function decorateChunk(group,{x0,z0,x1,z1,soft}){
  if(rocks.length)group.add(placeLibrary(inkRockLibrary(),rocks,soft,'wind-coastal-rocks'));
  for(let i=Math.floor(x0/step);i<=Math.ceil(x1/step);i++)for(let j=Math.floor(z0/step);j<=Math.ceil(z1/step);j++){
   const x=(i+.25+.5*hash(i,j))*step,z=(j+.25+.5*hash(j+55,i))*step;if(!owns(x,z))continue;
-  const t=windTerrain(x,z);if(stopClearance({x,z})||!['corridor','wind'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65||hash(i+62,j)>.64)continue;
+  const t=windTerrain(x,z);
+  // Sparse shore foam lies in the actual shallow sea, following the coast
+  // normal rather than a rectangular decoration pasted on the land.
+  if(t.kind==='sea'&&t.y<seaY-.06&&t.shore> -2.5&&t.shore<-.65&&hash(i+3,j)<.47){
+   const gx=windTerrain(x+.35,z).shore-windTerrain(x-.35,z).shore,gz=windTerrain(x,z+.35).shore-windTerrain(x,z-.35).shore,L=Math.hypot(gx,gz)||1,tx=-gz/L,tz=gx/L;
+   const y=seaY+.016,w=.28+.45*hash(i,j+31),a=[x-tx*w,y,z-tz*w],b=[x+tx*w,y,z+tz*w],mid=[x+gx/L*.09,y,z+gz/L*.09];
+   if(windTerrain(a[0],a[2]).y<seaY-.03&&windTerrain(b[0],b[2]).y<seaY-.03)face(foam,a,b,mid,C(0xddece7));
+  }
+  if(stopClearance({x,z})||!['corridor','wind'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65||hash(i+62,j)>.64)continue;
   // Windswept long coastal grass at varied heights, always rooted on the ground.
   for(let k=0;k<5;k++){
-   const X=x+(hash(k,i+j)-.5)*.66,Z=z+(hash(j+k,i)-.5)*.66,h=.19+.26*hash(k,i*4+j),y=windFloor({x:X,z:Z})-.025;
-   const angle=.3+hash(k+22,j)*1.6,ux=Math.cos(angle),uz=Math.sin(angle),w=.035+hash(j,k)*.02;
+   const before=grass.p.length;
+   const X=x+(hash(k,i+j)-.5)*.66,Z=z+(hash(j+k,i)-.5)*.66,h=.24+.43*hash(k,i*4+j),y=windFloor({x:X,z:Z})-.025;
+   const angle=-.58+hash(k+22,j)*.85,ux=Math.cos(angle),uz=Math.sin(angle),w=.035+hash(j,k)*.02;
    const base=[X,y,Z],mid=[X+ux*h*.27,y+h*.51,Z+uz*h*.27],tip=[X+ux*h*.74,y+h*.93,Z+uz*h*.74],m=C([0x7c8952,0x899c61,0x9eaa71][k%3]);
    for(const s of [-1,1]){const edge=[mid[0]-uz*w*s,mid[1],mid[2]+ux*w*s];face(grass,base,edge,mid,m);face(grass,mid,edge,tip,m.clone().multiplyScalar(.86));}
+   // Silver seed heads and golden grasses make the coastal wind readable
+   // against dark trees. Their vertices use the same blade anchor.
+   if(k<2&&h>.43&&hash(i+11,j)>.38){
+    const upper=[tip[0]+ux*.075,tip[1]+.10,tip[2]+uz*.075],d=.035;
+    const edgeA=[tip[0]-uz*d,tip[1]+.035,tip[2]+ux*d],edgeB=[tip[0]+uz*d,tip[1]+.035,tip[2]-ux*d];
+    face(grass,tip,edgeA,upper,C(0xd9d0a7));face(grass,tip,upper,edgeB,C(0xb8ae81));
+   }
+   for(let a=before;a<grass.p.length;a+=3)anchors.push(X,y,Z,h+.10);
   }
  }
- if(grass.p.length){const m=mesh(grass,leaves);m.name='wind-coastal-grass';group.add(m);}
+ if(grass.p.length){const m=mesh(grass,leaves.clone());m.name='wind-coastal-grass';wind?.grass(m,anchors);group.add(m);}
+ if(foam.p.length){
+  const m=mesh(foam,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,opacity:.39,side:T.DoubleSide}));
+  m.name='wind-shore-foam';m.renderOrder=9;
+  if(wind){const mat=m.material;mat.customProgramCacheKey=()=> 'coastal-foam-pulse';mat.onBeforeCompile=shader=>{
+   shader.uniforms.coastalWindTime=wind.time;
+   shader.vertexShader='varying vec3 coastalFoamAt;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncoastalFoamAt=position;');
+   shader.fragmentShader='uniform float coastalWindTime; varying vec3 coastalFoamAt;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=.62+.38*sin(coastalWindTime*3.+coastalFoamAt.x*.57+coastalFoamAt.z*.41);');
+  };}
+  group.add(m);
+ }
+
 }
 function mountPier(scene,soft){
  const p=WIND_PIER,g=meshData(),z=p.a.z,len=p.b.x-p.a.x;
@@ -101,20 +129,21 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
   const q=regionalGroundSample('world',x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z);
   return {color:new T.Color(...q.rgb),soil:q.mix,cover:q.forest};
  }};
- const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,decorateChunk});
- mountPier(scene,soft);const wave=mountWindSigns(scene,soft),stops=mountWindRoadStops(scene,soft);
+ const wind=createCoastalWind(soft);
+ const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,wind,decorateChunk(group,bounds){decorateChunk(group,{...bounds,wind});}});
+ mountPier(scene,soft);const wave=mountWindSigns(scene,soft),stops=mountWindRoadStops(scene,soft,{wind});
  let west=null,westGroup=null;
  const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16){
   if(!windWalkable(x,z,r))return true;
   if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r);}
   return false;
  }};
- return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:stops.positions,windRoadReady:stops.readyCount,setHandled:stops.setHandled,windfield:true,isResolved:()=>true,
+ return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:stops.positions,windRoadReady:stops.readyCount,setHandled:stops.setHandled,windTime:wind.time,windfield:true,isResolved:()=>true,
   update(t,_opened,cam,hero){
    const nearWest=hero.x<205&&hero.z>104;
    if(nearWest&&!westGroup&&getWesternSource){west=getWesternSource();if(west){if(!west.stage.isResolved())west.stage.setResolved(true);westGroup=mountWesternNeighbor(scene,west,atlas,soft);}}
    if(westGroup)westGroup.visible=nearWest;
-   field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);wave(t);stops.update(t,hero,cam,height);
+   field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);wave(t);stops.update(t,hero,cam,height);wind.update(t,hero);
   },
   chunkCount:field.chunkCount
  };
@@ -123,7 +152,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=windRoadStops1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=windWeather1';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=fieldFocus2';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
@@ -160,24 +189,25 @@ export function buildConnectedWind(scene,soft,atlas,west){
   }
  };
  const props=new T.Group();props.name='wind-field-props';props.position.set(ox,0,oz);
- scene.add(props);mountPier(props,soft);const wave=mountWindSigns(props,soft),stops=mountWindRoadStops(scene,soft,{ox,oz});
- const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,embedded:true,decorateChunk(group,bounds){
+ const wind=createCoastalWind(soft);
+ scene.add(props);mountPier(props,soft);const wave=mountWindSigns(props,soft),stops=mountWindRoadStops(scene,soft,{ox,oz,wind});
+ const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,embedded:true,wind,decorateChunk(group,bounds){
   const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
-  decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft});
+  decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,seaY:SEA});
  }});
  const old=west.obstacles,oldSpawn=west.spawnObstacles;
  function blocks(ox,oz,x,z,r=.16){
   if(x<edge)return old.blocks(ox,oz,x,z,r);
   return !continuousWalkable(x,z,r,true,true)||old.blocks(ox,oz,x,z,r);
  }
- return {...west,height,residentPositions:stops.positions,windRoadReady:stops.readyCount,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
+ return {...west,height,windTime:wind.time,residentPositions:stops.positions,windRoadReady:stops.readyCount,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
  }},connectedWind:true,chunkCount:field.chunkCount,
  update(t,opened,cam,hero,...args){
   west.update(t,opened,cam,hero,...args);
   field.update(hero);
   field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);
-  wave(t);stops.update(t,hero,cam,height);
+  wave(t);stops.update(t,hero,cam,height);wind.update(t,hero);
  }
  };
 }

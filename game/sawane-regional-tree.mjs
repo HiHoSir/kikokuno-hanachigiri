@@ -1,11 +1,11 @@
 import {FOREGROUND_OPACITY,makeForegroundPasses,setForegroundOrder} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {createCanopyForegroundIndex} from './canopy-foreground-index.mjs?v=foregroundUnity1';
+import {createCanopyForegroundIndex} from './canopy-foreground-index.mjs?v=windWeather1';
 import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=rockPaint1';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeUnity1';
 
-export function regionalClearance(mesh,surfaces,precise=false){
+export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
  const focus={value:new T.Vector3(1e5,1e5,1e5)},opponent={value:new T.Vector3(1e5,1e5,1e5)},opponentActive={value:0},active={value:0},trees=[];
  for(const q of surfaces){
   for(let i=0;i<q.p.length;i+=3)trees.push(...q.anchor);
@@ -15,7 +15,7 @@ export function regionalClearance(mesh,surfaces,precise=false){
  const volume=Boolean(mesh.userData.solidTrees||mesh.userData.detailSprays);
  const opacity=FOREGROUND_OPACITY;
  const shade=(material,pass)=>{
-  material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(mesh.userData.foregroundPaint?'-leaf-paint':brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'');
+  material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(mesh.userData.foregroundPaint?'-leaf-paint':brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'')+(windPadding?'-gust-'+windPadding:'');
   material.onBeforeCompile=(s,r)=>{
    brush?.call(material,s,r);
    s.uniforms.regionalFocus=focus;s.uniforms.regionalOpponent=opponent;s.uniforms.regionalOpponentActive=opponentActive;s.uniforms.regionalFadeActive=active;
@@ -32,7 +32,7 @@ export function regionalClearance(mesh,surfaces,precise=false){
      float t=dot(linkTree.xz-cameraPosition.xz,ray)/max(dot(ray,ray),.0001);
      vec2 nearest=cameraPosition.xz+ray*clamp(t,0.,1.);
      float yy=mix(cameraPosition.y,subject.y,clamp(t,0.,1.));
-     float cover=(1.-smoothstep(.23,max(.82,linkTree.w*${precise?'.48':'.40'}),distance(nearest,linkTree.xz)))
+     float cover=(1.-smoothstep(.23,max(.82,linkTree.w*${precise?'.48':'.40'})+${windPadding.toFixed(3)},distance(nearest,linkTree.xz)))
       *smoothstep(-.075,.17,t)*(1.-smoothstep(.91,1.04,t))
       *smoothstep(linkTree.y-.20,linkTree.y+.30,yy)
       *(1.-smoothstep(linkTree.y+linkTree.w*.72,linkTree.y+linkTree.w+.22,yy));
@@ -55,7 +55,7 @@ export function regionalClearance(mesh,surfaces,precise=false){
  for(const m of [depthMat,colorMat])delete m.userData.regionalFocus;
  shade(depthMat,'depth');shade(colorMat,'color');
  if(mesh.userData.canopyCameraFacing)for(const m of [mesh.material,depthMat,colorMat])installCanopyFacing(m,mesh.userData.canopyCameraFacing);
- const subset=createCanopyForegroundIndex(mesh.geometry,surfaces,{precise,volume});
+ const subset=createCanopyForegroundIndex(mesh.geometry,surfaces,{precise,volume,windPadding});
  const depth=new T.Mesh(subset.geometry,depthMat),color=new T.Mesh(subset.geometry,colorMat);
  depth.name=mesh.name+'-fade-depth';color.name=mesh.name+'-fade-color';
  setForegroundOrder(depth,color);mesh.add(depth,color);
@@ -67,7 +67,7 @@ export function regionalClearance(mesh,surfaces,precise=false){
  };
 
 }
-export function regionalWoodland(placements,atlas,name,{height,volumeDistance,volumeBudget,boughAtlas}={}){
+export function regionalWoodland(placements,atlas,name,{height,volumeDistance,volumeBudget,boughAtlas,windPadding=0}={}){
  const middle=atlas?.middle,cedar=atlas?.cedar;
  if(!middle||!cedar||!placements.length)return null;
  const c=[],p=[],group=new T.Group();
@@ -76,8 +76,8 @@ export function regionalWoodland(placements,atlas,name,{height,volumeDistance,vo
  const solid=new Set(near);
  if(solid.size){
   const {mesh,surfaces,edges,edgeAnchors}=makeFieldVolume(near,height,name,boughAtlas);
-  regionalClearance(mesh,surfaces,Boolean(volumeDistance));group.add(mesh);
-  if(edges){regionalClearance(edges,edgeAnchors,Boolean(volumeDistance));group.add(edges);}
+  regionalClearance(mesh,surfaces,Boolean(volumeDistance),windPadding);group.add(mesh);
+  if(edges){regionalClearance(edges,edgeAnchors,Boolean(volumeDistance),windPadding);group.add(edges);}
  }
  for(const tree of placements){
   if(solid.has(tree))continue;
@@ -100,7 +100,7 @@ export function regionalWoodland(placements,atlas,name,{height,volumeDistance,vo
  }
  for(const [surfaces,texture,suffix] of [[c,cedar,'cedars'],[p,middle,'branches']]){
   const mesh=displayComposedTrees(surfaces,texture,name+'-'+suffix);
-  if(mesh){regionalClearance(mesh,surfaces,Boolean(volumeDistance));group.add(mesh);}
+  if(mesh){regionalClearance(mesh,surfaces,Boolean(volumeDistance),windPadding);group.add(mesh);}
  }
  return group;
 }

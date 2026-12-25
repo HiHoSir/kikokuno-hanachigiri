@@ -1,4 +1,4 @@
-import {WIND_STOP_MARKERS,stopSafe} from './wind-road-stops.mjs?v=windRoadStops1';
+import {WIND_STOP_MARKERS,stopSafe} from './wind-road-stops.mjs?v=windWeather1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead} from './encounter-habitats.mjs?v=enemyScale1';
 import {WIND_ENTRY,WIND_JOIN_GATE,WIND_BRIDGE,WIND_LANDMARKS,WIND_PIER,WIND_DOCK,windWalkable,windBridgeAt,windPierAt,windTerrain,walkWind} from './wind-field-model.mjs?v=windRoadStops1';

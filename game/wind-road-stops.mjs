@@ -50,7 +50,14 @@ export function stopPathDistance(p){
 }
 export function stopDistance(p,s){return Math.hypot((p.x-s.x)/s.pad[0],(p.z-s.z)/s.pad[1]);}
 export const stopClearance=p=>WIND_STOPS.some(s=>stopDistance(p,s)<1.08)||stopPathDistance(p)<1.65;
-export const stopSafe=p=>WIND_STOPS.some(s=>stopDistance(p,s)<1.28)||stopPathDistance(p)<1.1;
+// The tea settlement is protected as a precinct, not a few circles on the
+// road. Include its hillside shoulder and the actual connecting footpath.
+export function teaPrecinctSafe(p){
+ const tea=WIND_STOPS[1],dx=(p.x-tea.x)/9.0,dz=(p.z-tea.z)/8.0;
+ if(dx*dx+dz*dz<=1)return true;
+ return tea.path.slice(1).some((q,i)=>segment(p,tea.path[i],q)<3.0);
+}
+export const stopSafe=p=>teaPrecinctSafe(p)||WIND_STOPS.some(s=>stopDistance(p,s)<1.28)||stopPathDistance(p)<1.1;
 export const stopBlocks=(p,r=0)=>WIND_STOP_SOLIDS.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r);
 export function stopGrade(p,y,mainRoad,shore){
  if(p.x<170||p.x>200||p.z<95||p.z>161||shore<.7||mainRoad<1.15)return y;

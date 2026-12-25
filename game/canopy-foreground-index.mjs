@@ -3,7 +3,7 @@ const clamp=t=>Math.min(1,Math.max(0,t));
 
 // Each triangle belongs to exactly one existing tree anchor. Store compact
 // groups in a grid and reuse the source attributes for the two fade draws.
-export function createCanopyForegroundIndex(geometry,surfaces,{precise=false,volume=false}={}){
+export function createCanopyForegroundIndex(geometry,surfaces,{precise=false,volume=false,windPadding=0}={}){
  const count=geometry.attributes.position.count,owners=new Int32Array(count),groups=[],keys=new Map(),cells=new Map(),cell=8;
  let vertex=0;
  for(const q of surfaces){
@@ -18,7 +18,7 @@ export function createCanopyForegroundIndex(geometry,surfaces,{precise=false,vol
   if(last&&last[0]+last[1]===i)last[1]+=3;else ranges.push([i,3]);
  }
  groups.forEach(({anchor:[x,y,z,h]},id)=>{
-  const r=Math.max(.83,h*(precise?.58:.44),(volume?1.96:1.18)+h*.62);
+  const r=Math.max(.83,h*(precise?.58:.44),(volume?1.96:1.18)+h*.62)+windPadding;
   for(let i=Math.floor((x-r)/cell);i<=Math.floor((x+r)/cell);i++)for(let j=Math.floor((z-r)/cell);j<=Math.floor((z+r)/cell);j++){
    const key=i+','+j;let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(id);
   }
@@ -36,8 +36,8 @@ export function createCanopyForegroundIndex(geometry,surfaces,{precise=false,vol
    const [x,y,z,h]=groups[id].anchor,bx=x-cam.x,bz=z-cam.z,t=(bx*rx+bz*rz)/len;
    // Conservative CPU broad phase; the existing whole-tree shader remains
    // authoritative. Preserve near-camera protection and both battle actors.
-   if(((t>-.076&&t<1.041)&&Math.hypot(bx-rx*clamp(t),bz-rz*clamp(t))<Math.max(.83,h*(precise?.58:.44)))||
-      (Math.hypot(bx,bz)<(volume?1.96:1.18)+h*.62&&cam.y>y-1.08&&cam.y<y+h+1.15))selected.add(id);
+   if(((t>-.076&&t<1.041)&&Math.hypot(bx-rx*clamp(t),bz-rz*clamp(t))<Math.max(.83,h*(precise?.58:.44))+windPadding)||
+      (Math.hypot(bx,bz)<(volume?1.96:1.18)+h*.62+windPadding&&cam.y>y-1.08&&cam.y<y+h+1.15))selected.add(id);
   }
  }
  return {geometry:view,update(hero,cam,enemy=null){

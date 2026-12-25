@@ -1,10 +1,11 @@
+export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=windWeather1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import * as defaultModel from './world-expedition-model.mjs?v=worldAtlasMain1';
@@ -42,7 +43,7 @@ function groundColor(t,dx,dz){
  color.multiplyScalar(.96+.13*Math.tanh(dx*.46-dz*.66)+.06*(wig-.5));
  return {color,soil:Math.max(path,1-cl(t.shore/2.8),t.dry??0,t.crack),cover:t.forest*.72};
 }
-export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaultModel,decorateChunk,embedded=false}={}){
+export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaultModel,decorateChunk,embedded=false,wind=null}={}){
  const {WORLD_WIDTH,WORLD_HEIGHT,UNIT,GRID_CHUNK,GRID_SEGMENTS,terrain,floor,delta,artPoint,BRIDGE,LAKES,RIVERS,STORM,STRUCTURES,TREE_SPACING,treeSite,LANDMARKS}=model;
  const regional=Boolean(model.regionDecor),drawRadius=regional?86:109;
  const originX=model.originX??0,originZ=model.originZ??0,waterY=model.waterY??0,treeX=model.treeGridX??0,treeZ=model.treeGridZ??0;
@@ -146,14 +147,18 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   if(hasLand){
    for(let a=Math.floor((x0-treeX)/TREE_SPACING);a<=Math.ceil((x1-treeX)/TREE_SPACING);a++)for(let b=Math.floor((z0-treeZ)/TREE_SPACING);b<=Math.ceil((z1-treeZ)/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage)});}}
    if(treeRows.length){
-    const woods=atlas&&regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y});
-    if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});group.add(woods);}
-    else for(const t of treeRows){
+    const woods=atlas&&regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y,windPadding:wind?.padding??0});
+    if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});wind?.canopy(woods);group.add(woods);}
+    else {const fallback=wind?meshData():g,anchors=[];for(const t of treeRows){
+     const before=fallback.p.length;
      // Asset-load failure only: keep the physical trunks visible so that
      // an invisible tree does not block the player. Normal trees use atlas.
-     cube(g,t.x,t.y,t.z,.35,t.sy*.60,.35,0x755943);
-     appendWeatheredStone(g,{x:t.x,y:t.y+t.sy*.45,z:t.z,rx:t.sx*.38,height:t.sy*.60,rz:t.sz*.38,color:0x587342});
+     cube(fallback,t.x,t.y,t.z,.35,t.sy*.60,.35,0x755943);
+     appendWeatheredStone(fallback,{x:t.x,y:t.y+t.sy*.45,z:t.z,rx:t.sx*.38,height:t.sy*.60,rz:t.sz*.38,color:C(0x587342)});
+     if(wind)for(let a=before;a<fallback.p.length;a+=3)anchors.push(t.x,t.y,t.z,t.sy);
     }
+    if(wind&&fallback.p.length){const o=mesh(fallback);o.material=woodMat.clone();o.name='wind-tree-fallback';o.geometry.setAttribute('treeAnchor',new T.Float32BufferAttribute(anchors,4));wind.canopy(o);group.add(o);}
+   }
    }
    for(const q of STRUCTURES.filter(q=>q.x>=x0&&q.x<x1&&q.z>=z0&&q.z<z1)){
     const g=meshData(),y=floor(q,stage);
@@ -183,7 +188,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  }
  // A chunk owns its tree materials and geometry, but shares terrain/sea/props
  // materials and atlas textures. Dispose owned GPU resources on eviction.
- function evict(o){scene.remove(o.group);const mats=new Set(),geoms=new Set();o.group.traverse(n=>{if(n.geometry)geoms.add(n.geometry);if(n.material&&!([landMaterial,waterMaterial,woodMat].includes(n.material)))mats.add(n.material);});for(const g of geoms)g.dispose();for(const m of mats)m.dispose();}
+ function evict(o){wind?.release(o.group);scene.remove(o.group);const mats=new Set(),geoms=new Set();o.group.traverse(n=>{if(n.geometry)geoms.add(n.geometry);if(n.material&&!([landMaterial,waterMaterial,woodMat].includes(n.material)))mats.add(n.material);});for(const g of geoms)g.dispose();for(const m of mats)m.dispose();}
  let updateKey='',tick=0;
  function update(p){
   tick++;farSea.position.x=p.x;farSea.position.z=p.z;
