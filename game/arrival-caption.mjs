@@ -1,4 +1,4 @@
-import {windBridgeAt,windTerrain} from './wind-field-model.mjs?v=windConnect1';
+import {windBridgeAt,windTerrain} from './wind-field-model.mjs?v=directWorld1';
 import {setRubyText} from './furigana.mjs?v=windConnect1';
 
 export const ARRIVAL_CAPTION_MS=2350;

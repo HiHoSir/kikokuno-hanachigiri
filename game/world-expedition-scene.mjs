@@ -110,7 +110,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){
    const n=k*(N+1)+l,t=samples[n],x=x0+l*dx,z=z0+k*dz;
    const ax=samples[k*(N+1)+Math.max(0,l-1)].y,bx=samples[k*(N+1)+Math.min(N,l+1)].y,az=samples[Math.max(0,k-1)*(N+1)+l].y,bz=samples[Math.min(N,k+1)*(N+1)+l].y;
-   const {color,soil:sp,cover:f}=groundColor(t,(bx-ax)/(2*dx),(bz-az)/(2*dz));pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);
+   const {color,soil:sp,cover:f}=model.groundPaint?.(t,x,z)??groundColor(t,(bx-ax)/(2*dx),(bz-az)/(2*dz));pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);
    waterPos.push(x,0,z);const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }

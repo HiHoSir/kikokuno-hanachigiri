@@ -1,8 +1,9 @@
 // The existing western field is not replaced. This is an additional regional
-// terrain after the actual earthland exit, in the approved world-map coordinates.
+// terrain directly adjoining the restored western broad-field exit.
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
-import {geography as oldGeography} from './overland.mjs?v=fieldFocus2';
+import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=fieldFocus2';
+import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=directWorld1';
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const pt=(x,z)=>Object.freeze({x,z}),ap=A.artPoint;
@@ -15,23 +16,32 @@ const polyDistance=(p,ps)=>{let inside=false,d=Infinity;for(let i=0,j=ps.length-
 // Rounded, irregular coastal envelope based on the approved hatched joining region.
 const corridor=[[145,151],[155,149],[160,141],[166,137],[169,127],[175,119],[179,108],[181,100],[181,94],[184,87],[191,86],[197,86],[202,93],[203,101],[199,109],[195,116],[198,125],[203,133],[198,143],[193,151],[186,159],[180,166],[175,174],[168,179],[158,179],[150,179],[145,171]].map(([x,z])=>pt(x,z));
 const island=COASTS.wind.map(([x,z])=>pt(x*A.UNIT,z*A.UNIT));
-export const WEST_REGION_OFFSET=Object.freeze({x:85,z:175}); // translated preserved terrain, never rescaled
+export {WEST_REGION_OFFSET}; // translated preserved terrain, never rescaled
 export const WIND_BRIDGE=Object.freeze({...A.BRIDGE,width:1.45,extend:1.5,decorate:true});
 const {a,b}=WIND_BRIDGE;
 const unit=(p,q)=>{const d=dist(p,q);return [(q.x-p.x)/d,(q.z-p.z)/d];};
+// Existing windfield coordinates remain valid for previous saves. The new
+// short road joins the exact old broad-field gate under a pure translation.
 export const WIND_ENTRY=pt(161,165),WIND_START=pt(164,165);
+export const WIND_JOIN_GATE=EARTH_WIND_JOIN;
+export const WIND_JOIN_START=EARTH_WIND_START;
+const OLD_EDGE=WORLD_EAST_LIMIT+WEST_REGION_OFFSET.x;
+export const WIND_JOIN_ROAD=Object.freeze([WIND_JOIN_GATE,WIND_JOIN_START,pt(152,165.2),pt(156,165),WIND_ENTRY,WIND_START]);
+const joinSegments=WIND_JOIN_ROAD.slice(1).map((q,i)=>[WIND_JOIN_ROAD[i],q]);
+const joinDistance=p=>Math.min(...joinSegments.map(([a,b])=>segment(p,a,b)));
 export const WIND_LOCAL_GATE=pt(6,-10.8),WIND_LOCAL_BACK=pt(5.65,-9.25);
 export const WIND_VILLAGE=ap(638,115),WIND_SHRINE=ap(643,88),WIND_LOOKOUT=ap(579,135),WIND_DOCK=A.DOCKS.wind;
 export const WIND_PIER=Object.freeze({a:pt(WIND_DOCK.x+.4,WIND_DOCK.z),b:pt(WIND_DOCK.x+5.5,WIND_DOCK.z),width:.86,y:1.02});
 export function windPierAt(p,r=0){return p.x>=WIND_PIER.a.x+r&&p.x<=WIND_PIER.b.x-r&&Math.abs(p.z-WIND_PIER.a.z)<=WIND_PIER.width-r;}
 export const WIND_ROADS=Object.freeze([
+ WIND_JOIN_ROAD,
  [WIND_START,pt(168,164),pt(175,156),pt(184,146),pt(186,126),pt(191,111),pt(195,101),a,b,ap(620,128),WIND_VILLAGE,WIND_DOCK],
  [ap(620,128),ap(610,143),WIND_LOOKOUT],
  [WIND_VILLAGE,ap(625,101),ap(642,94),WIND_SHRINE],
  [WIND_VILLAGE,ap(634,135),ap(645,140),ap(650,128),WIND_DOCK],
  [WIND_DOCK,pt(WIND_DOCK.x+4.8,WIND_DOCK.z)],
  ].map(Object.freeze));
-const allRoads=[[WIND_ENTRY,WIND_START],...WIND_ROADS];
+const allRoads=WIND_ROADS;
 const segments=allRoads.flatMap(row=>row.slice(1).map((p,i)=>[row[i],p]));
 function roadDistance(p){let d=Infinity;for(const [a,b] of segments)d=Math.min(d,segment(p,a,b));return d;}
 const [bu,bv]=unit(a,b),length=dist(a,b);
@@ -44,7 +54,8 @@ const oldBounds=p=>p.x>=27&&p.x<=175&&p.z>=109&&p.z<=214;
 const oldSample=p=>{if(!oldBounds(p))return null;return oldGeography(p.x-WEST_REGION_OFFSET.x,p.z-WEST_REGION_OFFSET.z,false,true);};
 export function windTerrain(x,z){
  const p={x,z},near=p.x>=140&&p.x<=245&&p.z>=28&&p.z<=185;
- const road=near?roadDistance(p):Infinity,bridge=windBridgeAt(p),o=oldSample(p);
+ const road=near?roadDistance(p):Infinity,bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
+ const joining=join<4.0&&x>=WIND_JOIN_GATE.x-1&&x<=WIND_START.x;
  const c=near?polyDistance(p,corridor):-40,i=near?polyDistance(p,island):-40;
  const detail=.38*Math.sin(.69*x+.53*z)+.18*Math.cos(1.12*z-.36*x);
  const signed=Math.max(c,i)+detail;
@@ -55,8 +66,9 @@ export function windTerrain(x,z){
  if(future&&['forest','fire','east','light','south','southsmall','center'].includes(future.region)&&future.shore>signed&&future.shore>old)return {...future,road,bridge,region:'adjacent'};
  const shore=Math.max(signed,old);
  const region=i>c?'wind':'corridor';
- if(old>signed&&old>0){
-  const lake=o.l<0;return {x,z,shore:old,region:'preserved',kind:lake?'lake':'land',y:o.y,road:Math.min(o.road,o.east,o.side),forest:lake?0:.50*smooth(.25,3.5,Math.min(o.road,o.east,o.side)),ridge:0,crack:0,ravine:0,bridge};
+ if(old>0&&((joining&&x<=OLD_EDGE)||(!joining&&old>signed))){
+  const oldRoad=Math.min(o.road,o.east,o.side,joining?join:Infinity),lake=o.l<0;
+  return {x,z,shore:old,region:'preserved',kind:lake?'lake':'land',y:o.y,road:oldRoad,forest:lake?0:.50*smooth(.25,3.5,oldRoad),ridge:0,crack:0,ravine:0,bridge};
  }
  if(shore<=0)return {x,z,shore,region:'sea',kind:'sea',y:Math.max(-5,shore*.38-.025),road,forest:0,ridge:0,crack:0,ravine:0,bridge};
  let hill=region==='wind'?Math.max(0,A.terrain(x,z,2).y-.9):ridge(x,z);
@@ -69,6 +81,15 @@ export function windTerrain(x,z){
  if(old>0&&signed>0){
   const blend=smooth(0,5,signed-old);
   y=o.y*(1-blend)+y*blend;
+ }
+ // New street only, beyond the old playable east edge. Meet the literal
+ // old surface height at the edge, then grade down to the existing wind
+ // entrance without changing the rest of the peninsula.
+ if(joining&&x>OLD_EDGE&&x<WIND_ENTRY.x+1.2){
+  const start=oldGeography(WORLD_EAST_LIMIT,z-WEST_REGION_OFFSET.z,false,true).y;
+  const f=smooth(OLD_EDGE,WIND_ENTRY.x,x),end=.93+.06*Math.sin((z-WIND_ENTRY.z)*.3);
+  const gradeY=start*(1-f)+end*f,weight=(1-smooth(1.35,3.9,join))*(1-smooth(WIND_ENTRY.x,WIND_ENTRY.x+1.2,x));
+  y=y*(1-weight)+gradeY*weight;
  }
  // The joins have real hill shoulders; no invisible movement rails.
  const forest=clamp((.33+.46*smooth(1.3,5,hill)+.13*Math.sin(.18*x-.15*z))*(1-path)*smooth(.75,4,shore));
@@ -101,7 +122,7 @@ export function windTreeSite(i,j){
  const x=(i+.18+.64*hash(i,j))*WIND_TREE_SPACING,z=(j+.18+.64*hash(j,i+37))*WIND_TREE_SPACING;
  if(x<25||x>370||z<10||z>230)return null;
  const t=windTerrain(x,z);
- if(t.kind!=='land'||t.shore<1.55||t.road<2.55||t.forest<.25||hash(i+17,j)>t.forest*.94)return null;
+ if(t.region==='preserved'||t.kind!=='land'||t.shore<1.55||t.road<2.55||t.forest<.25||hash(i+17,j)>t.forest*.94)return null;
  if(WIND_LANDMARKS.some(q=>dist(q,{x,z})<3.5)||WIND_STRUCTURES.some(q=>dist(q,{x,z})<Math.max(q.w,q.d)*.65+1.1)||dist({x,z},WIND_ENTRY)<3.0||windBridgeAt({x,z},-1.0))return null;
  const k=hash(i+13,j+9),h=2.85+1.65*k,coast=t.shore<6.2;
  return {x,z,y:windFloor({x,z}),kind:coast||k<.42?'pine':k<.78?'cedar':'maple',sx:h*.86,sy:h,sz:h*.81,angle:k*6.28};
@@ -130,11 +151,12 @@ function propsBlock(p,r){
 }
 export function windWalkable(x,z,r=.16){
  const p={x,z};
- if(!Number.isFinite(x)||!Number.isFinite(z)||x<158.8||x>249||z<28||z>181)return false;
+ if(!Number.isFinite(x)||!Number.isFinite(z)||x<WIND_JOIN_GATE.x-.75||x>249||z<28||z>181)return false;
  if(windBridgeAt(p,r)||windPierAt(p,r))return true;
  if(propsBlock(p,r))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{
   const X=x+dx,Z=z+dz,t=windTerrain(X,Z);if(windBridgeAt({x:X,z:Z})||windPierAt({x:X,z:Z}))return true;
+  if(t.region==='preserved')return joinDistance({x:X,z:Z})<2.55&&overlandWalkable(X-WEST_REGION_OFFSET.x,Z-WEST_REGION_OFFSET.z,0,false,true);
   if(!['wind','corridor'].includes(t.region)||t.kind!=='land'||t.shore<.32)return false;
   return t.y<8.2||t.road<2.2;
  });
@@ -149,7 +171,7 @@ export function walkWind(p,u,v,len,obstacles){
 export function windTravelOptions(zone,crossed,resolved){
  if(!crossed||!resolved)return [];
  return zone==='earthland'?[{id:'windfield-enter',at:WIND_LOCAL_GATE,through:[0,-1],halfWidth:1.25,map:'windfield',position:WIND_START,forward:[1,0],label:'風鳴き橋への道',caption:'風鳴き橋への道'}]:
- zone==='windfield'?[{id:'windfield-return',at:WIND_ENTRY,through:[-1,0],halfWidth:1.25,map:'earthland',position:WIND_LOCAL_BACK,forward:[0,1],label:'山の向こうの大地',caption:'山の向こうの大地'}]:[];
+ zone==='windfield'?[{id:'windfield-return',at:WIND_JOIN_GATE,through:[-1,0],halfWidth:1.2,map:'world',position:EARTH_NEXT_RETURN,forward:[-1,0],label:'西の大地',caption:'西の大地'}]:[];
 }
 export const WIND_MODEL=Object.freeze({
  WORLD_WIDTH:A.WORLD_WIDTH,WORLD_HEIGHT:A.WORLD_HEIGHT,UNIT:A.UNIT,GRID_CHUNK:WIND_GRID_CHUNK,GRID_SEGMENTS:WIND_GRID_SEGMENTS,

@@ -1,4 +1,4 @@
-import {windWalkable} from './wind-field-model.mjs?v=windConnect1';
+import {windWalkable} from './wind-field-model.mjs?v=directWorld1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=worldPreserve1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=treasure1';
 import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=inspectReach1';

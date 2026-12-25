@@ -1,8 +1,10 @@
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat} from './world-expedition-scene.mjs?v=windConnect1';
+import {makeExpeditionScene,makeWorldBoat} from './world-expedition-scene.mjs?v=directWorld1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=rockPaint1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable} from './wind-field-model.mjs?v=windConnect1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable} from './wind-field-model.mjs?v=directWorld1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -66,12 +68,52 @@ function mountWindSigns(scene,soft){
   v.needsUpdate=true;if(!soft)cloth.geometry.computeVertexNormals();
  }};
 }
-export function buildWindField(scene,soft=false,atlas=null){
- const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model:WIND_MODEL,decorateChunk});
+// Draw actual existing landmarks and forest positions on the other side of
+// the seam. The old field remains its own canonical scene. Meshes share
+// its geometry/materials, not a newly invented substitute settlement.
+function mountWesternNeighbor(scene,source,atlas,soft){
+ const group=new T.Group();group.name='preserved-western-neighborhood';
+ const {x:dx,z:dz}=WEST_REGION_OFFSET;
+ for(const original of source.stage.neighborObjects??[]){
+  const copy=original.clone(true);copy.position.x+=dx;copy.position.z+=dz;
+  copy.traverse(o=>{o.castShadow=false;if(/foreground|fade-/i.test(o.name))o.visible=false;});
+  group.add(copy);
+ }
+ const rows=[],seen=new Set();
+ source.scene.traverse(o=>{
+  for(const p of o.userData.natureCanopies??[]){
+   if(p.x<8||p.x>65||p.z<-55||p.z>28)continue;
+   const x=p.x+dx,z=p.z+dz,key=p.x+':'+p.z+':'+p.kind;
+   if(seen.has(key)||windTerrain(x,z).region!=='preserved')continue;
+   seen.add(key);rows.push({...p,x,z,y:windFloor({x,z})+p.y-source.stage.height(p.x,p.z)});
+  }
+ });
+ const trees=regionalWoodland(rows,atlas,'preserved-western-forest',{height:(x,z)=>windFloor({x,z})});
+ if(trees){trees.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});group.add(trees);}
+ else for(const name of ['overland-forest','overland-dense-forest']){const o=source.scene.getObjectByName(name);if(o){const copy=o.clone(true);copy.position.x+=dx;copy.position.z+=dz;group.add(copy);}}
+ scene.add(group);return group;
+}
+export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null){
+ const model={...WIND_MODEL,groundPaint(t,x,z){
+  if(t.region!=='preserved'||t.kind!=='land')return null;
+  const q=regionalGroundSample('world',x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z);
+  return {color:new T.Color(...q.rgb),soil:q.mix,cover:q.forest};
+ }};
+ const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,decorateChunk});
  mountPier(scene,soft);const wave=mountWindSigns(scene,soft);
- const height=(x,z)=>windFloor({x,z}),obstacles={blocks(_x,_z,x,z,r=.16){return !windWalkable(x,z,r);}};
+ let west=null,westGroup=null;
+ const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16){
+  if(!windWalkable(x,z,r))return true;
+  if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r);}
+  return false;
+ }};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],windfield:true,isResolved:()=>true,
-  update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);wave(t);},
+  update(t,_opened,cam,hero){
+   const nearWest=hero.x<205&&hero.z>104;
+   if(nearWest&&!westGroup&&getWesternSource){west=getWesternSource();if(west){if(!west.stage.isResolved())west.stage.setResolved(true);westGroup=mountWesternNeighbor(scene,west,atlas,soft);}}
+   if(westGroup)westGroup.visible=nearWest;
+   field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);wave(t);
+  },
   chunkCount:field.chunkCount
  };
 }

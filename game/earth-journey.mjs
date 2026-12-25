@@ -15,6 +15,10 @@ export const EARTH_WORLD_NORTH_RETURN=Object.freeze({x:47.65,z:-12.1});
 export const EARTH_WORLD_CRACK=Object.freeze({x:48.8,z:-8.15,r:1.4});
 export const EARTH_NEXT_GATE=Object.freeze({x:61.5,z:-10,r:.90});
 export const EARTH_NEXT_RETURN=Object.freeze({x:59.95,z:-10});
+// Chapter exit and the wind region share one untranslated scale and one seam.
+export const WEST_REGION_OFFSET=Object.freeze({x:85,z:175});
+export const EARTH_WIND_JOIN=Object.freeze({x:EARTH_NEXT_GATE.x+WEST_REGION_OFFSET.x,z:EARTH_NEXT_GATE.z+WEST_REGION_OFFSET.z});
+export const EARTH_WIND_START=Object.freeze({x:EARTH_WIND_JOIN.x+1.55,z:EARTH_WIND_JOIN.z});
 // Old village mine coordinates retained only as a legacy save landmark.
 export const CLAY_GATE=Object.freeze({x:-9.45,z:-10.8,r:.85});
 export const CLAY_RETURN=Object.freeze({x:-9.45,z:-9.25});
@@ -149,7 +153,7 @@ export function earthTravelOptions(zone,crossed=false,resolved=false){
  route('earth-enter',EARTH_WORLD_GATE,'earth',EARTH_START,[.87,-.48],[0,-1],'土鈴の里',1.25),
  route('clay-enter',CLAY_WORLD_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟',0.92),
  ...(resolved?[route('earth-north-enter',EARTH_WORLD_NORTH,'earth',EARTH_RETURN,[0,1],[0,1],'土鈴の里',0.57),
- route('earth-next',EARTH_NEXT_GATE,'earthland',EAST_START,[1,0],[0,-1],'山の向こうの大地',1.2)]:[])]:
+ route('earth-next',EARTH_NEXT_GATE,'windfield',EARTH_WIND_START,[1,0],[1,0],'風鳴き橋への道',1.2)]:[])]:
  zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-.87,.48],'北東の大陸・フィールド',1.35),
  ...(resolved?[route('earth-east',EARTH_EXIT,'world',EARTH_WORLD_NORTH_RETURN,[0,-1],[0,-1],'北東の大陸・フィールド',1.35)]:[])]:
  zone==='clay'?[route('clay-return',CLAY_ENTRY,'world',CLAY_WORLD_RETURN,[0,1],[0,1],'北東の大陸・フィールド',1.35)]:
