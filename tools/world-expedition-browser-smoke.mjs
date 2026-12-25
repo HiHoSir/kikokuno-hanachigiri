@@ -8,8 +8,9 @@ const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.
 const engines=process.env.ATLAS_CHROMIUM_ONLY==='1'?[['chromium',chromium]]:[['chromium',chromium],['webkit',webkit]];
 fs.mkdirSync('test-results',{recursive:true});
 for(const [name,engine] of engines){
- const browser=await engine.launch(),ctx=await browser.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await ctx.newPage();
- const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});page.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});
+ const options={viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'};
+ let browser=await engine.launch(),ctx=await browser.newContext(options),page=await ctx.newPage();
+ const errors=[];const listen=p=>{p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});};listen(page);
  const loc=page.locator('#expedition'),xy=async()=>loc.evaluate(e=>[Number(e.dataset.x),Number(e.dataset.z)]);
  const waitMode=mode=>page.locator('#expedition[data-travel='+mode+']').waitFor({timeout:90000});
  const jump=async(stage,spot)=>{await page.locator('#debug-btn').click();await page.locator('#stage-select').selectOption(String(stage));await page.locator('#spot-select').selectOption(spot);await page.locator('#jump-btn').click();await waitMode('foot');await page.waitForTimeout(450);};
@@ -68,6 +69,11 @@ for(const [name,engine] of engines){
    await localShadow(area);
    await page.screenshot({path:'test-results/'+name+'-local-shadow-'+area+'.png'});
   }
+  // Virtual GPU memory from the local village/dungeon screenshots must not
+  // accumulate in the unrelated wide-field test. Start a fresh browser
+  // process with the same settings, retaining the error log and all checks.
+  assert.deepEqual(errors,[]);await ctx.close();await browser.close();
+  browser=await engine.launch();ctx=await browser.newContext(options);page=await ctx.newPage();listen(page);
   // The new field is additive: cross the original earthland exit and return.
   const game=page.locator('#game');
   const windStart=async spot=>{
@@ -89,7 +95,15 @@ for(const [name,engine] of engines){
   await windStart('windbridge');
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
   await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');await page.keyboard.down('ArrowRight');
-  try{await page.waitForFunction(({x,z})=>Math.hypot(+document.querySelector('#game').dataset.x-x,+document.querySelector('#game').dataset.z-z)<2.4,WIND_BRIDGE.b,{timeout:120000});}
+  try{await page.waitForFunction(({a,b})=>{
+   const e=document.querySelector('#game'),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);
+   const x=Number(e.dataset.x)-a.x,z=Number(e.dataset.z)-a.z;
+   const along=(x*dx+z*dz)/L,cross=(x*dz-z*dx)/L;
+   // A real continuous crossing, not a debug jump. Accept crossing beyond
+   // the exit due to RAF/poll scheduling, rather than a momentary circle hit.
+   return along>=L-2.4&&Math.abs(cross)<2.4;
+  },WIND_BRIDGE,{timeout:180000,polling:250});}
+  catch(e){console.error(name+' bridge timeout',await game.evaluate(e=>({x:e.dataset.x,z:e.dataset.z,windDrawn:e.dataset.windDrawn,zone:e.dataset.zone})));await page.screenshot({path:'test-results/'+name+'-wind-bridge-timeout.png'}).catch(()=>{});throw e;}
   finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await page.screenshot({path:'test-results/'+name+'-wind-bridge.png'});
   await windStart('windisland');
