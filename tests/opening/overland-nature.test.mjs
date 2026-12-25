@@ -5,6 +5,8 @@ import {Scene} from '../../game/assets/three.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
 import {overlandWalkable,OVERLAND_START,walkOverland} from '../../game/overland.mjs';
 import * as nature from '../../game/overland-nature.mjs';
+import {ATLAS_START,ATLAS_VISTA,atlasWalkable} from '../../game/world-atlas-connections.mjs';
+import {atlasAction,atlasNatureMarker} from '../../game/world-atlas-field.mjs';
 const {NATURE_HINT,fieldNatureAction,fieldNatureMarker}=nature;
 
 test('only the wind clue can be examined and only in its near circle',()=>{
@@ -60,7 +62,18 @@ test('the overlook stone has a nearby cursor and a matching faced tap even witho
  assert.equal(fieldNatureAction(far,[-1,0]),null);
  assert.equal(fieldNatureMarker(OVERLAND_START),false);
  const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
- assert.match(app,/\['wind-stone',NATURE_HINT.x,0,NATURE_HINT.z,'wind-stone'\]/);
- assert.match(app,/fieldNatureMarker\(hero\).*'wind-stone'/);
- assert.match(app,/fieldNatureAction\(hero,face\)/);
+ // The shipped world now uses the approved atlas coordinates: retain every
+ // behavioral check, including facing and the marker range.
+ const atlasNear={x:ATLAS_VISTA.x+2,z:ATLAS_VISTA.z},atlasFar={x:ATLAS_VISTA.x+2.8,z:ATLAS_VISTA.z};
+ assert.ok(atlasWalkable(ATLAS_VISTA.x,ATLAS_VISTA.z));
+ assert.equal(atlasNatureMarker(atlasNear),true);
+ assert.equal(atlasAction(atlasNear,[-1,0],false)?.id,'wind-stone');
+ assert.equal(atlasAction(atlasNear,[1,0],false),null);
+ assert.equal(atlasNatureMarker(atlasFar),false);
+ assert.equal(atlasAction(atlasFar,[-1,0],false),null);
+ assert.equal(atlasNatureMarker(ATLAS_START),false);
+ assert.match(app,/\['wind-stone',ATLAS_VISTA.x,0,ATLAS_VISTA.z,'wind-stone'\]/);
+ assert.match(app,/atlasNatureMarker\(hero\).*'wind-stone'/);
+ assert.match(app,/atlasAction\(hero,face,lakeCrossed\)/);
 });
+
