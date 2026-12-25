@@ -53,6 +53,21 @@ for(const [name,engine] of engines){
   try{await page.locator('#game[data-zone=lake]').waitFor({timeout:25000});}
   finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   assert.deepEqual(errors,[]);
+  // The existing village and dungeon use real light-space shadows; broad
+  // field and wind extension must not acquire this new shadow pass.
+  async function localShadow(area){
+   await page.waitForFunction(area=>{try{const d=JSON.parse(document.querySelector('#game').dataset.localShadow);return d.area===area&&d.map&&d.matrixValid&&d.casters>0&&d.receivers>0;}catch{return false}},area,{timeout:90000});
+   const first=JSON.parse(await page.locator('#game').getAttribute('data-local-shadow'));
+   await page.waitForTimeout(500);
+   assert.equal(JSON.parse(await page.locator('#game').getAttribute('data-local-shadow')).updates,first.updates,'idle shadow map is cached');
+  }
+  await localShadow('lake');
+  for(const [area,preview] of [['earth','earth-kilns'],['clay','earth-cave-mine']]){
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&preview='+preview+'&v=localCastShadow1');
+   await page.locator('#game[data-ready=true][data-zone='+area+']').waitFor({timeout:120000});
+   await localShadow(area);
+   await page.screenshot({path:'test-results/'+name+'-local-shadow-'+area+'.png'});
+  }
   // The new field is additive: cross the original earthland exit and return.
   const game=page.locator('#game');
   const windStart=async spot=>{
@@ -65,6 +80,7 @@ for(const [name,engine] of engines){
   try{await page.locator('#game[data-zone=windfield]').waitFor({timeout:90000});}
   finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
+  assert.equal(await game.getAttribute('data-local-shadow'),'off');
   await page.screenshot({path:'test-results/'+name+'-wind-entry.png'});
   await page.keyboard.down('Shift');await page.keyboard.down('ArrowLeft');
   try{await page.locator('#game[data-zone=earthland]').waitFor({timeout:90000});}

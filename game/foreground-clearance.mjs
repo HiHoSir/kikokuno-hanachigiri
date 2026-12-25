@@ -148,7 +148,7 @@ export function createBatchedForegroundClearance(groups,{soft=false}={}){
    apply.push(alpha=>{
     const active=alpha<.995;if(active!==record.active){record.active=active;dirty.add(batch);}
     if(active&&!slice){
-     slice=new T.Mesh(range,source.material);slice.name=source.name+'-foreground-'+id;slice.raycast=()=>{};source.add(slice);fade=createObjectFade(slice);
+     slice=new T.Mesh(range,source.material);slice.castShadow=source.castShadow;slice.receiveShadow=source.receiveShadow;slice.name=source.name+'-foreground-'+id;slice.raycast=()=>{};source.add(slice);fade=createObjectFade(slice);
     }
     if(slice){slice.visible=active;fade(alpha);}
    });

@@ -1,4 +1,4 @@
-import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';

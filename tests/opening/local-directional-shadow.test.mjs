@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../../game/assets/three.mjs';
+import {localShadowProfile,shadowAnchor,shadowCasterRole,shadowReceiverRole,installLocalDirectionalShadows,caveShadowWeight} from '../../game/local-directional-shadow.mjs';
+import {CLAY_TORCHES} from '../../game/clay-layout.mjs';
+test('only the approved villages and cave receive the new directional shadows',()=>{
+ for(const area of ['world','windfield','earthland','field','valley','tenyo','island','room'])assert.equal(localShadowProfile(area),null,area);
+ for(const area of ['lake','earth','clay'])assert.ok(localShadowProfile(area));
+ assert.equal(localShadowProfile('lake',true),null);
+});
+test('bounded static light is on the exploration camera side; refresh is snapped',()=>{
+ const p=localShadowProfile('lake'), a=shadowAnchor({x:1,z:1},p), b=shadowAnchor({x:2,z:2},p), c=shadowAnchor({x:19,z:1},p);
+ assert.deepEqual(a,b);assert.notDeepEqual(a,c);
+ assert.ok(p.direction[0]<0&&p.direction[2]>0&&p.direction[1]>0);
+ assert.ok(p.mapSize<=1024&&p.extent<=24);
+});
+test('classifies actual static scenery and excludes water, dynamic actors, fades and cave ceiling',()=>{
+ assert.equal(shadowReceiverRole('lake',{name:'',userData:{surface:true}}),true);
+ assert.equal(shadowReceiverRole('clay',{name:'earth-broken-terrain',userData:{}}),true);
+ assert.equal(shadowReceiverRole('clay',{name:'cave-solid-rock-1',userData:{}}),true);
+ assert.equal(shadowCasterRole('clay',['cave-solid-rock-1']),false);
+ for(const n of ['lake-water-level','lakeside-cottages-foreground-inn','earth-resident-1','cave-torch-flames','cave-connected-rock-vault','cave-spring-water'])assert.equal(shadowCasterRole('lake',[n])||shadowCasterRole('clay',[n]),false,n);
+ assert.equal(shadowCasterRole('lake',['lakeside-grove','lakeside-grove-branches']),true);
+ assert.equal(shadowCasterRole('earth',['earth-building-inn']),true);
+ assert.equal(shadowCasterRole('clay',['clay-torch-fixtures','']),true);
+});
+test('torch-lit cave floor retains illumination',()=>{
+ const torch=CLAY_TORCHES[0];assert.ok(caveShadowWeight(torch.x,torch.z)<.3);
+ assert.ok(caveShadowWeight(100,100)>.95);
+});
+test('scene installation uses original light and geometry, not a duplicated floor',()=>{
+ const scene=new T.Scene(),light=new T.DirectionalLight(),ground=new T.Mesh(new T.PlaneGeometry(5,5),new T.MeshBasicMaterial()),tree=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());
+ ground.userData.surface=true;tree.name='lakeside-cottages';scene.add(light,ground,tree);
+ const before=scene.children.length,g=ground.geometry,fn=installLocalDirectionalShadows(scene,'lake');
+ assert.equal(scene.children.length,before+1);assert.equal(ground.geometry,g);assert.equal(ground.castShadow,false);assert.equal(tree.castShadow,true);
+ assert.ok(light.castShadow);assert.equal(light.shadow.autoUpdate,false);
+ fn({x:1,z:1});scene.updateMatrixWorld(true);light.shadow.updateMatrices(light);assert.ok(light.shadow.matrix.elements.every(Number.isFinite));assert.ok(light.shadow.camera.bottom<light.shadow.camera.top);assert.equal(light.shadow.needsUpdate,true);light.shadow.map=new T.WebGLRenderTarget(1,1);light.shadow.needsUpdate=false;fn({x:2,z:2});assert.equal(light.shadow.needsUpdate,false);fn({x:19,z:1});assert.equal(light.shadow.needsUpdate,true);
+});
+test('leaving a local area releases its cached GPU shadow texture and permits recreation',async()=>{
+ const {releaseLocalDirectionalShadow}=await import('../../game/local-directional-shadow.mjs');
+ const scene=new T.Scene(),light=new T.DirectionalLight(),ground=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial()),house=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());
+ ground.userData.surface=true;house.name='lakeside-cottages';scene.add(light,ground,house);
+ const update=installLocalDirectionalShadows(scene,'lake');update({x:0,z:0});const map=new T.WebGLRenderTarget(1024,1024);light.shadow.map=map;light.shadow.needsUpdate=false;
+ let disposed=false;map.addEventListener('dispose',()=>{disposed=true;});releaseLocalDirectionalShadow(scene);
+ assert.equal(disposed,true);assert.equal(light.shadow.map,null);assert.equal(light.shadow.needsUpdate,true);update({x:0,z:0});assert.ok(light.shadow.needsUpdate);
+});

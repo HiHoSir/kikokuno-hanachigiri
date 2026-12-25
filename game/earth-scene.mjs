@@ -4,7 +4,7 @@ import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
 import * as T from './assets/three.mjs';
-import {createForegroundClearance,createObjectFade,foregroundOpacity} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createForegroundClearance,createObjectFade,foregroundOpacity} from './foreground-clearance.mjs?v=localCastShadow1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
