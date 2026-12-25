@@ -10,7 +10,7 @@ fs.mkdirSync('test-results',{recursive:true});
 for(const [name,engine] of engines){
  const options={viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'};
  let browser=await engine.launch(),ctx=await browser.newContext(options),page=await ctx.newPage();
- const errors=[];const listen=p=>{p.on('crash',()=>{const message=name+' browser page crashed: '+p.url();errors.push(message);console.error(message);});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});};listen(page);
+ const errors=[];const listen=p=>{p.on('crash',()=>{const message=name+' browser page crashed: '+p.url();errors.push(message);console.error(message);});p.on('framenavigated',f=>{if(f===p.mainFrame())console.log(name+' navigation: '+f.url());});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});};listen(page);
  const loc=page.locator('#expedition'),xy=async()=>loc.evaluate(e=>[Number(e.dataset.x),Number(e.dataset.z)]);
  const waitMode=mode=>page.locator('#expedition[data-travel='+mode+']').waitFor({timeout:90000});
  const jump=async(stage,spot)=>{await page.locator('#debug-btn').click();await page.locator('#stage-select').selectOption(String(stage));await page.locator('#spot-select').selectOption(spot);await page.locator('#jump-btn').click();await waitMode('foot');await page.waitForTimeout(450);};
@@ -129,7 +129,11 @@ for(const [name,engine] of engines){
     await page.waitForTimeout(250);
    }
    assert.ok(lastBridge&&lastBridge.along>=L-2.4&&Math.abs(lastBridge.side)<2.4,name+' actual bridge progress '+JSON.stringify(lastBridge));
-  }catch(e){await page.screenshot({path:'test-results/'+name+'-wind-bridge-timeout.png'}).catch(()=>{});throw e;}
+  }catch(e){
+   console.error(name+' bridge failure',JSON.stringify({lastBridge,url:page.url(),pageClosed:page.isClosed(),browserConnected:browser.isConnected(),error:String(e)}));
+   await page.screenshot({path:'test-results/'+name+'-wind-bridge-timeout.png',timeout:5000}).catch(e=>console.error(name+' screenshot failed: '+String(e)));
+   throw e;
+  }
   finally{if(right)await page.keyboard.up('ArrowRight');if(up)await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await page.screenshot({path:'test-results/'+name+'-wind-bridge.png'});
   await freshWindPage('island orientation');

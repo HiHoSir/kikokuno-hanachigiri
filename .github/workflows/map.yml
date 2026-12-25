@@ -29,7 +29,6 @@ jobs:
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           node tools/map-browser-smoke.mjs
           node tools/hozuki-browser-smoke.mjs
-          node tools/world-expedition-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -41,9 +40,36 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
+  world-browser:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: World browser traversal in a dedicated runner
+        run: |
+          free -m
+          cat /sys/fs/cgroup/memory.events || true
+          python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
+          set +e
+          DEBUG=pw:browser node tools/world-expedition-browser-smoke.mjs
+          result=$?
+          free -m
+          cat /sys/fs/cgroup/memory.events || true
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-traversal-browser-checks
+          path: test-results/
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: test
+    needs: [test, world-browser]
     runs-on: ubuntu-22.04
     environment:
       name: github-pages
