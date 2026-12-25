@@ -1,3 +1,4 @@
+import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
 import {bindPortraitSwipe} from './portrait-swipe.mjs?v=tapAction1';
@@ -18,7 +19,7 @@ import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=batt
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=guardianRise1';
 import {atlasTransition,atlasWalkable,walkAtlas,ATLAS_START,ATLAS_FAR_BANK,ATLAS_CRACK,ATLAS_VISTA,ATLAS_REPAIR_FOCUS,migrateWorldPosition} from './world-atlas-connections.mjs?v=worldAtlasMain1';
-import {buildAtlasField,isAtlasEncounterSafe,atlasEncounterSite,atlasAction,atlasNatureMarker,atlasCrackMarker,atlasVistaPose,atlasRepairShot,atlasDebugBattleArena} from './world-atlas-field.mjs?v=worldAtlasMain1';
+import {buildAtlasField,isAtlasEncounterSafe,atlasEncounterSite,atlasAction,atlasNatureMarker,atlasCrackMarker,atlasVistaPose,atlasRepairShot,atlasDebugBattleArena} from './world-atlas-field.mjs?v=worldAtlasPace1';
 import {REPAIR_SECONDS} from './earth-repair.mjs?v=inspectReach1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=treasure1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=treasure1';
@@ -114,6 +115,7 @@ let renderer;
 try{const context=screen.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(context)renderer=new T.WebGLRenderer({canvas:screen,context});}catch{}
 if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftware?'cpu3d':'webgl2';
 const graphicsContext=bindGraphicsContext(screen);
+const worldPacer=createWorldFramePacer(renderer.isSoftware?null:renderer.getContext());
 if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
 const graphicsProfile=new URLSearchParams(location.search).get('graphics')==='balanced'?'balanced':'standard';
 let drawDpr=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
@@ -1104,6 +1106,7 @@ function frame(now){
   clear();skirmish?.clock(now,'cinematicPause');sound.silence();game.dataset.graphicsContext='lost';requestAnimationFrame(frame);return;
  }
  if(graphicsContext.takeRestored()){
+  worldPacer.reset();
   clear();skirmish?.clock(now,'cinematicPause');drawSize=null;resize();delete game.dataset.graphicsContext;
  }
 
@@ -1484,7 +1487,12 @@ function frame(now){
  if(frameProbe){game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=(zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
- if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);
+ const pacedWorld=zone==='world'&&!skirmish;
+ if(!pacedWorld)worldPacer.reset();
+ if(!pacedWorld||worldPacer.ready()){
+  if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);
+  if(pacedWorld){worldPacer.submitted();if(frameProbe)game.dataset.worldDrawn=String((Number(game.dataset.worldDrawn)||0)+1);}
+ }
  const fxPainted=leapBrush.paint(brushFrame,cam);
  if(frameProbe){
   game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';

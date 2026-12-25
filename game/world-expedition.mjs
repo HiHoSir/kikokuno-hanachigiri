@@ -1,3 +1,4 @@
+import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import * as T from './assets/three.mjs';
 import {makePaint3D} from './paint3d.mjs';
 import {makeInkPass} from './ink-pass.mjs';
@@ -13,11 +14,12 @@ import {relativeMotion} from './view.mjs';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=worldAtlasMain1';
+import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=worldAtlasPace1';
 const $=id=>document.getElementById(id),canvas=$('expedition-view'),main=$('expedition'),query=new URLSearchParams(location.search);
 let renderer;try{const context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(context)renderer=new T.WebGLRenderer({canvas,context});}catch{}
 if(!renderer)renderer=makePaint3D(canvas);
 const soft=!!renderer.isSoftware,draw=soft?(scene,cam)=>renderer.render(scene,cam):makeInkPass(renderer);
+const pacer=createWorldFramePacer(soft?null:renderer.getContext());
 renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(renderPixelRatio(devicePixelRatio||1,'balanced'));
 const world=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.09,160);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,7 +46,7 @@ for(const event of ['pointercancel','lostpointercapture'])canvas.addEventListene
 window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();});
 window.addEventListener('keydown',e=>{if(paused)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','shift'].includes(k)){e.preventDefault();keys.add(k);}else if(!e.repeat&&['e','enter',' '].includes(k)){e.preventDefault();interact();}else if(k==='m'&&!e.repeat)panel('atlas-panel',true);});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-let contextLost=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;clearInput();$('loading').hidden=false;$('loading').textContent='描画の回復を待っています…';});canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;$('loading').hidden=true;});
+let contextLost=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;clearInput();$('loading').hidden=false;$('loading').textContent='描画の回復を待っています…';});canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;pacer.reset();$('loading').hidden=true;});
 function setStage(value){if(ferry){p={...ferry.from};ferry=null;mode='foot';}stage=Math.max(0,Math.min(8,Number(value)||0));field.setStage(stage);stageSel.value=String(stage);main.dataset.stage=String(stage);if(mode==='air'&&stage<7||mode==='ship'&&stage<5||!M.canOccupy(mode,p,stage)&&mode!=='ferry'){mode='foot';p=M.checkpoint(stage);ferry=null;}if(stage<5)shipPos={...M.DOCKS.fireShip};refreshControls();}
 stageSel.onchange=()=>{setStage(Number(stageSel.value));announce('検査用の進捗を変更しました');};
 $('stage-advance').onclick=()=>{if(stage<8)setStage(stage+1);};
@@ -138,6 +140,6 @@ function frame(now){
  const pose=lookOverland(p,y,camera.aspect);camera.fov=pose.fov;camera.position.fromArray(pose.eye);camera.lookAt(...pose.focus);camera.updateProjectionMatrix();applyWalkingLens(camera,portraitCenterShift(camera,pose,p,y+.7,true));
  field.occlusion(mode==='foot'?new T.Vector3(p.x,y+.75,p.z):null,camera);
  if(now-readout>160){readout=now;const name=locationName();if(name!==lastArea){lastArea=name;area(name);}refreshControls();if(!$('atlas-panel').hidden)drawAtlas();main.dataset.x=p.x.toFixed(2);main.dataset.z=p.z.toFixed(2);main.dataset.chunks=String(field.chunkCount());$('debug-info').textContent='現在地：'+name+' / '+mode+' / 読み込み区画 '+field.chunkCount();}
- draw(world,camera);
+ if(pacer.ready()){draw(world,camera);pacer.submitted();}
 }
 ready=true;$('loading').hidden=true;main.dataset.ready='true';main.dataset.renderer=soft?'cpu3d':'webgl2';refreshControls();requestAnimationFrame(frame);

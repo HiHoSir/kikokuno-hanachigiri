@@ -52,13 +52,13 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
  // nearer coastline-tinted geometry. No mirrored scene rendering.
  const seaBase=new T.PlaneGeometry(290,290);seaBase.rotateX(-Math.PI/2);
  seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[seaDeep.r,seaDeep.g,seaDeep.b]).flat(),3));
- const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=-.055;scene.add(farSea);bindDaylightWater(scene);
+ const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=-.055;farSea.name='world-deep-sea';farSea.renderOrder=8;scene.add(farSea);bindDaylightWater(scene);
  const chunks=new Map();let repairProgress=0;const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
  const lakes=[];
  for(const l of LAKES.filter(l=>l.kind==='lake')){
   const g=new T.CircleGeometry(1,64);g.rotateX(-Math.PI/2);g.scale(l.rx*UNIT,1,l.rz*UNIT);const color=[];
   for(let i=0;i<g.attributes.position.count;i++){const f=i===0?0:1;const c=lerp(C(0x438f9e),C(0x81c2b6),f*.88);color.push(c.r,c.g,c.b);}
-  g.setAttribute('color',new T.Float32BufferAttribute(color,3));const w=new T.Mesh(g,waterMaterial);w.position.set(l.x*UNIT,l.level,l.z*UNIT);scene.add(w);lakes.push({obj:w,x:w.position.x,z:w.position.z});
+  g.setAttribute('color',new T.Float32BufferAttribute(color,3));const w=new T.Mesh(g,waterMaterial);w.renderOrder=2;w.position.set(l.x*UNIT,l.level,l.z*UNIT);scene.add(w);lakes.push({obj:w,x:w.position.x,z:w.position.z});
  }
  // Rivers share the ordinary water shader; the same route/height is used by
  // the terrain sampler and walking/ford checks. No extra reflection draws.
@@ -72,7 +72,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
    if(i){let k=i*2;index.push(k-2,k,k-1,k,k+1,k-1);}
   }
   const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(positions,3));geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.setIndex(index);geom.computeBoundingSphere();
-  const o=new T.Mesh(geom,waterMaterial);o.name='world-stream-'+r.id;scene.add(o);const mid=r.points[Math.floor(r.points.length/2)];rivers.push({o,x:mid.x,z:mid.z});
+  const o=new T.Mesh(geom,waterMaterial);o.renderOrder=2;o.name='world-stream-'+r.id;scene.add(o);const mid=r.points[Math.floor(r.points.length/2)];rivers.push({o,x:mid.x,z:mid.z});
  }
  const bridge=new T.Group();bridge.name='wind-bridge';scene.add(bridge);
  const b=meshData(),a=BRIDGE.a,end=BRIDGE.b,len=Math.hypot(end.x-a.x,end.z-a.z);
@@ -97,7 +97,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
   const x0=i*step,z0=j*step,x1=Math.min(WORLD_WIDTH,x0+step),z1=Math.min(WORLD_HEIGHT,z0+step),dx=(x1-x0)/N,dz=(z1-z0)/N;
   const group=new T.Group(),pos=[],rgb=[],soil=[],cover=[],waterPos=[],waterRGB=[],idx=[],samples=[];
   let hasLand=false,hasSea=false;
-  for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){const x=x0+l*dx,z=z0+k*dz,t=terrain(x,z,stage);samples.push(t);hasLand ||= t.shore>0;hasSea ||= t.shore<3;}
+  for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){const x=x0+l*dx,z=z0+k*dz,t=terrain(x,z,stage);samples.push(t);hasLand ||= t.shore>0;hasSea ||= t.shore>-8&&t.shore<3;}
   for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){
    const n=k*(N+1)+l,t=samples[n],x=x0+l*dx,z=z0+k*dz;
    const ax=samples[k*(N+1)+Math.max(0,l-1)].y,bx=samples[k*(N+1)+Math.min(N,l+1)].y,az=samples[Math.max(0,k-1)*(N+1)+l].y,bz=samples[Math.min(N,k+1)*(N+1)+l].y;
@@ -124,7 +124,9 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
     repairRows={geometry:landGeom,rows:repairRows};
    }
   }
-  if(hasSea)group.add(new T.Mesh(geom(waterPos,waterRGB,false),waterMaterial));
+  // Deep ocean has the same colour and shader as the single surrounding plane.
+  // Draw only the shoreline variation, after terrain has populated depth.
+  if(hasSea){const coast=new T.Mesh(geom(waterPos,waterRGB,false),waterMaterial);coast.name='world-coastal-water';coast.renderOrder=2;group.add(coast);}
   const g=meshData(),treeRows=[],props=[];
   if(hasLand){
    for(let a=Math.floor(x0/TREE_SPACING);a<=Math.ceil(x1/TREE_SPACING);a++)for(let b=Math.floor(z0/TREE_SPACING);b<=Math.ceil(z1/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage)});}}

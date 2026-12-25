@@ -69,6 +69,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   console.log(name+' vista after resume:',JSON.stringify(await snapshot()));
   await page.locator('#game[data-zone=world][data-world-markers="inspect-mark-wind-stone"][data-at="wind-stone"]').waitFor({timeout:90000});
   await fieldCamera(page,72,15,393/852);
+  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.worldDrawn)>3,{},{timeout:90000});
   await page.screenshot({path:'test-results/'+name+'-vista-marker-portrait.png'});
   await page.setViewportSize({width:852,height:393});
   await page.locator('#pad').waitFor();
@@ -108,3 +109,4 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   throw error;
  }finally{await context.close();await browser.close();}
 }
+
