@@ -42,19 +42,20 @@ function groundColor(t,dx,dz){
  color.multiplyScalar(.96+.13*Math.tanh(dx*.46-dz*.66)+.06*(wig-.5));
  return {color,soil:Math.max(path,1-cl(t.shore/2.8),t.dry??0,t.crack),cover:t.forest*.72};
 }
-export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaultModel,decorateChunk}={}){
+export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaultModel,decorateChunk,embedded=false}={}){
  const {WORLD_WIDTH,WORLD_HEIGHT,UNIT,GRID_CHUNK,GRID_SEGMENTS,terrain,floor,delta,artPoint,BRIDGE,LAKES,RIVERS,STORM,STRUCTURES,TREE_SPACING,treeSite,LANDMARKS}=model;
  const regional=Boolean(model.regionDecor),drawRadius=regional?86:109;
- scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,regional?106:132);
+ const originX=model.originX??0,originZ=model.originZ??0,waterY=model.waterY??0,treeX=model.treeGridX??0,treeZ=model.treeGridZ??0;
+ if(!embedded){scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,regional?106:132);
  scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);
- mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';
+ mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';}
  const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true});
  const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater();
  // Single shared flat distant water using the same shader, below the
  // nearer coastline-tinted geometry. No mirrored scene rendering.
  const seaBase=new T.PlaneGeometry(290,290);seaBase.rotateX(-Math.PI/2);
  seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[seaDeep.r,seaDeep.g,seaDeep.b]).flat(),3));
- const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=-.055;farSea.name='world-deep-sea';farSea.renderOrder=8;scene.add(farSea);bindDaylightWater(scene);
+ const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=waterY-.055;farSea.name='world-deep-sea';farSea.renderOrder=8;scene.add(farSea);bindDaylightWater(scene);
  const chunks=new Map();let repairProgress=0;const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
  const lakes=[];
  for(const l of LAKES.filter(l=>l.kind==='lake')){
@@ -103,7 +104,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  waveGeo.setAttribute('position',new T.Float32BufferAttribute(vp,3));storm.add(new T.LineSegments(waveGeo,new T.LineBasicMaterial({color:0xe1eeee,transparent:true,opacity:.65})));
  function chunk(i,j){
   const key=i+','+j;if(chunks.has(key))return chunks.get(key);
-  const x0=i*step,z0=j*step,x1=Math.min(WORLD_WIDTH,x0+step),z1=Math.min(WORLD_HEIGHT,z0+step),dx=(x1-x0)/N,dz=(z1-z0)/N;
+  const x0=originX+i*step,z0=originZ+j*step,x1=Math.min(originX+WORLD_WIDTH,x0+step),z1=Math.min(originZ+WORLD_HEIGHT,z0+step),dx=(x1-x0)/N,dz=(z1-z0)/N;
   const group=new T.Group(),pos=[],rgb=[],soil=[],cover=[],waterPos=[],waterRGB=[],idx=[],samples=[];
   let hasLand=false,hasSea=false;
   for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){const x=x0+l*dx,z=z0+k*dz,t=terrain(x,z,stage);samples.push(t);hasLand ||= t.shore>0;hasSea ||= t.shore>-8&&t.shore<3;}
@@ -111,7 +112,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    const n=k*(N+1)+l,t=samples[n],x=x0+l*dx,z=z0+k*dz;
    const ax=samples[k*(N+1)+Math.max(0,l-1)].y,bx=samples[k*(N+1)+Math.min(N,l+1)].y,az=samples[Math.max(0,k-1)*(N+1)+l].y,bz=samples[Math.min(N,k+1)*(N+1)+l].y;
    const {color,soil:sp,cover:f}=model.groundPaint?.(t,x,z)??groundColor(t,(bx-ax)/(2*dx),(bz-az)/(2*dz));pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);
-   waterPos.push(x,0,z);const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
+   waterPos.push(x,waterY,z);const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }
   function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
@@ -143,7 +144,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   if(hasSea){const coast=new T.Mesh(geom(waterPos,waterRGB,false),waterMaterial);coast.name='world-coastal-water';coast.renderOrder=2;group.add(coast);}
   const g=meshData(),treeRows=[],props=[];
   if(hasLand){
-   for(let a=Math.floor(x0/TREE_SPACING);a<=Math.ceil(x1/TREE_SPACING);a++)for(let b=Math.floor(z0/TREE_SPACING);b<=Math.ceil(z1/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage)});}}
+   for(let a=Math.floor((x0-treeX)/TREE_SPACING);a<=Math.ceil((x1-treeX)/TREE_SPACING);a++)for(let b=Math.floor((z0-treeZ)/TREE_SPACING);b<=Math.ceil((z1-treeZ)/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage)});}}
    if(treeRows.length){
     const woods=atlas&&regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y});
     if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});group.add(woods);}
@@ -186,13 +187,14 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  let updateKey='',tick=0;
  function update(p){
   tick++;farSea.position.x=p.x;farSea.position.z=p.z;
-  const i=Math.floor(p.x/step),j=Math.floor(p.z/step),key=i+':'+j;
+  const i=Math.floor((p.x-originX)/step),j=Math.floor((p.z-originZ)/step),key=i+':'+j;
   // Retain only nearby chunks; no world-wide redraw, repeated land copies
   // are placed on the nearest side of the periodic map for seam crossing.
   if(key!==updateKey){updateKey=key;
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
-    const u=((i+a)%cols+cols)%cols,v=((j+b)%rows+rows)%rows;
-    const xc=(u*step+Math.min(WORLD_WIDTH,(u+1)*step))/2,zc=(v*step+Math.min(WORLD_HEIGHT,(v+1)*step))/2;
+    const u=embedded?i+a:((i+a)%cols+cols)%cols,v=embedded?j+b:((j+b)%rows+rows)%rows;
+    if(u<0||u>=cols||v<0||v>=rows||model.includeChunk?.(u,v)===false)continue;
+    const xc=originX+(u*step+Math.min(WORLD_WIDTH,(u+1)*step))/2,zc=originZ+(v*step+Math.min(WORLD_HEIGHT,(v+1)*step))/2;
     if(Math.hypot(delta(xc,p.x,WORLD_WIDTH),delta(zc,p.z,WORLD_HEIGHT))<drawRadius){const o=chunk(u,v);o.last=tick;}
    }
    for(const [k,o] of chunks){const d=Math.hypot(delta(o.x,p.x,WORLD_WIDTH),delta(o.z,p.z,WORLD_HEIGHT));o.group.visible=d<drawRadius+6;if(d>drawRadius+49){evict(o);chunks.delete(k);}}

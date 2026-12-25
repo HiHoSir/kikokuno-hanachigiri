@@ -1,10 +1,10 @@
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat} from './world-expedition-scene.mjs?v=directWorld1';
+import {makeExpeditionScene,makeWorldBoat} from './world-expedition-scene.mjs?v=seamlessWorld1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=rockPaint1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable} from './wind-field-model.mjs?v=directWorld1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable} from './wind-field-model.mjs?v=seamlessWorld1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -115,5 +115,67 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
    field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);wave(t);
   },
   chunkCount:field.chunkCount
+ };
+}
+
+// Attach the wind geometry to the actual western Scene. All position-bearing
+// meshes (including canopy shader anchors) use western world metres, not a
+// translated second scene. The original sun, sky, fog and camera stay active.
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=seamlessWorld1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=fieldFocus2';
+export function buildConnectedWind(scene,soft,atlas,west){
+ const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
+ const edge=WORLD_EAST_LIMIT;
+ const loc=p=>toContinuousWorld(p),shift=p=>toWindAtlas(p);
+ const point=(x,z)=>({x,z});
+ const oldHeight=(x,z)=>overlandFloor(x,z,overlandGrid(soft),true);
+ // Exact original profile at the join; the existing new-side road grading
+ // is retained beyond its first metre.
+ const sample=(x,z)=>{
+  const p=shift(point(x,z)),t=windTerrain(p.x,p.z);
+  if(x<=edge)return {...t,x,z,y:oldHeight(x,z)};
+  return {...t,x,z};
+ };
+ const height=(x,z)=>{
+  if(x<=edge)return west.height(x,z);
+  const p=shift(point(x,z));
+  if(x>=edge+1)return windFloor(p);
+  // Wind grid has 1m vertices. Match the old renderer's actual edge rather
+  // than resampling the western side onto the new grid.
+  const f=x-edge;
+  return oldHeight(edge,z)*(1-f)+windFloor(shift(point(edge+1,z)))*f;
+ };
+ const model={...WIND_MODEL,originX:ox,originZ:oz,treeGridX:ox,treeGridZ:oz,waterY:SEA,
+  delta:(a,b)=>a-b, includeChunk:(i)=>ox+i*WIND_MODEL.GRID_CHUNK>=edge,
+  terrain:sample,floor:p=>height(p.x,p.z),
+  BRIDGE:{...WIND_BRIDGE,a:loc(WIND_BRIDGE.a),b:loc(WIND_BRIDGE.b)},
+  STRUCTURES:WIND_MODEL.STRUCTURES.map(loc),LANDMARKS:WIND_MODEL.LANDMARKS.map(loc),
+  treeSite:(i,j)=>{const p=WIND_MODEL.treeSite(i,j);return p&&loc(p);},
+  groundPaint(t,x,z){
+   if(t.region!=='preserved'||t.kind!=='land')return null;
+   const q=regionalGroundSample('world',x,z);
+   return {color:new T.Color(...q.rgb),soil:q.mix,cover:q.forest};
+  }
+ };
+ const props=new T.Group();props.name='wind-field-props';props.position.set(ox,0,oz);
+ scene.add(props);mountPier(props,soft);const wave=mountWindSigns(props,soft);
+ const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,embedded:true,decorateChunk(group,bounds){
+  const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
+  decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft});
+ }});
+ const old=west.obstacles,oldSpawn=west.spawnObstacles;
+ function blocks(ox,oz,x,z,r=.16){
+  if(x<edge)return old.blocks(ox,oz,x,z,r);
+  return !continuousWalkable(x,z,r,true,true)||old.blocks(ox,oz,x,z,r);
+ }
+ return {...west,height,obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
+  return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
+ }},connectedWind:true,chunkCount:field.chunkCount,
+ update(t,opened,cam,hero,...args){
+  west.update(t,opened,cam,hero,...args);
+  field.update(hero);
+  field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);
+  wave(t);
+ }
  };
 }

@@ -4,7 +4,7 @@ import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {createFissureRepair} from './earth-repair.mjs?v=inspectReach1';
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=inspectReach1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=seamlessWorld1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=contactLine1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
@@ -88,7 +88,7 @@ function littleGate(g,x,y,z,w,k){
  box(g,x,y+.84,z,w+.35,.13,.13,k);
  box(g,x,y+1.02,z,w+.49,.15,.26,0x685a4d);
 }
-export function buildOverland(scene,soft,ink,atmosphere=true,plants=false){
+export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connected=false){
  let restored=false;
  const step=overlandGrid(soft),h=(x,z)=>overlandFloor(x,z,step,restored),terrain=meshData(),fissured=meshData(),mended=meshData(),waters=meshData(),pond=meshData(),objects=meshData(),islands=meshData();
  const solids=[],trees=[],rocks=[];
@@ -97,9 +97,10 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false){
  scene.add(new T.HemisphereLight(0xfff7dd,0x61765c,1.18));
  const sun=new T.DirectionalLight(0xffebca,1.39);sun.position.set(-26,40,31);scene.add(sun);
  const rich=scene.userData.natureCraft,regional=scene.userData.sawaneRegional,pathHue=col(0xc3ac7d);
- const [ox,oz]=overlandOrigin, nx=Math.ceil((84-ox)/step)+1,nz=Math.ceil((38-oz)/step)+1;
- const vertex=(x,z,isRestored)=>{const p=geography(x,z,false,isRestored),v=[x,p.y,z];if(rich)v.dirt=Math.max((1-p.pass.taper)*pathPaint(p.road,1.0,.97)*.93+p.pass.dust*.84,pathPaint(p.east,.55,.90)*.72,pathPaint(p.side,.46,.62)*.75)*(1-p.crack);return v;};
- const tiles=Array.from({length:nz},(_,j)=>Array.from({length:nx},(_,i)=>vertex(ox+i*step,oz+j*step,true)));
+ const eastEdge=connected?WORLD_EAST_LIMIT:84;
+ const [ox,oz]=overlandOrigin, nx=Math.ceil((eastEdge-ox)/step)+1,nz=Math.ceil((38-oz)/step)+1;
+ const vertex=(x,z,isRestored)=>{const p=geography(x,z,false,isRestored),v=[x,connected&&x===eastEdge?overlandFloor(x,z,step,isRestored):p.y,z];if(rich)v.dirt=Math.max((1-p.pass.taper)*pathPaint(p.road,1.0,.97)*.93+p.pass.dust*.84,pathPaint(p.east,.55,.90)*.72,pathPaint(p.side,.46,.62)*.75)*(1-p.crack);return v;};
+ const tiles=Array.from({length:nz},(_,j)=>Array.from({length:nx},(_,i)=>vertex(connected?Math.min(eastEdge,ox+i*step):ox+i*step,oz+j*step,true)));
  const emit=(target,u,v,w,i,j,isRestored)=>{
    const x=(u[0]+v[0]+w[0])/3,z=(u[2]+v[2]+w[2])/3,t=geography(x,z,false,isRestored);
    if(t.s<-2.9)return;
@@ -150,7 +151,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false){
   }
  }
  const scar=mesh(strata,flat);scar.name='world-fissure-rock-strata';scene.add(scar);
- for(let z=-70;z<121;z+=5)for(let x=-145;x<100;x+=5){
+ for(let z=-70;z<121;z+=5)for(let x=-145;x<(connected?WORLD_EAST_LIMIT:100);x+=5){
   if(shore(x+2.5,z+2.5)>5.5)continue;
   const tint=col(0x759d97).lerp(col(0x568a93),C(-shore(x+2.5,z+2.5)/28)).multiplyScalar(.93+.12*hash(x,z));
   const vertices=[[x,SEA,z],[x,SEA,z+5],[x+5,SEA,z+5],[x+5,SEA,z]];

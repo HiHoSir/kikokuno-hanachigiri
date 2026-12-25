@@ -9,8 +9,8 @@ const storage=()=>{const map=new Map();return {getItem:k=>map.get(k),setItem:(k,
 const base={version:1,zone:'world',face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,heart:150,money:100};
 test('approved existing regional scene, route, encounters and camera are still production',()=>{
  const s=fs.readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
- assert.match(s,/area==='world'\?buildOverland\(/);
- assert.match(s,/walkOverland\(/);assert.match(s,/isOverlandEncounterSafe\(/);
+ assert.match(s,/area==='world'\?buildConnectedWind\([^;]+buildOverland\(/);
+ assert.match(s,/walkContinuous\(/);assert.match(s,/isOverlandEncounterSafe\(/);
  assert.match(s,/zone==='world'\)pose=\(skirmish\?overlandBattleBasePose:lookOverland\)/);
  assert.doesNotMatch(s,/buildAtlasField\(/);
 });
@@ -40,3 +40,4 @@ test('a saved original location is reused when it matches the migrated atlas pos
  mem.setItem(key,JSON.stringify({...old,...p,worldAtlas:1,money:130}));
  const r=loadSuspend(mem);assert.equal(r.x,old.x);assert.equal(r.z,old.z);assert.equal(r.money,130);
 });
+

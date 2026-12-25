@@ -23,12 +23,15 @@ export const ATLAS_REPAIR_FOCUS=M.artPoint(464,446);
 const toGate={'ridge-enter':'overland-return','village-exit':'village-enter','far-field':'far-bank','earth-return':'earth-enter','clay-return':'clay-enter','earth-east':'earth-north-enter','earthland-return':'earth-next'};
 export function atlasRoutes(zone,progress={}){
  const routes=walkingRoutes(zone,progress);
+ // Historical atlas prototype only; production broad exploration never uses this gate.
+ if(zone==='world'&&progress.lakeCrossed&&progress.earthResolved)routes.push({id:'earth-next',map:'windfield',position:{x:148.05,z:165},forward:[1,0],caption:'風鳴き橋への道',label:'風鳴き橋への道'});
  const title=s=>s?.replace('北東の大陸・フィールド','西の大地・フィールド').replace('北東の大陸・東の道','西の大地・湖の対岸');
  if(zone==='world')return Object.keys(GATES).flatMap(id=>{
   const r=routes.find(r=>r.id===id);if(!r)return [];
   const g=GATES[id];return [{...r,at:g.at,line:g.at,through:g.through,halfWidth:g.halfWidth,caption:title(r.caption)}];
  });
  return routes.map(r=>{
+  if(r.id==='windfield-enter')return {...r,map:'windfield',position:{x:164,z:165}};
   if(r.map!=='world')return r;
   const g=GATES[toGate[r.id]];if(!g)return r;
   return {...r,position:g.back,forward:g.through.map(n=>-n),caption:title(r.caption)};

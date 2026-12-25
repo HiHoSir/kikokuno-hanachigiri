@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {GATES} from '../game/world-atlas-connections.mjs';
 import {VILLAGE_RETURN} from '../game/overland.mjs';
-import {WIND_BRIDGE} from '../game/wind-field-model.mjs';
+import {WIND_BRIDGE,toContinuousWorld} from '../game/wind-field-model.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
 const engines=process.env.ATLAS_CHROMIUM_ONLY==='1'?[['chromium',chromium]]:[['chromium',chromium],['webkit',webkit]];
 fs.mkdirSync('test-results',{recursive:true});
@@ -87,27 +87,48 @@ for(const [name,engine] of engines){
    console.log(name+' fresh independent test: '+label);
   };
   const windStart=async spot=>{
-   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=directWorld1');
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=seamlessWorld1');
    await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
    console.log(name+' wind start '+spot,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z})));
   };
   await windStart('westwind');
   assert.equal(await game.getAttribute('data-zone'),'world');
-  await page.keyboard.down('Shift');await page.keyboard.down('ArrowRight');
-  try{await page.locator('#game[data-zone=windfield]').waitFor({timeout:90000});}
-  finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('Shift');}
-  await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3&&document.querySelector('#route-fade').style.opacity==='0',{},{timeout:90000});
+  const loads=await game.getAttribute('data-scene-loads');
+  assert.ok(loads,'scene load counter must be present');
+  // Move through the former gate and geometry boundary without any reload,
+  // scene change, input reset, blackout or reposition. Keep the input held
+  // and correct for the existing fixed camera's angle along the same street.
+  async function crossStreet(direction,target){
+   const right=direction>0?'ArrowRight':'ArrowLeft';
+   let correction=null,previous=null,passed=false;
+   await page.keyboard.down('Shift');await page.keyboard.down(right);
+   try{
+    const until=Date.now()+90000;
+    while(Date.now()<until){
+     const q=await game.evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z,zone:e.dataset.zone,loads:e.dataset.sceneLoads,fade:Number(document.querySelector('#route-fade').style.opacity||0),time:performance.now()}));
+     assert.equal(q.zone,'world');assert.equal(q.loads,loads);assert.equal(q.fade,0);
+     if(previous)assert.ok(Math.hypot(q.x-previous.x,q.z-previous.z)<Math.max(4,(q.time-previous.time)*.009+1),'no coordinate jump');
+     previous=q;
+     if((q.x-target)*direction>=0){passed=true;break;}
+     const next=q.z> -9.6?'ArrowUp':q.z< -10.4?'ArrowDown':null;
+     if(next!==correction){if(correction)await page.keyboard.up(correction);if(next)await page.keyboard.down(next);correction=next;}
+     await page.waitForTimeout(200);
+    }
+    assert.ok(passed,name+' walked through the seam '+JSON.stringify(previous));
+   }finally{if(correction)await page.keyboard.up(correction);await page.keyboard.up(right);await page.keyboard.up('Shift');}
+  }
+  await crossStreet(1,68);
   assert.equal(await game.getAttribute('data-local-shadow'),'off');
   await page.screenshot({path:'test-results/'+name+'-wind-entry.png'});
-  await page.keyboard.down('Shift');await page.keyboard.down('ArrowLeft');
-  try{await page.locator('#game[data-zone=world]').waitFor({timeout:90000});}
-  finally{await page.keyboard.up('ArrowLeft');await page.keyboard.up('Shift');}
+  await crossStreet(-1,60);
+  assert.equal(await game.getAttribute('data-scene-loads'),loads);
+  await page.screenshot({path:'test-results/'+name+'-wind-return.png'});
   await page.setViewportSize({width:852,height:393});
   // Existing players already saved on the intermediate map still have exits.
   await freshWindPage('legacy save exit');
   await windStart('earthland');assert.equal(await game.getAttribute('data-zone'),'earthland');
   await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');
-  try{await page.locator('#game[data-zone=windfield]').waitFor({timeout:90000});}
+  try{await page.locator('#game[data-zone=world]').waitFor({timeout:90000});}
   finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await freshWindPage('actual bridge crossing');
   await windStart('windbridge');
@@ -115,7 +136,7 @@ for(const [name,engine] of engines){
   // Follow the actual bridge using keyboard steering. WebKit's software
   // renderer can sample diagonal movement unevenly, so correct lateral drift
   // from the hero's measured position without moving the hero programmatically.
-  const {a,b}=WIND_BRIDGE,dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);
+  const a=toContinuousWorld(WIND_BRIDGE.a),b=toContinuousWorld(WIND_BRIDGE.b),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);
   const startBridge=Date.now();let up=false,right=false,lastBridge=null,lastLog=0;
   await page.keyboard.down('Shift');
   try{
@@ -142,7 +163,7 @@ for(const [name,engine] of engines){
   await page.screenshot({path:'test-results/'+name+'-wind-island-wide.png'});
   await page.setViewportSize({width:393,height:852});
   await page.waitForTimeout(800);await page.screenshot({path:'test-results/'+name+'-wind-island-portrait.png'});
-  assert.equal(await game.getAttribute('data-zone'),'windfield');
+  assert.equal(await game.getAttribute('data-zone'),'world');
   assert.deepEqual(errors,[]);
   console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');
  }finally{await ctx.close();await browser.close();}

@@ -39,7 +39,7 @@ const app=()=>fs.readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf
 // The atlas renderer/gates remain an independent future-region prototype.
 // Production field preservation and save migration are tested separately.
 test('the proposed atlas gate data stays available without replacing the adopted field',()=>{
- assert.match(app(),/area==='world'\?buildOverland\(/);
+ assert.match(app(),/area==='world'\?buildConnectedWind\([^;]+buildOverland\(/);
  assert.doesNotMatch(app(),/buildAtlasField\(/);
 });
 test('the fissure has the same real chunk geometry before and after restoration',()=>{
@@ -79,3 +79,4 @@ test('existing broad-field debug enemies still have real safe battle locations',
   assert.ok(atlasWalkable(r.at.x,r.at.z));assert.ok(atlasWalkable(r.event.x,r.event.z));
  }
 });
+

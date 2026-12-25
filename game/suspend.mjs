@@ -1,7 +1,7 @@
-import {windWalkable} from './wind-field-model.mjs?v=directWorld1';
+import {windWalkable,continuousWalkable} from './wind-field-model.mjs?v=seamlessWorld1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=worldPreserve1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=treasure1';
-import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=inspectReach1';
+import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=inspectReach1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
@@ -29,10 +29,10 @@ function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,earthBriefed,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
  let {x,z}=record;
- const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>overlandWalkable(x,z,.16,false,earthResolved):checks.get(zone);
+ const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>continuousWalkable(x,z,.16,lakeCrossed,earthResolved):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(zone==='world'){
-  if(restore){
+  if(restore&&!(x>=64.75&&walkable(x,z))){
    const safe=restoreOverlandPosition(x,z,lakeCrossed===true,earthResolved===true);
    if(!safe)return null;
    ({x,z}=safe);

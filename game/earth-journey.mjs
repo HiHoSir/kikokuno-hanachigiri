@@ -152,8 +152,7 @@ export function earthTravelOptions(zone,crossed=false,resolved=false){
  return zone==='world'?[
  route('earth-enter',EARTH_WORLD_GATE,'earth',EARTH_START,[.87,-.48],[0,-1],'土鈴の里',1.25),
  route('clay-enter',CLAY_WORLD_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟',0.92),
- ...(resolved?[route('earth-north-enter',EARTH_WORLD_NORTH,'earth',EARTH_RETURN,[0,1],[0,1],'土鈴の里',0.57),
- route('earth-next',EARTH_NEXT_GATE,'windfield',EARTH_WIND_START,[1,0],[1,0],'風鳴き橋への道',1.2)]:[])]:
+ ...(resolved?[route('earth-north-enter',EARTH_WORLD_NORTH,'earth',EARTH_RETURN,[0,1],[0,1],'土鈴の里',0.57)]:[])]:
  zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-.87,.48],'北東の大陸・フィールド',1.35),
  ...(resolved?[route('earth-east',EARTH_EXIT,'world',EARTH_WORLD_NORTH_RETURN,[0,-1],[0,-1],'北東の大陸・フィールド',1.35)]:[])]:
  zone==='clay'?[route('clay-return',CLAY_ENTRY,'world',CLAY_WORLD_RETURN,[0,1],[0,1],'北東の大陸・フィールド',1.35)]:

@@ -19,8 +19,8 @@ test('the field fissure is actual lowered terrain and divides the reachable land
  assert(W.overlandWalkable(x,z,.16,false,true));
  assert(W.overlandWalkable(E.EARTH_NEXT_GATE.x,E.EARTH_NEXT_GATE.z,.16,false,true));
  assert(!E.earthTravelAt('world',E.EARTH_NEXT_GATE,true,[1,0],true,false));
- assert.equal(E.earthTravelAt('world',E.EARTH_NEXT_GATE,true,[1,0],true,true)?.map,'windfield');
- assert.deepEqual(E.earthTravelAt('world',E.EARTH_NEXT_GATE,true,[1,0],true,true)?.position,E.EARTH_WIND_START);
+ assert.equal(E.earthTravelAt('world',E.EARTH_NEXT_GATE,true,[1,0],true,true),undefined);
+ assert.equal(E.earthTravelOptions('world',true,true).some(r=>r.id==='earth-next'),false);
 });
 test('the cave is a long narrowing passage into an enlarged rock chamber',()=>{
  assert(delta(E.CLAY_ENTRY,E.GUARDIAN_AT)>32);

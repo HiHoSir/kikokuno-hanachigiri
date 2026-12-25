@@ -22,26 +22,15 @@ test('bridge is walkable deck only, not sea on either side',()=>{
  assert.ok(W.windWalkable(p.x,p.z));assert.equal(W.windFloor(p),y);
  for(const s of [-1,1])assert.equal(W.windWalkable(p.x+n[0]*(width+.6)*s,p.z+n[1]*(width+.6)*s),false);
 });
-test('contact-line entry is directly broad-to-broad, locked until resolution, and works across its width',()=>{
+test('the old gate is no longer a map transition and legacy intermediate exits remain valid',()=>{
  const open={lakeCrossed:true,earthResolved:true};
- assert.ok(!walkingRoutes('world',{}).some(r=>r.id==='earth-next'));
- assert.ok(!walkingRoutes('world',{lakeCrossed:true}).some(r=>r.id==='earth-next'));
- const forward=walkingRoutes('world',open).find(r=>r.id==='earth-next');
- assert.equal(forward.map,'windfield');assert.deepEqual(forward.at,EARTH_NEXT_GATE);
- const back=walkingRoutes('windfield',open).find(r=>r.id==='windfield-return');
- assert.equal(back.map,'world');assert.deepEqual(back.position,EARTH_NEXT_RETURN);
- assert.deepEqual(back.at,{x:EARTH_NEXT_GATE.x+W.WEST_REGION_OFFSET.x,z:EARTH_NEXT_GATE.z+W.WEST_REGION_OFFSET.z});
- for(const [zone,id] of [['world','earth-next'],['windfield','windfield-return']]){
-  const q=walkingRoutes(zone,open).find(r=>r.id===id);assert.ok(q,id);
-  for(const side of [-1.05,0,1.05]){const a={x:q.at.x-q.through[0]*.22-q.through[1]*side,z:q.at.z-q.through[1]*.22+q.through[0]*side};const b={x:a.x+q.through[0]*.44,z:a.z+q.through[1]*.44};
-   const pass=zone==='world'?(p)=>overlandWalkable(p.x,p.z,.16,false,true):(p)=>W.windWalkable(p.x,p.z);
-   assert.ok(pass(a)&&pass(b),id);assert.equal(walkingTransition(zone,a,b,open)?.id,id);assert.equal(walkingTransition(zone,b,a,open)?.id,undefined);
-  }
-  assert.ok(q.map==='windfield'?W.windWalkable(q.position.x,q.position.z):overlandWalkable(q.position.x,q.position.z,.16,false,true));
- }
+ for(const progress of [{},{lakeCrossed:true},open])assert.ok(!walkingRoutes('world',progress).some(r=>r.id==='earth-next'));
+ assert.ok(!walkingRoutes('windfield',open).some(r=>r.id==='windfield-return'));
  const old=walkingRoutes('earthland',open);
  assert.ok(old.some(r=>r.id==='earthland-return'&&r.map==='world'));
- assert.ok(old.some(r=>r.id==='windfield-enter'&&r.map==='windfield'));
+ const forward=old.find(r=>r.id==='windfield-enter');
+ assert.equal(forward.map,'world');
+ assert.deepEqual(forward.position,W.toContinuousWorld(W.WIND_START));
 });
 test('the short joining street preserves the old terrain and has smooth continuous footings',()=>{
  const join=W.WIND_JOIN_ROAD;assert.ok(join?.length>=4);

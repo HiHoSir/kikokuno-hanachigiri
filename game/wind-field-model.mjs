@@ -3,7 +3,7 @@
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=fieldFocus2';
-import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=directWorld1';
+import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const pt=(x,z)=>Object.freeze({x,z}),ap=A.artPoint;
@@ -170,8 +170,8 @@ export function walkWind(p,u,v,len,obstacles){
 }
 export function windTravelOptions(zone,crossed,resolved){
  if(!crossed||!resolved)return [];
- return zone==='earthland'?[{id:'windfield-enter',at:WIND_LOCAL_GATE,through:[0,-1],halfWidth:1.25,map:'windfield',position:WIND_START,forward:[1,0],label:'風鳴き橋への道',caption:'風鳴き橋への道'}]:
- zone==='windfield'?[{id:'windfield-return',at:WIND_JOIN_GATE,through:[-1,0],halfWidth:1.2,map:'world',position:EARTH_NEXT_RETURN,forward:[-1,0],label:'西の大地',caption:'西の大地'}]:[];
+ return zone==='earthland'?[{id:'windfield-enter',at:WIND_LOCAL_GATE,through:[0,-1],halfWidth:1.25,map:'world',position:toContinuousWorld(WIND_START),forward:[1,0],label:'風鳴き橋への道',caption:'風鳴き橋への道'}]:
+ [];
 }
 export const WIND_MODEL=Object.freeze({
  WORLD_WIDTH:A.WORLD_WIDTH,WORLD_HEIGHT:A.WORLD_HEIGHT,UNIT:A.UNIT,GRID_CHUNK:WIND_GRID_CHUNK,GRID_SEGMENTS:WIND_GRID_SEGMENTS,
@@ -179,3 +179,23 @@ export const WIND_MODEL=Object.freeze({
  LAKES:[],RIVERS:[],STORM:A.STORM,STRUCTURES:WIND_STRUCTURES,TREE_SPACING:WIND_TREE_SPACING,
  treeSite:windTreeSite,LANDMARKS:WIND_LANDMARKS,DOCKS:A.DOCKS,point:A.point,regionDecor:'wind'
 });
+
+// The connected world retains its original (western) metres and origin.
+// Atlas points are an authoring coordinate system only; no player teleport.
+export const toWindAtlas=p=>({...p,x:p.x+WEST_REGION_OFFSET.x,z:p.z+WEST_REGION_OFFSET.z});
+export const toContinuousWorld=p=>({...p,x:p.x-WEST_REGION_OFFSET.x,z:p.z-WEST_REGION_OFFSET.z});
+export const inWindRegion=p=>p.x>=WORLD_EAST_LIMIT;
+export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false){
+ if(overlandWalkable(x,z,r,false,resolved))return true;
+ if(x<WORLD_EAST_LIMIT-.25||!crossed||!resolved)return false;
+ const p=toWindAtlas({x,z});
+ return windWalkable(p.x,p.z,r);
+}
+export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false){
+ const mag=Math.hypot(u,v);if(!mag||!Number.isFinite(len)||len<=0)return 0;u/=mag;v/=mag;
+ const n=Math.max(1,Math.ceil(len/.095)),dx=u*len/n,dz=v*len/n;let d=0;
+ const ok=(x,z)=>continuousWalkable(x,z,.16,crossed,resolved)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
+ for(let i=0;i<n;i++){let x=p.x+dx,z=p.z+dz;if(!ok(x,z)){if(dx&&ok(x,p.z))z=p.z;else if(dz&&ok(p.x,z))x=p.x;else break;}
+  d+=Math.hypot(x-p.x,z-p.z);Object.assign(p,{x,z});}
+ return d;
+}
