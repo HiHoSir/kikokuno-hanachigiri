@@ -42,3 +42,45 @@ export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspe
  const reach=9.5,drop=2.46+ridge*.13+arrival*reach/d*.86;
  return {eye:[x,y,z],focus:[x+fx*reach,y-drop,z+fz*reach],fov};
 }
+
+// 2026-12-26: approved roadside close view is not a new map/camera rig.
+// Only the physical site proximity blends the two existing shared poses.
+import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=fieldFocus2';
+import {WIND_STOPS} from './wind-road-stops.mjs?v=windRoadStops1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
+const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+const mix=(a,b,t)=>a+(b-a)*t;
+// Cape's compact viewing terrace and the larger tea forecourt have different
+// footprints, but never different camera angles. Start the same blend at their
+// actual edges, avoiding the cape's hillside outside the terrace.
+const roadsideBounds=Object.freeze(WIND_STOPS.map(s=>Object.freeze({
+ x:s.x,z:s.z,core:s.id==='sea-overlook'?1.35:s.id==='ridge-teahouse'?6.2:3.0
+})));
+export function roadsideCameraWeight(hero,zone='world'){
+ if(zone!=='world'&&zone!=='windfield')return 0;
+ const offset=zone==='world'?WEST_REGION_OFFSET:{x:0,z:0};
+ const x=hero.x+offset.x,z=hero.z+offset.z;
+ let weight=0;
+ for(const s of roadsideBounds){
+  const d=Math.hypot(x-s.x,z-s.z);
+  weight=Math.max(weight,1-smoothStep((d-s.core)/3.05));
+ }
+ return weight;
+}
+export const roadsideInputYaw=(hero,zone='world')=>mix(OVERLAND_YAW,initialYaw,roadsideCameraWeight(hero,zone));
+function mixWalkingRigs(wide,local,t){
+ const eye=wide.eye.map((v,i)=>mix(v,local.eye[i],t));
+ const vector=p=>p.focus.map((v,i)=>v-p.eye[i]),a=vector(wide),b=vector(local);
+ const yaw=mix(Math.atan2(a[0],-a[2]),Math.atan2(b[0],-b[2]),t);
+ const pitch=mix(Math.atan2(a[1],Math.hypot(a[0],a[2])),Math.atan2(b[1],Math.hypot(b[0],b[2])),t);
+ const reach=mix(Math.hypot(...a),Math.hypot(...b),t),horizontal=Math.cos(pitch)*reach;
+ return {pose:{eye,focus:[eye[0]+horizontal*Math.sin(yaw),eye[1]+Math.sin(pitch)*reach,eye[2]-horizontal*Math.cos(yaw)],fov:mix(wide.fov,local.fov,t)},yaw};
+}
+export function roadsideExplorationFrame(hero,height,aspect,zone='world',battle=false,y=height(hero.x,hero.z)){
+ const wide=battle?overlandBattleBasePose(hero,y,aspect):lookOverland(hero,y,aspect);
+ const weight=battle?0:roadsideCameraWeight(hero,zone);
+ if(weight===0)return {pose:wide,yaw:OVERLAND_YAW,weight};
+ const local=localExplorationPose(hero,()=>y,aspect);
+ if(weight===1)return {pose:local,yaw:initialYaw,weight};
+ return {...mixWalkingRigs(wide,local,weight),weight};
+}

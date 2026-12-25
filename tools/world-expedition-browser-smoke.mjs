@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {GATES} from '../game/world-atlas-connections.mjs';
 import {VILLAGE_RETURN} from '../game/overland.mjs';
 import {WIND_BRIDGE,toContinuousWorld} from '../game/wind-field-model.mjs';
+import {explorationLens,localExplorationPose} from '../game/walking-camera.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
 const engines=process.env.ATLAS_CHROMIUM_ONLY==='1'?[['chromium',chromium]]:[['chromium',chromium],['webkit',webkit]];
 fs.mkdirSync('test-results',{recursive:true});
@@ -87,7 +88,7 @@ for(const [name,engine] of engines){
    console.log(name+' fresh independent test: '+label);
   };
   const windStart=async spot=>{
-   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=windRoadStops1');
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=roadsideView1');
    await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
    console.log(name+' wind start '+spot,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z})));
   };
@@ -165,27 +166,35 @@ for(const [name,engine] of engines){
   await page.waitForTimeout(800);await page.screenshot({path:'test-results/'+name+'-wind-island-portrait.png'});
   assert.equal(await game.getAttribute('data-zone'),'world');
   assert.deepEqual(errors,[]);
+  async function assertLocalRoadView(){
+   await page.locator('#game[data-road-camera-weight="1.000"][data-yaw="0.430"]').waitFor({timeout:90000});
+   const sample=await game.evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z,y:+e.dataset.footY,camera:JSON.parse(e.dataset.fieldCamera)}));
+   const expected=localExplorationPose(sample,()=>sample.y,sample.camera.aspect);
+   assert.ok(Math.abs(sample.camera.fov-explorationLens(sample.camera.aspect))<.01);
+   assert.ok(Math.hypot(...sample.camera.eye.map((v,i)=>v-expected.eye[i]))<.20,'view must be the actual shared village camera');
+  }
   // Optional roadside sites are independently loaded at their actual
   // approach positions, using the production action and dialogue surfaces.
   await freshWindPage('cape treasure');await windStart('windcape');
-  await page.locator('#game[data-at="wind-cape-chest"]').waitFor({timeout:90000});
+  await page.locator('#game[data-at="wind-cape-chest"]').waitFor({timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-cape-stops.png'});
   const capeLoads=await game.getAttribute('data-scene-loads');
   await page.keyboard.press('e');await page.locator('#game[data-road-chest=true]').waitFor({timeout:50000});
   assert.equal(await game.getAttribute('data-scene-loads'),capeLoads);
-  await page.locator('#next').tap();await page.locator('#story').waitFor({state:'hidden'});
+  await page.locator('#line').tap();await page.locator('#story').waitFor({state:'hidden'});
   await page.waitForTimeout(220);
   await page.keyboard.press('e');await page.locator('#story').waitFor();
   assert.match(await page.locator('#line').textContent(),/空っぽ/);
-  await page.locator('#next').tap();
+  await page.locator('#line').tap();
   await freshWindPage('roadside tea purchase');await windStart('windtea');
   await page.locator('#game[data-at="wind-tea-host"][data-road-wallet="100"]').waitFor({timeout:90000});
-  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.roadResidents)>=2,{},{timeout:90000});
+  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.roadResidents)>=2,{},{timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-teahouse-wide.png'});
   const teaLoads=await game.getAttribute('data-scene-loads');
+  // Actual field dialogue advances on text-panel taps; #next is intentionally hidden.
   const openTea=async()=>{
    await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
-   await page.locator('#next').tap();await page.locator('#wind-tea-options:not([hidden])').waitFor();
+   await page.locator('#line').tap();await page.locator('#wind-tea-options:not([hidden])').waitFor();
   };
   await openTea();
   await page.locator('[data-wind-tea=cancel]').tap();await page.locator('#story').waitFor({state:'hidden'});
@@ -193,20 +202,48 @@ for(const [name,engine] of engines){
   await page.waitForTimeout(220);await openTea();
   await page.locator('[data-wind-tea=rest]').tap();
   await page.locator('#game[data-road-wallet="94"][data-road-hp="45"][data-road-mp="11"]').waitFor({timeout:50000});
-  await page.locator('#next').tap();await page.waitForTimeout(220);
+  await page.locator('#line').tap();await page.waitForTimeout(220);
   await page.setViewportSize({width:393,height:852});
+  await page.waitForTimeout(600);await assertLocalRoadView();
   await openTea();
   await page.screenshot({path:'test-results/'+name+'-wind-teahouse-portrait-menu.png'});
   await page.locator('[data-wind-tea=dumpling]').tap();
   await page.locator('#game[data-road-wallet="78"][data-road-dumpling="1"]').waitFor({timeout:50000});
   assert.equal(await game.getAttribute('data-scene-loads'),teaLoads);
-  await page.locator('#next').tap();
+  await page.locator('#line').tap();
+  // Leave the tea forecourt and come back by actual keyboard movement.
+  // Correct steering to the current camera bearing; gameplay coordinates never jump.
+  let intermediate=false;
+  const drive=async(target)=>{
+   let held=new Set(),last=null;
+   const until=Date.now()+85000;
+   try{
+    while(Date.now()<until){
+     const q=await game.evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z,yaw:+e.dataset.yaw,w:+e.dataset.roadCameraWeight,zone:e.dataset.zone,loads:e.dataset.sceneLoads,fade:Number(document.querySelector('#route-fade').style.opacity||0)}));
+     assert.equal(q.zone,'world');assert.equal(q.loads,teaLoads);assert.equal(q.fade,0);
+     if(q.w>.04&&q.w<.96)intermediate=true;
+     const dx=target.x-q.x,dz=target.z-q.z,d=Math.hypot(dx,dz);last=q;if(d<.70)return;
+     const side=(dx*Math.cos(q.yaw)+dz*Math.sin(q.yaw))/d,down=(-dx*Math.sin(q.yaw)+dz*Math.cos(q.yaw))/d;
+     const next=new Set();if(Math.abs(side)>.32)next.add(side>0?'ArrowRight':'ArrowLeft');if(Math.abs(down)>.32)next.add(down>0?'ArrowDown':'ArrowUp');
+     for(const k of held)if(!next.has(k))await page.keyboard.up(k);
+     for(const k of next)if(!held.has(k))await page.keyboard.down(k);
+     held=next;await page.waitForTimeout(180);
+    }
+    assert.fail('roadside steering did not reach '+JSON.stringify({target,last}));
+   }finally{for(const k of held)await page.keyboard.up(k);}
+  };
+  await page.waitForTimeout(220);
+  const yard=toContinuousWorld({x:190.5,z:139.2}),junction=toContinuousWorld({x:184.8,z:138}),road=toContinuousWorld({x:184.2,z:146});
+  await drive(junction);await drive(road);
+  await page.locator('#game[data-road-camera-weight="0.000"][data-yaw="-0.390"]').waitFor({timeout:35000});
+  assert.equal(JSON.parse(await game.getAttribute('data-field-camera')).fov,72);assert.ok(intermediate,'camera must blend, not cut');
+  await drive(junction);await drive(yard);await page.waitForTimeout(800);await assertLocalRoadView();
   await freshWindPage('bridge monument');await windStart('windmonument');
-  await page.locator('#game[data-at="wind-bridge-monument"]').waitFor({timeout:90000});
+  await page.locator('#game[data-at="wind-bridge-monument"]').waitFor({timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-monument.png'});
   await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
   assert.match(await page.locator('#line').textContent(),/石碑/);
-  await page.locator('#next').tap();
+  await page.locator('#line').tap();
   assert.deepEqual(errors,[]);
   console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');
  }finally{await ctx.close();await browser.close();}
