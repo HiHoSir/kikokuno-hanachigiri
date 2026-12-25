@@ -1,0 +1,182 @@
+import * as T from './assets/three.mjs';
+import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
+import {lakeCarpentry} from './architecture.mjs';
+import {celMaterial} from './toon.mjs';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
+import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
+import {WORLD_WIDTH,WORLD_HEIGHT,UNIT,GRID_CHUNK,GRID_SEGMENTS,terrain,floor,delta,BRIDGE,LAKES,STRUCTURES,TREE_SPACING,treeSite,LANDMARKS,DOCKS,point} from './world-expedition-model.mjs';
+const C=n=>new T.Color(n),cl=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
+const lerp=(a,b,t)=>a.clone().lerp(b,cl(t));
+const grass=C(0x879954),warm=C(0xb0b774),forest=C(0x536e43),stone=C(0x8b8b7b),sand=C(0xc9b17d),dirt=C(0xc3a16c),snow=C(0xe5ece8),ice=C(0x92c0d3),red=C(0xb17a54),dark=C(0x4e5157),seaDeep=C(0x287ba8),seaShallow=C(0x61b5af);
+const hash=(x,z)=>{const n=Math.sin(x*97.13+z*67.79)*43758.5453;return n-Math.floor(n);};
+const quad=(g,a,b,c,d,color)=>{face(g,a,b,c,color);face(g,a,c,d,color);};
+const woodMat=celMaterial({vertexColors:true,side:T.DoubleSide});
+function cube(g,x,y,z,w,h,d,color){
+ const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],D=[c[0],y+h,c[2]],E=[e[0],y+h,e[2]];
+ for(const [n,m,k,l,f] of [[A,E,D,B,1.1],[a,b,B,A,.77],[b,c,D,B,.90],[c,e,E,D,.97],[e,a,A,E,.85]])quad(g,n,m,k,l,C(color).multiplyScalar(f));
+}
+function mesh(g,mat=woodMat){return new T.Mesh(geometryFor(g),mat);}
+function arch(g,x,y,z,w=3,h=2.8){
+ for(const side of [-1,1]){cube(g,x+side*w*.34,y,z,.25,h-.2,.27,0xb25839);cube(g,x+side*w*.34,y,z,.36,.17,.36,0x624b43);}
+ cube(g,x,y+h-.47,z,w,.15,.28,0x9d4a35);cube(g,x,y+h-.16,z,w+.48,.20,.37,0xbf6950);cube(g,x,y+h+.04,z,w+.65,.12,.48,0x463d38);
+}
+function miniHouse(g,x,y,z,w,d,h,id='fisher'){
+ // Approved common lake exterior carpentry at native proportions. Field
+ // houses are small settlements, not oversized place-selection icons.
+ lakeCarpentry(g,{x,y,z,w,d,h,id,detailed:false,exterior:true});
+}
+function groundColor(t,dx,dz){
+ const wig=.5+.30*Math.sin(t.x*.10+t.z*.20)+.20*Math.cos(t.z*.31-t.x*.21),path=1-cl((t.road-.75)/1.8);
+ if(t.kind==='ice')return {color:ice.clone().multiplyScalar(.95+.09*wig),soil:0,cover:0};
+ if(t.kind==='sea'||t.kind==='lake')return {color:sand.clone().multiplyScalar(.62+.22*wig),soil:1,cover:0};
+ let color=lerp(grass,warm,wig*.65);
+ color.lerp(forest,t.forest*.58);color.lerp(stone,cl((Math.hypot(dx,dz)-.15)*.32+(t.y-5)*.033));
+ if(t.region==='east')color.lerp(red,(t.dry??0)*.67).lerp(snow,t.snow??0);
+ if(t.region==='fire'||t.region==='center')color.lerp(dark,cl(.55+(t.y-1)*.08));
+ if(t.region==='home')color.lerp(C(0x9db680),.27);
+ color.lerp(sand,1-cl(t.shore/2.4));color.lerp(dirt,path*.84);
+ if(t.crack>.05||t.ravine>.2)color.lerp(dark,Math.max(t.crack,t.ravine*.68));
+ color.multiplyScalar(.96+.13*Math.tanh(dx*.46-dz*.66)+.06*(wig-.5));
+ return {color,soil:Math.max(path,1-cl(t.shore/2.8),t.dry??0,t.crack),cover:t.forest*.72};
+}
+export async function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
+ scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,132);
+ scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);
+ mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';
+ const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true});
+ const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater();
+ // Single shared flat distant water using the same shader, below the
+ // nearer coastline-tinted geometry. No mirrored scene rendering.
+ const seaBase=new T.PlaneGeometry(290,290);seaBase.rotateX(-Math.PI/2);
+ seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[seaDeep.r,seaDeep.g,seaDeep.b]).flat(),3));
+ const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=-.055;scene.add(farSea);bindDaylightWater(scene);
+ const chunks=new Map();const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
+ const lakes=[];
+ for(const l of LAKES.filter(l=>l.kind==='lake')){
+  const g=new T.CircleGeometry(1,64);g.rotateX(-Math.PI/2);g.scale(l.rx*UNIT,1,l.rz*UNIT);const color=[];
+  for(let i=0;i<g.attributes.position.count;i++){const f=i===0?0:1;const c=lerp(C(0x438f9e),C(0x81c2b6),f*.88);color.push(c.r,c.g,c.b);}
+  g.setAttribute('color',new T.Float32BufferAttribute(color,3));const w=new T.Mesh(g,waterMaterial);w.position.set(l.x*UNIT,l.level,l.z*UNIT);scene.add(w);lakes.push({obj:w,x:w.position.x,z:w.position.z});
+ }
+ const bridge=new T.Group();bridge.name='wind-bridge';scene.add(bridge);
+ const b=meshData(),a=BRIDGE.a,end=BRIDGE.b,len=Math.hypot(end.x-a.x,end.z-a.z);
+ const local=meshData();for(let i=0;i<Math.ceil(len/.48);i++){const ds=len/Math.ceil(len/.48),x=-len/2+ds*(i+.5);cube(local,x,-.12,0,ds-.018,.13,2.95,0xa27a50+(i%3)*0x030201);}
+ for(let x=-len/2+.4;x<len/2;x+=3){for(const z of [-1.30,1.30])cube(local,x,-2,z,.18,2.9,.18,0x715039);}
+ for(const z of [-1.36,1.36])cube(local,0,.60,z,len,.09,.10,0x89603e);
+ const bridgeDeck=mesh(local);bridgeDeck.rotation.y=-Math.atan2(end.z-a.z,end.x-a.x);bridge.add(bridgeDeck);bridge.position.set((a.x+end.x)/2,BRIDGE.y,(a.z+end.z)/2);bridge.visible=stage>=2;
+ // Broken bridge state has short timber approaches, not an invisible blocker.
+ const broken=new T.Group();scene.add(broken);
+ for(const p of [a,end]){const g=meshData();cube(g,0,-.1,0,2.1,.18,2.8,0x885f3c);const o=mesh(g);o.position.set(p.x,BRIDGE.y,p.z);o.rotation.y=bridgeDeck.rotation.y;broken.add(o);}
+ broken.visible=stage<2;
+ const storm=new T.Group();scene.add(storm);
+ const stormGeom=new T.RingGeometry(1,1.14,96);stormGeom.rotateX(-Math.PI/2);stormGeom.scale(11.4*UNIT,1,11.4*UNIT);
+ const stormMat=new T.MeshBasicMaterial({color:0xd5e4e5,transparent:true,opacity:.36,side:T.DoubleSide,depthWrite:false});
+ const stormWater=new T.Mesh(stormGeom,stormMat);stormWater.position.set(57.5*UNIT,.06,33.6*UNIT);storm.add(stormWater);storm.visible=stage<8;
+ const waveGeo=new T.BufferGeometry(),vp=[];
+ for(let i=0;i<100;i++){const a=i*Math.PI*2/100,r=11.4*UNIT*(.91+.16*hash(i,2)),x=57.5*UNIT+Math.cos(a)*r,z=33.6*UNIT+Math.sin(a)*r;
+  for(let j=0;j<5;j++){const k=(j-2)*.65;vp.push(x+Math.sin(a)*k,.12+.07*Math.cos(k),z-Math.cos(a)*k);if(j!==4)vp.push(x+Math.sin(a)*(k+.65),.12+.07*Math.cos(k+.65),z-Math.cos(a)*(k+.65));}}
+ waveGeo.setAttribute('position',new T.Float32BufferAttribute(vp,3));storm.add(new T.LineSegments(waveGeo,new T.LineBasicMaterial({color:0xe1eeee,transparent:true,opacity:.65})));
+ function chunk(i,j){
+  const key=i+','+j;if(chunks.has(key))return chunks.get(key);
+  const x0=i*step,z0=j*step,x1=Math.min(WORLD_WIDTH,x0+step),z1=Math.min(WORLD_HEIGHT,z0+step),dx=(x1-x0)/N,dz=(z1-z0)/N;
+  const group=new T.Group(),pos=[],rgb=[],soil=[],cover=[],waterPos=[],waterRGB=[],idx=[],samples=[];
+  let hasLand=false,hasSea=false;
+  for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){const x=x0+l*dx,z=z0+k*dz,t=terrain(x,z,stage);samples.push(t);hasLand ||= t.shore>0;hasSea ||= t.shore<3;}
+  for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){
+   const n=k*(N+1)+l,t=samples[n],x=x0+l*dx,z=z0+k*dz;
+   const ax=samples[k*(N+1)+Math.max(0,l-1)].y,bx=samples[k*(N+1)+Math.min(N,l+1)].y,az=samples[Math.max(0,k-1)*(N+1)+l].y,bz=samples[Math.min(N,k+1)*(N+1)+l].y;
+   const {color,soil:sp,cover:f}=groundColor(t,(bx-ax)/(2*dx),(bz-az)/(2*dz));pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);
+   waterPos.push(x,0,z);const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
+   if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
+  }
+  function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
+  if(hasLand)group.add(new T.Mesh(geom(pos,rgb,true),landMaterial));
+  if(hasSea)group.add(new T.Mesh(geom(waterPos,waterRGB,false),waterMaterial));
+  const g=meshData(),treeRows=[];
+  if(hasLand){
+   for(let a=Math.floor(x0/TREE_SPACING);a<=Math.ceil(x1/TREE_SPACING);a++)for(let b=Math.floor(z0/TREE_SPACING);b<=Math.ceil(z1/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1)treeRows.push(p);}
+   if(treeRows.length&&atlas){
+    const woods=regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y});if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});group.add(woods);}
+   }
+   for(const q of STRUCTURES.filter(q=>q.x>=x0&&q.x<x1&&q.z>=z0&&q.z<z1)){
+    const y=floor(q,stage);
+    // Contact foundations follow terrain rather than floating on a hillside.
+    let low=y;for(const x of [-q.w/2,q.w/2])for(const z of [-q.d/2,q.d/2])low=Math.min(low,floor({x:q.x+x,z:q.z+z},stage));
+    if(q.kind==='shrine'){arch(g,q.x,y,q.z);miniHouse(g,q.x,y,q.z-1.8,3.5,2.8,1.9,'inn');}
+    else if(q.kind==='cave'){appendWeatheredStone(g,{x:q.x,y,z:q.z,rx:2.1,height:3,rz:1.5,color:0x857c6f});cube(g,q.x,y,q.z+1.20,1.45,1.95,.16,0x373334);cube(g,q.x-1.0,y,q.z+1.30,.2,2.1,.18,0x79614b);cube(g,q.x+1.0,y,q.z+1.30,.2,2.1,.18,0x79614b);cube(g,q.x,y+2.0,q.z+1.30,2.2,.17,.24,0x79614b);}
+    else if(q.kind==='stone'){for(const side of [-1,1])appendWeatheredStone(g,{x:q.x+side*.9,y,z:q.z,rx:.60,height:1.8,rz:.35,color:side<0?0x88867a:0x9a8474});}
+    else if(q.kind==='tree'){const tree=regionalWoodland([{x:q.x,y,z:q.z,kind:'maple',sx:6,sy:7.4,sz:6,angle:0}],atlas,'ancient-tree',{height:(x,z)=>floor({x,z},stage)});if(tree){tree.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});group.add(tree);}}
+    else if(q.kind==='castle'){for(let l=0;l<3;l++){const w=5.4-l*1.15,d=4.5-l*.9;miniHouse(g,q.x,y+l*2.15,q.z,w,d,1.75,'inn');}cube(g,q.x,low-.24,q.z,6.3,y-low+.3,5.7,0x706e69);}
+    else{
+     cube(g,q.x,low-.15,q.z,q.w+.1,Math.max(.15,y-low+.15),q.d+.08,0x8e8874);
+     miniHouse(g,q.x,y,q.z,q.w,q.d,q.h,q.kind==='port'?'inn':q.kind==='kiln'?'gear':'fisher');
+     if(q.kind==='kiln'){const kx=q.x+2.8,kz=q.z-1.1,ky=floor({x:kx,z:kz},stage);appendWeatheredStone(g,{x:kx,y:ky,z:kz,rx:1.4,height:1.8,rz:1.1,color:0x9f7557});cube(g,kx,ky,kz+1,1.0,.75,.12,0x453832);cube(g,kx,ky+1.35,kz,.48,.9,.48,0x916650);}
+    }
+   }
+   // Cropped, cultivated strips beside Sawane's actual landmark.
+   const farm=LANDMARKS.find(q=>q.id==='sawane');
+   for(let r=0;r<4;r++){const qx=farm.x+4+r*1.15,qz=farm.z+3.4;if(qx<x0||qx>=x1||qz<z0||qz>=z1)continue;const y=floor({x:qx,z:qz},stage);cube(g,qx,y+.03,qz,.95,.08,3.5,0x8c794e);for(let k=0;k<5;k++)cube(g,qx,y+.14,qz-1.3+k*.62,.55,.15,.30,0x88a64b);}
+  }
+  if(g.p.length)group.add(mesh(g));
+  scene.add(group);const row={group,x:(x0+x1)/2,z:(z0+z1)/2,i,j,last:0};chunks.set(key,row);return row;
+ }
+ // A chunk owns its tree materials and geometry, but shares terrain/sea/props
+ // materials and atlas textures. Dispose owned GPU resources on eviction.
+ function evict(o){scene.remove(o.group);const mats=new Set(),geoms=new Set();o.group.traverse(n=>{if(n.geometry)geoms.add(n.geometry);if(n.material&&!([landMaterial,waterMaterial,woodMat].includes(n.material)))mats.add(n.material);});for(const g of geoms)g.dispose();for(const m of mats)m.dispose();}
+ let updateKey='',tick=0;
+ function update(p){
+  tick++;farSea.position.x=p.x;farSea.position.z=p.z;
+  const i=Math.floor(p.x/step),j=Math.floor(p.z/step),key=i+':'+j;
+  // Retain only nearby chunks; no world-wide redraw, repeated land copies
+  // are placed on the nearest side of the periodic map for seam crossing.
+  if(key!==updateKey){updateKey=key;
+   for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
+    const u=((i+a)%cols+cols)%cols,v=((j+b)%rows+rows)%rows;
+    const xc=(u*step+Math.min(WORLD_WIDTH,(u+1)*step))/2,zc=(v*step+Math.min(WORLD_HEIGHT,(v+1)*step))/2;
+    if(Math.hypot(delta(xc,p.x,WORLD_WIDTH),delta(zc,p.z,WORLD_HEIGHT))<109){const o=chunk(u,v);o.last=tick;}
+   }
+   for(const [k,o] of chunks){const d=Math.hypot(delta(o.x,p.x,WORLD_WIDTH),delta(o.z,p.z,WORLD_HEIGHT));o.group.visible=d<115;if(d>158){evict(o);chunks.delete(k);}}
+  }
+  for(const o of chunks.values())o.group.position.set(p.x+delta(o.x,p.x,WORLD_WIDTH)-o.x,0,p.z+delta(o.z,p.z,WORLD_HEIGHT)-o.z);
+  for(const l of lakes)l.obj.position.set(p.x+delta(l.x,p.x,WORLD_WIDTH),l.obj.position.y,p.z+delta(l.z,p.z,WORLD_HEIGHT));
+  for(const o of [bridge,broken]){o.position.x=p.x+delta((a.x+end.x)/2,p.x,WORLD_WIDTH);o.position.z=p.z+delta((a.z+end.z)/2,p.z,WORLD_HEIGHT);}
+  // broken meshes use world positions, keep their local transform separate.
+  broken.position.set(p.x+delta(0,p.x,WORLD_WIDTH),0,p.z+delta(0,p.z,WORLD_HEIGHT));
+  const sx=p.x+delta(57.5*UNIT,p.x,WORLD_WIDTH)-57.5*UNIT,sz=p.z+delta(33.6*UNIT,p.z,WORLD_HEIGHT)-33.6*UNIT;storm.position.set(sx,0,sz);
+ }
+ function setStage(value){if(stage===value)return;const before=stage;stage=value;bridge.visible=stage>=2;broken.visible=stage<2;storm.visible=stage<8;
+  if((before<2)!==(stage<2)){for(const [k,o] of chunks){if(o.x>33*UNIT&&o.x<42*UNIT&&o.z>19*UNIT&&o.z<34*UNIT){evict(o);chunks.delete(k);}}updateKey='';}
+ }
+ function occlusion(hero,cam){for(const o of chunks.values()){const near=Boolean(hero&&o.group.visible&&Math.hypot(delta(o.x,hero.x,WORLD_WIDTH),delta(o.z,hero.z,WORLD_HEIGHT))<38);if(near||o.wasNear)o.group.traverse(n=>n.userData.updateOccludingCanopy?.(near?hero:null,cam));o.wasNear=near;}}
+ return {update,setStage,occlusion,chunkCount:()=>chunks.size};
+}
+// Japanese wooden transport: reusable narrow double ended hull and cloth sail.
+export function makeWorldBoat(){
+ const g=meshData(),L=3.8,W=1.5,rows=[[-.5,.06],[-.35,.68],[-.15,.96],[.15,1],[.35,.65],[.5,.03]];
+ for(let i=0;i<rows.length-1;i++){const [a,r]=rows[i],[b,s]=rows[i+1];for(const sign of [-1,1]){
+  const A=[r*W*.5*sign,.40,a*L],B=[s*W*.5*sign,.40,b*L],C0=[s*W*.32*sign,.02,b*L*.84],D=[r*W*.32*sign,.02,a*L*.84];quad(g,A,B,C0,D,C(0x945d38+(i%2)*0x0f0804));quad(g,A,B,[B[0]*.85,B[1]-.035,B[2]],[A[0]*.85,A[1]-.035,A[2]],C(0xc2a274));}
+  quad(g,[-r*W*.36,.13,a*L],[r*W*.36,.13,a*L],[s*W*.36,.13,b*L],[-s*W*.36,.13,b*L],C(0x997047));}
+ cube(g,0,.2,0,.10,2.85,.10,0x7d583c);cube(g,0,2.77,0,2.1,.11,.09,0x8e6844);
+ for(let i=0;i<7;i++){const a=-1+i*2/7,b=-1+(i+1)*2/7;quad(g,[a,2.66,.02],[b,2.66,.02],[b*.9,1.25,.25+Math.cos(b)*.22],[a*.9,1.25,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
+ return mesh(g);
+}
+// Provisional spirit-bird silhouette (not a final character design). Hinged
+// wing geometry moves while the route and landing rules are tested.
+export function makeSpiritBird(){
+ const group=new T.Group(),g=meshData();const ivory=C(0xf1ebd4),gold=C(0xc8a875),darkFeather=C(0x6b6252);
+ const body=new T.Mesh(new T.SphereGeometry(.55,12,8),new T.MeshLambertMaterial({color:0xf1ebd4}));body.scale.set(.73,.72,1.65);group.add(body);
+ const neck=new T.Mesh(new T.CapsuleGeometry(.15,.70,4,8),new T.MeshLambertMaterial({color:0xf4eedc}));neck.rotation.x=.72;neck.position.set(0,.43,.74);group.add(neck);
+ const head=new T.Mesh(new T.SphereGeometry(.21,8,6),new T.MeshLambertMaterial({color:0xf0e6d2}));head.position.set(0,.78,1.04);group.add(head);
+ const beak=new T.Mesh(new T.ConeGeometry(.08,.45,8),new T.MeshLambertMaterial({color:0xbe975d}));beak.rotation.x=Math.PI/2;beak.position.set(0,.78,1.31);group.add(beak);
+ const wings=[];
+ for(const side of [-1,1]){const w=meshData();
+  const A=[side*.1,.08,.45],B=[side*1.35,.14,.32],D=[side*3.1,.03,-.35],E=[side*2.68,-.06,-1.05],F=[side*.8,-.12,-.65];
+  quad(w,A,B,E,F,ivory);face(w,B,D,E,darkFeather);
+  for(let i=0;i<6;i++){const f=i/6,g=(i+1)/6,xx=mix(.85,3.0,f)*side,xx2=mix(.85,3.0,g)*side;face(w,[xx,.02,-.40],[xx2,.018,-.48],[xx+side*.38,-.035,-1.22+.16*f],i%2?ivory:gold);}
+  const m=mesh(w);group.add(m);wings.push({m,side});
+ }
+ for(let i=0;i<3;i++){const x=(i-1)*.26;face(g,[x*.4,.03,-.50],[x+.2,-.05,-1.42],[x-.2,-.08,-1.65],i===1?gold:ivory);}
+ group.add(mesh(g));
+ return {root:group,update(t){for(const {m,side} of wings)m.rotation.z=side*(.10+.34*Math.sin(t*5.4));}};
+}

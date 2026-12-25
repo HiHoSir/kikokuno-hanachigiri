@@ -1,3 +1,4 @@
+import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
 import {bindPortraitSwipe} from './portrait-swipe.mjs?v=tapAction1';
 import {parameterText} from './parameter-labels.mjs?v=statNames1';
@@ -120,6 +121,9 @@ let drawDpr=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
 renderer.setPixelRatio(drawDpr);renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
 const openingPick=true,openingStory=true;
 const debugConfig=readDebugConfig(location.search);
+const exploreDebug=readExploreDebug(location.search);
+const enableRandomEncounters=randomEncountersEnabled(location.search);
+if(exploreDebug)game.dataset.exploreDebug='no-encounters';
 if(new URLSearchParams(location.search).get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=enemyScale1');
 if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
 const boatPreview=new URLSearchParams(location.search).get('preview')==='boat';
@@ -590,7 +594,7 @@ function updateConnection(now,dt){
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
-const browserStorage=()=>{if(debugConfig||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
+const browserStorage=()=>{if(debugConfig||exploreDebug||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
 const lakeRooms=createLakeRooms(game,{
  inspectLoot:(room,id)=>LOOT[id]?.zone===zone&&LOOT[id]?.room===room?obtainLoot(id):'何もない。',
  readGear:()=>gearShopView(money,heart,equipment),
@@ -1087,6 +1091,12 @@ function showDebugRestart(){
  $('debug-launch').hidden=false;$('debug-launch-note').textContent='戦闘検査終了。セーブデータは変更されません。';
  const button=$('debug-launch-button');button.disabled=false;button.textContent='同じ条件で再戦';button.onclick=()=>{prepareDebugBattle();launchDebugBattle();};
 }
+if(exploreDebug){
+ $('exploration-debug-hud').hidden=false;
+ if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&new URLSearchParams(location.search).get('exploreStart')==='world'){
+  applyCheckpoint({zone:'world',...OVERLAND_START,face:[-.36,-.933],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true});endOpening();
+ }
+}
 if(debugConfig)prepareDebugBattle();
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
@@ -1104,7 +1114,7 @@ function frame(now){
  if(earthCutaway?.ringAge!=null&&talk&&!earthSceneFade&&!document.hidden){earthCutaway.ringAge+=dt;if(earthCutaway.ringAge>=EARTH_BELL_RING_SECONDS){earthCutaway.ringAge=null;closeDialog();}}
  updateEarthSceneFade(dt);
  stepEarthEmergence(dt);
- if(!battleWarm&&hero3d&&cinema==='off'&&(zone==='world'||zone==='field'||zone==='clay'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
+ if(enableRandomEncounters&&!battleWarm&&hero3d&&cinema==='off'&&(zone==='world'||zone==='field'||zone==='clay'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
   void warmBattle().catch(()=>{encounterDelay=performance.now()+3000;});
  }
  if(skirmish)advanceCombat({type:'tick'},now);
@@ -1155,7 +1165,7 @@ function frame(now){
      dialogue(travel.dialogue,()=>{shrineRetreat=travel.target;clear();},true);
     }else if(travel)travelOldRoad(travel);
     else if(guardianArrival(zone,hero,earthBriefed,earthResolved)&&!earthAwake){startEarthEmergence();}
-    else if(zone!=='tenyo'&&now>=encounterDelay&&(zone!=='valley'||teaState==='heard'||teaState==='examined')){
+    else if(enableRandomEncounters&&zone!=='tenyo'&&now>=encounterDelay&&(zone!=='valley'||teaState==='heard'||teaState==='examined')){
      const mx=hero.x-prevX,mz=hero.z-prevZ,moved=Math.hypot(mx,mz);
      if(zone==='field'){
       const safe=p=>!!travelAt('field',p)||Math.hypot(p.x-FIELD_RETURN.x,p.z-FIELD_RETURN.z)<2.1||!!fieldInteraction(p);

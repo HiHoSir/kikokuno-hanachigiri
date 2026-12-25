@@ -14,7 +14,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +29,7 @@ jobs:
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           node tools/map-browser-smoke.mjs
           node tools/hozuki-browser-smoke.mjs
+          node tools/world-expedition-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

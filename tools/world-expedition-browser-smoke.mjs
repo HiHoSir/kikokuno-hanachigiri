@@ -1,0 +1,40 @@
+import {chromium,webkit} from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
+const engines=process.env.ATLAS_CHROMIUM_ONLY==='1'?[['chromium',chromium]]:[['chromium',chromium],['webkit',webkit]];
+fs.mkdirSync('test-results',{recursive:true});
+for(const [name,engine] of engines){
+ const browser=await engine.launch(),ctx=await browser.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await ctx.newPage();
+ const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});page.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});
+ const loc=page.locator('#expedition'),xy=async()=>loc.evaluate(e=>[Number(e.dataset.x),Number(e.dataset.z)]);
+ const waitMode=mode=>page.locator('#expedition[data-travel='+mode+']').waitFor({timeout:90000});
+ const jump=async(stage,spot)=>{await page.locator('#debug-btn').click();await page.locator('#stage-select').selectOption(String(stage));await page.locator('#spot-select').selectOption(spot);await page.locator('#jump-btn').click();await waitMode('foot');await page.waitForTimeout(450);};
+ try{
+  await page.goto(base+'game/world-expedition.html?v=worldExpedition1');await page.locator('#expedition[data-ready=true][data-x]').waitFor({timeout:120000});
+  await page.screenshot({path:'test-results/'+name+'-world-expedition-start.png'});
+  assert.equal(await loc.getAttribute('data-stage'),'0');assert.equal(await page.locator('#air-btn').isVisible(),false);
+  const start=await xy();
+  await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');await page.waitForTimeout(2400);await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');
+  const end=await xy();assert.ok(Math.hypot(end[0]-start[0],end[1]-start[1])>.25,'walk actually moves');
+  await page.locator('#map-btn').click();await page.locator('#atlas-panel').waitFor();await page.screenshot({path:'test-results/'+name+'-world-expedition-map.png'});await page.locator('#map-close').click();
+  await jump(1,'lake');await page.locator('#travel-btn').click();await waitMode('ferry');await waitMode('foot');await page.waitForTimeout(400);
+  assert.ok((await xy())[0]>149,'ferry reaches the other lake bank');
+  await page.locator('#debug-btn').click();await page.locator('#ship-test').click();await waitMode('ship');await page.waitForTimeout(450);
+  await page.screenshot({path:'test-results/'+name+'-world-expedition-ship.png'});
+  const ship=await xy();await page.keyboard.down('ArrowDown');await page.waitForTimeout(1500);await page.keyboard.up('ArrowDown');assert.ok(Math.hypot(...(await xy()).map((x,i)=>x-ship[i]))>.4);
+  await page.locator('#debug-btn').click();await page.locator('#bird-test').click();await waitMode('air');await page.waitForTimeout(450);
+  await page.screenshot({path:'test-results/'+name+'-world-expedition-bird.png'});
+  await page.setViewportSize({width:393,height:852});await page.waitForTimeout(500);await page.screenshot({path:'test-results/'+name+'-world-expedition-portrait.png'});
+  // Locked castle cannot be debug-jumped at seven; stage 8 opens access.
+  await page.locator('#debug-btn').click();await page.locator('#stage-select').selectOption('7');await page.locator('#spot-select').selectOption('castle');await page.locator('#jump-btn').click();assert.equal(await page.locator('#debug-panel').isVisible(),true);
+  await page.locator('#stage-select').selectOption('8');await page.locator('#jump-btn').click();await waitMode('foot');await page.waitForTimeout(500);
+  await page.screenshot({path:'test-results/'+name+'-world-expedition-castle.png'});
+  assert.deepEqual(errors,[]);
+  await page.goto(base+'game/index.html?exploreDebug=1&exploreStart=world&qa=1&v=worldExpedition1');await page.locator('#game[data-ready=true][data-explore-debug=no-encounters]').waitFor({timeout:120000});
+  await page.locator('#exploration-debug-hud').waitFor({timeout:60000});
+  await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');await page.waitForTimeout(2500);await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');
+  assert.equal(await page.locator('#game').getAttribute('data-encounter-state'),null);assert.deepEqual(errors,[]);
+  console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');
+ }finally{await ctx.close();await browser.close();}
+}

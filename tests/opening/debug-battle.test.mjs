@@ -55,7 +55,7 @@ test('main battle entry uses the explicit debug mode and isolates persistence an
  const {readFileSync}=await import('node:fs');
  const s=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
  const h=readFileSync(new URL('../../game/index.html',import.meta.url),'utf8');
- assert.match(s,/const browserStorage=\(\)=>\{if\(debugConfig\|\|tenyoPreview\|\|boatPreview\|\|earthPreview\)return previewStorage/);
+ assert.match(s,/const browserStorage=\(\)=>\{if\(debugConfig\|\|exploreDebug\|\|tenyoPreview\|\|boatPreview\|\|earthPreview\)return previewStorage/);
  assert.match(s,/if\(debugConfig\)\{showDebugRestart\(\);return;\}\s*if\(result.outcome==='lose'\)/);
  assert.match(s,/startCombat\(debugArenaPlan.event\)/);
  assert.match(s,/debugConfig\?debugBattleRolls\(debugConfig,equipped,enemy\)/);
