@@ -67,6 +67,10 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   assert.equal(await room.locator('#speech').isVisible(),true,'room speech must not disappear on a timer');
   assert.deepEqual(await room.locator('#view').evaluate(e=>[e.dataset.x,e.dataset.z]),before);
   await page.screenshot({path:'test-results/'+name+'-room-dialogue.png'});
+  await page.setViewportSize({width:393,height:852});
+  await room.locator('#speech[data-placement="top"],#speech[data-placement="bottom"]').waitFor();
+  await room.locator('#speech[data-subject-overlap="0"]').waitFor({timeout:15000});
+  await page.screenshot({path:'test-results/'+name+'-room-dialogue-portrait.png'});
   await room.locator('#action').click();
   await room.locator('#speech').waitFor({state:'hidden'});
   assert.equal(await room.locator('#pad').isVisible(),true);

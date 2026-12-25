@@ -2,7 +2,9 @@ import {chromium,webkit} from 'playwright';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const base=process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html';
-fs.mkdirSync('test-results',{recursive:true});const results=[];
+fs.mkdirSync('test-results',{recursive:true});
+await import('./readable-ui-browser-smoke.mjs');
+const results=[];
 for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  const browser=await type.launch();
  for(const [orientation,viewport] of [['portrait',{width:393,height:852}],['landscape',{width:852,height:393}]]){
@@ -125,4 +127,3 @@ await import('./ink-browser-smoke.mjs');
 await import('./terrain-browser-smoke.mjs');
 // Weathered stone material and small-stone instancing.
 await import('./rock-browser-smoke.mjs');
-await import('./readable-ui-browser-smoke.mjs');

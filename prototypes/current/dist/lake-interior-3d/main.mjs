@@ -1,4 +1,4 @@
-import {createDialogue,advanceDialogue,dialogueHint,placeDialogue} from '../../../../game/dialogue-ui.mjs?v=readableUI1';
+import {createDialogue,advanceDialogue,dialogueHint,placeDialogue} from '../../../../game/dialogue-ui.mjs?v=readableUI2';
 import {renderPixelRatio} from '../../../../game/ink-style.mjs?v=inkScale1';
 import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=treasure1';
 import * as T from '../../../../game/assets/three.mjs';
@@ -9,7 +9,7 @@ import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-inp
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=treasure1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=contactGrade1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=treasure1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=readableUI1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=readableUI2';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;

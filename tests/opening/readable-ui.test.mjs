@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {readFileSync} from 'node:fs';
-import {createDialogue,advanceDialogue,dialogueHint,chooseDialoguePlacement,battleViewport} from '../../game/dialogue-ui.mjs';
+import {createDialogue,advanceDialogue,dialogueHint,chooseDialoguePlacement,chooseMeasuredPlacement,battleViewport} from '../../game/dialogue-ui.mjs';
 import {fieldBattleCut,fieldCombatShot} from '../../game/field-combat-plan.mjs';
 import {enemySpriteFrame} from '../../game/enemy-sizes.mjs';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
@@ -42,4 +42,15 @@ test('rooms and field call shared dialogue functions and no timed room speech re
  const room=read('prototypes/current/dist/lake-interior-3d/main.mjs'),field=read('game/app.mjs');
  for(const source of [room,field]){assert.match(source,/createDialogue\(/);assert.match(source,/advanceDialogue\(/);assert.match(source,/placeDialogue\(/);}
  assert.doesNotMatch(room,/speechUntil/);
+});
+
+test('short hosted-room landscape chooses a free side if both vertical edges overlap',()=>{
+ const size={width:852,height:341},panel={width:570,height:139};
+ const actors=[{left:350,right:495,top:85,bottom:244}];
+ assert.equal(chooseDialoguePlacement(size,panel,actors,'bottom'),'left');
+ assert.equal(chooseDialoguePlacement(size,panel,actors,'left'),'left');
+ const options={top:{left:300,right:500,top:0,bottom:100},bottom:{left:300,right:500,top:244,bottom:341},left:{left:10,right:290,top:10,bottom:240}};
+ assert.equal(chooseMeasuredPlacement(options,[{left:350,right:400,top:90,bottom:245}],'bottom'),'left');
+ // Less than the old hysteresis threshold is still not permitted if a zero-overlap edge exists.
+ assert.equal(chooseMeasuredPlacement({top:{left:0,right:100,top:0,bottom:100},bottom:{left:0,right:100,top:100,bottom:200}},[{left:99,right:120,top:0,bottom:10}],'top'),'bottom');
 });

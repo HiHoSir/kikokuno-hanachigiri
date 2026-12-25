@@ -179,3 +179,13 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
  #game[data-dialogue] #story{width:min(570px,calc(100% - 200px));bottom:max(14px,env(safe-area-inset-bottom));max-height:min(43%,calc(100% - 32px))}
  #game[data-dialogue] #story[data-placement=top]{bottom:auto}
 }
+
+/* A short landscape screen can have neither vertical edge clear. In that
+   case use a narrow side panel, leaving the A button and actors unobscured. */
+@media(orientation:landscape){
+ #game[data-dialogue] #story:is([data-placement=left],[data-placement=right]){
+  top:max(12px,env(safe-area-inset-top));bottom:auto;width:min(300px,34%);max-height:calc(100% - 104px);transform:none
+ }
+ #game[data-dialogue] #story[data-placement=left]{left:max(12px,env(safe-area-inset-left));right:auto}
+ #game[data-dialogue] #story[data-placement=right]{left:auto;right:max(12px,env(safe-area-inset-right))}
+}
