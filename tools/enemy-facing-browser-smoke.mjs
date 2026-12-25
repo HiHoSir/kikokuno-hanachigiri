@@ -31,6 +31,29 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
     await page.locator('#game[data-encounter-state=ready][data-foe-view]').waitFor({timeout:90000});
    }
   }
+  // Validate real decoded WebP assets for the entire roster (including the
+  // two approved prototype front images), independent of the running battle.
+  const verified=await page.evaluate(async()=>{
+   const {prepareEncounterActor,createEncounterActor,enemySpriteSpec}=await import('./opening-encounter-actor.mjs?v=enemyFacingAll1-rosterQA');
+   const ids=['frog','crab','mouse','susuki','tanuki','kodama','nurikabe','moguri','kawahime','mirrorSpirit','stonePrincess'];
+   const checked=[];
+   for(const id of ids){
+    const bank=await prepareEncounterActor(id),spec=enemySpriteSpec(id);
+    if(!bank.front||!bank.left||!bank.right||!bank.back)throw Error('direction bank unavailable: '+id);
+    const a=createEncounterActor(id,bank),s=a.root.children[1];
+    a.faceOpponent({x:0,z:4});
+    for(const [view,x,z] of [['front',0,4],['left',4,0],['back',0,-4],['right',-4,0]]){
+     const im=bank[view].image;
+     if(!im.complete||!im.naturalWidth||!im.naturalHeight||im.naturalWidth/im.naturalHeight>spec.aspect+.001)throw Error('invalid frame '+id+' '+view);
+     if(a.updateView({x,z})!==view||s.material.map!==bank[view]||s.scale.y!==spec.height||s.center.y!==1-spec.anchor[1])throw Error('wrong view or scale '+id+' '+view);
+    }
+    a.dispose();checked.push(id);
+   }
+   await prepareEncounterActor('guardian');
+   return checked;
+  });
+  assert.equal(verified.length,11);
+  console.log(name+' decoded all 44 direction images');
   assert.deepEqual(errors,[]);
  }finally{await ctx.close();await browser.close();}
 }

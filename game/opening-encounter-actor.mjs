@@ -9,37 +9,51 @@ import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
  frog:{file:'mischief-frog-cel.webp',views:{left:'frog-left.webp',right:'frog-right.webp',back:'frog-back.webp'},anchor:[.5,.968]},
- crab:{file:'river-stone-crab-cel.webp',anchor:[.5,.968]},
- susuki:{file:'susuki-kaburi.webp',asset:'../prototypes/combat-lab/dist/review/grassland-enemy/susuki-kaburi.webp',anchor:[.5,.981]},
- kodama:{file:'kodama.webp',anchor:[.5,.981]},
- kawahime:{file:'kawahime.webp',anchor:[.5,.981]},
- tanuki:{file:'tanuki-front.webp',asset:'../prototypes/combat-lab/dist/review/legacy-tanuki/tanuki-front.webp',anchor:[.5,.981]},
- nurikabe:{file:'nurikabe.webp',anchor:[.5,.981]},
- moguri:{file:'moguri.webp',anchor:[.5,.981]},
- mirrorSpirit:{file:'mirrorSpirit.webp',anchor:[.5,.981]},
- stonePrincess:{file:'stonePrincess.webp',anchor:[.5,.981]},
- mouse:{file:'sasa-mouse-cel.webp',anchor:[.5,.968]},
+ crab:{file:'river-stone-crab-cel.webp',views:{left:'crab-left.webp',right:'crab-right.webp',back:'crab-back.webp'},anchor:[.5,.968]},
+ susuki:{file:'susuki-kaburi.webp',asset:'../prototypes/combat-lab/dist/review/grassland-enemy/susuki-kaburi.webp',views:{left:'susuki-left.webp',right:'susuki-right.webp',back:'susuki-back.webp'},anchor:[.5,.981]},
+ kodama:{file:'kodama.webp',views:{left:'kodama-left.webp',right:'kodama-right.webp',back:'kodama-back.webp'},anchor:[.5,.981]},
+ kawahime:{file:'kawahime.webp',views:{left:'kawahime-left.webp',right:'kawahime-right.webp',back:'kawahime-back.webp'},anchor:[.5,.981]},
+ tanuki:{file:'tanuki-front.webp',asset:'../prototypes/combat-lab/dist/review/legacy-tanuki/tanuki-front.webp',views:{left:'tanuki-left.webp',right:'tanuki-right.webp',back:'tanuki-back.webp'},anchor:[.5,.981]},
+ nurikabe:{file:'nurikabe.webp',views:{left:'nurikabe-left.webp',right:'nurikabe-right.webp',back:'nurikabe-back.webp'},anchor:[.5,.981]},
+ moguri:{file:'moguri.webp',views:{left:'moguri-left.webp',right:'moguri-right.webp',back:'moguri-back.webp'},anchor:[.5,.981]},
+ mirrorSpirit:{file:'mirrorSpirit.webp',views:{left:'mirrorSpirit-left.webp',right:'mirrorSpirit-right.webp',back:'mirrorSpirit-back.webp'},anchor:[.5,.981]},
+ stonePrincess:{file:'stonePrincess.webp',views:{left:'stonePrincess-left.webp',right:'stonePrincess-right.webp',back:'stonePrincess-back.webp'},anchor:[.5,.981]},
+ mouse:{file:'sasa-mouse-cel.webp',views:{left:'mouse-left.webp',right:'mouse-right.webp',back:'mouse-back.webp'},anchor:[.5,.968]},
 });
 const sizedSpecs=Object.freeze(Object.fromEntries(Object.entries(specs).map(([id,s])=>[id,Object.freeze({...s,...ENEMY_SIZES[id]})])));
 export const enemySpriteSpec=id=>sizedSpecs[id];
-const assets=new Map();
-let loader;
+// Only one encounter may be active at a time (app.startCombat guards this).
+// Keep the most recent species for consecutive encounters; retire its entire
+// bank before loading another species, including when switching to a 3D boss.
+let cachedKind=null,cachedBank=null,loader;
+function retireBank(){
+ const previous=cachedBank;cachedKind=null;cachedBank=null;
+ previous?.then(value=>{
+  if(value?.isTexture)value.dispose();
+  else if(value)Object.values(value).forEach(tex=>tex.dispose());
+ },()=>{});
+}
 export function prepareEncounterActor(kind){
+ if(cachedKind!==kind)retireBank();
  if(kind==='mizuchi'||kind==='guardian')return Promise.resolve(null);
- if(!assets.has(kind)){
-  const {file,asset,views}=enemySpriteSpec(kind);
-  loader??=new T.TextureLoader();
-  const load=path=>loader.loadAsync(new URL(path,import.meta.url).href)
-   .then(tex=>{tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=1;return tex;});
-  const front=load(asset??'./assets/opponents/'+file);
-  // Load only this encounter's optional views. No extra visible sprite or
-  // render pass, and a missing optional image cannot prevent a battle.
-  const prepared=views?Promise.all([front,...Object.values(views).map(path=>load('./assets/opponents/'+path).catch(()=>null))]).then(([front,...others])=>
-   {if(others.every(Boolean))return {front,...Object.fromEntries(Object.keys(views).map((key,i)=>[key,others[i]]))};
-   others.forEach(tex=>tex?.dispose());return front;}):front;
-  assets.set(kind,prepared.catch(err=>{assets.delete(kind);throw err;}));
- }
- return assets.get(kind);
+ if(cachedBank)return cachedBank;
+ const {file,asset,views}=enemySpriteSpec(kind);
+ loader??=new T.TextureLoader();
+ const load=path=>loader.loadAsync(new URL(path,import.meta.url).href)
+  .then(tex=>{tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=1;return tex;});
+ const paths=[asset??'./assets/opponents/'+file,...Object.values(views??{}).map(path=>'./assets/opponents/'+path)];
+ // Wait for every attempted image so a partial failure never leaks textures.
+ const pending=Promise.allSettled(paths.map(load)).then(([front,...others])=>{
+  const loaded=others.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  if(front.status==='rejected'){loaded.forEach(tex=>tex.dispose());throw front.reason;}
+  if(views&&others.every(r=>r.status==='fulfilled'))return {front:front.value,...Object.fromEntries(Object.keys(views).map((key,i)=>[key,others[i].value]))};
+  loaded.forEach(tex=>tex.dispose());return front.value;
+ });
+ const prepared=pending.catch(err=>{
+  if(cachedBank===prepared){cachedKind=null;cachedBank=null;}
+  throw err;
+ });
+ cachedKind=kind;cachedBank=prepared;return prepared;
 }
 const scaleFor=(tex,h)=>h*tex.image.width/tex.image.height;
 const directions=['front','left','back','right'];

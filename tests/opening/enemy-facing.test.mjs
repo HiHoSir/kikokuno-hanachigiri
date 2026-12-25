@@ -53,3 +53,65 @@ test('frog direction review starts at a clear existing path, not the old rock-si
   assert.deepEqual(a.face,[Math.SQRT1_2,-Math.SQRT1_2]);
  }
 });
+
+const roster=['frog','crab','mouse','susuki','tanuki','kodama','nurikabe','moguri','kawahime','mirrorSpirit','stonePrincess'];
+test('every normal opponent has three distinct approved directional asset paths',async()=>{
+ const fs=await import('node:fs/promises');
+ for(const id of roster){
+  const spec=enemySpriteSpec(id);
+  assert.deepEqual(Object.keys(spec.views??{}),['left','right','back'],id);
+  assert.equal(new Set(Object.values(spec.views)).size,3,id);
+  for(const view of Object.values(spec.views))assert.ok((await fs.stat(new URL('../../game/assets/opponents/'+view,import.meta.url))).size>0);
+ }
+ assert.equal(enemySpriteSpec('guardian'),undefined);
+ assert.equal(enemySpriteSpec('mizuchi'),undefined);
+});
+test('all normal opponents share the directional actor and keep their dimensions and root',()=>{
+ for(const id of roster){
+  const spec=enemySpriteSpec(id),b=Object.fromEntries(['front','left','right','back'].map((v,i)=>[v,new T.Texture({width:spec.sourceWidth-i*12,height:spec.sourceHeight})]));
+  const a=createEncounterActor(id,b),s=a.root.children[1];
+  a.root.position.set(2,1,4);a.faceOpponent({x:2,z:7});
+  for(const [direction,x,z] of [['front',2,9],['left',7,4],['back',2,-1],['right',-3,4]]){
+   assert.equal(a.updateView({x,z}),direction,id);
+   assert.equal(s.material.map,b[direction],id);assert.equal(s.scale.y,spec.height,id);assert.equal(s.center.y,1-spec.anchor[1],id);assert.deepEqual(a.root.position.toArray(),[2,1,4],id);
+  }
+  a.dispose();
+ }
+});
+test('preparing a different enemy retires prior directional textures and same enemy reuses its bank',async()=>{
+ const {prepareEncounterActor}=await import('../../game/opening-encounter-actor.mjs');
+ const old=T.TextureLoader.prototype.loadAsync,disposed=[],requests=[];
+ T.TextureLoader.prototype.loadAsync=async function(url){requests.push(url);const tex=texture();tex.addEventListener('dispose',()=>disposed.push(url));return tex;};
+ try{
+  const first=await prepareEncounterActor('frog');
+  assert.equal(await prepareEncounterActor('frog'),first);
+  assert.equal(requests.length,4);
+  const second=await prepareEncounterActor('crab');
+  assert.equal(disposed.length,4,'previous four textures released');
+  assert.equal(await prepareEncounterActor('crab'),second);
+  assert.equal(requests.length,8);
+  await prepareEncounterActor('guardian');
+  assert.equal(disposed.length,8,'boss does not retain ordinary opponent bank');
+  assert.equal(requests.length,8);
+ }finally{T.TextureLoader.prototype.loadAsync=old;}
+});
+test('optional texture fault falls back to front; primary failure disposes partial loads and permits retry',async()=>{
+ const {prepareEncounterActor}=await import('../../game/opening-encounter-actor.mjs');
+ const old=T.TextureLoader.prototype.loadAsync,disposed=[];let failPrimary=false,failOptional=true;
+ T.TextureLoader.prototype.loadAsync=async function(url){
+  if(failPrimary&&url.includes('mischief-frog-cel'))throw new Error('front unavailable');
+  if(failOptional&&url.includes('frog-left'))throw new Error('left unavailable');
+  const tex=texture();tex.addEventListener('dispose',()=>disposed.push(url));return tex;
+ };
+ try{
+  await prepareEncounterActor('guardian');
+  const fallback=await prepareEncounterActor('frog');
+  assert.ok(fallback.isTexture);assert.equal(disposed.length,2);
+  await prepareEncounterActor('guardian');assert.equal(disposed.length,3);
+  failPrimary=true;failOptional=false;
+  await assert.rejects(prepareEncounterActor('frog'),/front unavailable/);
+  assert.equal(disposed.length,6,'all completed optional loads released when front fails');
+  failPrimary=false;const bank=await prepareEncounterActor('frog');assert.ok(bank.front&&bank.left&&bank.right&&bank.back);
+  await prepareEncounterActor('guardian');
+ }finally{T.TextureLoader.prototype.loadAsync=old;}
+});

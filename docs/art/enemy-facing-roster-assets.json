@@ -1,0 +1,592 @@
+{
+  "crab": {
+    "front": [
+      502,
+      344
+    ],
+    "frontBounds": [
+      11,
+      11,
+      491,
+      333
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "crab-left.webp",
+        "size": [
+          462,
+          344
+        ],
+        "alphaBounds": [
+          4,
+          10,
+          458,
+          333
+        ],
+        "bytes": 34012
+      },
+      {
+        "view": "right",
+        "file": "crab-right.webp",
+        "size": [
+          446,
+          344
+        ],
+        "alphaBounds": [
+          4,
+          11,
+          442,
+          333
+        ],
+        "bytes": 33526
+      },
+      {
+        "view": "back",
+        "file": "crab-back.webp",
+        "size": [
+          453,
+          344
+        ],
+        "alphaBounds": [
+          4,
+          11,
+          449,
+          333
+        ],
+        "bytes": 35276
+      }
+    ]
+  },
+  "mouse": {
+    "front": [
+      506,
+      407
+    ],
+    "frontBounds": [
+      13,
+      13,
+      493,
+      394
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "mouse-left.webp",
+        "size": [
+          480,
+          407
+        ],
+        "alphaBounds": [
+          4,
+          13,
+          475,
+          394
+        ],
+        "bytes": 45232
+      },
+      {
+        "view": "right",
+        "file": "mouse-right.webp",
+        "size": [
+          463,
+          407
+        ],
+        "alphaBounds": [
+          5,
+          13,
+          458,
+          394
+        ],
+        "bytes": 44822
+      },
+      {
+        "view": "back",
+        "file": "mouse-back.webp",
+        "size": [
+          277,
+          407
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          273,
+          394
+        ],
+        "bytes": 26818
+      }
+    ]
+  },
+  "susuki": {
+    "front": [
+      820,
+      700
+    ],
+    "frontBounds": [
+      106,
+      8,
+      664,
+      683
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "susuki-left.webp",
+        "size": [
+          430,
+          512
+        ],
+        "alphaBounds": [
+          5,
+          6,
+          425,
+          500
+        ],
+        "bytes": 77226
+      },
+      {
+        "view": "right",
+        "file": "susuki-right.webp",
+        "size": [
+          427,
+          512
+        ],
+        "alphaBounds": [
+          5,
+          6,
+          422,
+          500
+        ],
+        "bytes": 75748
+      },
+      {
+        "view": "back",
+        "file": "susuki-back.webp",
+        "size": [
+          330,
+          512
+        ],
+        "alphaBounds": [
+          4,
+          5,
+          325,
+          500
+        ],
+        "bytes": 62404
+      }
+    ]
+  },
+  "tanuki": {
+    "front": [
+      599,
+      740
+    ],
+    "frontBounds": [
+      1,
+      0,
+      599,
+      740
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "tanuki-left.webp",
+        "size": [
+          386,
+          512
+        ],
+        "alphaBounds": [
+          5,
+          0,
+          381,
+          512
+        ],
+        "bytes": 52072
+      },
+      {
+        "view": "right",
+        "file": "tanuki-right.webp",
+        "size": [
+          359,
+          512
+        ],
+        "alphaBounds": [
+          4,
+          0,
+          354,
+          512
+        ],
+        "bytes": 48740
+      },
+      {
+        "view": "back",
+        "file": "tanuki-back.webp",
+        "size": [
+          369,
+          512
+        ],
+        "alphaBounds": [
+          5,
+          0,
+          364,
+          512
+        ],
+        "bytes": 48132
+      }
+    ]
+  },
+  "kodama": {
+    "front": [
+      410,
+      448
+    ],
+    "frontBounds": [
+      13,
+      12,
+      398,
+      436
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "kodama-left.webp",
+        "size": [
+          324,
+          448
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          320,
+          436
+        ],
+        "bytes": 61214
+      },
+      {
+        "view": "right",
+        "file": "kodama-right.webp",
+        "size": [
+          335,
+          448
+        ],
+        "alphaBounds": [
+          4,
+          11,
+          331,
+          436
+        ],
+        "bytes": 61124
+      },
+      {
+        "view": "back",
+        "file": "kodama-back.webp",
+        "size": [
+          378,
+          448
+        ],
+        "alphaBounds": [
+          4,
+          11,
+          374,
+          436
+        ],
+        "bytes": 79996
+      }
+    ]
+  },
+  "kawahime": {
+    "front": [
+      494,
+      449
+    ],
+    "frontBounds": [
+      13,
+      12,
+      481,
+      437
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "kawahime-left.webp",
+        "size": [
+          416,
+          449
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          412,
+          437
+        ],
+        "bytes": 64254
+      },
+      {
+        "view": "right",
+        "file": "kawahime-right.webp",
+        "size": [
+          389,
+          449
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          385,
+          437
+        ],
+        "bytes": 63138
+      },
+      {
+        "view": "back",
+        "file": "kawahime-back.webp",
+        "size": [
+          419,
+          449
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          415,
+          437
+        ],
+        "bytes": 70076
+      }
+    ]
+  },
+  "nurikabe": {
+    "front": [
+      457,
+      381
+    ],
+    "frontBounds": [
+      12,
+      12,
+      444,
+      369
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "nurikabe-left.webp",
+        "size": [
+          365,
+          381
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          361,
+          369
+        ],
+        "bytes": 41154
+      },
+      {
+        "view": "right",
+        "file": "nurikabe-right.webp",
+        "size": [
+          368,
+          381
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          364,
+          369
+        ],
+        "bytes": 38258
+      },
+      {
+        "view": "back",
+        "file": "nurikabe-back.webp",
+        "size": [
+          423,
+          381
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          419,
+          369
+        ],
+        "bytes": 45164
+      }
+    ]
+  },
+  "moguri": {
+    "front": [
+      478,
+      400
+    ],
+    "frontBounds": [
+      13,
+      12,
+      465,
+      388
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "moguri-left.webp",
+        "size": [
+          426,
+          400
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          422,
+          388
+        ],
+        "bytes": 45630
+      },
+      {
+        "view": "right",
+        "file": "moguri-right.webp",
+        "size": [
+          412,
+          400
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          408,
+          388
+        ],
+        "bytes": 44380
+      },
+      {
+        "view": "back",
+        "file": "moguri-back.webp",
+        "size": [
+          406,
+          400
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          402,
+          388
+        ],
+        "bytes": 43736
+      }
+    ]
+  },
+  "mirrorSpirit": {
+    "front": [
+      490,
+      502
+    ],
+    "frontBounds": [
+      12,
+      12,
+      477,
+      490
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "mirrorSpirit-left.webp",
+        "size": [
+          360,
+          502
+        ],
+        "alphaBounds": [
+          4,
+          12,
+          356,
+          490
+        ],
+        "bytes": 76002
+      },
+      {
+        "view": "right",
+        "file": "mirrorSpirit-right.webp",
+        "size": [
+          364,
+          502
+        ],
+        "alphaBounds": [
+          5,
+          12,
+          359,
+          490
+        ],
+        "bytes": 78390
+      },
+      {
+        "view": "back",
+        "file": "mirrorSpirit-back.webp",
+        "size": [
+          449,
+          502
+        ],
+        "alphaBounds": [
+          5,
+          11,
+          444,
+          490
+        ],
+        "bytes": 96452
+      }
+    ]
+  },
+  "stonePrincess": {
+    "front": [
+      428,
+      504
+    ],
+    "frontBounds": [
+      12,
+      12,
+      416,
+      492
+    ],
+    "views": [
+      {
+        "view": "left",
+        "file": "stonePrincess-left.webp",
+        "size": [
+          298,
+          504
+        ],
+        "alphaBounds": [
+          4,
+          11,
+          293,
+          492
+        ],
+        "bytes": 51014
+      },
+      {
+        "view": "right",
+        "file": "stonePrincess-right.webp",
+        "size": [
+          337,
+          504
+        ],
+        "alphaBounds": [
+          4,
+          11,
+          333,
+          492
+        ],
+        "bytes": 52902
+      },
+      {
+        "view": "back",
+        "file": "stonePrincess-back.webp",
+        "size": [
+          381,
+          504
+        ],
+        "alphaBounds": [
+          5,
+          11,
+          376,
+          492
+        ],
+        "bytes": 53934
+      }
+    ]
+  }
+}
