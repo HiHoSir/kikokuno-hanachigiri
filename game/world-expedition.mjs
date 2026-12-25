@@ -11,9 +11,9 @@ import {lookOverland,OVERLAND_YAW} from './overland.mjs';
 import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs';
 import {relativeMotion} from './view.mjs';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
-import {COASTS} from './world-expedition-geography.mjs';
-import * as M from './world-expedition-model.mjs';
-import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs';
+import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
+import * as M from './world-expedition-model.mjs?v=worldAtlas2';
+import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=worldAtlas2';
 const $=id=>document.getElementById(id),canvas=$('expedition-view'),main=$('expedition'),query=new URLSearchParams(location.search);
 let renderer;try{const context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(context)renderer=new T.WebGLRenderer({canvas,context});}catch{}
 if(!renderer)renderer=makePaint3D(canvas);
@@ -93,13 +93,17 @@ function refreshControls(){
  a.hidden=stage<7||mode==='ship'||mode==='ferry';a.textContent=mode==='air'?'着地':'霊鳥を呼ぶ';
  main.dataset.travel=mode;main.dataset.stage=String(stage);
 }
-const mapCanvas=$('atlas-map'),ctx=mapCanvas.getContext('2d'),sx=mapCanvas.width/100,sz=mapCanvas.height/64;
+const mapCanvas=$('atlas-map'),ctx=mapCanvas.getContext('2d'),sx=mapCanvas.width/(M.WORLD_WIDTH/M.UNIT),sz=mapCanvas.height/(M.WORLD_HEIGHT/M.UNIT);
 function drawAtlas(){
  ctx.fillStyle='#7cb4c2';ctx.fillRect(0,0,mapCanvas.width,mapCanvas.height);
  const color={home:'#a5bc86',west:'#aab882',wind:'#93b3a1',forest:'#6d9b6d',fire:'#ae725e',east:'#b7b198',light:'#c8c189',center:'#686674',south:'#aab583',southsmall:'#aab583'};
  for(const [name,poly] of Object.entries(COASTS)){ctx.beginPath();poly.forEach(([x,z],i)=>i?ctx.lineTo(x*sx,z*sz):ctx.moveTo(x*sx,z*sz));ctx.closePath();ctx.fillStyle=color[name];ctx.fill();ctx.strokeStyle='#3f6059';ctx.stroke();}
  for(const l of M.LAKES){ctx.beginPath();ctx.ellipse(l.x*sx,l.z*sz,l.rx*sx,l.rz*sz,0,0,Math.PI*2);ctx.fillStyle=l.kind==='ice'?'#dce9e9':'#418da3';ctx.fill();}
- if(stage<8){ctx.beginPath();ctx.ellipse(57.5*sx,33.6*sz,11.4*sx,11.4*sz,0,0,Math.PI*2);ctx.strokeStyle='#9771ae';ctx.lineWidth=2;ctx.stroke();}
+ if(stage<8){ctx.beginPath();ctx.ellipse(M.STORM.x*sx,M.STORM.z*sz,M.STORM.rx*sx,M.STORM.rz*sz,0,0,Math.PI*2);ctx.strokeStyle='#9771ae';ctx.lineWidth=2;ctx.stroke();}
+ for(const line of M.ROAD_LINES){ctx.beginPath();line.forEach((q,i)=>i?ctx.lineTo(q.x/M.UNIT*sx,q.z/M.UNIT*sz):ctx.moveTo(q.x/M.UNIT*sx,q.z/M.UNIT*sz));ctx.strokeStyle='#8c744b';ctx.lineWidth=1.5;ctx.stroke();}
+ // The chart draws the exact waterways and trunk roads, not a differently
+ // simplified illustration.
+ for(const r of M.RIVERS){ctx.beginPath();r.points.forEach((q,i)=>i?ctx.lineTo(q.x/M.UNIT*sx,q.z/M.UNIT*sz):ctx.moveTo(q.x/M.UNIT*sx,q.z/M.UNIT*sz));ctx.strokeStyle='#3e91a9';ctx.lineWidth=1.35;ctx.stroke();}
  for(const q of M.LANDMARKS){const x=q.x/M.UNIT*sx,z=q.z/M.UNIT*sz;ctx.beginPath();ctx.arc(x,z,q.next?6:3,0,Math.PI*2);ctx.fillStyle=q.next&&q.next<=stage?'#f4e1a5':'#444f4a';ctx.fill();if(q.next){ctx.fillStyle=q.next<=stage?'#3a352d':'white';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.next,x,z);}}
  const x=p.x/M.UNIT*sx,z=p.z/M.UNIT*sz;ctx.beginPath();ctx.arc(x,z,6,0,Math.PI*2);ctx.fillStyle='#de4a45';ctx.fill();ctx.strokeStyle='#fff5df';ctx.lineWidth=2;ctx.stroke();$('map-location').textContent=locationName();$('map-mode').textContent=mode==='foot'?'徒歩':mode==='air'?'霊鳥':'舟';
 }

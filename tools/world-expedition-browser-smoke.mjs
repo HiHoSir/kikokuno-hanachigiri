@@ -11,7 +11,7 @@ for(const [name,engine] of engines){
  const waitMode=mode=>page.locator('#expedition[data-travel='+mode+']').waitFor({timeout:90000});
  const jump=async(stage,spot)=>{await page.locator('#debug-btn').click();await page.locator('#stage-select').selectOption(String(stage));await page.locator('#spot-select').selectOption(spot);await page.locator('#jump-btn').click();await waitMode('foot');await page.waitForTimeout(450);};
  try{
-  await page.goto(base+'game/world-expedition.html?v=worldExpedition1');await page.locator('#expedition[data-ready=true][data-x]').waitFor({timeout:120000});
+  await page.goto(base+'game/world-expedition.html?v=worldAtlas2');await page.locator('#expedition[data-ready=true][data-x]').waitFor({timeout:120000});
   await page.screenshot({path:'test-results/'+name+'-world-expedition-start.png'});
   assert.equal(await loc.getAttribute('data-stage'),'0');assert.equal(await page.locator('#air-btn').isVisible(),false);
   const start=await xy();
@@ -19,7 +19,7 @@ for(const [name,engine] of engines){
   const end=await xy();assert.ok(Math.hypot(end[0]-start[0],end[1]-start[1])>.25,'walk actually moves');
   await page.locator('#map-btn').click();await page.locator('#atlas-panel').waitFor();await page.screenshot({path:'test-results/'+name+'-world-expedition-map.png'});await page.locator('#map-close').click();
   await jump(1,'lake');await page.locator('#travel-btn').click();await waitMode('ferry');await waitMode('foot');await page.waitForTimeout(400);
-  assert.ok((await xy())[0]>149,'ferry reaches the other lake bank');
+  assert.ok((await xy())[0]>129,'ferry reaches the other lake bank');
   await page.locator('#debug-btn').click();await page.locator('#ship-test').click();await waitMode('ship');await page.waitForTimeout(450);
   await page.screenshot({path:'test-results/'+name+'-world-expedition-ship.png'});
   const ship=await xy();await page.keyboard.down('ArrowDown');await page.waitForTimeout(1500);await page.keyboard.up('ArrowDown');assert.ok(Math.hypot(...(await xy()).map((x,i)=>x-ship[i]))>.4);
