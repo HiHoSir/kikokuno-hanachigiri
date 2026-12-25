@@ -71,3 +71,20 @@ test('actual western scenery and new geometry share one walking obstacle model t
  assert.equal(scene.children.filter(o=>o.name==='shared-daylight-sky').length,1);
  assert.equal(scene.getObjectByName('preserved-western-neighborhood'),undefined,'do not clone the western scene');
 });
+
+test('the unified broad field contains only real terrain, not the old decorative mountain ranges',()=>{
+ for(const soft of [true,false]){
+  const scene=new T.Scene(),west=buildOverland(scene,soft,true,false,false,true);
+  const mountains=[];scene.traverse(o=>{if(o.userData.naturalRidges)mountains.push(o.name);});
+  assert.deepEqual(mountains,[],'background-only ranges must not enter the shared field scene');
+  // The actual mountain north of the pottery road must remain both steep and
+  // rendered at its original terrain height, rather than deleting mountain land.
+  const x=25,z=-25,y=overlandFloor(x,z,overlandGrid(soft),true);
+  assert.ok(y>6,'the actual mountain still exists');
+  const ray=new T.Raycaster(new T.Vector3(x,80,z),new T.Vector3(0,-1,0));
+  scene.updateMatrixWorld(true);
+  const surfaces=scene.children.filter(o=>o.userData.surface&&o.visible);
+  const hit=ray.intersectObjects(surfaces,false)[0];
+  assert.ok(hit&&Math.abs(hit.point.y-y)<.01,'drawn mountain matches real terrain height');
+ }
+});

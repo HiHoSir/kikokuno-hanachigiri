@@ -1,7 +1,6 @@
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {createFissureRepair} from './earth-repair.mjs?v=inspectReach1';
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=seamlessWorld1';
@@ -174,7 +173,9 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  const lakeWater=waterFinish(mesh(pond,createRegionalWater('lake',sun.position,{clearShallows:true,springClarity:true})),'lake',lakeDepth);
  lakeWater.name='walking-lake';lakeWater.renderOrder=-1;paintRegionalDepth(lakeWater);
  scene.add(localSea,lakeWater);
- mountNaturalRidges(scene,'world',soft);
+ // The shared broad world already has its real mountains in geography().
+ // Never mount local-map scenic ridge meshes here: their independent range
+ // crosses actual coastlines and the connected wind region.
  // Readable, small landmark models on the zoomed-out world, not building interiors.
  littleGate(objects,VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
  // A small lakeshore landing marks the new approach at the same scale
