@@ -10,7 +10,7 @@ fs.mkdirSync('test-results',{recursive:true});
 for(const [name,engine] of engines){
  const options={viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'};
  let browser=await engine.launch(),ctx=await browser.newContext(options),page=await ctx.newPage();
- const errors=[];const listen=p=>{p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});};listen(page);
+ const errors=[];const listen=p=>{p.on('crash',()=>{const message=name+' browser page crashed: '+p.url();errors.push(message);console.error(message);});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});};listen(page);
  const loc=page.locator('#expedition'),xy=async()=>loc.evaluate(e=>[Number(e.dataset.x),Number(e.dataset.z)]);
  const waitMode=mode=>page.locator('#expedition[data-travel='+mode+']').waitFor({timeout:90000});
  const jump=async(stage,spot)=>{await page.locator('#debug-btn').click();await page.locator('#stage-select').selectOption(String(stage));await page.locator('#spot-select').selectOption(spot);await page.locator('#jump-btn').click();await waitMode('foot');await page.waitForTimeout(450);};
@@ -75,10 +75,21 @@ for(const [name,engine] of engines){
   assert.deepEqual(errors,[]);await ctx.close();await browser.close();
   browser=await engine.launch();ctx=await browser.newContext(options);page=await ctx.newPage();listen(page);
   // Walk from the restored original broad field directly into the new region.
-  const game=page.locator('#game');
+  let game=page.locator('#game');
+  const freshWindPage=async label=>{
+   // Debug jump scenarios use unrelated starting positions, unlike the
+   // preceding continuous walk/return. Run them in independent processes.
+   // Do not suppress or retry travel crashes.
+   assert.deepEqual(errors,[]);
+   await ctx.close();await browser.close();
+   browser=await engine.launch();ctx=await browser.newContext(options);page=await ctx.newPage();listen(page);
+   game=page.locator('#game');
+   console.log(name+' fresh independent test: '+label);
+  };
   const windStart=async spot=>{
    await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=directWorld1');
    await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
+   console.log(name+' wind start '+spot,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z})));
   };
   await windStart('westwind');
   assert.equal(await game.getAttribute('data-zone'),'world');
@@ -93,22 +104,24 @@ for(const [name,engine] of engines){
   finally{await page.keyboard.up('ArrowLeft');await page.keyboard.up('Shift');}
   await page.setViewportSize({width:852,height:393});
   // Existing players already saved on the intermediate map still have exits.
+  await freshWindPage('legacy save exit');
   await windStart('earthland');assert.equal(await game.getAttribute('data-zone'),'earthland');
   await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');
   try{await page.locator('#game[data-zone=windfield]').waitFor({timeout:90000});}
   finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
+  await freshWindPage('actual bridge crossing');
   await windStart('windbridge');
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
   // Follow the actual bridge using keyboard steering. WebKit's software
   // renderer can sample diagonal movement unevenly, so correct lateral drift
   // from the hero's measured position without moving the hero programmatically.
   const {a,b}=WIND_BRIDGE,dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);
-  const startBridge=Date.now();let up=false,right=false,lastBridge=null;
+  const startBridge=Date.now();let up=false,right=false,lastBridge=null,lastLog=0;
   await page.keyboard.down('Shift');
   try{
    while(Date.now()-startBridge<180000){
     const {x,z}=await game.evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z}));
-    const along=((x-a.x)*dx+(z-a.z)*dz)/L,side=((z-a.z)*dx-(x-a.x)*dz)/L;lastBridge={x,z,along,side};
+    const along=((x-a.x)*dx+(z-a.z)*dz)/L,side=((z-a.z)*dx-(x-a.x)*dz)/L;lastBridge={x,z,along,side};if(Date.now()-lastLog>5000){console.log(name+' bridge progress',lastBridge);lastLog=Date.now();}
     if(along>=L-2.4&&Math.abs(side)<2.4)break;
     const nextUp=side>-.48,nextRight=side<.48;
     if(nextUp!==up){await page.keyboard[nextUp?'down':'up']('ArrowUp');up=nextUp;}
@@ -119,6 +132,7 @@ for(const [name,engine] of engines){
   }catch(e){await page.screenshot({path:'test-results/'+name+'-wind-bridge-timeout.png'}).catch(()=>{});throw e;}
   finally{if(right)await page.keyboard.up('ArrowRight');if(up)await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await page.screenshot({path:'test-results/'+name+'-wind-bridge.png'});
+  await freshWindPage('island orientation');
   await windStart('windisland');
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
   await page.screenshot({path:'test-results/'+name+'-wind-island-wide.png'});
