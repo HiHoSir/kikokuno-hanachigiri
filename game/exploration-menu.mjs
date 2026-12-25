@@ -1,10 +1,12 @@
 export const FIELD_COMMANDS=Object.freeze(['items','status','settings','magic','equipment','record','suspend']);
+// Two columns preserve the original left and right command lists.
+const menuRows=[[0,3],[1,4],[2,5],[6]];
 export function gridMove(index,dir){
- if(index===6)return dir==='up'?4:dir==='down'?1:index;
- const col=index%3, row=index-col;
- if((index>=3&&dir==='down')||(index<3&&dir==='up'))return 6;
- if(dir==='left'||dir==='right')return row+(col+(dir==='left'?2:1))%3;
- return dir==='up'||dir==='down'?(index+3)%6:index;
+ const row=menuRows.findIndex(r=>r.includes(index));if(row<0)return 0;
+ const col=menuRows[row].indexOf(index);
+ if(dir==='left'||dir==='right')return menuRows[row][1-col]??index;
+ if(dir==='up'||dir==='down'){const next=menuRows[(row+(dir==='up'?3:1))%4];return next[col]??next[0];}
+ return index;
 }
 export function partyCardValues({level,hp,maxHp,mp,maxMp}){
  const vital=(current,max)=>({text:`${current}/${max}`,ratio:max>0?Math.max(0,Math.min(1,current/max)):0});
@@ -39,9 +41,12 @@ export function bindExplorationMenu(panel){
  const note=panel.querySelector('[data-menu-note]');
  let page='',selected=0,detail=0;
  const activePane=()=>panes.find(node=>node.dataset.fieldPage===page);
- const choices=()=>page?Array.from(activePane().querySelectorAll('button:not([disabled])')):entries;
+ const choices=()=>page?Array.from(activePane().querySelectorAll('button:not([disabled]):not([hidden])')):entries;
  function paint(focus=false){
-  grid.hidden=Boolean(page);
+  panel.dataset.menuPage=page||'root';
+  // Portrait detail pages replace the category grid; landscape keeps it visible.
+  grid.hidden=false;grid.setAttribute('aria-label','メニュー項目');
+  entries.forEach((entry,i)=>entry.setAttribute('aria-pressed',String(Boolean(page)&&i===selected)));
   for(const pane of panes)pane.hidden=pane.dataset.fieldPage!==page;
   closeButton.textContent=page?'戻る':'閉じる';
   if(focus){
@@ -71,7 +76,7 @@ export function bindExplorationMenu(panel){
  function accept(){choices()[page?detail:selected]?.click();}
  entries.forEach((button,index)=>{
   button.addEventListener('click',()=>openCommand(index));
-  button.addEventListener('focus',()=>{selected=index;});
+  button.addEventListener('focus',()=>{if(!page)selected=index;});
  });
  for(const pane of panes)pane.addEventListener('focusin',event=>{
   if(pane.hidden)return;
@@ -99,5 +104,5 @@ export function bindExplorationMenu(panel){
   if(!action)return;
   event.preventDefault();event.stopPropagation();if(!event.repeat)action();
  });
- return {reset(){page='';selected=detail=0;panel.classList.remove('menu-keyboard');},focus(){paint(true);}};
+ return {reset(){page='';selected=detail=0;panel.classList.remove('menu-keyboard');panel.dataset.menuPage='root';},focus(){paint(true);}};
 }

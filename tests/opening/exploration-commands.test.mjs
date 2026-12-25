@@ -5,11 +5,11 @@ import {FIELD_COMMANDS,gridMove} from '../../game/exploration-menu.mjs';
 
 test('Hanamusubi command order and D-pad navigation are retained',()=>{
  assert.deepEqual(FIELD_COMMANDS,['items','status','settings','magic','equipment','record','suspend']);
- assert.equal(gridMove(0,'left'),2);
- assert.equal(gridMove(2,'right'),0);
- assert.equal(gridMove(2,'down'),5);
- assert.equal(gridMove(5,'up'),2);
- assert.equal(gridMove(3,'left'),5);
+ assert.equal(gridMove(0,'left'),3);
+ assert.equal(gridMove(2,'right'),5);
+ assert.equal(gridMove(2,'down'),6);
+ assert.equal(gridMove(5,'up'),4);
+ assert.equal(gridMove(3,'left'),0);
 });
 test('UI has an enabled equipment page and explicit recovery actions',()=>{
  const html=readFileSync(new URL('../../game/index.html',import.meta.url),'utf8');

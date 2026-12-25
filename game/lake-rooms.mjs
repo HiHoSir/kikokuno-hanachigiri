@@ -5,10 +5,10 @@ import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=inspectReach1';
 
 const ROOMS=Object.freeze(Object.fromEntries(LAKE_ROOM_PLOTS.map(({id,title})=>[id,title])));
-const styles='.lake-room__night{position:absolute;inset:0;z-index:2;background:#000;visibility:hidden;opacity:0;pointer-events:none}.lake-room__night[data-stage]{visibility:visible;pointer-events:auto;transition:opacity '+INN_MORNING.fade+'ms linear}.lake-room__night[data-stage=out]{opacity:1}@media(prefers-reduced-motion:reduce){.lake-room__night[data-stage]{transition:none}}.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#080b09;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room::backdrop{background:#080b09}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#111713}.lake-room__bar button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#080b09;visibility:hidden;opacity:0;transition:opacity 170ms ease-out}.lake-room[data-transition=ready] .lake-room__frame{visibility:visible;opacity:1}.lake-room[data-transition=leaving] .lake-room__frame{visibility:visible;opacity:0}.lake-room__veil{position:fixed;inset:0;background:#080b09;z-index:59;pointer-events:none}.lake-room__veil[data-fade]{animation:lake-uncover 170ms ease-out both}@keyframes lake-uncover{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.lake-room__frame{transition:none}.lake-room__veil[data-fade]{animation:none}}';
+const styles='.lake-room__night{position:absolute;inset:0;z-index:2;background:#000;visibility:hidden;opacity:0;pointer-events:none}.lake-room__night[data-stage]{visibility:visible;pointer-events:auto;transition:opacity '+INN_MORNING.fade+'ms linear}.lake-room__night[data-stage=out]{opacity:1}@media(prefers-reduced-motion:reduce){.lake-room__night[data-stage]{transition:none}}.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#080b09;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room[data-in-room][open]{grid-template-rows:minmax(0,1fr)}.lake-room[data-in-room] .lake-room__bar{display:none}.lake-room>.arrival-caption{position:absolute;pointer-events:none;z-index:3}.lake-room::backdrop{background:#080b09}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#111713}.lake-room__bar button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#080b09;visibility:hidden;opacity:0;transition:opacity 170ms ease-out}.lake-room[data-transition=ready] .lake-room__frame{visibility:visible;opacity:1}.lake-room[data-transition=leaving] .lake-room__frame{visibility:visible;opacity:0}.lake-room__veil{position:fixed;inset:0;background:#080b09;z-index:59;pointer-events:none}.lake-room__veil[data-fade]{animation:lake-uncover 170ms ease-out both}@keyframes lake-uncover{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.lake-room__frame{transition:none}.lake-room__veil[data-fade]{animation:none}}';
 export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,readGear,transactGear,innPrice,rest,crow,hasRecord,record,openMenu,onClose}){
- const doc=host.ownerDocument,dlg=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('p'),exit=doc.createElement('button'),menu=doc.createElement('button'),style=doc.createElement('style');
- style.textContent=styles;dlg.className='lake-room';dlg.setAttribute('aria-label','湖畔の村の建物');bar.className='lake-room__bar';exit.type='button';exit.textContent='村へ戻る';menu.type='button';menu.textContent='メニュー';menu.setAttribute('aria-haspopup','dialog');menu.setAttribute('aria-controls','hero-status-panel');title.className='arrival-caption';title.hidden=true;title.setAttribute('aria-live','polite');bar.append(exit,menu);dlg.append(bar,title);host.append(style,dlg);
+ const doc=host.ownerDocument,dlg=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('p'),exit=doc.createElement('button'),style=doc.createElement('style');
+ style.textContent=styles;dlg.className='lake-room';dlg.setAttribute('aria-label','湖畔の村の建物');bar.className='lake-room__bar';exit.type='button';exit.textContent='村へ戻る';title.className='arrival-caption';title.hidden=true;title.setAttribute('aria-live','polite');bar.append(exit);dlg.append(bar,title);host.append(style,dlg);
  const arrivalCaption=createArrivalCaption(title);
  const night=doc.createElement('div');night.className='lake-room__night';night.setAttribute('aria-hidden','true');
  dlg.append(night);
@@ -37,7 +37,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
  function open(room,{rescueLoss=null,interior=null,label:overrideLabel=null,travellerDeparted=false,zone='lake'}={}){
   if(id||!Object.hasOwn(ROOMS,room))return false;
   veil?.remove();veil=null;
-  prior=doc.activeElement;id=room;dlg.dataset.transition='loading';exit.hidden=false;menu.hidden=true;menu.disabled=false;menu.onclick=null;
+  prior=doc.activeElement;id=room;delete dlg.dataset.inRoom;dlg.dataset.transition='loading';exit.hidden=false;
   const label=overrideLabel??ROOMS[room];arrivalCaption.hide();dlg.setAttribute('aria-label',label);
   const f=doc.createElement('iframe');frame=f;f.className='lake-room__frame';f.title=label;
   const stillOpen=()=>frame===f&&id===room;
@@ -59,13 +59,12 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    };
    if(!openMenu({...paused.snapshot,id:room},release))release();
   };
-  menu.onclick=requestMenu;
-  const bridge={room,zone,interior,travellerDeparted,inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},setInteractionBlocked:blocked=>{if(stillOpen())menu.disabled=Boolean(blocked);},requestMenu,leave:()=>{
+  const bridge={room,zone,interior,travellerDeparted,inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
    if(ready()&&!morning.busy)close();
   },presented:(failed=false)=>{
    if(!stillOpen()||dlg.dataset.transition!=='loading')return;
    dlg.dataset.transition='ready';
-   if(!failed){arrivalCaption.show(label);exit.hidden=true;menu.hidden=false;f.focus({preventScroll:true});}
+   if(!failed){arrivalCaption.show(label);exit.hidden=true;dlg.dataset.inRoom="";f.focus({preventScroll:true});}
   }};
   if(room==='tea'||room==='inn')bridge.readShop=()=>stillOpen()?readShop():null;
   if(room==='gear')Object.assign(bridge,{readGear:()=>ready()?readGear?.():null,transactGear:(id,mode)=>ready()?transactGear?.(id,mode):'店は閉まっています。'});
@@ -77,7 +76,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','statNames1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','thumbUI1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

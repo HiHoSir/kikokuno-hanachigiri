@@ -82,3 +82,63 @@
 @media(orientation:landscape){
  #hero-status-panel.exploration-menu{max-width:calc(100vw - max(14px,env(safe-area-inset-left)) - max(14px,env(safe-area-inset-right)))}
 }
+
+/* Thumb-first menu. Pages scroll separately; close and item operations stay reachable. */
+#hero-status-panel.exploration-menu{
+ --menu-bottom:max(12px,env(safe-area-inset-bottom,0px));
+ width:min(730px,calc(100% - 24px));max-height:calc(100dvh - var(--menu-bottom) - max(12px,env(safe-area-inset-top,0px)));overflow:hidden;
+}
+#hero-status-panel.exploration-menu[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-auto-rows:auto;align-content:start}
+#hero-status-panel.exploration-menu .menu-frame{background:linear-gradient(145deg,#3d2d38,#281f2b);border-color:#ba925d}
+#hero-status-panel.exploration-menu .menu-body{min-height:0;overflow:hidden;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column}
+#hero-status-panel.exploration-menu .menu-page{overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain;touch-action:pan-y}
+#hero-status-panel.exploration-menu .menu-party{max-height:min(23vh,150px);overflow:auto}
+#hero-status-panel.exploration-menu .menu-grid:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(44px,auto));gap:6px;align-content:start;overflow:auto;min-height:0}
+.exploration-menu [data-field-command=items]{grid-area:1/1}
+.exploration-menu [data-field-command=magic]{grid-area:1/2}
+.exploration-menu [data-field-command=status]{grid-area:2/1}
+.exploration-menu [data-field-command=equipment]{grid-area:2/2}
+.exploration-menu [data-field-command=settings]{grid-area:3/1}
+.exploration-menu [data-field-command=record]{grid-area:3/2}
+.exploration-menu [data-field-command=suspend]{grid-area:4/1/5/3}
+#hero-status-panel.exploration-menu .menu-footer{padding:5px}
+#hero-status-panel.exploration-menu .menu-footer button{width:100%;min-height:46px;background:#74503a;border:1px solid #c69b61;font-weight:bold;color:#fff6e3}
+#hero-status-panel.exploration-menu :is(.menu-grid,.menu-page) button{min-height:44px}
+#hero-status-panel.exploration-menu :is(.menu-grid,.menu-page) button[aria-pressed=true]{background:#74503a;border-color:#e7bf80;color:#fff6e3}
+#hero-status-panel.exploration-menu .inventory-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0;position:sticky;top:0;z-index:2;background:#312431}
+#hero-status-panel.exploration-menu .inventory-tabs button{width:100%;margin:0}
+#hero-status-panel.exploration-menu [data-inventory-list]{display:grid;gap:6px}
+#hero-status-panel.exploration-menu .inventory-row{width:100%;min-height:48px;margin:0;padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:2px;text-align:left}
+.inventory-row strong{grid-area:1/1}.inventory-row small{grid-area:2/1;color:#ead9bd;font-size:12px}.inventory-row span{grid-area:1/2/3/3;align-self:center}
+.inventory-actions{position:sticky;bottom:0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0;background:#312431}
+#hero-status-panel.exploration-menu .inventory-actions button{width:100%;margin:0;background:#74503a}
+#hero-status-panel.exploration-menu [data-menu-note]{flex:none;padding:0 3px}
+@media (orientation:portrait){
+ #hero-status-panel.exploration-menu{inset:auto 0 var(--menu-bottom) 0;margin:0 auto}
+ #hero-status-panel.exploration-menu[data-menu-page=root] .menu-body{display:none}
+ #hero-status-panel.exploration-menu:not([data-menu-page=root]){height:min(82dvh,670px)}
+ #hero-status-panel.exploration-menu:not([data-menu-page=root]) .menu-grid{display:none}
+}
+@media (orientation:landscape){
+ #hero-status-panel.exploration-menu{height:min(520px,calc(100dvh - var(--menu-bottom) - 12px));max-width:calc(100vw - max(14px,env(safe-area-inset-left)) - max(14px,env(safe-area-inset-right)))}
+ #hero-status-panel.exploration-menu[open]{grid-template-columns:minmax(156px,32%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:5px}
+ #hero-status-panel.exploration-menu>.menu-frame:first-child{grid-area:1/1/2/3}
+ #hero-status-panel.exploration-menu .menu-party{grid-area:2/1;max-height:88px}
+ #hero-status-panel.exploration-menu .menu-grid{grid-area:3/1;overflow:auto;padding:5px;gap:4px}
+ #hero-status-panel.exploration-menu .menu-body{grid-area:2/2/4/3}
+ #hero-status-panel.exploration-menu .menu-footer{grid-area:4/1/5/3}
+ #hero-status-panel.exploration-menu[data-menu-page=root] .menu-body::before{content:"メニューをえらんでください";color:var(--gold);margin:auto;text-align:center}
+}
+
+#hero-status-panel.exploration-menu [data-field-page=items]:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
+#hero-status-panel.exploration-menu [data-field-page=items] .inventory-scroll{flex:1 1 auto;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#hero-status-panel.exploration-menu [data-field-page=items] :is(.inventory-tabs,.inventory-actions,h3){flex:none}
+@media (orientation:landscape) and (max-height:440px){
+ #hero-status-panel.exploration-menu[open]{grid-template-columns:minmax(160px,32%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ #hero-status-panel.exploration-menu>.menu-frame:first-child{grid-area:1/1/2/2;align-self:stretch;display:flex;align-items:center;padding:5px}
+ #hero-status-panel.exploration-menu .menu-head{flex-wrap:wrap;gap:2px;justify-content:space-between;flex:1}
+ #hero-status-panel.exploration-menu .menu-party{grid-area:1/2/2/3;max-height:64px;align-self:stretch}
+ #hero-status-panel.exploration-menu .menu-grid{grid-area:2/1/3/2}
+ #hero-status-panel.exploration-menu .menu-body{grid-area:2/2/3/3}
+ #hero-status-panel.exploration-menu .menu-footer{grid-area:3/1/4/3}
+}

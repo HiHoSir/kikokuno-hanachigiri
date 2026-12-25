@@ -10,7 +10,7 @@ for (const [scene, html, js, variable] of [
 ]) {
  test(scene + ' uses a single visible A label without changing it on target changes', () => {
   const controls=read(html), script=read(js);
-  assert.match(controls, /<button\b[^>]*\bid="action"[^>]*>A<\/button>/);
+  assert.match(controls, /<button\b[^>]*\bid="action"[^>]*>A <span data-action-label><\/span><\/button>/);
   assert.match(controls, /\bid="action"[^>]*\baria-label="Aボタン"/);
   assert.doesNotMatch(script, new RegExp('\\b'+variable+'\\.textContent\\s*[=!]?='));
  });

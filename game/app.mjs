@@ -1,5 +1,5 @@
 import {parameterText} from './parameter-labels.mjs?v=statNames1';
-import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport} from './dialogue-ui.mjs?v=readableUI2';
+import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=thumbUI1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=treasure1';
 import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=treasure1';
@@ -37,10 +37,10 @@ import {finishRegionalGround} from './sawane-regional-art.mjs?v=rockPaint1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
-import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=statNames1';
+import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=thumbUI1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=statNames1';
+import {createLakeRooms} from './lake-rooms.mjs?v=thumbUI1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
@@ -649,25 +649,41 @@ function refreshFieldMenu(){
  renderInventoryMenu();
  renderEquipmentMenu();
 }
+let inventorySelection={location:'hizuki',id:null};
+const inventoryTabs=[...statusPanel.querySelectorAll('[data-inventory-tab]')];
+const inventoryUse=statusPanel.querySelector('[data-inventory-use]'),inventoryTransfer=statusPanel.querySelector('[data-inventory-transfer]');
 function renderInventoryMenu(){
- const holder=statusPanel.querySelector('[data-inventory-list]');holder.replaceChildren();
- const heroStats=equippedHero(heart,equipment);
- for(const [location,label] of [['hizuki','緋月の所持品 '+carriedTotal(combatVitals)+'/'+CARRY_LIMIT],['bag','ふくろ']]){
-  const group=document.createElement('section'),h=document.createElement('h4');setRubyText(h,label);group.append(h);
-  let n=0;
-  for(const [id,d] of Object.entries(ITEM_DEFS)){
-   const count=countItem(combatVitals,location,id);if(!count)continue;n++;
-   const row=document.createElement('div'),p=document.createElement('p');row.className='inventory-row';setRubyText(p,d.name+' ×'+count+'　'+itemDescription(id));row.append(p);
-   const action=(label,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';setRubyText(b,label);b.disabled=disabled;b.onclick=()=>{if(!canUseMenu())return;fn()};row.append(b)};
-   if(!d.guard)action('使う',()=>{const next=fieldRecovery(id,heroStats,combatVitals,location);if(!next)return;const hp=next.hp-combatVitals.hp,mp=next.mp-combatVitals.mp;combatVitals=next;refreshFieldMenu();menuNotice.textContent=(hp?'体力が '+hp:'技が '+mp)+' 回復した。';},!canUseItem(combatVitals,heroStats,id,location));
-   const destination=location==='bag'?'hizuki':'bag';
-   action(location==='bag'?'持たせる':'ふくろへ',()=>{const next=transferItem(combatVitals,location,destination,id);if(!next)return;combatVitals=next;refreshFieldMenu();menuNotice.textContent=location==='bag'?'緋月に持たせた。':'ふくろに戻した。';},location==='bag'?carriedTotal(combatVitals)>=CARRY_LIMIT:countItem(combatVitals,'bag',id)>=BAG_LIMIT);
-   group.append(row);
-  }
-  if(!n){const p=document.createElement('p');p.textContent='なし';group.append(p);}
-  holder.append(group);
+ const holder=statusPanel.querySelector('[data-inventory-list]'),{location}=inventorySelection,heroStats=equippedHero(heart,equipment);
+ const ids=Object.keys(ITEM_DEFS).filter(id=>countItem(combatVitals,location,id)>0);
+ if(!ids.includes(inventorySelection.id))inventorySelection.id=ids[0]??null;
+ setRubyText(statusPanel.querySelector('[data-stat="items"]'),location==='hizuki'?'緋月 '+carriedTotal(combatVitals)+'/'+CARRY_LIMIT+' 個':'ふくろ '+ids.reduce((n,id)=>n+countItem(combatVitals,location,id),0)+' 個');
+ for(const tab of inventoryTabs)tab.setAttribute('aria-pressed',String(tab.dataset.inventoryTab===location));
+ holder.replaceChildren();
+ for(const id of ids){
+  const row=document.createElement('button'),name=document.createElement('strong'),desc=document.createElement('small'),n=document.createElement('span');
+  row.type='button';row.className='inventory-row';row.dataset.itemId=id;row.setAttribute('aria-pressed',String(inventorySelection.id===id));
+  setRubyText(name,ITEM_DEFS[id].name);setRubyText(desc,itemDescription(id));n.textContent='×'+countItem(combatVitals,location,id);row.append(name,desc,n);
+  row.onclick=()=>{if(!canUseMenu())return;inventorySelection.id=id;renderInventoryMenu();holder.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};
+  holder.append(row);
  }
+ if(!ids.length){const p=document.createElement('p');p.textContent='なし';holder.append(p);}
+ const id=inventorySelection.id,def=ITEM_DEFS[id];
+ inventoryUse.disabled=!id||!def||!canUseItem(combatVitals,heroStats,id,location);
+ inventoryTransfer.disabled=!id||(location==='bag'?carriedTotal(combatVitals)>=CARRY_LIMIT:countItem(combatVitals,'bag',id)>=BAG_LIMIT);
+ setRubyText(inventoryTransfer,location==='bag'?'持たせる':'ふくろへ');
 }
+for(const tab of inventoryTabs)tab.onclick=()=>{if(!canUseMenu())return;inventorySelection={location:tab.dataset.inventoryTab,id:null};renderInventoryMenu();menuNotice.textContent='';};
+inventoryUse.onclick=()=>{
+ if(!canUseMenu())return;const {id,location}=inventorySelection;
+ if(!id||!canUseItem(combatVitals,equippedHero(heart,equipment),id,location))return;
+ const next=fieldRecovery(id,equippedHero(heart,equipment),combatVitals,location);if(!next)return;
+ const hp=next.hp-combatVitals.hp,mp=next.mp-combatVitals.mp;combatVitals=next;refreshFieldMenu();menuNotice.textContent=(hp?'体力が '+hp:'技が '+mp)+' 回復した。';
+};
+inventoryTransfer.onclick=()=>{
+ if(!canUseMenu())return;const {id,location}=inventorySelection;if(!id)return;
+ const next=transferItem(combatVitals,location,location==='bag'?'hizuki':'bag',id);if(!next)return;
+ combatVitals=next;refreshFieldMenu();menuNotice.textContent=location==='bag'?'緋月に持たせた。':'ふくろに戻した。';
+};
 function renderEquipmentMenu(){
  const holder=statusPanel.querySelector('[data-equipment-slots]'),stat=statusPanel.querySelector('[data-equipment-stats]');
  const current=equippedHero(heart,equipment);stat.textContent=parameterText(current);
@@ -699,7 +715,7 @@ for(const [kind,button] of Object.entries(recoverButtons)){
 }
 function openFieldMenu(room=null){
  if(statusPanel.open||roomMenu||!(room?lakeRooms.active===room.interior.id:canInspect()))return false;
- roomMenu=room;clear();
+ roomMenu=room;clear();inventorySelection={location:'hizuki',id:null};
  refreshFieldMenu();menuNotice.textContent='';fieldMenu.reset();game.dataset.commandMenu='';
  statusPanel.showModal();fieldMenu.focus();
  return true;
@@ -831,7 +847,7 @@ function joystick(e){
 pad.addEventListener('pointerdown',e=>{if(pid!==null||statusPanel.open)return;pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
 pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
 function untouch(){pid=null;touch=NEUTRAL_STICK;knob.style.transform='';delete pad.dataset.run;}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
-function clear(){inputs.clear();untouch();}window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+function clear(){inputs.clear();untouch();}window.matchMedia('(orientation: portrait)').addEventListener('change',clear);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 const move=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift']);
 let soundChanging=false;
 async function toggleSound(){
@@ -855,13 +871,13 @@ window.addEventListener('keydown',e=>{
  if(k==='escape'&&talk&&!talk.locked)closeDialog();
 });
 window.addEventListener('keyup',e=>inputs.delete(e.key.toLowerCase()));
-$('next').onclick=action;$('action').onclick=action;
+$('next').onclick=action;$('action').onclick=action;bindDialogueTap($('story'),()=>{if(talk&&!$('action').disabled)action();});
 let dialogueClosedAt=-Infinity;
 function dialogue(pages,onEnd=null,locked=false){clear();talk=createDialogue(pages,onEnd,locked);game.dataset.dialogue='';$('story').hidden=false;show();}
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
 function closeDialog(){const after=talk?.onEnd;lookMill=false;lookMizuchi=false;talk=null;dialogueClosedAt=performance.now();bondSince=0;$('story').hidden=true;delete game.dataset.dialogue;clear();after?.();}
 function show(){
- $('story').scrollTop=0;const [who,line,tag]=talk.pages[talk.i];if(earthCutaway){stage.setStoryConversation?.(true,tag);if(tag==='clay-bell'){earthCutaway.ringAge=0;$('action').disabled=true;}if(frameProbe)game.dataset.earthStoryBeat=tag??'talk';}if(tag==='flower-bond')bondSince=performance.now();if(tag==='water-harp')music.playWaterHarp();if(tag==='clay-bell'){stage.ringClayBell?.();music.playClayBell();}setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),dialogueHint(talk));setRubyText($('story-hint'),'A '+dialogueHint(talk));
+ $('story').scrollTop=0;const [who,line,tag]=talk.pages[talk.i];if(earthCutaway){stage.setStoryConversation?.(true,tag);if(tag==='clay-bell'){earthCutaway.ringAge=0;$('action').disabled=true;}if(frameProbe)game.dataset.earthStoryBeat=tag??'talk';}if(tag==='flower-bond')bondSince=performance.now();if(tag==='water-harp')music.playWaterHarp();if(tag==='clay-bell'){stage.ringClayBell?.();music.playClayBell();}setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),dialogueHint(talk));setRubyText($('story-hint'),'A または本文タップ　'+dialogueHint(talk));
 }
 async function startTea(beat){
  const route=teaPlan(hero);if(!route)return;
@@ -1442,6 +1458,7 @@ function frame(now){
  const action=$('action');
  const label=talk?dialogueHint(talk):(s?.label??'調べる');
  if(action.getAttribute('aria-description')!==label)action.setAttribute('aria-description',label);
+ const actionLabel=action.querySelector('[data-action-label]');if(actionLabel.dataset.text!==label){actionLabel.dataset.text=label;setRubyText(actionLabel,label);}
  action.disabled=earthCutaway?.ringAge!=null||!talk&&!s;
  if(frameProbe){game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;

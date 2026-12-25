@@ -189,3 +189,16 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
  #game[data-dialogue] #story[data-placement=left]{left:max(12px,env(safe-area-inset-left));right:auto}
  #game[data-dialogue] #story[data-placement=right]{left:auto;right:max(12px,env(safe-area-inset-right))}
 }
+
+/* The approved bottom battle strip keeps the world and controls disjoint. */
+#game[data-battle-layout=bottom] #dusk-skirmish{gap:6px;padding-top:8px;align-content:start}
+#game[data-battle-layout=bottom] #skirmish-line{min-height:1.5em;line-height:1.35}
+@media (orientation:landscape){
+ #game[data-battle-layout=bottom] #skirmish-commands{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;grid-template-rows:auto;gap:6px}
+ #game[data-battle-layout=bottom] #skirmish-commands :is([data-move=flee],[data-move=close]){grid-column:auto}
+ #game[data-battle-layout=bottom] #skirmish-commands button{min-height:44px;padding:3px 4px;line-height:1.2}
+ #game[data-battle-layout=bottom] #dusk-skirmish header{gap:7px;padding-bottom:3px}
+ #game[data-dialogue] #story{width:min(570px,calc(100% - 248px));bottom:max(12px,env(safe-area-inset-bottom))}
+ #game[data-dialogue] #story[data-placement=top]{bottom:auto}
+ #game[data-dialogue] #story:is([data-placement=left],[data-placement=right]){bottom:auto;width:min(300px,34%)}
+}

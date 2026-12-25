@@ -29,7 +29,7 @@ test('destination labels name the actual map or lake subarea, not the route desc
 test('outdoor and indoor screens keep only the menu controls and trigger shared arrival caption timing',async()=>{
  const [html,app,rooms,css]=await Promise.all(['index.html','app.mjs','lake-rooms.mjs','style.css'].map(f=>readFile(new URL('../../game/'+f,import.meta.url),'utf8')));
  assert.doesNotMatch(html,/id="region-name"/);
- assert.match(html,/<header[^>]*>\s*<button id="hero-status-button"/);
+ assert.match(html,/<div id="buttons" class="touch-dock">\s*<button id="hero-status-button"/);
  assert.match(html,/<h1>鬼哭の花契り<\/h1>/);
  assert.match(html,/id="route-label"[^>]*hidden/);
  assert.doesNotMatch(app,/\$\('region-name'\)|c\.route\.caption/);

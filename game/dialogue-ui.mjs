@@ -11,11 +11,7 @@ export function advanceDialogue(talk){
 export const dialogueHint=talk=>talk&&talk.i===talk.pages.length-1?'閉じる':'次へ';
 export function battleViewport(width,height){
  width=Math.max(1,Math.round(width));height=Math.max(1,Math.round(height));
- if(width>height){
-  const w=Math.min(width-1,Math.max(Math.round(width*.28),Math.min(252,Math.round(width*.36))));
-  return {side:'left',scene:{x:w,y:0,width:width-w,height},hud:{x:0,y:0,width:w,height}};
- }
- const h=Math.min(height-1,Math.max(Math.round(height*.30),Math.min(260,Math.round(height*.43))));
+ const h=Math.min(height-1,width>height?Math.max(140,Math.min(180,Math.round(height*.41))):Math.max(Math.round(height*.30),Math.min(260,Math.round(height*.43))));
  return {side:'bottom',scene:{x:0,y:0,width,height:height-h},hud:{x:0,y:height-h,width,height:h}};
 }
 const intersection=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
@@ -81,4 +77,18 @@ export function placeDialogue(panel,view,camera,subjects,vector){
  const selected=chooseMeasuredPlacement(readPanelLayouts(panel,view,size),rects,panel.dataset.placement||'bottom');
  if(panel.dataset.placement!==selected)panel.dataset.placement=selected;
  if(panel.ownerDocument.defaultView.location.search.includes('qa=1')){const bounds=relativeBounds(view,panel);panel.dataset.subjectOverlap=String(Math.round(rects.reduce((sum,r)=>sum+intersection(bounds,r),0)));}
+}
+
+// A tap on conversation text advances once; a scrolling/dragging gesture never does.
+export function bindDialogueTap(panel,advance){
+ let start=null;
+ panel.addEventListener('pointerdown',e=>{
+  start=e.isPrimary!==false&&e.button===0&&!e.target.closest?.('button')?{id:e.pointerId,x:e.clientX,y:e.clientY,scroll:panel.scrollTop}:null;
+ });
+ panel.addEventListener('pointercancel',()=>{start=null;});
+ panel.addEventListener('pointerup',e=>{
+  const p=start;start=null;
+  if(!p||p.id!==e.pointerId||panel.hidden||Math.hypot(e.clientX-p.x,e.clientY-p.y)>10||Math.abs(panel.scrollTop-p.scroll)>3)return;
+  advance();
+ });
 }

@@ -1,4 +1,4 @@
-import {createDialogue,advanceDialogue,dialogueHint,placeDialogue} from '../../../../game/dialogue-ui.mjs?v=readableUI2';
+import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../../../game/dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../../../game/ink-style.mjs?v=inkScale1';
 import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=treasure1';
 import * as T from '../../../../game/assets/three.mjs';
@@ -30,7 +30,7 @@ async function boot(){
  const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
  let current='outside',wide=false,p={x:-1.65,z:-28.1},heading=Math.PI,phase=0;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],talk=null,talkSubject=null,speechClosedAt=-Infinity,usesTap=false;
- let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false,lastBlocked=null;
+ let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
  const compareTitle={gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
@@ -67,10 +67,13 @@ async function boot(){
  pad.onpointermove=e=>{if(e.pointerId===pid)onPad(e);};for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pid)resetPad();});
  const clearInput=()=>{pressed.clear();resetPad();route=[];};window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();});
  function closeSpeech(){if(talk)speechClosedAt=performance.now();talk=null;talkSubject=null;speech.hidden=true;delete view.dataset.dialogue;clearInput();}
- function paintSpeech(){speech.scrollTop=0;const [who,line]=talk.pages[talk.i];$('#speech-speaker').textContent=who;$('#speech-line').textContent=line;$('#speech-hint').textContent='A '+dialogueHint(talk);speech.hidden=false;view.dataset.dialogue='';act.disabled=false;act.setAttribute('aria-description',dialogueHint(talk));}
+ function paintSpeech(){speech.scrollTop=0;const [who,line]=talk.pages[talk.i];$('#speech-speaker').textContent=who;$('#speech-line').textContent=line;$('#speech-hint').textContent='A または本文タップ　'+dialogueHint(talk);speech.hidden=false;view.dataset.dialogue='';act.disabled=false;act.setAttribute('aria-description',dialogueHint(talk));}
  function openSpeech(who,line,subject=null){clearInput();talkSubject=subject;talk=createDialogue([[who,line]]);paintSpeech();}
  function nextSpeech(){if(!talk)return;if(advanceDialogue(talk))paintSpeech();else closeSpeech();}
- const serviceDialog=$('#room-service');let morning=false,menuPaused=false;
+ const serviceDialog=$('#room-service'),roomMenuButton=$('#room-menu'),actionLabel=act.querySelector('[data-action-label]');let morning=false,menuPaused=false;
+ roomMenuButton.hidden=!live;roomMenuButton.onclick=()=>live?.bridge.requestMenu?.();
+ bindDialogueTap(speech,()=>{if(talk&&!menuPaused&&!morning&&!serviceDialog.open)nextSpeech();});
+ window.matchMedia('(orientation: portrait)').addEventListener('change',clearInput);
  window.addEventListener('keydown',e=>{
   if(serviceDialog.open||morning||menuPaused)return;
   if(talk){if(e.key==='Escape'&&!e.repeat){e.preventDefault();nextSpeech();return;}if(['Space','KeyE','Enter'].includes(e.code)&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();act.click();}return;}
@@ -180,9 +183,11 @@ async function boot(){
   player.root.position.set(X,Y,Z);player.update(moved>.0005?(input?.fast?'run':'walk'):'stand',moved>.0005?phase:now/3000,heading,dt,now);
   shadow.position.set(X,Y+.028,Z);
   camera(X,Z,Y,dt);const t=target();act.disabled=morning||menuPaused||serviceDialog.open||(!talk&&!t);
-  const blockedByInteraction=Boolean(talk||morning||serviceDialog.open||exitPending);if(blockedByInteraction!==lastBlocked){lastBlocked=blockedByInteraction;live?.bridge.setInteractionBlocked?.(blockedByInteraction);}
-  const description=talk?dialogueHint(talk):(t?.label??'調べる');
+  const blockedByInteraction=Boolean(talk||morning||serviceDialog.open||exitPending);
+  roomMenuButton.disabled=!live||!ready||!presented||blockedByInteraction||menuPaused;
+  const description=talk?dialogueHint(talk):t?.resident||atService(t)?'話す':t?.label??'調べる';
   if(act.getAttribute('aria-description')!==description)act.setAttribute('aria-description',description);
+  if(actionLabel.dataset.text!==description){actionLabel.dataset.text=description;actionLabel.textContent=description;}
   if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
   if(talk){const subjects=[{x:X,y:Y,z:Z}];if(P&&talkSubject?.resident){const n=talkSubject.resident,[x,z]=toWorld(P,n.x,n.z);subjects.push({x,y:P.level(n.x,n.z)*P.scale,z});}placeDialogue(speech,view,cam,subjects,hit);}
   const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&!t.lootId&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
