@@ -1,3 +1,4 @@
+import {facingTarget} from '../../../../game/interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../../../game/character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=contactGrade1';
 import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=lakeUniqueCast1';
@@ -30,15 +31,16 @@ function inSight(plan,from,n){
  }
  return true;
 }
-export function roomTarget(plan,p,residents){
+export function roomTarget(plan,p,residents,heading){
  let best=null,range=.86;
+ const facing=(x,z)=>!Number.isFinite(heading)||facingTarget({x:p.x*plan.scale,z:p.z*plan.scale},[Math.sin(heading),Math.cos(heading)],{x:x*plan.scale,z:z*plan.scale});
  for(const [title,x,z,detail] of plan.targets){
   const d=meters(plan,p,{x,z});
-  if(d<range){range=d;best={title,label:'調べる',detail};}
+  if(d<range&&facing(x,z)){range=d;best={title,label:'調べる',detail,x,z};}
  }
  for(const resident of residents){
   const d=meters(plan,p,resident);
-  if(d<range&&inSight(plan,p,resident)){range=d;best={title:resident.name,label:'話す',resident};}
+  if(d<range&&facing(resident.x,resident.z)&&inSight(plan,p,resident)){range=d;best={title:resident.name,label:'話す',resident,x:resident.x,z:resident.z};}
  }
  if(best?.title==='受付'||best?.title==='注文台'||best?.title==='兵具の受付')best.label='話す';
  return best;

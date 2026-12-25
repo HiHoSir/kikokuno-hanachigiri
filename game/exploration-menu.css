@@ -75,3 +75,10 @@
 .exploration-menu [data-equipment-slots] section{border-top:1px solid var(--edge);padding:7px 0}
 .exploration-menu [data-equipment-slots] h4{font-size:.9rem;color:var(--gold);margin:0 0 3px}
 #hero-status-panel.exploration-menu [data-equipment-slots] button{width:100%;text-align:left;min-height:42px}
+
+/* Long inventory and equipment pages scroll behind the persistent navigation. */
+#hero-status-panel.exploration-menu>.menu-frame:first-child{position:sticky;top:0;z-index:2}
+#hero-status-panel.exploration-menu{touch-action:pan-y;max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - env(safe-area-inset-bottom));}
+@media(orientation:landscape){
+ #hero-status-panel.exploration-menu{max-width:calc(100vw - max(14px,env(safe-area-inset-left)) - max(14px,env(safe-area-inset-right)))}
+}

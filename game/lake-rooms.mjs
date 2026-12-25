@@ -37,7 +37,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
  function open(room,{rescueLoss=null,interior=null,label:overrideLabel=null,travellerDeparted=false,zone='lake'}={}){
   if(id||!Object.hasOwn(ROOMS,room))return false;
   veil?.remove();veil=null;
-  prior=doc.activeElement;id=room;dlg.dataset.transition='loading';exit.hidden=false;menu.hidden=true;menu.onclick=null;
+  prior=doc.activeElement;id=room;dlg.dataset.transition='loading';exit.hidden=false;menu.hidden=true;menu.disabled=false;menu.onclick=null;
   const label=overrideLabel??ROOMS[room];arrivalCaption.hide();dlg.setAttribute('aria-label',label);
   const f=doc.createElement('iframe');frame=f;f.className='lake-room__frame';f.title=label;
   const stillOpen=()=>frame===f&&id===room;
@@ -60,7 +60,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    if(!openMenu({...paused.snapshot,id:room},release))release();
   };
   menu.onclick=requestMenu;
-  const bridge={room,zone,interior,travellerDeparted,inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
+  const bridge={room,zone,interior,travellerDeparted,inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},setInteractionBlocked:blocked=>{if(stillOpen())menu.disabled=Boolean(blocked);},requestMenu,leave:()=>{
    if(ready()&&!morning.busy)close();
   },presented:(failed=false)=>{
    if(!stillOpen()||dlg.dataset.transition!=='loading')return;
@@ -77,7 +77,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','inkScale1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','readableUI1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

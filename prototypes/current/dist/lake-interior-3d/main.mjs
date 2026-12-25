@@ -1,3 +1,4 @@
+import {createDialogue,advanceDialogue,dialogueHint,placeDialogue} from '../../../../game/dialogue-ui.mjs?v=readableUI1';
 import {renderPixelRatio} from '../../../../game/ink-style.mjs?v=inkScale1';
 import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=treasure1';
 import * as T from '../../../../game/assets/three.mjs';
@@ -8,7 +9,7 @@ import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-inp
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=treasure1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=contactGrade1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=treasure1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=contactLine1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=readableUI1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),act=$('#action'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -28,8 +29,8 @@ async function boot(){
  const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
  const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
  let current='outside',wide=false,p={x:-1.65,z:-28.1},heading=Math.PI,phase=0;
- let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],speechUntil=0,usesTap=false;
- let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
+ let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],talk=null,talkSubject=null,speechClosedAt=-Infinity,usesTap=false;
+ let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false,lastBlocked=null;
  const compareTitle={gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
@@ -50,7 +51,7 @@ async function boot(){
    const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;
    const saved=live?.bridge.interior;heading=saved?.id===id&&x===saved.x&&z===saved.z?saved.heading:Math.PI;
   }
-  current=id;exitPending=false;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;speech.hidden=true;captionId='';
+  current=id;exitPending=false;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;closeSpeech();captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
   for(const e of document.querySelectorAll('nav [data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
   $('#exit').hidden=!!live||id==='outside';
@@ -62,12 +63,17 @@ async function boot(){
   const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,rad=b.width*.32;
   stick=readStick(x,z,rad,stick.fast);pad.querySelector('i').style.transform=`translate(${stick.x*rad}px,${stick.z*rad}px)`;
  };
- pad.onpointerdown=e=>{if(pid!==null||morning||menuPaused||serviceDialog.open)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
+ pad.onpointerdown=e=>{if(pid!==null||talk||morning||menuPaused||serviceDialog.open)return;e.preventDefault();pid=e.pointerId;pad.setPointerCapture(pid);route=[];onPad(e);};
  pad.onpointermove=e=>{if(e.pointerId===pid)onPad(e);};for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pid)resetPad();});
- window.addEventListener('blur',()=>{pressed.clear();resetPad();route=[];});
+ const clearInput=()=>{pressed.clear();resetPad();route=[];};window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();});
+ function closeSpeech(){if(talk)speechClosedAt=performance.now();talk=null;talkSubject=null;speech.hidden=true;delete view.dataset.dialogue;clearInput();}
+ function paintSpeech(){speech.scrollTop=0;const [who,line]=talk.pages[talk.i];$('#speech-speaker').textContent=who;$('#speech-line').textContent=line;$('#speech-hint').textContent='A '+dialogueHint(talk);speech.hidden=false;view.dataset.dialogue='';act.disabled=false;act.setAttribute('aria-description',dialogueHint(talk));}
+ function openSpeech(who,line,subject=null){clearInput();talkSubject=subject;talk=createDialogue([[who,line]]);paintSpeech();}
+ function nextSpeech(){if(!talk)return;if(advanceDialogue(talk))paintSpeech();else closeSpeech();}
  const serviceDialog=$('#room-service');let morning=false,menuPaused=false;
  window.addEventListener('keydown',e=>{
   if(serviceDialog.open||morning||menuPaused)return;
+  if(talk){if(e.key==='Escape'&&!e.repeat){e.preventDefault();nextSpeech();return;}if(['Space','KeyE','Enter'].includes(e.code)&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();act.click();}return;}
   if(live&&e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();live.bridge.requestMenu?.();return;}
   if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift'].includes(e.key.toLowerCase())){e.preventDefault();pressed.add(e.key.toLowerCase());route=[];}
   if((e.code==='Space'||(live&&e.code==='KeyE'))&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat&&!act.disabled)act.click();}
@@ -85,13 +91,13 @@ async function boot(){
  wideButton.onclick=()=>{wide=!wide;snap=true;syncCameraMode();};
  function target(){
   if(current==='outside')return null;
-  const existing=roomTarget(plans[current],p,rooms.get(current).residents.cast);
+  const existing=roomTarget(plans[current],p,rooms.get(current).residents.cast,heading);
   if(existing?.resident||atService(existing))return existing;
   return (live?roomLootTarget(plans[current],p,heading,live.bridge.zone):null)??existing;
  }
  const snapshot=()=>({x:p.x,z:p.z,heading});
  live?.bridge.connectMenu?.(()=>{
-  if(!ready||!presented||exitPending||serviceDialog.open||morning||menuPaused)return null;
+  if(!ready||!presented||exitPending||talk||serviceDialog.open||morning||menuPaused)return null;
   menuPaused=true;pressed.clear();resetPad();route=[];
   return {snapshot:snapshot(),release:()=>{menuPaused=false;}};
  });
@@ -103,22 +109,20 @@ async function boot(){
     if(bed&&plans.inn.clear(bed[1],bed[2]))p={x:bed[1],z:bed[2]};
     phase=0;snap=true;heading=Math.PI;
     closeService();
-    speech.textContent='宿の仲居「おはようございます。よくお休みになれましたか？」';
-    speechUntil=performance.now()+4800;speech.hidden=false;
+    openSpeech('宿の仲居','おはようございます。よくお休みになれましたか？');
    });
   }finally{morning=false;}
  }
- const service=live&&(live.room==='tea'||live.room==='inn'||live.room==='gear')?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();speech.hidden=true;},snapshot,showMorning):null;
+ const service=live&&(live.room==='tea'||live.room==='inn'||live.room==='gear')?roomService(serviceDialog,live,()=>{pressed.clear();route=[];resetPad();closeSpeech();},snapshot,showMorning):null;
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':current==='gear'?'兵具の受付':null);
- act.onclick=()=>{if(menuPaused)return;const t=target();if(!t)return;
+ act.onclick=()=>{if(menuPaused||morning||serviceDialog.open||exitPending)return;if(talk){nextSpeech();return;}if(performance.now()-speechClosedAt<180)return;const t=target();if(!t)return;
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
-  if(t.lootId&&live?.bridge.inspectLoot){speech.textContent=live.bridge.inspectLoot(t.lootId);speechUntil=performance.now()+4800;speech.hidden=false;return;}
+  if(t.lootId&&live?.bridge.inspectLoot){openSpeech('緋月',live.bridge.inspectLoot(t.lootId));return;}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。',兵具の受付:'旅の装備は揃えておくといいぞ。',胴の見本:'藍緒で綴じた胴が並んでいる。',刀の見本:'鞘に納めた太刀が並んでいる。',籠手の見本:'革を重ねた籠手が置かれている。'};
-  speech.textContent=t.resident?t.title+'「'+t.resident.line+'」':notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'湯気と焼きたての団子の香りが漂う。'):'試作の間取りを3Dで再現した一角。'));
-  speechUntil=performance.now()+4200;speech.hidden=false;
+  openSpeech(t.resident?t.title:'緋月',t.resident?t.resident.line:notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'暮らしの道具が置かれている。'):'試作の間取りを3Dで再現した一角。')),t);
  };
  canvas.addEventListener('pointerup',e=>{
-  if(current==='outside'||pid!==null||morning||menuPaused||serviceDialog.open)return;
+  if(current==='outside'||pid!==null||talk||morning||menuPaused||serviceDialog.open)return;
   const b=canvas.getBoundingClientRect();mouse.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   ray.setFromCamera(mouse,cam);const plan=plans[current];let dest=null;
   for(const h of plan.pickLevels){
@@ -156,12 +160,12 @@ async function boot(){
  }
  function tick(now){
   const dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;
-  const P=plans[current],input=morning||menuPaused||serviceDialog.open?null:movementIntent(stick,pressed),from={...p};
+  const P=plans[current],input=talk||morning||menuPaused||serviceDialog.open?null:movementIntent(stick,pressed),from={...p};
   if(exitPending){requestAnimationFrame(tick);return;}
   if(input){
    route=[];const dx=cos*input.x+sin*input.z,dz=-sin*input.x+cos*input.z,distance=dt*input.speed;
    if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
-  }else if(P&&route.length&&!morning&&!menuPaused&&!serviceDialog.open){
+  }else if(P&&route.length&&!talk&&!morning&&!menuPaused&&!serviceDialog.open){
    const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz),d=Math.min(len,dt*1.35/P.scale);
    if(len>.005&&!walkRoom(P,dx*d/len,dz*d/len))route=[];
    else if(len<.8)route.shift();
@@ -175,11 +179,13 @@ async function boot(){
   const [X,Z]=P?toWorld(P,p.x,p.z):[p.x,p.z],Y=P?P.level(p.x,p.z)*P.scale:stage.height(p.x,p.z);
   player.root.position.set(X,Y,Z);player.update(moved>.0005?(input?.fast?'run':'walk'):'stand',moved>.0005?phase:now/3000,heading,dt,now);
   shadow.position.set(X,Y+.028,Z);
-  camera(X,Z,Y,dt);const t=target();act.disabled=!t;
-  const description=t?.label??'調べる';
+  camera(X,Z,Y,dt);const t=target();act.disabled=morning||menuPaused||serviceDialog.open||(!talk&&!t);
+  const blockedByInteraction=Boolean(talk||morning||serviceDialog.open||exitPending);if(blockedByInteraction!==lastBlocked){lastBlocked=blockedByInteraction;live?.bridge.setInteractionBlocked?.(blockedByInteraction);}
+  const description=talk?dialogueHint(talk):(t?.label??'調べる');
   if(act.getAttribute('aria-description')!==description)act.setAttribute('aria-description',description);
   if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
-  if(now>speechUntil)speech.hidden=true;
+  if(talk){const subjects=[{x:X,y:Y,z:Z}];if(P&&talkSubject?.resident){const n=talkSubject.resident,[x,z]=toWorld(P,n.x,n.z);subjects.push({x,y:P.level(n.x,n.z)*P.scale,z});}placeDialogue(speech,view,cam,subjects,hit);}
+  const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&!t.lootId&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
   let staffPose=null;
   if(P){
    const {room,staff,residents}=rooms.get(current);room.update(now/1000);
@@ -200,8 +206,7 @@ async function boot(){
  }));
  go(live?.room??'outside');
  if(live?.rescued){
-  speech.textContent='宿の仲居「道で倒れていたところを、旅の方が運んでくださったんです。体力と技は全快しています。」'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':'');
-  speechUntil=performance.now()+30000;speech.hidden=false;
+  openSpeech('宿の仲居','道で倒れていたところを、旅の方が運んでくださったんです。体力と技は全快しています。'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':''));
  }
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }

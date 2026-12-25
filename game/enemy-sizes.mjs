@@ -23,9 +23,9 @@ export function enemySizeRadius(id){
 }
 // Only large cutouts require the existing shared wide-shot fitting. A circular
 // envelope is camera independent; 8 radial points cover both billboard sides.
-export function enemySpriteFrame(id,origin){
+export function enemySpriteFrame(id,origin,includeSmall=false){
  const s=ENEMY_SIZES[id];
- if(!s||s.height<1.45)return null;
+ if(!s||(!includeSmall&&s.height<1.45))return null;
  const r=s.height*s.aspect*.5+.12;
  const points=[];
  for(let i=0;i<8;i++){

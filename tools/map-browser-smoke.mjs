@@ -125,3 +125,4 @@ await import('./ink-browser-smoke.mjs');
 await import('./terrain-browser-smoke.mjs');
 // Weathered stone material and small-stone instancing.
 await import('./rock-browser-smoke.mjs');
+await import('./readable-ui-browser-smoke.mjs');

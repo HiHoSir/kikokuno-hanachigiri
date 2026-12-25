@@ -23,8 +23,8 @@ test('large 3D combatants fit both sides of the same wide shot in portrait and l
  }
 });
 test('battle cuts depend on the phase, not on enemy identity',()=>{
- for(const phase of ['ready','heroCast','useItem','win'])assert.equal(camera.fieldBattleCut(phase),'hero');
- for(const phase of ['enter','attack','enemy','guard','lose','leave'])assert.equal(camera.fieldBattleCut(phase),'wide');
+ for(const phase of ['heroCast','useItem','win'])assert.equal(camera.fieldBattleCut(phase),'hero');
+ for(const phase of ['enter','ready','attack','enemy','guard','lose','leave'])assert.equal(camera.fieldBattleCut(phase),'wide');
 });
 test('a 3D enemy provides real model bounds, rather than a dedicated camera pose',()=>{
  const actor=createEncounterActor('mizuchi',null,true);
@@ -81,7 +81,7 @@ test('the actual lake bank permits a 6.2m center distance from every reachable i
  for(const aspect of [.462,2.16])for(const mode of ['attack','enemy']){
   const shot=camera.fieldCombatShot({base:lakesideSceneryPose(h,stage.height,aspect,62),hero:h,foe:f,aspect,mode,progress:1,height:stage.height,blocked:(x,z)=>stage.obstacles.blocks(x,z,x,z,.06),leap:mode==='attack',foeFraming:framing});
   if(aspect<.8)assert.ok(Math.hypot(...shot.eye.map((v,i)=>v-shot.focus[i]))<12,'avoid distant overhead shot');
-  else {const feet=projected([h.x,h.y,h.z],shot,aspect);assert.ok(feet.x<.22||feet.y>-.48,mode+' hero foot '+JSON.stringify(feet.toArray()));}
+  else {const feet=projected([h.x,h.y,h.z],shot,aspect);assert.ok(Math.abs(feet.x)<.95&&Math.abs(feet.y)<.95,mode+' hero foot '+JSON.stringify(feet.toArray()));}
   assert.ok(framing.every(pt=>{const v=projected(pt,shot,aspect);return Math.abs(v.x)<.96&&Math.abs(v.y)<.96}));
   for(let i=1;i<16;i++){const t=i/17,x=shot.eye[0]+(h.x-shot.eye[0])*t,z=shot.eye[2]+(h.z-shot.eye[2])*t,y=shot.eye[1]+(h.y+.10-shot.eye[1])*t;assert.ok(stage.height(x,z)<=y+.015,'foreground terrain covers hero');}
  }
