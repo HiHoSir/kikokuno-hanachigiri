@@ -20,6 +20,16 @@ export function debugBattleArena(id,stage){
   return event?.enemy===id?{at:rare.at,face:rare.forward,event}:null;
  }
  const walkable=zone==='field'?fieldWalkable:zone==='world'?(x,z,r)=>overlandWalkable(x,z,r,false,stage.isResolved?.()??false):(x,z,r)=>earthWalkable('clay',x,z,r);
+ // The old first frog review site is beside a foreground boulder. Prefer
+ // the existing open foothill trail for this art review, not a new camera;
+ // keep real encounter validation and fall back to the original search.
+ if(id==='frog'){
+  const at={x:-13.5,z:3.4},face=[Math.SQRT1_2,-Math.SQRT1_2];
+  if(walkable(at.x,at.z,.24)&&!stage.obstacles?.blocks(at.x,at.z,at.x,at.z,.24)){
+   const event=seek(at,face,{...stage,handled:RARE_ENCOUNTERS.map(r=>r.id),random:()=>.7});
+   if(event?.enemy===id)return {at,face,event};
+  }
+ }
  const points=zone==='field'?FIELD_ROAD:zone==='world'?[...OVERLAND_ROAD,...EAST_ROAD,...CLAY_ROAD]:CLAY_ROUTES.flatMap(route=>route.points);
  for(const [x,z] of points)for(const off of [-.5,.5,0]){
   const at={x:x+off,z};

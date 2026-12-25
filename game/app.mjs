@@ -8,7 +8,7 @@ import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=treasure1
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=battleArts1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=battleCameraOriginal1';
 import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=treasure1';
-import {debugBattleArena} from './debug-arena.mjs?v=rockPaint1';
+import {debugBattleArena} from './debug-arena.mjs?v=enemyFacing1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=battleArts1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyScale1';
@@ -56,7 +56,7 @@ import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=rockPaint1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=treasure1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=rockPaint1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=enemyScale1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=contactGrade1';
+import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=enemyFacing1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
@@ -335,6 +335,7 @@ function beginLoadedCombat(event,sprite){
   const {min,max}=foe.framingBounds.clone().expandByScalar(.18),yaw=foe.root.rotation.y;
   return [min.x,max.x].flatMap(x=>[min.y,max.y].flatMap(y=>[min.z,max.z].map(z=>[foe.root.position.x+x*Math.cos(yaw)+z*Math.sin(yaw),foe.root.position.y+y,foe.root.position.z-x*Math.sin(yaw)+z*Math.cos(yaw)])));
  })():enemySpriteFrame(event.enemy,{x:fx,y,z:fz});
+ foe.faceOpponent?.(hero);
  scene.add(foe.root);
  const beforeFace=event.originalPosition?.face??face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1,180);clock(performance.now(),'field');
@@ -1419,6 +1420,7 @@ function frame(now){
  }
  targetEye.fromArray(pose.eye);targetLook.fromArray(pose.focus);
  const ease=first||hardLook?1:1-Math.pow(.0005,dt);eye.lerp(targetEye,ease);look.lerp(targetLook,ease);cam.position.copy(eye);cam.lookAt(look);first=false;
+ if(skirmish&&foe?.updateView){const view=foe.updateView(cam.position);if(frameProbe)game.dataset.foeView=view;}else if(frameProbe)delete game.dataset.foeView;
  const explorationFrame=cinema==='off'&&!shot&&!skirmish&&!battleLoading&&!showIsland&&!millShot&&!poolShot&&!gateShot&&!boatFrame&&!earthEmergence&&!earthCutaway&&!earthSceneFade&&!(earthAwake&&talk&&!earthResolved&&zone==='clay')&&teaPose===null;
  const lensShift=portraitCenterShift(cam,pose,hero,ground+.7,explorationFrame);
  applyWalkingLens(cam,lensShift);
