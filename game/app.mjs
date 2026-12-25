@@ -1,6 +1,7 @@
+import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
 import {bindPortraitSwipe} from './portrait-swipe.mjs?v=portraitSwipe1';
 import {parameterText} from './parameter-labels.mjs?v=statNames1';
-import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=thumbUI1';
+import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=battleViewRestore1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=treasure1';
 import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=treasure1';
@@ -99,7 +100,7 @@ import {createMusic,sceneMusic} from './bgm.mjs?v=battleEvade1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=inspectReach1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=contactGrade1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=battleLoadStable1';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 installFurigana(document);
@@ -112,6 +113,7 @@ const beamTip=new T.Vector3(),walkAnchor=new T.Vector3();
 let renderer;
 try{const context=screen.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(context)renderer=new T.WebGLRenderer({canvas:screen,context});}catch{}
 if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftware?'cpu3d':'webgl2';
+const graphicsContext=bindGraphicsContext(screen);
 if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
 const graphicsProfile=new URLSearchParams(location.search).get('graphics')==='balanced'?'balanced':'standard';
 let drawDpr=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
@@ -302,7 +304,7 @@ function walkEncounterTo(target){
 }
 function stopEncounterWalk(){if(battleSpacing){const {resolve}=battleSpacing;battleSpacing=null;resolve();}}
 function startCombat(event){
- if(skirmish||battleLoading)return;
+ if(graphicsContext.lost||skirmish||battleLoading)return;
  clear();battleLoading=true;game.dataset.encounterLoading='true';
  const before={x:hero.x,z:hero.z,face:[...face]};
  const target=event.minGap?encounterRetreat(hero,event.center??event,event.minGap,walkCombatGround):hero;
@@ -409,6 +411,7 @@ function wakeAtInn(inn,rescueLoss){
  if(lakeRooms.open(inn.room,{zone:inn.zone,rescueLoss,label:inn.name,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=inn.room;}
 }
 function advanceCombat(event,now){
+ if(graphicsContext.lost)return;
  if(!skirmish)return;
  const {clock,state}=skirmish;
  skirmish.t=clock(now,document.hidden?'cinematicPause':state.mode);
@@ -438,7 +441,7 @@ function advanceCombat(event,now){
 }
 commands.addEventListener('click',e=>{
  const move=e.target.closest('button')?.dataset.move;
- if(!skirmish||!move)return;
+ if(graphicsContext.lost||!skirmish||!move)return;
  if(move==='close'){
   if(skirmish.t-skirmish.state.phaseAt>=(skirmish.state.mode==='win'?1690:1550))advanceCombat({type:'leave'},performance.now());
   return;
@@ -624,7 +627,7 @@ const lakeRooms=createLakeRooms(game,{
  }
 });
 const statusButton=$('hero-status-button'),statusPanel=$('hero-status-panel');
-const canInspect=()=>!debugConfig&&!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
+const canInspect=()=>!graphicsContext.lost&&!debugConfig&&!lakeRooms.active&&game.dataset.ready==='true'&&cinema==='off'&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
 const fieldMenu=bindExplorationMenu(statusPanel),menuNotice=statusPanel.querySelector('[data-menu-note]');
 const menuParty=statusPanel.querySelector('[data-menu-party]');
 let roomMenu=null;
@@ -825,6 +828,7 @@ function renderTitle(now,dt){
 }
 const playLens=()=>explorationLens(cam.aspect);let drawSize=null;
 function resize(){
+ if(graphicsContext.lost)return;
  const ratio=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
  if(ratio!==drawDpr){drawDpr=ratio;renderer.setPixelRatio(ratio);drawSize=null;}
  game.dataset.graphics=graphicsProfile;game.dataset.drawDpr=renderer.isSoftware?'cpu':String(drawDpr);
@@ -900,7 +904,7 @@ async function startTea(beat){
 }
 function finishTea(beat){teaState=beat.next;game.dataset.teaStory=teaState;dialogue(beat.dialogue);}
 function action(){
- if(debugConfig)return;
+ if(graphicsContext.lost||debugConfig)return;
  if(lakeRooms.active||battleLoading||statusPanel.open||earthMovie||earthEmergence||earthSceneFade)return;
  if(teaAction||connection||skirmish||shrineRetreat||voyage)return;
  if(talk){if(earthCutaway?.ringAge!=null)return;if(talk.pages[talk.i]?.[2]==='flower-bond'&&performance.now()-bondSince<(reduce?650:BOND_SECONDS*1000))return;if(lookMizuchi&&!mizuchiSeen&&talk.i===0){mizuchiSeen=true;mizuchiSince=performance.now();}if(advanceDialogue(talk))show();else closeDialog();return;}
@@ -1086,6 +1090,13 @@ function showDebugRestart(){
 if(debugConfig)prepareDebugBattle();
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
+ if(graphicsContext.lost){
+  clear();skirmish?.clock(now,'cinematicPause');sound.silence();game.dataset.graphicsContext='lost';requestAnimationFrame(frame);return;
+ }
+ if(graphicsContext.takeRestored()){
+  clear();skirmish?.clock(now,'cinematicPause');drawSize=null;resize();delete game.dataset.graphicsContext;
+ }
+
  if(lakeRooms.active){sound.silence();requestAnimationFrame(frame);return;}
  if(earthMovie){sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
  if(cinema==='waiting'){music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}

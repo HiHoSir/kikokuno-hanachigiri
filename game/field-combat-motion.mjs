@@ -9,17 +9,24 @@ const fetchAsset=async name=>{
  return r;
 };
 const json=async name=>(await fetchAsset(name)).json();
+// The eight canonical pose banks total about 29.36 MiB. Keep only one
+// bank fetch/decode in flight to avoid concurrent transient allocation spikes.
+export async function loadCombatClipEntries(index,fetchBank,fetchTrack,waist){
+ const entries=[];
+ for(const name of fieldBattleClips){
+  const clip=index.clips[name];
+  const [bytes,track]=await Promise.all([fetchBank(clip.poseBank),fetchTrack(clip.track)]);
+  const bank=decodeCombatClip(bytes,index.vertexCount);
+  if(track.length!==bank.count||clip.count!==bank.count)throw Error('Motion tracks not paired: '+name);
+  waist?.applyFrames(bank.data,bank.width,bank.scale);
+  entries.push([name,{clip,bank,track}]);
+ }
+ return entries;
+}
 let bundle;
 export function loadFieldCombat(waist){
  return bundle??=Promise.all([json('clips.json'),json('weapons.json'),json('katana-scabbard.json')]).then(async ([index,weapons,scabbard])=>{
-  const entries=await Promise.all(fieldBattleClips.map(async name=>{
-   const clip=index.clips[name];
-   const [bytes,track]=await Promise.all([fetchAsset(clip.poseBank).then(r=>r.arrayBuffer()),json(clip.track)]);
-   const bank=decodeCombatClip(bytes,index.vertexCount);
-   if(track.length!==bank.count||clip.count!==bank.count)throw Error('Motion tracks not paired: '+name);
-   waist?.applyFrames(bank.data,bank.width,bank.scale);
-   return [name,{clip,bank,track}];
-  }));
+  const entries=await loadCombatClipEntries(index,name=>fetchAsset(name).then(r=>r.arrayBuffer()),json,waist);
   return {clips:Object.fromEntries(entries),weapons,scabbard};
  }).catch(e=>{bundle=null;throw e;});
 }

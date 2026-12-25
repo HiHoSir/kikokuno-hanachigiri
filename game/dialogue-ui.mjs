@@ -9,9 +9,15 @@ export function advanceDialogue(talk){
  talk.i++;return talk;
 }
 export const dialogueHint=talk=>talk&&talk.i===talk.pages.length-1?'閉じる':'次へ';
+// Battle framing contract: statNames1 (d41acf6). This rectangle is passed
+// to the perspective camera, so changing it is a camera change.
 export function battleViewport(width,height){
  width=Math.max(1,Math.round(width));height=Math.max(1,Math.round(height));
- const h=Math.min(height-1,width>height?Math.max(140,Math.min(180,Math.round(height*.41))):Math.max(Math.round(height*.30),Math.min(260,Math.round(height*.43))));
+ if(width>height){
+  const w=Math.min(width-1,Math.max(Math.round(width*.28),Math.min(252,Math.round(width*.36))));
+  return {side:'left',scene:{x:w,y:0,width:width-w,height},hud:{x:0,y:0,width:w,height}};
+ }
+ const h=Math.min(height-1,Math.max(Math.round(height*.30),Math.min(260,Math.round(height*.43))));
  return {side:'bottom',scene:{x:0,y:0,width,height:height-h},hud:{x:0,y:height-h,width,height:h}};
 }
 const intersection=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));

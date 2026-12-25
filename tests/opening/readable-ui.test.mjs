@@ -22,7 +22,7 @@ test('battle HUD has its own space in either orientation and cannot cover the ca
  for(const [width,height] of [[852,393],[667,375],[393,852],[320,568]]){
   const {side,scene,hud}=battleViewport(width,height);
   assert.ok(scene.width>0&&scene.height>0&&hud.width>0&&hud.height>0);
-  assert.equal(side,'bottom');
+  assert.equal(side,width>height?'left':'bottom');
   if(side==='left')assert.equal(scene.x,hud.width);else assert.equal(scene.height,hud.y);
   assert.equal(scene.width*scene.height+hud.width*hud.height,width*height);
  }
