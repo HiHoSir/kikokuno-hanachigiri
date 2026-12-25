@@ -1,4 +1,4 @@
-import {LOOT_IDS} from './loot-locations.mjs?v=treasure1';
+import {LOOT_IDS} from './loot-locations.mjs?v=windRoadStops1';
 import {enemyArts} from './combat-arts.mjs?v=battleArts1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({

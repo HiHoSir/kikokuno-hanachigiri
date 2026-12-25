@@ -87,7 +87,7 @@ for(const [name,engine] of engines){
    console.log(name+' fresh independent test: '+label);
   };
   const windStart=async spot=>{
-   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=seamlessWorld1');
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=windRoadStops1');
    await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
    console.log(name+' wind start '+spot,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z})));
   };
@@ -164,6 +164,49 @@ for(const [name,engine] of engines){
   await page.setViewportSize({width:393,height:852});
   await page.waitForTimeout(800);await page.screenshot({path:'test-results/'+name+'-wind-island-portrait.png'});
   assert.equal(await game.getAttribute('data-zone'),'world');
+  assert.deepEqual(errors,[]);
+  // Optional roadside sites are independently loaded at their actual
+  // approach positions, using the production action and dialogue surfaces.
+  await freshWindPage('cape treasure');await windStart('windcape');
+  await page.locator('#game[data-at="wind-cape-chest"]').waitFor({timeout:90000});
+  await page.screenshot({path:'test-results/'+name+'-wind-cape-stops.png'});
+  const capeLoads=await game.getAttribute('data-scene-loads');
+  await page.keyboard.press('e');await page.locator('#game[data-road-chest=true]').waitFor({timeout:50000});
+  assert.equal(await game.getAttribute('data-scene-loads'),capeLoads);
+  await page.locator('#next').tap();await page.locator('#story').waitFor({state:'hidden'});
+  await page.waitForTimeout(220);
+  await page.keyboard.press('e');await page.locator('#story').waitFor();
+  assert.match(await page.locator('#line').textContent(),/空っぽ/);
+  await page.locator('#next').tap();
+  await freshWindPage('roadside tea purchase');await windStart('windtea');
+  await page.locator('#game[data-at="wind-tea-host"][data-road-wallet="100"]').waitFor({timeout:90000});
+  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.roadResidents)>=2,{},{timeout:90000});
+  await page.screenshot({path:'test-results/'+name+'-wind-teahouse-wide.png'});
+  const teaLoads=await game.getAttribute('data-scene-loads');
+  const openTea=async()=>{
+   await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
+   await page.locator('#next').tap();await page.locator('#wind-tea-options:not([hidden])').waitFor();
+  };
+  await openTea();
+  await page.locator('[data-wind-tea=cancel]').tap();await page.locator('#story').waitFor({state:'hidden'});
+  assert.equal(await game.getAttribute('data-road-wallet'),'100');
+  await page.waitForTimeout(220);await openTea();
+  await page.locator('[data-wind-tea=rest]').tap();
+  await page.locator('#game[data-road-wallet="94"][data-road-hp="45"][data-road-mp="11"]').waitFor({timeout:50000});
+  await page.locator('#next').tap();await page.waitForTimeout(220);
+  await page.setViewportSize({width:393,height:852});
+  await openTea();
+  await page.screenshot({path:'test-results/'+name+'-wind-teahouse-portrait-menu.png'});
+  await page.locator('[data-wind-tea=dumpling]').tap();
+  await page.locator('#game[data-road-wallet="78"][data-road-dumpling="1"]').waitFor({timeout:50000});
+  assert.equal(await game.getAttribute('data-scene-loads'),teaLoads);
+  await page.locator('#next').tap();
+  await freshWindPage('bridge monument');await windStart('windmonument');
+  await page.locator('#game[data-at="wind-bridge-monument"]').waitFor({timeout:90000});
+  await page.screenshot({path:'test-results/'+name+'-wind-monument.png'});
+  await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
+  assert.match(await page.locator('#line').textContent(),/石碑/);
+  await page.locator('#next').tap();
   assert.deepEqual(errors,[]);
   console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');
  }finally{await ctx.close();await browser.close();}

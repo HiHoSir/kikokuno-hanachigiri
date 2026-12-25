@@ -1,4 +1,4 @@
-import {windWalkable,continuousWalkable} from './wind-field-model.mjs?v=seamlessWorld1';
+import {windWalkable,continuousWalkable,restoreWindRoadPosition} from './wind-field-model.mjs?v=windRoadStops1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=worldPreserve1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=treasure1';
 import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
@@ -8,7 +8,7 @@ import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
 import {equipmentValid,equipmentCopy} from './equipment.mjs?v=treasure1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=doreiGuardian1';
 import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=treasure1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=windRoadStops1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=inspectReach1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=inspectReach1';
@@ -31,6 +31,9 @@ function validate(record,restore=false,garden=false){
  let {x,z}=record;
  const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>continuousWalkable(x,z,.16,lakeCrossed,earthResolved):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
+ if(restore&&lakeCrossed&&earthResolved&&(zone==='windfield'||zone==='world'&&x>=64.75)&&!walkable(x,z)){
+  const safe=restoreWindRoadPosition({x,z},zone==='windfield');if(safe)({x,z}=safe);
+ }
  if(zone==='world'){
   if(restore&&!(x>=64.75&&walkable(x,z))){
    const safe=restoreOverlandPosition(x,z,lakeCrossed===true,earthResolved===true);

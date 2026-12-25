@@ -1,11 +1,12 @@
+import {WIND_STOP_MARKERS,stopSafe} from './wind-road-stops.mjs?v=windRoadStops1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead} from './encounter-habitats.mjs?v=enemyScale1';
-import {WIND_ENTRY,WIND_JOIN_GATE,WIND_BRIDGE,WIND_LANDMARKS,WIND_PIER,WIND_DOCK,windWalkable,windBridgeAt,windPierAt,windTerrain,walkWind} from './wind-field-model.mjs?v=directWorld1';
-export const WIND_MARKERS=Object.freeze([...WIND_LANDMARKS.map(q=>({...q,r:2.0})),{id:'wind-bridge-info',x:WIND_BRIDGE.a.x,z:WIND_BRIDGE.a.z+2.5,r:2.2}]);
-export const windMarkers=p=>WIND_MARKERS.filter(q=>markerNear(p,q,MARK_REACH.world)).map(q=>q.id);
-export const windAction=(p,face)=>{const q=WIND_MARKERS.filter(q=>markedReach(p,q,MARK_REACH.world,face,q.r)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];return q?{...q,label:'調べる'}:null;};
+import {WIND_ENTRY,WIND_JOIN_GATE,WIND_BRIDGE,WIND_LANDMARKS,WIND_PIER,WIND_DOCK,windWalkable,windBridgeAt,windPierAt,windTerrain,walkWind} from './wind-field-model.mjs?v=windRoadStops1';
+export const WIND_MARKERS=Object.freeze([...WIND_STOP_MARKERS,...WIND_LANDMARKS.map(q=>({...q,r:2.0})),{id:'wind-bridge-info',x:WIND_BRIDGE.a.x,z:WIND_BRIDGE.a.z+2.5,r:2.2}]);
+export const windMarkers=p=>WIND_MARKERS.filter(q=>markerNear(p,q,q.id.startsWith('wind-')&&WIND_STOP_MARKERS.includes(q)?Math.min(q.r,MARK_REACH.world):MARK_REACH.world)).map(q=>q.id);
+export const windAction=(p,face)=>{const q=WIND_MARKERS.filter(q=>markedReach(p,q,WIND_STOP_MARKERS.includes(q)?q.r:MARK_REACH.world,face,q.r)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];return q?{...q,label:'調べる'}:null;};
 const near=(p,q,r)=>Math.hypot(p.x-q.x,p.z-q.z)<r;
-export const windEncounterSafe=p=>!windWalkable(p.x,p.z,.24)||windBridgeAt(p,-2.0)||windPierAt(p,-1)||near(p,WIND_ENTRY,4.2)||near(p,WIND_JOIN_GATE,4.2)||windTerrain(p.x,p.z).region==='preserved'||WIND_MARKERS.some(q=>near(p,q,4.0));
+export const windEncounterSafe=p=>stopSafe(p)||!windWalkable(p.x,p.z,.24)||windBridgeAt(p,-2.0)||windPierAt(p,-1)||near(p,WIND_ENTRY,4.2)||near(p,WIND_JOIN_GATE,4.2)||windTerrain(p.x,p.z).region==='preserved'||WIND_MARKERS.some(q=>near(p,q,4.0));
 export function windEncounterSite(hero,heading,{height,obstacles,spawnObstacles,random=Math.random}){
  if(windEncounterSafe(hero))return null;
  const len=Math.hypot(...heading);if(len<1e-6)return null;

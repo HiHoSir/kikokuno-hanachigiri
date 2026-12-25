@@ -4,6 +4,8 @@ import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=fieldFocus2';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
+import {WIND_STOPS,WIND_STOP_TREES,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=windRoadStops1';
+export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const pt=(x,z)=>Object.freeze({x,z}),ap=A.artPoint;
@@ -54,7 +56,7 @@ const oldBounds=p=>p.x>=27&&p.x<=175&&p.z>=109&&p.z<=214;
 const oldSample=p=>{if(!oldBounds(p))return null;return oldGeography(p.x-WEST_REGION_OFFSET.x,p.z-WEST_REGION_OFFSET.z,false,true);};
 export function windTerrain(x,z){
  const p={x,z},near=p.x>=140&&p.x<=245&&p.z>=28&&p.z<=185;
- const road=near?roadDistance(p):Infinity,bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
+ const mainRoad=near?roadDistance(p):Infinity,road=Math.min(mainRoad,near?stopPathDistance(p):Infinity),bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
  const joining=join<4.0&&x>=WIND_JOIN_GATE.x-1&&x<=WIND_START.x;
  const c=near?polyDistance(p,corridor):-40,i=near?polyDistance(p,island):-40;
  const detail=.38*Math.sin(.69*x+.53*z)+.18*Math.cos(1.12*z-.36*x);
@@ -92,6 +94,7 @@ export function windTerrain(x,z){
   y=y*(1-weight)+gradeY*weight;
  }
  // The joins have real hill shoulders; no invisible movement rails.
+ y=stopGrade(p,y,mainRoad,shore);
  const forest=clamp((.33+.46*smooth(1.3,5,hill)+.13*Math.sin(.18*x-.15*z))*(1-path)*smooth(.75,4,shore));
  return {x,z,shore,region,kind:'land',y,road,forest,crack:0,ridge:0,ravine:0,bridge};
 }
@@ -119,10 +122,12 @@ const structureCandidates=[
 export const WIND_STRUCTURES=Object.freeze(structureCandidates.map(([id,kind,x,z,w,d,h])=>({id,kind,x,z,w,d,h})).filter(q=>windTerrain(q.x,q.z).shore>1.2&&windTerrain(q.x,q.z).road>1.6));
 export const WIND_TREE_SPACING=3.4;
 export function windTreeSite(i,j){
+ const fixed=WIND_STOP_TREES.find(q=>Math.floor(q.x/WIND_TREE_SPACING)===i&&Math.floor(q.z/WIND_TREE_SPACING)===j);
+ if(fixed)return {...fixed,y:windFloor(fixed)};
  const x=(i+.18+.64*hash(i,j))*WIND_TREE_SPACING,z=(j+.18+.64*hash(j,i+37))*WIND_TREE_SPACING;
  if(x<25||x>370||z<10||z>230)return null;
  const t=windTerrain(x,z);
- if(t.region==='preserved'||t.kind!=='land'||t.shore<1.55||t.road<2.55||t.forest<.25||hash(i+17,j)>t.forest*.94)return null;
+ if(stopClearance({x,z})||t.region==='preserved'||t.kind!=='land'||t.shore<1.55||t.road<2.55||t.forest<.25||hash(i+17,j)>t.forest*.94)return null;
  if(WIND_LANDMARKS.some(q=>dist(q,{x,z})<3.5)||WIND_STRUCTURES.some(q=>dist(q,{x,z})<Math.max(q.w,q.d)*.65+1.1)||dist({x,z},WIND_ENTRY)<3.0||windBridgeAt({x,z},-1.0))return null;
  const k=hash(i+13,j+9),h=2.85+1.65*k,coast=t.shore<6.2;
  return {x,z,y:windFloor({x,z}),kind:coast||k<.42?'pine':k<.78?'cedar':'maple',sx:h*.86,sy:h,sz:h*.81,angle:k*6.28};
@@ -130,11 +135,12 @@ export function windTreeSite(i,j){
 export const WIND_ROCK_SPACING=5.2;
 export function windRockSite(i,j){
  const x=(i+.2+.6*hash(i,85+j))*WIND_ROCK_SPACING,z=(j+.2+.6*hash(j,83+i))*WIND_ROCK_SPACING,t=windTerrain(x,z);
- if(!['corridor','wind'].includes(t.region)||t.kind!=='land'||t.road<3.35||t.shore<.90||hash(i+77,j)>.55)return null;
+ if(stopClearance({x,z})||!['corridor','wind'].includes(t.region)||t.kind!=='land'||t.road<3.35||t.shore<.90||hash(i+77,j)>.55)return null;
  if(WIND_LANDMARKS.some(q=>dist(q,{x,z})<3.2)||WIND_STRUCTURES.some(q=>dist(q,{x,z})<2.5)||dist(WIND_ENTRY,{x,z})<4||windBridgeAt({x,z},-.8))return null;
  const k=hash(i+51,j),r=.32+.71*k;return {x,z,y:windFloor({x,z})-.06,r,kind:t.shore<3.3?'bank':'moss',sx:r,sy:r*(.65+.22*k),sz:r*.80,angle:k*6.28,tone:.87+.13*k};
 }
 function propsBlock(p,r){
+ if(stopBlocks(p,r))return true;
  const ri=Math.floor(p.x/WIND_ROCK_SPACING),rj=Math.floor(p.z/WIND_ROCK_SPACING);
  for(let a=ri-1;a<=ri+1;a++)for(let b=rj-1;b<=rj+1;b++){
   const x=(a+.2+.6*hash(a,85+b))*WIND_ROCK_SPACING,z=(b+.2+.6*hash(b,83+a))*WIND_ROCK_SPACING;
@@ -145,7 +151,7 @@ function propsBlock(p,r){
  const i=Math.floor(p.x/WIND_TREE_SPACING),j=Math.floor(p.z/WIND_TREE_SPACING);
  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
   const x=(a+.18+.64*hash(a,b))*WIND_TREE_SPACING,z=(b+.18+.64*hash(b,a+37))*WIND_TREE_SPACING;
-  if(dist(p,{x,z})<.34+r&&windTreeSite(a,b))return true;
+  if(dist(p,{x,z})<.34+r){const tree=windTreeSite(a,b);if(tree&&dist(p,tree)<.34+r)return true;}
  }
  return false;
 }
@@ -198,4 +204,17 @@ export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false)
  for(let i=0;i<n;i++){let x=p.x+dx,z=p.z+dz;if(!ok(x,z)){if(dx&&ok(x,p.z))z=p.z;else if(dz&&ok(p.x,z))x=p.x;else break;}
   d+=Math.hypot(x-p.x,z-p.z);Object.assign(p,{x,z});}
  return d;
+}
+
+// A previous save can land inside a newly added stop prop. Restore to the
+// closest walkable ground around that same site without moving the player
+// to another island or bypassing a story gate.
+export function restoreWindRoadPosition(p,legacy=false){
+ const q=legacy?p:toWindAtlas(p);
+ if(!WIND_STOPS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<7))return null;
+ for(let d=.10;d<=4.0;d+=.10)for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,t={x:q.x+d*Math.cos(a),z:q.z+d*Math.sin(a)};
+  if(windWalkable(t.x,t.z,.16))return legacy?t:toContinuousWorld(t);
+ }
+ return null;
 }

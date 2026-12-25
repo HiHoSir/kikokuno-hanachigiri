@@ -1,4 +1,4 @@
-import {LOOT} from './loot-locations.mjs?v=treasure1';
+import {LOOT} from './loot-locations.mjs?v=windRoadStops1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=treasure1';
 import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=treasure1';
 export {LOOT};

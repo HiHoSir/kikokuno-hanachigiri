@@ -1,6 +1,10 @@
+import {WIND_STOPS} from './wind-road-stops.mjs?v=windRoadStops1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
+const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');
 // Stable identities: never recycle a collected id. The physical prop itself
 // is the clue. Ordinary visible cave chests retain their existing interaction.
 export const LOOT=Object.freeze({
+ 'wind-cape-chest':{zone:'world',x:capeChest.x-WEST_REGION_OFFSET.x,z:capeChest.z-WEST_REGION_OFFSET.z,kind:'item',item:'medicine',amount:1},
  'foothill-stone':{zone:'field',x:11.85,z:-2.22,kind:'gear',gear:'trailTabi'},
  'clay-money':{zone:'clay',kind:'money',amount:24},
  'clay-dumpling':{zone:'clay',kind:'item',item:'dumpling',amount:1},
