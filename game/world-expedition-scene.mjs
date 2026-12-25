@@ -4,7 +4,7 @@ import {createForegroundClearance} from './foreground-clearance.mjs?v=foreground
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=windWeather1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
@@ -50,11 +50,11 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  if(!embedded){scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,regional?106:132);
  scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);
  mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';}
- const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true});
+ const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true,bedrock:Boolean(model.bedrockPaint)});
  const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater();
  // Single shared flat distant water using the same shader, below the
  // nearer coastline-tinted geometry. No mirrored scene rendering.
- const seaBase=new T.PlaneGeometry(290,290);seaBase.rotateX(-Math.PI/2);
+ const seaBase=new T.PlaneGeometry(model.bedrockPaint?450:290,model.bedrockPaint?450:290);seaBase.rotateX(-Math.PI/2);
  seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[seaDeep.r,seaDeep.g,seaDeep.b]).flat(),3));
  const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=waterY-.055;farSea.name='world-deep-sea';farSea.renderOrder=8;scene.add(farSea);bindDaylightWater(scene);
  const chunks=new Map();let repairProgress=0;const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
@@ -106,17 +106,21 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  function chunk(i,j){
   const key=i+','+j;if(chunks.has(key))return chunks.get(key);
   const x0=originX+i*step,z0=originZ+j*step,x1=Math.min(originX+WORLD_WIDTH,x0+step),z1=Math.min(originZ+WORLD_HEIGHT,z0+step),dx=(x1-x0)/N,dz=(z1-z0)/N;
-  const group=new T.Group(),pos=[],rgb=[],soil=[],cover=[],waterPos=[],waterRGB=[],idx=[],samples=[];
+  const group=new T.Group(),pos=[],rgb=[],soil=[],cover=[],bedrock=[],waterPos=[],waterRGB=[],idx=[],samples=[];
   let hasLand=false,hasSea=false;
   for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){const x=x0+l*dx,z=z0+k*dz,t=terrain(x,z,stage);samples.push(t);hasLand ||= t.shore>0;hasSea ||= t.shore>-8&&t.shore<3;}
   for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){
    const n=k*(N+1)+l,t=samples[n],x=x0+l*dx,z=z0+k*dz;
    const ax=samples[k*(N+1)+Math.max(0,l-1)].y,bx=samples[k*(N+1)+Math.min(N,l+1)].y,az=samples[Math.max(0,k-1)*(N+1)+l].y,bz=samples[Math.min(N,k+1)*(N+1)+l].y;
-   const {color,soil:sp,cover:f}=model.groundPaint?.(t,x,z)??groundColor(t,(bx-ax)/(2*dx),(bz-az)/(2*dz));pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);
+   const gx=model.bedrockPaint&&(l===0||l===N)?(terrain(x+dx,z,stage).y-terrain(x-dx,z,stage).y)/(2*dx):(bx-ax)/(2*dx);
+   const gz=model.bedrockPaint&&(k===0||k===N)?(terrain(x,z+dz,stage).y-terrain(x,z-dz,stage).y)/(2*dz):(bz-az)/(2*dz);
+   const base=model.groundPaint?.(t,x,z)??groundColor(t,gx,gz);
+   const {color,soil:sp,cover:f,rock=0}=model.bedrockPaint?.(t,x,z,gx,gz,base)??base;
+   pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);bedrock.push(rock);
    waterPos.push(x,waterY,z);const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }
-  function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
+  function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));if(model.bedrockPaint)g.setAttribute('bedrockPaint',new T.Float32BufferAttribute(bedrock,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
   let repairRows=null;
   if(hasLand){
    const landGeom=geom(pos,rgb,true),landMesh=new T.Mesh(landGeom,landMaterial);

@@ -9,7 +9,9 @@ import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=rockPaint1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
+import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
+import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {placeShopSigns} from './shop-signs.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
@@ -19,7 +21,7 @@ import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=treasure1';
-import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=rockPaint1';
+import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=natureAir1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
@@ -36,7 +38,10 @@ const wallKey=(x,z)=>Math.floor(x/4)+":"+Math.floor(z/5);
 
 const add=(scene,g,name,material=painted)=>{const o=new T.Mesh(geometryFor(g),material);o.name=name;scene.add(o);return o;};
 function meshGround(zone,soft,restored){
- const b=earthBounds(zone),cave=zone==='clay',step=cave?(soft?.52:.32):(soft?.65:.42),margin=cave?3:10,n=Math.ceil((b.e-b.w+2*margin)/step),m=Math.ceil((b.s-b.n+(cave?6:15))/step),origin=[b.w-margin,b.n-(cave?3:8)],g=meshData(),mix=[],forest=[],wallData=new Map();
+ const b=earthBounds(zone),cave=zone==='clay',step=cave?(soft?.52:.32):(soft?.65:.42),margin=cave?3:10,n=Math.ceil((b.e-b.w+2*margin)/step),m=Math.ceil((b.s-b.n+(cave?6:15))/step),origin=[b.w-margin,b.n-(cave?3:8)],g=meshData(),mix=[],forest=[],bedrock=[],wallData=new Map();
+ // Domestic and kiln terraces are dressed soil, never exposed bedrock.
+ // These bounds come from existing structures and affect color only.
+ const pads=zone==='earth'?[...EARTH_HOUSES,...WORKSHOPS,...KILNS.flatMap(bank=>kilnCenters(bank).map(p=>({...p,w:2.1,d:1.9})))]:[];
  const nodes=Array.from({length:m+1},(_,j)=>Array.from({length:n+1},(_,i)=>{
   const x=origin[0]+i*step,z=origin[1]+j*step,t=earthTerrain(zone,x,z,restored);
   const broad=.5+.24*Math.sin(x*.47+z*.38)+.14*Math.cos(z*.78-x*.55),path=1-clamp((t.path-.8)/1.12);
@@ -50,8 +55,37 @@ function meshGround(zone,soft,restored){
   }
   if(cave)c=cavePaint(x,z,t);
   c.multiplyScalar(.96+.08*Math.sin(x*2.18+z*1.91));
-  return {p:[x,t.y,z],c,m:Math.max(path,zone==='clay'?.82:0,t.crack),wall:t.wall,forest:cave?0:forestSurface({density:ease(1.0,3.5,t.wall),road:path,protectedLand:restored?0:t.crack,moisture:.55}).forest};
+  return {p:[x,t.y,z],c,m:Math.max(path,cave?.82:0,t.crack),wall:t.wall,t,path,forest:0,rock:0};
  }));
+ // Central differences from the very same height nodes; no geometry or
+ // collision changes, and no repeated terrain queries. Every adjacent
+ // triangle shares a vertex paint value even across the restored fissure.
+ if(!cave)for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+  const q=nodes[j][i],{t,path}=q,[x,y,z]=q.p;
+  const i0=Math.max(0,i-1),i1=Math.min(n,i+1),j0=Math.max(0,j-1),j1=Math.min(m,j+1);
+  const dx=(nodes[j][i1].p[1]-nodes[j][i0].p[1])/((i1-i0)*step),dz=(nodes[j1][i].p[1]-nodes[j0][i].p[1])/((j1-j0)*step);
+  let protectedLand=zone==='earth'&&!restored?1-ease(.35,1.3,crackDist(x,z)):0;
+  for(const p of pads){
+   const d=Math.max(Math.abs(x-p.x)-p.w/2,Math.abs(z-p.z)-p.d/2);
+   protectedLand=Math.max(protectedLand,1-ease(.35,1.45,d));
+  }
+  const moisture=.42+.22*(.5+.5*Math.sin(x*.38-z*.21));
+  const cover=forestSurface({density:ease(.65,3.1,t.wall),road:path,protectedLand,moisture}).forest;
+  const paint=naturalBedrock({x,z,y,dx,dz,road:t.path,shore:99,soil:q.m,forest:cover,protectedLand,moisture,color:q.c});
+  q.c=paint.color;q.m=Math.max(q.m,paint.soil);q.forest=paint.forest;q.rock=paint.rock;
+  // The open fault exposes the local reddish clay instead of grey
+  // bedrock. The original fracture shape and restoration are untouched.
+  // Suppress green ground paint on the lip's steep faces; the established
+  // clay strata trim remains the visible banded material.
+  if(zone==='earth'&&!restored){
+   const dd=crackDist(x,z),cut=(1-ease(.22,.78,dd))*ease(.34,1.20,Math.hypot(dx,dz));
+   if(cut>0){
+    const band=.5+.5*Math.sin(x*.54+y*3.3+.32*Math.sin(x*.7));
+    const clayRock=C(0x80523b).lerp(C(0xac7953),band*.68);
+    q.c.lerp(clayRock,cut*.84);q.m=Math.max(q.m,cut);q.forest*=1-cut;
+   }
+  }
+ }
  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
   const [a,b,c,d]=[nodes[j][i],nodes[j][i+1],nodes[j+1][i+1],nodes[j+1][i]];
   for(const q of [[a,c,b],[a,d,c]]){
@@ -61,12 +95,12 @@ function meshGround(zone,soft,restored){
     if(!wallData.has(key))wallData.set(key,{geom:meshData(),mix:[]});
     const w=wallData.get(key);target=w.geom;paint=w.mix;
    }
-   for(const t of q){target.p.push(...t.p);target.c.push(t.c.r,t.c.g,t.c.b);paint.push(t.m);if(!cave)forest.push(t.forest);}
+   for(const t of q){target.p.push(...t.p);target.c.push(t.c.r,t.c.g,t.c.b);paint.push(t.m);if(!cave){forest.push(t.forest);bedrock.push(t.rock);}}
   }
  }
  const geom=geometryFor(g);geom.setAttribute('soilPaint',new T.Float32BufferAttribute(mix,1));
- if(!cave)geom.setAttribute('forestCover',new T.Float32BufferAttribute(forest,1));
- const o=new T.Mesh(geom,cave?caveGroundMaterial():groundFinishMaterial({forest:true}));o.name=restored?'earth-healed-terrain':'earth-broken-terrain';
+ if(!cave){geom.setAttribute('forestCover',new T.Float32BufferAttribute(forest,1));geom.setAttribute('bedrockPaint',new T.Float32BufferAttribute(bedrock,1));}
+ const o=new T.Mesh(geom,cave?caveGroundMaterial():groundFinishMaterial({forest:true,bedrock:true}));o.name=restored?'earth-healed-terrain':'earth-broken-terrain';
  const sections=new Map();
  for(const [key,{geom:source,mix:paint}] of wallData){
   const geo=geometryFor(source);geo.setAttribute('soilPaint',new T.Float32BufferAttribute(paint,1));
@@ -152,7 +186,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  scene.add(broken.o);if(healed!==broken){healed.o.visible=false;scene.add(healed.o);}
  const height=(x,z)=>(restored?healed:broken).height(x,z),g=meshData(),solids=[],pots=[],trees=[],rocks=[],people=[];
  const cave=zone==='clay',village=zone==='earth',caches=[],buildings=[],buildingAttachments=new Map();
- scene.background=C(cave?0x1b252a:0xd7e0ca);scene.fog=new T.FogExp2(cave?0x29343b:0xd7e0ca,cave?.039:.015);
+ scene.background=C(cave?0x1b252a:0xd7e0ca);scene.fog=new T.FogExp2(cave?0x29343b:0xc9d9d8,cave?.039:.015);
  if(!cave)mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(cave?0xb3c8d0:0xfff1d0,cave?0x4b372c:0x657551,cave?.82:1.22));
  const sun=new T.DirectionalLight(cave?0xdbe2de:0xffe6b5,cave?.34:1.42);sun.position.set(-17,28,21);scene.add(sun);
@@ -178,7 +212,10 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
     }
    }
   }
-  fissureTrim=add(scene,trim,'exposed-fissure-rock-and-branching-cracks',new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  // Preserve every fracture vertex and its layered clay tint. Share the
+  // weathered-rock albedo projection so the exposed trim is not flat bands.
+  trim.uv=[];for(let i=0;i<trim.p.length;i+=3){const [x,y,z]=trim.p.slice(i,i+3);trim.uv.push(x*.47+z*.09,y*.64+z*.16);}
+  fissureTrim=add(scene,trim,'exposed-fissure-rock-and-branching-cracks',rockPaintMaterial());
   const signUpdates=[];
   for(const p of EARTH_HOUSES){const y=height(p.x,p.z),house=meshData();lakeCarpentry(house,{...p,y,detailed:true,exterior:true});
    const structure=add(scene,house,'earth-building-'+p.id);buildings.push(structure);

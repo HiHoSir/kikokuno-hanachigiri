@@ -107,7 +107,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const carpentry=scene.userData.lakeCarpentry?meshData():null, cottages=carpentry?meshData():null, shopFrontages=[],buildingRanges=[];
  const cell=grid(soft),h=(x,z)=>floorAt(x,z,cell);
  const ground=meshData(),built=meshData(),lakeSurface=meshData(),water=meshData(),waterRun=meshData(),poolWater=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
- scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xd9e0c4:0xc2dbd4,.0128);scene.userData.ink=ink;
+ scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xc4d6d5:0xc2dbd4,.0128);scene.userData.ink=ink;
  mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(scenery?0xf6f2d7:0xfff5d9,scenery?0x566f62:0x596a54,scenery?1.19:1.29));
  const sun=new T.DirectionalLight(scenery?0xffedc2:0xffe5af,scenery?1.55:1.42);sun.position.set(-22,28,14);scene.add(sun);

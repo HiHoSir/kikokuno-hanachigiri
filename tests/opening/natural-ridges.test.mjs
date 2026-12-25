@@ -6,12 +6,13 @@ import {buildNorthEastField} from '../../game/northeast-field-scene.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
 import {buildLakeside} from '../../game/lakeside-scene.mjs';
 
-test('the earth, foothill, overland and lakeside horizons use continuous shared ranges instead of radial cones',()=>{
+test('local earth, foothill and lakeside horizons use continuous shared ranges; broad world uses only real terrain',()=>{
  const cases=[['earth',(s)=>buildEarthScene(s,'earth',false,true)],['field',buildNorthEastField],['world',buildOverland],['lake',buildLakeside]];
  for(const [zone,build] of cases){
   const scene=new T.Scene();
   build(scene,false,true,false);
   const ranges=scene.children.filter(o=>o.userData.naturalRidges===true);
+  if(zone==='world'){assert.equal(ranges.length,0,'the shared broad field must not render decorative mountains');continue;}
   assert.equal(ranges.length,1,zone+' must use shared contiguous mountain ridges');
   const m=ranges[0],p=m.geometry.getAttribute('position');
   assert.ok(p.count/3<18000,zone+' distant geometry budget');

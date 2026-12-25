@@ -1,10 +1,11 @@
 import {contactShadeIndex} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
+import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=inspectReach1';
 import {geography,SEA,RETURN_FARM} from './overland.mjs?v=inspectReach1';
 import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
-import {terrain as villageTerrain,WATER} from './lakeside.mjs?v=inspectReach1';
+import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=inspectReach1';
 
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mask=(value,lo,hi,noise)=>1-ramp(lo,hi,value+noise);
@@ -44,16 +45,20 @@ export function regionalGroundSample(area,x,z,shade=1){
  const wash=.71*grain(x*.62/width,z*.68/width)+.29*grain(x*1.63/width+z*.16,z*1.37/width);
  const fine=grain(x*3.2/width,z*3.1/width),noise=((wash-.5)*.32+(fine-.5)*.08)*Math.sqrt(width);
  let {path,wet,brook,rock}=weights(area,t,noise);const damp=Math.max(wet,brook*.92);
- let ground;
+ let ground,protectedLand=0,roadDist=Infinity,shoreDist=Infinity;
  if(area==='field'){
   const road=Math.max((1-t.pass.taper)*mask(t.road,.64,1.34,noise),t.pass.dust*.78);
   const track=mask(t.lookout,.33,.83,noise);
   path=Math.max(road,track*.64);
+  roadDist=Math.min(t.road,t.lookout);shoreDist=t.shore;protectedLand=t.brook.wet||t.shore<=0?1:0;
   ground=forestSurface({density:.72+.28*ramp(1.0,4.2,t.hill),road,track,protectedLand:t.brook.wet||t.shore<=1.15?1:0,moisture:t.brook.active?1-ramp(.35,3.3,t.brook.distance-t.brook.width):0});
  }else if(area==='world'){
   const farm=[RETURN_FARM.house,...RETURN_FARM.paddies].some(q=>Math.abs(x-q.x)<q.w*.5+.45&&Math.abs(z-q.z)<q.d*.5+.45);
+  roadDist=Math.min(t.road,t.east,t.side);shoreDist=Math.min(t.s,t.l);protectedLand=farm||t.s<0||t.l<0||t.crack>.12?1:0;
   ground=forestSurface({density:.24+.76*ramp(1.6,4.3,Math.max(t.hills,t.ridge,t.foothill)),road:path,protectedLand:farm||t.s<1.6||t.l<1.25||t.crack>.12||t.mineRise>1.8?1:rock*.35,moisture:1-ramp(1.5,5.0,Math.min(t.s,t.l))});
  }else{
+  roadDist=Math.min(t.road,t.detour,t.access,t.oldTrail);shoreDist=t.edge;
+  protectedLand=t.stream<t.width||t.edge<0||LAKE_ROOM_PLOTS.some(q=>Math.abs(x-q.x)<q.w*.5+.42&&Math.abs(z-q.z)<q.d*.5+.42)?1:0;
   ground=forestSurface({density:.20+.80*ramp(.9,3.8,t.rise),road:path,protectedLand:t.edge<1.0||t.stream<t.width||t.poolRock>.64?1:0,moisture:Math.max(1-ramp(.5,3,t.stream-t.width),1-ramp(1,4,t.edge))});
  }
  const [grass,warm,slope,distance,road,pathLight,shore,stone]=colors;
@@ -67,7 +72,8 @@ export function regionalGroundSample(area,x,z,shade=1){
  out.lerp(new T.Color(0x647d4e),ground.moss*.36);
  const facing=.99+.15*Math.tanh(dx*.49-dz*.74);
  out.multiplyScalar(facing*(.96+.14*(wash-.5)+.055*(fine-.5))*mix(shade,1,path*.25));
- return {rgb:[out.r,out.g,out.b],mix:Math.max(path,damp*.60),forest:ground.forest};
+ const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:roadDist,shore:shoreDist,forest:ground.forest,soil:Math.max(path,damp*.60),protectedLand,moisture:Math.max(damp*.65,ground.moss*.50),color:out});
+ return {rgb:[finish.color.r,finish.color.g,finish.color.b],mix:finish.soil,forest:finish.forest,rock:finish.rock};
 }
 
 function rootShade(scene){
@@ -95,23 +101,24 @@ function rootShade(scene){
 export function finishRegionalGround(scene,area){
  if(!profiles[area])return;
  const roots=rootShade(scene),contact=contactShadeIndex(scene.userData.groundContacts??[]);
- const shade=(x,z)=>Math.min(roots(x,z),contact(x,z)),cache=new Map(),material=groundFinishMaterial({forest:true});
+ const shade=(x,z)=>Math.min(roots(x,z),contact(x,z)),cache=new Map(),material=groundFinishMaterial({forest:true,bedrock:true});
  material.name='sawane-regional-ground-'+area;
  scene.traverse(o=>{
   const g=o.geometry,a=g?.getAttribute('position');
   if(o.userData.surface!==true||!a)return;
-  const rgb=new Float32Array(a.count*3),mix=new Float32Array(a.count),forest=new Float32Array(a.count);
+  const rgb=new Float32Array(a.count*3),mix=new Float32Array(a.count),forest=new Float32Array(a.count),rock=new Float32Array(a.count);
   const accent=scene.userData.regionalGroundAccent;
   for(let i=0;i<a.count;i++){
    const x=a.getX(i),z=a.getZ(i),key=x+';'+z;
    let t=cache.get(key);
    if(!t){t=regionalGroundSample(area,x,z,shade(x,z));if(accent)t=accent(x,z,t);cache.set(key,t);}
    const sample=o.userData.regionalGroundAccent?.(x,z,t)??t;
-   rgb.set(sample.rgb,i*3);mix[i]=sample.mix;forest[i]=sample.forest??0;
+   rgb.set(sample.rgb,i*3);mix[i]=sample.mix;forest[i]=sample.forest??0;rock[i]=sample.rock??0;
   }
   g.setAttribute('color',new T.BufferAttribute(rgb,3));
   g.setAttribute('soilPaint',new T.BufferAttribute(mix,1));
   g.setAttribute('forestCover',new T.BufferAttribute(forest,1));
+  g.setAttribute('bedrockPaint',new T.BufferAttribute(rock,1));
   o.material=material;
  });
 }

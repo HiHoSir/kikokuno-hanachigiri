@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {naturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
 import {maps} from './materials.mjs?v=naturalForest1';
 import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
 
@@ -70,30 +71,41 @@ export function createFringeFinish(height,distance){
 }
 export function paintPatch(buffer,points,sample){
  for(const p of points){
-  const f=sample(p[0],p[2]);buffer.p.push(...p);buffer.c.push(...f.rgb);buffer.mix.push(f.mix);buffer.forest?.push(f.forest??0);
+  const f=sample(p[0],p[2]);buffer.p.push(...p);buffer.c.push(...f.rgb);buffer.mix.push(f.mix);buffer.forest?.push(f.forest??0);buffer.rock?.push(f.rock??0);
  }
 }
-export function groundFinishMaterial({forest=false}={}){
+export function groundFinishMaterial({forest=false,bedrock=false}={}){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
- const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx,forestMap=forest?maps.forestmat?.tx:null;
+ const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx,forestMap=forest?maps.forestmat?.tx:null,rockMap=bedrock?naturalBedrockTexture():null;
  m.name='sawane-continuous-ground';
+ if(bedrock)m.userData.naturalBedrock=true;
  if(!grass||!dirt)return m;
- m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap);
+ m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap)+(bedrock?'-nature-air1-'+Boolean(rockMap):'');
  m.onBeforeCompile=s=>{
-  s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};if(forestMap)s.uniforms.forestFloor={value:forestMap};
-  s.vertexShader=(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(forestMap?'vForestCover=forestCover;':''));
-  s.fragmentShader=(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};if(forestMap)s.uniforms.forestFloor={value:forestMap};if(rockMap)s.uniforms.bedrockTexture={value:rockMap};
+  s.vertexShader=(rockMap?'attribute float bedrockPaint; varying float vBedrockPaint;\n':'')+(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(forestMap?'vForestCover=forestCover;':'')+(rockMap?'vBedrockPaint=bedrockPaint;':''));
+  s.fragmentShader=(rockMap?'uniform sampler2D bedrockTexture; varying float vBedrockPaint;\n':'')+(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 k=vec2(vTerrainPaper.x,vTerrainPaper.z+vTerrainPaper.y*.47);
    vec2 kdx=dFdx(k),kdy=dFdy(k);
+
    float soilWeight=clamp(vSoilPaint,0.,1.);
+   float rockWeight=${rockMap?'clamp(vBedrockPaint,0.,1.)':'0.'};
    float grassDetail=0.,dirtDetail=0.;
+   vec3 grassInk=vec3(0.);
    // Explicit gradients keep mip selection stable across blend boundaries.
-   if(soilWeight<1.)grassDetail=dot(textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb,vec3(.28,.56,.16));
+   if(rockWeight<.97&&soilWeight<1.){grassInk=textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb;grassDetail=dot(grassInk,vec3(.28,.56,.16));}
    vec2 dirtScale=vec2(.68,.81);
-   if(soilWeight>0.)dirtDetail=dot(textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb,vec3(.31,.52,.17));
+   if(rockWeight<.97&&soilWeight>0.)dirtDetail=dot(textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb,vec3(.31,.52,.17));
    float fine=mix((grassDetail-.29)*.43,(dirtDetail-.29)*.43,soilWeight);
-   diffuseColor.rgb*=clamp(1.+fine,.83,1.14);
+   diffuseColor.rgb*=clamp(1.+fine*(1.-rockWeight),.83,1.14);
+   ${bedrock?`
+   float grassWeight=(1.-soilWeight)*(1.-rockWeight);
+   if(grassWeight>.01){
+    float meadowLight=clamp(.76+dot(diffuseColor.rgb,vec3(.29,.55,.16))*1.3,.82,1.32);
+    diffuseColor.rgb=mix(diffuseColor.rgb,grassInk*meadowLight,grassWeight*.30);
+   }
+   `:''}
    ${forestMap?`
    vec3 q=vTerrainPaper*.29;
    vec3 paperDx=dFdx(vTerrainPaper),paperDy=dFdy(vTerrainPaper);
@@ -117,6 +129,25 @@ export function groundFinishMaterial({forest=false}={}){
     float baseL=dot(diffuseColor.rgb,vec3(.29,.55,.16));
     float light=clamp(.64+baseL*1.42,.67,1.15);
     diffuseColor.rgb=mix(diffuseColor.rgb,vegetation*light,forestWeight*.90);
+   }
+   `:''}
+   ${rockMap?`
+   // A geological face uses world-space slope projections, with stable mip
+   // gradients and no extra pass. Grass and dirt lookups are skipped on
+   // fully exposed rock; no rock texture lookup at all on unexposed ground.
+   // Slope-aware world projections keep the rock face from stretching.
+   // Periodic atlas and larger scale prevent mirrored chevron artifacts.
+   vec3 rp=vTerrainPaper*vec3(.25,.28,.25);
+   vec3 rdx=dFdx(rp),rdy=dFdy(rp);
+   vec3 rn=abs(normalize(cross(rdx,rdy)));
+   vec3 rw=pow(rn,vec3(7.));rw/=max(.00001,rw.x+rw.y+rw.z);
+   if(rockWeight>.012){
+    vec3 rockInk=vec3(0.);
+    if(rw.x>.007)rockInk+=textureGrad(bedrockTexture,vec2(-rp.z,rp.y),vec2(-rdx.z,rdx.y),vec2(-rdy.z,rdy.y)).rgb*rw.x;
+    if(rw.z>.007)rockInk+=textureGrad(bedrockTexture,vec2(rp.x,rp.y)+vec2(.26,.39),vec2(rdx.x,rdx.y),vec2(rdy.x,rdy.y)).rgb*rw.z;
+    if(rw.y>.007)rockInk+=textureGrad(bedrockTexture,rp.xz,rdx.xz,rdy.xz).rgb*rw.y;
+    float light=clamp(.70+dot(diffuseColor.rgb,vec3(.29,.55,.16))*1.48,.76,1.36);
+    diffuseColor.rgb=mix(diffuseColor.rgb,rockInk*light,rockWeight*.90);
    }
    `:''}
   `);

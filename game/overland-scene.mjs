@@ -91,7 +91,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  let restored=false;
  const step=overlandGrid(soft),h=(x,z)=>overlandFloor(x,z,step,restored),terrain=meshData(),fissured=meshData(),mended=meshData(),waters=meshData(),pond=meshData(),objects=meshData(),islands=meshData();
  const solids=[],trees=[],rocks=[];
- scene.background=col(0xd6e0cc);scene.fog=new T.FogExp2(0xd5dfcb,.0101);scene.userData.ink=ink;
+ scene.background=col(0xd6e0cc);scene.fog=new T.FogExp2(0xb9cdd2,.0101);scene.userData.ink=ink;
  mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(0xfff7dd,0x61765c,1.18));
  const sun=new T.DirectionalLight(0xffebca,1.39);sun.position.set(-26,40,31);scene.add(sun);

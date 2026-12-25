@@ -1,4 +1,4 @@
-import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=windRoadStops1';
+import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=natureAir1';
 import {PARAMETER_RUBY} from './parameter-labels.mjs?v=statNames1';
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.

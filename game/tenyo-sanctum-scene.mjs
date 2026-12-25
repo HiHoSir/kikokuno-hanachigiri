@@ -1,3 +1,4 @@
+import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
@@ -10,7 +11,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=rockPaint1';
-import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=rockPaint1';
+import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=natureAir1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=rockPaint1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {canopyShade} from './nature-polish.mjs?v=waterSky1';
@@ -123,25 +124,28 @@ function lantern(m,l,solids,light){
  solids.push({x,z,rx:.31*k,rz:.30*k});
 }
 function buildGround(scene,trees,sun){
- const g={p:[],c:[],mix:[],forest:[]},step=SHRINE_GRID,{x0,x1,z0,z1}=SHRINE_BOUNDS;
+ const g={p:[],c:[],mix:[],forest:[],rock:[]},step=SHRINE_GRID,{x0,x1,z0,z1}=SHRINE_BOUNDS;
  const shade=canopyShade(trees,sun.position);
  const sample=(x,z)=>{
   const t=shrineTerrain(x,z),grain=.5+.22*Math.sin(x*2.0+z*.92)+.18*Math.sin(z*3.26-x*.83);
   const rock=C(0x64756f).lerp(C(0x405950),t.cliff*.64).multiplyScalar(.85+grain*.19);
-  const slope=Math.hypot(shrineTerrain(x+.18,z).y-shrineTerrain(x-.18,z).y,shrineTerrain(x,z+.18).y-shrineTerrain(x,z-.18).y)/.36;
+  const dx=(shrineTerrain(x+.18,z).y-shrineTerrain(x-.18,z).y)/.36,dz=(shrineTerrain(x,z+.18).y-shrineTerrain(x,z-.18).y)/.36,slope=Math.hypot(dx,dz);
   const moss=C(0x6e8152).lerp(C(0x3f6150),t.bank*.73)
    .lerp(rock,t.cliff*smooth(.18,1.9,slope)*.93);
   const dirt=C(0xb3ac90).lerp(C(0x7d9e95),t.wet*.80);
   const river=C(0x79998e).lerp(C(0x3c665e),t.wet*.60);
   const tint=moss.lerp(river,t.wet*.8).lerp(dirt,t.path*.9).multiplyScalar((.92+grain*.14-shade(x,z)*.22)*tenyoLightAt(x,z));
-  return {rgb:[tint.r,tint.g,tint.b],mix:Math.max(t.path,t.wet*.55),...forestSurface({density:.3+.7*t.bank,road:t.path,protectedLand:t.wet>.15?1:t.cliff*.85,moisture:.85})};
+  const vegetation=forestSurface({density:.3+.7*t.bank,road:t.path,protectedLand:t.wet>.15?1:t.cliff*.85,moisture:.85});
+   const f=naturalBedrock({x,z,y:t.y,dx,dz,road:(1-t.path)*3.2,shore:t.wet>.15?0:3,forest:vegetation.forest,soil:Math.max(t.path,t.wet*.55),protectedLand:Math.max(t.wet>.15?1:0,1-t.cliff),moisture:.85,color:tint});
+   return {rgb:[f.color.r,f.color.g,f.color.b],mix:f.soil,forest:f.forest,rock:f.rock};
  };
  for(let z=z0;z<z1;z+=step)for(let x=x0;x<x1;x+=step){
   const at=(a,b)=>[a,shrineTerrain(a,b).y,b],A=at(x,z),B=at(x+step,z),D=at(x,z+step),E=at(x+step,z+step);
   paintPatch(g,[A,D,E,A,E,B],sample);
  }
- const ground=mesh(g,'tenyo-continuous-ground',groundFinishMaterial({forest:true}));
+ const ground=mesh(g,'tenyo-continuous-ground',groundFinishMaterial({forest:true,bedrock:true}));
  ground.geometry.setAttribute('forestCover',new T.Float32BufferAttribute(g.forest,1));
+ ground.geometry.setAttribute('bedrockPaint',new T.Float32BufferAttribute(g.rock,1));
  ground.geometry.setAttribute('soilPaint',new T.Float32BufferAttribute(g.mix,1));scene.add(ground);
 }
 function buildWater(scene){

@@ -39,7 +39,18 @@ export const WIND_STOP_TREES=Object.freeze([
  {x:196.1,z:134.4,kind:'pine',sx:3.12,sy:3.6,sz:2.9,angle:1.1},
  {x:188.2,z:104.0,kind:'pine',sx:3.40,sy:3.9,sz:3.1,angle:.35}
 ].map(Object.freeze));
-export const WIND_STOP_SOLIDS=Object.freeze([...WIND_STOPS.flatMap(s=>s.solids),...WIND_STOP_TREES.map((q,i)=>solid('wind-stop-pine-'+i,q.x,q.z,.38,.38))]);
+// The two actual junctions have distinct stones, placed on the verge, not
+// on the path centre or at the already-authored bridge monument. These are
+// ordinary exploration props: no new camera zones or encounter-safe circles.
+export const WIND_DOSOJIN=Object.freeze([
+ Object.freeze({id:'wind-dosojin-tea',variant:'standing',x:187.3,z:135.9,yaw:.19,w:.98,d:.72,r:2.4,
+  approach:p(187.3,137.12),sign:Object.freeze({x:188.28,z:135.88,arrows:Object.freeze([[1,0],[-.60,-.80]])})}),
+ Object.freeze({id:'wind-dosojin-island',variant:'seated',x:215.3,z:54.15,yaw:.19,w:.94,d:.69,r:2.4,
+  approach:p(215.3,55.35)})
+]);
+export const WIND_DOSOJIN_MARKERS=Object.freeze(WIND_DOSOJIN.map(({id,x,z,r})=>Object.freeze({id,x,z,r})));
+const dosojinSolids=WIND_DOSOJIN.flatMap(s=>[solid(s.id,s.x,s.z,s.w,s.d),...(s.sign?[solid(s.id+'-sign',s.sign.x,s.sign.z,.68,.68)]:[])]);
+export const WIND_STOP_SOLIDS=Object.freeze([...WIND_STOPS.flatMap(s=>s.solids),...dosojinSolids,...WIND_STOP_TREES.map((q,i)=>solid('wind-stop-pine-'+i,q.x,q.z,.38,.38))]);
 export const WIND_STOP_PEOPLE=Object.freeze(WIND_STOPS.flatMap(s=>s.people));
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -49,7 +60,7 @@ export function stopPathDistance(p){
  let d=Infinity;for(const s of WIND_STOPS)if(Math.abs(p.z-s.z)<12)for(let i=1;i<s.path.length;i++)d=Math.min(d,segment(p,s.path[i-1],s.path[i]));return d;
 }
 export function stopDistance(p,s){return Math.hypot((p.x-s.x)/s.pad[0],(p.z-s.z)/s.pad[1]);}
-export const stopClearance=p=>WIND_STOPS.some(s=>stopDistance(p,s)<1.08)||stopPathDistance(p)<1.65;
+export const stopClearance=p=>WIND_STOPS.some(s=>stopDistance(p,s)<1.08)||stopPathDistance(p)<1.65||dosojinSolids.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<Math.max(s.w,s.d)*.75+.18);
 // The tea settlement is protected as a precinct, not a few circles on the
 // road. Include its hillside shoulder and the actual connecting footpath.
 export function teaPrecinctSafe(p){

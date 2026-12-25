@@ -1,3 +1,4 @@
+import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {createForegroundClearance,createBatchedForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -8,7 +9,7 @@ import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
@@ -91,7 +92,7 @@ function tint(x,z,t,shade){
  return {col,soil:Math.max(path,beach*.60)};
 }
 function buildLand(scene){
- const [ox,oz]=ISLAND_ORIGIN,[sx,sz]=ISLAND_GRID,n=80*ISLAND_DIV,g=meshData(),soil=[],forest=[],V=[];
+ const [ox,oz]=ISLAND_ORIGIN,[sx,sz]=ISLAND_GRID,n=80*ISLAND_DIV,g=meshData(),soil=[],forest=[],rock=[],V=[];
  // Samples align exactly with islandHeight(). Land ends below sea instead
  // of leaving a square cliff edge at the atlas boundary.
  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
@@ -102,17 +103,21 @@ function buildLand(scene){
   const a=V[j*(n+1)+i],dx=V[j*(n+1)+Math.min(i+1,n)].p[1]-V[j*(n+1)+Math.max(i-1,0)].p[1],
    dz=V[Math.min(j+1,n)*(n+1)+i].p[1]-V[Math.max(j-1,0)*(n+1)+i].p[1];
   Object.assign(a,tint(a.p[0],a.p[2],a.t,1+.13*Math.tanh(dx*.65-dz*.85)));
+   const t=a.t,vegetation=forestSurface({density:t.forest,road:1-sm(.12,.85,t.path),protectedLand:t.y<ISLAND_SEA+.15?1:Math.max(t.sand,t.rock*.85,1-t.land),moisture:.55});
+   const finish=naturalBedrock({x:a.p[0],z:a.p[2],y:t.y,dx:dx/(2*sx),dz:dz/(2*sz),road:t.path,shore:Math.max(0,t.land-.12)*4,forest:vegetation.forest,soil:a.soil,protectedLand:t.y<ISLAND_SEA+.15?1:Math.max(t.sand,1-t.land),moisture:.55,color:a.col});
+   a.col=finish.color;a.soil=finish.soil;a.forest=finish.forest;a.rock=finish.rock;
  }
  function tri(a,b,c){
-  for(const d of [a,b,c]){g.p.push(...d.p);g.c.push(d.col.r,d.col.g,d.col.b);soil.push(d.soil);forest.push(forestSurface({density:d.t.forest,road:1-sm(.12,.85,d.t.path),protectedLand:d.t.y<ISLAND_SEA+.15?1:Math.max(d.t.sand,d.t.rock*.85,1-d.t.land),moisture:.55}).forest);}
+  for(const d of [a,b,c]){g.p.push(...d.p);g.c.push(d.col.r,d.col.g,d.col.b);soil.push(d.soil);forest.push(d.forest);rock.push(d.rock);}
  }
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
   const k=j*(n+1)+i,a=V[k],b=V[k+1],c=V[k+n+2],d=V[k+n+1];
   if(Math.max(a.p[1],b.p[1],c.p[1],d.p[1])<ISLAND_SEA-.01)continue;
   tri(a,c,b);tri(a,d,c);
  }
- const o=mesh(g,'hanagasumino-return-land',groundFinishMaterial({forest:true}));
+ const o=mesh(g,'hanagasumino-return-land',groundFinishMaterial({forest:true,bedrock:true}));
  o.geometry.setAttribute('forestCover',new T.Float32BufferAttribute(forest,1));
+ o.geometry.setAttribute('bedrockPaint',new T.Float32BufferAttribute(rock,1));
  o.geometry.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));o.userData.surface=true;scene.add(o);
 }
 function buildWater(scene,atmosphere,soft){

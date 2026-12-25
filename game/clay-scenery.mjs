@@ -28,12 +28,21 @@ const paintColors={
 export function cavePaint(x,z,t){
  const n=.5+.29*Math.sin(x*.69+z*.43)+.17*Math.cos(x*1.18-z*.62);
  const face=smooth(.28,3.1,t.wall),cold=smooth(.45,.87,.5+.5*Math.sin(z*.27+x*.18));
- const seam=.5+.5*Math.sin(t.y*4.8+x*.66+z*.35+.65*Math.sin(z*.91));
+ // The bedding extends across faces in actual world coordinates. The
+ // broad bands are irregular, with finer edges rather than stripes on each
+ // polygon. The same mineral field is represented on low-end vertex colors.
+ const bedding=t.y*1.85+x*.47+z*.29+.48*Math.sin(z*.71+x*.34)+.22*Math.cos(x*.83-t.y*.57);
+ const seam=.5+.5*Math.sin(bedding*2.1);
+ const mineral=.5+.5*Math.sin(bedding*.78+Math.sin(x*.33-z*.49));
  const layered=blend(paintColors.slate,paintColors.shale,n*.85).lerp(paintColors.ochre,(1-cold)*.60);
- layered.lerp(paintColors.rust,smooth(.7,.98,seam)*(.26+.34*(1-cold)));
+ layered.lerp(paintColors.rust,smooth(.56,.94,mineral)*(.20+.26*(1-cold)));
+ layered.lerp(paintColors.ochre,smooth(.86,.99,seam)*.21);
  const dirt=blend(paintColors.floor,paintColors.ochre,n*.42);
  const c=dirt.lerp(layered,face);
- if(t.pool<1.26)c.lerp(paintColors.wet,1-smooth(.65,1.26,t.pool));
+ // Capillary dampness belongs to the actual waterline and low rock
+ // foot; on the ceiling and high walls the stone retains its dry color.
+ const wet=(1-smooth(.68,1.49,t.pool))*(1-smooth(CLAY_SPRING.y+.16,CLAY_SPRING.y+.83,t.y));
+ c.lerp(paintColors.wet,wet*.84).multiplyScalar(1-.12*wet);
  const lamp=clayLight(x,z);
  c.lerp(C(0x394a56),(1-lamp)*(.16+.26*face));
  c.multiplyScalar(.48+.45*lamp+.12*n).lerp(paintColors.amber,lamp*(face>.1?.36:.45));
@@ -46,48 +55,48 @@ export function cavePaint(x,z,t){
 export function caveGroundMaterial(){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  m.name='clay-natural-ground';
- m.customProgramCacheKey=()=> 'clay-paint-2-'+Boolean(textures['clay-rock-paint']);
+ m.customProgramCacheKey=()=> 'clay-paint-natureAir1-'+Boolean(textures['clay-rock-paint']&&textures['clay-floor-paint']);
  m.onBeforeCompile=s=>{
   const mapsReady=Boolean(textures['clay-rock-paint']&&textures['clay-floor-paint']);
   if(mapsReady){s.uniforms.clayRockTex={value:textures['clay-rock-paint']};s.uniforms.clayFloorTex={value:textures['clay-floor-paint']};}
   s.vertexShader='varying vec3 vClayRock;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvClayRock=position;');
   s.fragmentShader=(mapsReady?'uniform sampler2D clayRockTex,clayFloorTex;\n':'')+`
  varying vec3 vClayRock;
- float crHash(vec3 p){return fract(sin(dot(p,vec3(27.17,73.71,113.5)))*43758.54);}
- float crNoise(vec3 p){
-  vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(mix(crHash(i),crHash(i+vec3(1,0,0)),f.x),mix(crHash(i+vec3(0,1,0)),crHash(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(crHash(i+vec3(0,0,1)),crHash(i+vec3(1,0,1)),f.x),mix(crHash(i+vec3(0,1,1)),crHash(i+vec3(1,1,1)),f.x),f.y),f.z);
- }
  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   vec3 p=vClayRock;
   vec3 n=normalize(cross(dFdx(p),dFdy(p)));
   float wall=1.-smoothstep(.35,.83,abs(n.y));
-  float broad=${mapsReady?'(.5+.28*sin(p.x*.86+p.z*.47+p.y*.69)+.19*cos(p.z*1.2-p.y*.9))':'crNoise(p*vec3(1.25,.95,1.25))'};
-  float grains=${mapsReady?'0.5':'crNoise(p*vec3(7.,4.7,7.))'};
-  float ragged=${mapsReady?'(.5+.5*sin(p.x*2.7+p.y*3.1+p.z*1.5))':'crNoise(p*vec3(3.7,2.1,3.5)+broad*1.2)'};
-  float layers=sin(p.y*7.6+p.x*.96+p.z*.58+ragged*3.5);
-  float seam=smoothstep(.80,.99,layers)*smoothstep(.10,.6,ragged)*wall;
-  float thin=smoothstep(.81,.99,sin(p.y*17.5+p.x*1.4+p.z*.97+ragged*3.0))*wall;
-  float shade=.82+.27*broad+.13*grains+.17*(ragged-.5)-.16*seam-.09*thin;
-  float lit=.91+.18*abs(dot(n,normalize(vec3(-.5,.82,.22))));
-  // Worn thin ridges catch a little light without outlining every polygon.
+  // Geological planes and cracks cross triangle and occlusion-section
+  // boundaries. This inexpensive analytic field also works without maps.
+  float mineralBedding=p.y*1.85+p.x*.47+p.z*.29+.48*sin(p.z*.71+p.x*.34)+.22*cos(p.x*.83-p.y*.57);
+  float broad=.5+.28*sin(mineralBedding*.78+sin(p.x*.33-p.z*.49))+.15*cos(p.z*.81-p.x*.57);
+  float ragged=.5+.5*sin(p.x*2.7+p.y*3.1+p.z*1.5+.65*cos(p.x*1.12+p.z*.46));
+  float rockFracture=abs(sin(mineralBedding*2.1+ragged*.33));
+  float segment=smoothstep(.45,.78,.5+.27*sin(p.x*.83+p.z*.56+mineralBedding*.82)+.21*cos(p.x*.43-p.z*.97));
+  float seam=(1.-smoothstep(.025,.13,rockFracture))*smoothstep(.18,.69,ragged)*wall*segment;
+  float edge=(1.-smoothstep(.03,.13,abs(sin(mineralBedding*2.1+ragged*.33+.17))))*wall;
+  float joint=1.-smoothstep(.025,.095,abs(sin(p.x*1.71-p.z*1.18+p.y*.71+.19*sin(mineralBedding*1.4))));
+  float shade=.92+.18*broad+.105*(ragged-.5)-.12*seam+.065*edge*segment-.042*joint*wall*segment;
+  // Only a subtle response to geometric normal: coarse triangles must not
+  // each appear to have their own source of light. Existing baked torches
+  // remain the source of color and illumination, no new light or pass.
+  float lit=.985+.055*abs(dot(n,normalize(vec3(-.5,.82,.22))));
   diffuseColor.rgb*=shade*lit;
-  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,.96,.80),seam*.45);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,.98,.88),edge*.30);
   ${mapsReady?`
-  // Two wall projections, floor projection; textures are authored in the
-  // accepted art direction. Texture luminance carries fine stone shapes.
-  vec3 w=pow(abs(n),vec3(4.));w/=max(.001,w.x+w.y+w.z);
-  vec2 warp=vec2(.09*sin(p.x*.8+p.y*.6+p.z*.4),.12*cos(p.x*.41-p.z*.63+p.y*.3));
-  vec3 rockX=texture2D(clayRockTex,vec2(p.z*.38+p.x*.07,p.y*.44)+warp).rgb;
-  vec3 rockZ=texture2D(clayRockTex,vec2(p.x*.43+p.z*.07,p.y*.37)+warp+vec2(.43,.51)).rgb;
+  // Three already loaded projections, with broader transition weights.
+  // The painted mineral texture visibly carries the rock relief while
+  // normalizing the hue against the baked local light (no emissive color).
+  vec3 w=pow(abs(n),vec3(3.6));w/=max(.001,w.x+w.y+w.z);
+  vec2 warp=vec2(.055*sin(p.x*.8+p.y*.6+p.z*.4),.07*cos(p.x*.41-p.z*.63+p.y*.3));
+  vec3 rockX=texture2D(clayRockTex,vec2(p.z*.35+p.x*.08,p.y*.37+p.z*.04)+warp).rgb;
+  vec3 rockZ=texture2D(clayRockTex,vec2(p.x*.35+p.z*.08,p.y*.37+p.x*.04)+warp+vec2(.43,.51)).rgb;
   vec3 floorTex=texture2D(clayFloorTex,p.xz*.48+warp*.45).rgb;
   vec3 tex=rockX*w.x+rockZ*w.z+floorTex*w.y;
-  float texL=dot(tex,vec3(.28,.56,.16));
-  diffuseColor.rgb*=clamp(.51+texL*2.65,.48,1.48);
-  diffuseColor.rgb=mix(diffuseColor.rgb,tex*(.43+clamp(dot(diffuseColor.rgb,vec3(.33)),0.,.65)*1.50),.23);
+  float texL=max(.075,dot(tex,vec3(.28,.56,.16)));
+  diffuseColor.rgb*=clamp(.40+texL*2.95,.49,1.51);
+  diffuseColor.rgb*=mix(vec3(1.),clamp(tex/texL,vec3(.68),vec3(1.4)),.26);
   `:''}
-
  `);
  };
  return m;
@@ -99,13 +108,18 @@ function calciteMaterial(){
   s.vertexShader='varying vec3 vDeposit;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDeposit=position;');
   s.fragmentShader='varying vec3 vDeposit;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec3 p=vDeposit,n=normalize(cross(dFdx(p),dFdy(p)));
-    float l=.84+.22*abs(dot(n,normalize(vec3(-.3,.78,.49))));
-    float flow=.5+.5*sin(p.x*15.+p.z*12.+1.4*sin(p.y*4.1));
-    float lamina=.5+.5*sin(p.y*29.+sin(p.x*4.+p.z*3.)*2.1);
-    diffuseColor.rgb*=l*(.90+.09*flow+.08*lamina);
+    float l=.96+.08*abs(dot(n,normalize(vec3(-.3,.78,.49))));
+    // Streaks follow the vertical growth of mineral deposits, not their
+    // triangular mesh. Warm iron streaks are concentrated on a few faces,
+    // and small overlapping layers mark repeated water flow.
+    float flow=.5+.5*sin(p.x*15.+p.z*12.+1.4*sin(p.y*2.1));
+    float lamina=.5+.5*sin(p.y*18.+sin(p.x*4.+p.z*3.)*2.1);
+    float iron=smoothstep(.65,.91,.5+.29*sin(p.x*5.2+p.z*4.7+.32*sin(p.y*2.))+.19*cos(p.z*7.1-p.x*3.2));
+    diffuseColor.rgb*=l*(.81+.21*flow+.10*lamina);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.88,.79,.62),iron*.36);
   `);
  };
- m.customProgramCacheKey=()=> 'clay-calcite-painted-1';
+ m.customProgramCacheKey=()=> 'clay-calcite-painted-natureAir1';
  return m;
 }
 function mesh(group,data,name,material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})){
@@ -217,7 +231,7 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
   const key=Math.floor(x/4)+':'+Math.floor(z/5);if(!wallGroups.has(key))wallGroups.set(key,meshData());const g=wallGroups.get(key);
   for(let j=0;j<5;j++)for(let k=0;k<3;k++){
    const a=rings[j][k],b=rings[j][k+1],c=rings[j+1][k+1],d=rings[j+1][k];
-   const color=cavePaint(x,z,{...q,y:(a[1]+c[1])*.5,wall:3}).multiplyScalar(.84+.22*hash(seed+j,k+9));
+   const color=cavePaint(x,z,{...q,y:(a[1]+c[1])*.5,wall:3}).multiplyScalar(.96+.075*Math.sin(seed+j*.68+k*.47));
    tri(g,a,b,c,color);tri(g,a,c,d,color);
   }
  }

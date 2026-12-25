@@ -1,3 +1,4 @@
+import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 // Lightweight permanent roadside sites, in the existing continuous scene.
 // Only the same approved village actor bases are loaded, on approach.
 import * as T from './assets/three.mjs';
@@ -6,8 +7,8 @@ import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {WIND_STOPS} from './wind-road-stops.mjs?v=windWeather1';
-import {windFloor} from './wind-field-model.mjs?v=windWeather1';
+import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=natureAir1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=natureAir1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const o=new T.Mesh(geometryFor(g),wood);o.name=name;return o;};
@@ -43,8 +44,9 @@ function greenery(g,x,z,seed=0){
  }
  g.anchors??=[];for(let i=beforeAll;i<g.p.length;i+=3)g.anchors.push(x,y,z,.32);
 }
-function landscaping(root,s,wind){
+function landscaping(root,s,wind,herbs){
  const g=meshData(),rocks=meshData();
+ const patches=[];
  for(const b of s.solids.filter(q=>/rock|boulder/.test(q.id))){
   stone(rocks,b.x,b.z,b.w*.5,b.id.includes('boulder')?1.17:.64,b.d*.5);
   for(let i=0;i<5;i++){const a=i*1.7,x=b.x+Math.cos(a)*b.w*.66,z=b.z+Math.sin(a)*b.d*.78;greenery(g,x,z,i);}
@@ -52,6 +54,26 @@ function landscaping(root,s,wind){
  if(s.id==='sea-overlook')for(const [x,z] of [[181.8,153.2],[182.45,154.4],[182.4,156.2],[180.0,156.8]])greenery(g,x,z,x);
  if(s.id==='ridge-teahouse')for(const [x,z] of [[190.7,135.2],[190.5,136.7],[196.4,135.7],[196.1,140.1],[192.5,140.8]])greenery(g,x,z,z);
  if(s.id==='bridge-monument')for(const [x,z] of [[189.8,101.5],[190.0,104.1],[191.3,101.0]])greenery(g,x,z,x);
+ // Place the denser roadside detail around the outside of the existing
+ // terrace, not around door thresholds, dialogue spots or walkable lanes.
+ if(herbs){
+  const beds=s.id==='ridge-teahouse'?[[190.4,134.7],[190.7,136.8],[196.4,135.7],[196.3,140.7],[192.7,141.5],[188.6,140.4],[186.35,135.8],[187.0,140.0],[188.7,135.2],[194.1,141.8],[197.3,137.0]]:
+   s.id==='sea-overlook'?[[179.4,152.2],[182.6,153.4],[182.5,156.2],[179.6,156.9]]:[[189.0,101.3],[190.0,104.9],[191.6,100.9],[188.9,105.5]];
+  for(let k=1;k<s.path.length;k++){
+   const a=s.path[k-1],b=s.path[k],u=b.x-a.x,v=b.z-a.z,L=Math.hypot(u,v);
+   for(let d=.9;d<L-.25;d+=1.18)for(const side of [-1,1]){
+    const off=1.62+.23*Math.sin(d*3+k);
+    beds.push([a.x+u*d/L-v/L*off*side,a.z+v*d/L+u/L*off*side]);
+   }
+  }
+  for(const [i,[cx,cz]] of beds.entries())for(let j=0;j<7;j++){
+   const a=j*2.39996+i*.74,r=.22+.67*Math.sqrt((j+.5)/7),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,t=windTerrain(x,z);
+   if(t.kind!=='land'||t.shore<.65||t.road<1.22||stopBlocks({x,z},.23))continue;
+   const h=.39+.38*Math.sin(j*1.79+i)**2;
+   patches.push({x,z,y:floor(x,z)-.018,h,kind:['fern','susuki','sorrel','shrub'][j%4],seed:a});
+  }
+  const o=windPaintedPlants(patches,herbs,wind,'wind-stop-painted-plants-'+s.id,84);if(o)root.add(o);
+ }
  if(rocks.p.length){const o=new T.Mesh(geometryFor(rocks),rockPaintMaterial());o.name='wind-stop-weathered-rock-'+s.id;root.add(o);}
  if(g.p.length){const o=mesh(g,'wind-stop-natural-detail-'+s.id);o.material=wood.clone();wind?.grass(o,g.anchors);root.add(o);}
  // Shallow embedded stepping stones along the established branch path;
@@ -150,7 +172,7 @@ export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null}={}){
    const [house,noren]=teaHouse(root);
    fade=createForegroundClearance([house],{soft,attachments:new Map([[house,noren]])});
   }else monument(root);
-  landscaping(root,s,wind);
+  landscaping(root,s,wind,scene.userData.regionalHerbAtlas);
   return {s,root,lid,fade,people:s.people.map(n=>({n,loaded:false,o:null}))};
  });
  const positions=new Map(WIND_STOPS.flatMap(s=>s.people.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}])));

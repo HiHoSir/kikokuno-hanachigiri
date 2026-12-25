@@ -4,7 +4,7 @@ import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=fieldFocus2';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
-import {WIND_STOPS,WIND_STOP_TREES,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=windRoadStops1';
+import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=natureAir1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -211,7 +211,7 @@ export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false)
 // to another island or bypassing a story gate.
 export function restoreWindRoadPosition(p,legacy=false){
  const q=legacy?p:toWindAtlas(p);
- if(!WIND_STOPS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<7))return null;
+ if(!WIND_STOPS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<7)&&!WIND_DOSOJIN.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<2))return null;
  for(let d=.10;d<=4.0;d+=.10)for(let i=0;i<24;i++){
   const a=i*Math.PI/12,t={x:q.x+d*Math.cos(a),z:q.z+d*Math.sin(a)};
   if(windWalkable(t.x,t.z,.16))return legacy?t:toContinuousWorld(t);

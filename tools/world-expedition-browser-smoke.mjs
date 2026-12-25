@@ -2,7 +2,7 @@ import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {GATES} from '../game/world-atlas-connections.mjs';
-import {VILLAGE_RETURN} from '../game/overland.mjs';
+import {VILLAGE_RETURN,VILLAGE_GATE} from '../game/overland.mjs';
 import {WIND_BRIDGE,toContinuousWorld} from '../game/wind-field-model.mjs';
 import {explorationLens,localExplorationPose} from '../game/walking-camera.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
@@ -43,7 +43,11 @@ for(const [name,engine] of engines){
   // A user who saved on the briefly published replacement terrain must
   // resume on the adopted existing regional field with progress intact.
   const q=GATES['village-enter'].back;
-  await page.evaluate(s=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify(s)),{version:1,zone:'world',worldAtlas:1,...q,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,heart:150,money:100});
+  // This is an independent restart scenario, not a continuation of the
+  // prototype flight renderer. Release the previous WebGL context first.
+  await ctx.close();await browser.close();
+  browser=await engine.launch();ctx=await browser.newContext(options);page=await ctx.newPage();listen(page);
+  await page.addInitScript(s=>{if(!localStorage.getItem('atlas-migration-test-seeded')){localStorage.setItem('atlas-migration-test-seeded','1');localStorage.setItem('hanachigiri:story:suspend',JSON.stringify(s));}},{version:1,zone:'world',worldAtlas:1,...q,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,heart:150,money:100});
   await page.goto(base+'game/index.html?qa=1&v=worldPreserve1');
   await page.locator('#game[data-ready=true]').waitFor({timeout:120000});
   await page.locator('#opening-resume:not([disabled])').tap({timeout:60000});
@@ -51,9 +55,26 @@ for(const [name,engine] of engines){
   const old=await page.locator('#game').evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z}));
   assert.ok(Math.hypot(old.x-VILLAGE_RETURN.x,old.z-VILLAGE_RETURN.z)<.05,'restored field real village return '+JSON.stringify(old));
   await page.screenshot({path:'test-results/'+name+'-preserved-field.png'});
-  await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');
-  try{await page.locator('#game[data-zone=lake]').waitFor({timeout:25000});}
-  finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
+  // Guide the hero through the gate using real input and its current
+  // bearing. Old software-WebKit can integrate diagonal steps unevenly;
+  // a fixed held key may miss the actual width of the entrance.
+  let held=new Set(),reached=false,lastResume;
+  await page.keyboard.down('Shift');
+  try{
+   const until=Date.now()+90000;
+   while(Date.now()<until){
+    const q=await page.locator('#game').evaluate(e=>({zone:e.dataset.zone,x:+e.dataset.x,z:+e.dataset.z,yaw:+e.dataset.yaw}));
+    lastResume=q;if(q.zone==='lake'){reached=true;break;}
+    assert.equal(q.zone,'world');
+    const dx=VILLAGE_GATE.x-q.x,dz=VILLAGE_GATE.z-.55-q.z,d=Math.hypot(dx,dz)||1,yaw=Number.isFinite(q.yaw)?q.yaw:-.39;
+    const side=(dx*Math.cos(yaw)+dz*Math.sin(yaw))/d,down=(-dx*Math.sin(yaw)+dz*Math.cos(yaw))/d;
+    const next=new Set();if(Math.abs(side)>.30)next.add(side>0?'ArrowRight':'ArrowLeft');if(Math.abs(down)>.30)next.add(down>0?'ArrowDown':'ArrowUp');
+    for(const k of held)if(!next.has(k))await page.keyboard.up(k);
+    for(const k of next)if(!held.has(k))await page.keyboard.down(k);
+    held=next;await page.waitForTimeout(180);
+   }
+   assert.ok(reached,name+' migrated save reaches actual lake entrance '+JSON.stringify(lastResume));
+  }finally{for(const k of held)await page.keyboard.up(k);await page.keyboard.up('Shift');}
   assert.deepEqual(errors,[]);
   // The existing village and dungeon use real light-space shadows; broad
   // field and wind extension must not acquire this new shadow pass.
@@ -88,7 +109,7 @@ for(const [name,engine] of engines){
    console.log(name+' fresh independent test: '+label);
   };
   const windStart=async spot=>{
-   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=windWeather1');
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=natureAir1');
    await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
    console.log(name+' wind start '+spot,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z})));
   };
@@ -175,6 +196,14 @@ for(const [name,engine] of engines){
   }
   // Optional roadside sites are independently loaded at their actual
   // approach positions, using the production action and dialogue surfaces.
+  await freshWindPage('roadside guardian');await windStart('winddosojin');
+  await page.locator('#game[data-at="wind-dosojin-tea"]').waitFor({timeout:90000});
+  await page.screenshot({path:'test-results/'+name+'-wind-dosojin.png'});
+  await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
+  const textWithoutRuby=()=>page.locator('#line').evaluate(e=>{const n=e.cloneNode(true);n.querySelectorAll('rt,rp').forEach(r=>r.remove());return n.textContent;});
+  assert.match(await textWithoutRuby(),/道祖神/);
+  await page.locator('#line').tap();assert.match(await textWithoutRuby(),/峠の茶屋/);
+  await page.locator('#line').tap();await page.locator('#story').waitFor({state:'hidden'});
   await freshWindPage('cape treasure');await windStart('windcape');
   await page.locator('#game[data-at="wind-cape-chest"]').waitFor({timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-cape-stops.png'});
