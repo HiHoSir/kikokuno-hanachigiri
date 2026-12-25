@@ -9,16 +9,11 @@ export function advanceDialogue(talk){
  talk.i++;return talk;
 }
 export const dialogueHint=talk=>talk&&talk.i===talk.pages.length-1?'閉じる':'次へ';
-// Battle framing contract: statNames1 (d41acf6). This rectangle is passed
-// to the perspective camera, so changing it is a camera change.
+// Camera contract: before the first readable-UI change (504ef9b).
+// The HUD overlays the full screen; none of its dimensions enter projection.
 export function battleViewport(width,height){
  width=Math.max(1,Math.round(width));height=Math.max(1,Math.round(height));
- if(width>height){
-  const w=Math.min(width-1,Math.max(Math.round(width*.28),Math.min(252,Math.round(width*.36))));
-  return {side:'left',scene:{x:w,y:0,width:width-w,height},hud:{x:0,y:0,width:w,height}};
- }
- const h=Math.min(height-1,Math.max(Math.round(height*.30),Math.min(260,Math.round(height*.43))));
- return {side:'bottom',scene:{x:0,y:0,width,height:height-h},hud:{x:0,y:height-h,width,height:h}};
+ return {side:width>height?'left':'bottom',scene:{x:0,y:0,width,height}};
 }
 const intersection=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
 // Prefer the existing placement only if it does not hide a person. In a
@@ -58,14 +53,14 @@ function relativeBounds(view,panel){
  const o=view.getBoundingClientRect(),b=panel.getBoundingClientRect();
  return {left:b.left-o.left,right:b.right-o.left,top:b.top-o.top,bottom:b.bottom-o.top};
 }
-function readPanelLayouts(panel,view,size){
+function readPanelLayouts(panel,view,size,placements){
  // Measure the real CSS boxes (including safe area, ruby and wrapping) only
  // once per dialogue page/orientation. All options are measured synchronously
  // before painting; scroll and placement are restored to avoid flashes.
- const doc=panel.ownerDocument,key=JSON.stringify([size.width,size.height,panel.textContent,doc.documentElement.dataset.furigana,doc.fonts?.status]);
+ const doc=panel.ownerDocument,key=JSON.stringify([size.width,size.height,placements,panel.textContent,panel.dataset.menu,doc.documentElement.dataset.furigana,doc.fonts?.status]);
  const cached=panelLayouts.get(panel);if(cached?.key===key)return cached.options;
  const prior=panel.dataset.placement,scroll=panel.scrollTop;
- const keys=size.width>size.height?['top','bottom','left','right']:['top','bottom'];
+ const keys=placements??(size.width>size.height?['top','bottom','left','right']:['top','bottom']);
  const options={};
  for(const k of keys){panel.dataset.placement=k;options[k]=relativeBounds(view,panel);}
  if(prior&&keys.includes(prior))panel.dataset.placement=prior;else panel.dataset.placement='bottom';
@@ -74,13 +69,13 @@ function readPanelLayouts(panel,view,size){
 }
 // Re-evaluate projected subjects as the existing camera follows, without
 // changing the camera or measuring layout on every retail frame.
-export function placeDialogue(panel,view,camera,subjects,vector){
+export function placeDialogue(panel,view,camera,subjects,vector,placements){
  if(panel.hidden)return;
  const size={width:view.clientWidth,height:view.clientHeight};
  if(!size.width||!size.height)return;
  camera.updateMatrixWorld();
  const rects=subjects.filter(Boolean).map(p=>dialogueSubjectBounds(camera,p,size,vector)).filter(Boolean);
- const selected=chooseMeasuredPlacement(readPanelLayouts(panel,view,size),rects,panel.dataset.placement||'bottom');
+ const selected=chooseMeasuredPlacement(readPanelLayouts(panel,view,size,placements),rects,panel.dataset.placement||'bottom');
  if(panel.dataset.placement!==selected)panel.dataset.placement=selected;
  if(panel.ownerDocument.defaultView.location.search.includes('qa=1')){const bounds=relativeBounds(view,panel);panel.dataset.subjectOverlap=String(Math.round(rects.reduce((sum,r)=>sum+intersection(bounds,r),0)));}
 }

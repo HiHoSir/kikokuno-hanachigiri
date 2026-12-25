@@ -15,13 +15,8 @@ test('both scene inputs release movement at orientation change and allow dialogu
   const js=read(path);assert.match(js,/bindDialogueTap\(/);assert.match(js,/matchMedia\('\(orientation: portrait\)'\)\.addEventListener\('change'/);
  }
 });
-test('battle canvas and HUD remain disjoint without changing the approved framing',()=>{
- for(const [w,h] of [[393,852],[320,568],[852,393],[667,375]]){
-  const p=battleViewport(w,h);
-  if(w>h){assert.equal(p.side,'left');assert.equal(p.scene.x,p.hud.width);assert.equal(p.scene.height,h);assert.equal(p.scene.width+p.hud.width,w);}
-  else{assert.equal(p.side,'bottom');assert.equal(p.scene.height,p.hud.y);assert.equal(p.scene.width,w);assert.equal(p.hud.width,w);}
-  assert.ok(p.scene.height>100&&p.hud.height>=140);
- }
+test('battle HUD overlay does not change the full-screen camera',()=>{
+ for(const [w,h] of [[393,852],[320,568],[852,393],[667,375]])assert.deepEqual(battleViewport(w,h).scene,{x:0,y:0,width:w,height:h});
 });
 test('inventory has dedicated tabs, distinct selected row and fixed action controls',()=>{
  const html=read('game/index.html');assert.match(html,/data-inventory-tab="hizuki"/);assert.match(html,/data-inventory-tab="bag"/);assert.match(html,/data-inventory-use/);assert.match(html,/data-inventory-transfer/);

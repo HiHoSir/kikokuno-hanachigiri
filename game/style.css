@@ -152,22 +152,25 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 
 [data-inventory-list] .inventory-row{padding:.5rem .2rem;border-bottom:1px solid #bba56a44;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}[data-inventory-list] .inventory-row p{flex:1 1 100%;margin:.1rem 0}[data-inventory-list] .inventory-row button{flex:1 1 38%;min-height:44px}[data-field-menu-consume][hidden]{display:none}
 
-/* Readable UI: battle world and HUD have disjoint CSS pixel rectangles.
-   Resize the camera to the world canvas; the brush overlay shares it exactly. */
+/* Battle HUD overlays the original full-screen canvas. Move the panel,
+   not the camera, away from projected actors. */
 #game{touch-action:auto}
 #game>canvas{touch-action:none}
 #leap-brush{position:absolute;inset:0}
-#game[data-battle-layout] :is(#view,#leap-brush){position:absolute;inset:auto}
-#game[data-battle-layout=left] :is(#view,#leap-brush){left:var(--battle-hud-width);top:0;width:calc(100% - var(--battle-hud-width) - env(safe-area-inset-right,0px));height:100%}
-#game[data-battle-layout=bottom] :is(#view,#leap-brush){left:0;top:env(safe-area-inset-top,0px);width:100%;height:calc(100% - var(--battle-hud-height) - env(safe-area-inset-top,0px))}
-#game[data-battle-layout] #dusk-skirmish{box-sizing:border-box;transform:none;max-height:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:start;border-radius:0}
-#game[data-battle-layout=left] #dusk-skirmish{left:0;right:auto;top:0;bottom:0;width:var(--battle-hud-width);height:100%;padding:max(12px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-#game[data-battle-layout=bottom] #dusk-skirmish{left:0;right:0;top:auto;bottom:0;width:100%;height:var(--battle-hud-height);padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#game[data-encounter] #dusk-skirmish{box-sizing:border-box;max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;align-content:start}
+#game[data-encounter] #dusk-skirmish[data-placement=top]{top:max(12px,env(safe-area-inset-top));bottom:auto}
 #game[data-encounter]>header,#game[data-encounter]>footer{visibility:hidden}
-#game[data-battle-layout] #dusk-skirmish header{flex-wrap:wrap}
-#game[data-battle-layout] #skirmish-commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#game[data-battle-layout] #skirmish-commands :is([data-move=flee],[data-move=close]){grid-column:1/-1}
-#game[data-battle-layout] #skirmish-commands button{min-width:0;letter-spacing:0}
+#game[data-encounter] #dusk-skirmish header{flex-wrap:wrap}
+#game[data-encounter] #skirmish-commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#game[data-encounter] #skirmish-commands :is([data-move=flee],[data-move=close]){grid-column:1/-1}
+#game[data-encounter] #skirmish-commands button{min-width:0;letter-spacing:0}
+@media(orientation:landscape){
+ #game[data-encounter] #dusk-skirmish{width:min(30%,252px);gap:.25rem;padding:.45rem .6rem}
+ #game[data-encounter] #dusk-skirmish[data-placement=left]{left:max(12px,env(safe-area-inset-left));right:auto;bottom:max(8px,env(safe-area-inset-bottom));top:auto;transform:none}
+ #game[data-encounter] #dusk-skirmish[data-placement=right]{right:max(12px,env(safe-area-inset-right));left:auto;bottom:max(8px,env(safe-area-inset-bottom));top:auto;transform:none}
+ #game[data-encounter] #dusk-skirmish:is([data-placement=top],[data-placement=bottom]){left:50%;right:auto;transform:translateX(-50%)}
+ #game[data-encounter] #dusk-skirmish[data-placement=bottom]{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+}
 #game[data-battle-layout=left] #debug-hud{left:auto;right:8px;max-width:min(44%,380px)}
 #game[data-dialogue] #pad,#game[data-dialogue]>header,#game[data-dialogue]>footer,#game[data-dialogue] .arrival-caption{visibility:hidden}
 #game[data-dialogue] #story{top:auto;bottom:max(96px,calc(env(safe-area-inset-bottom) + 77px));max-height:min(40%,calc(100% - 114px));overflow:auto;touch-action:pan-y;min-height:0}

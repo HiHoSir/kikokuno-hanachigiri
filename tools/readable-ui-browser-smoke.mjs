@@ -2,13 +2,32 @@ import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
 const mobile={viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'};
-async function noOverlap(page){
+// Real runtime measurements from 504ef9b, same kawahime debug encounter,
+ // same screen dimensions and reduced motion. A matching rectangle alone is not enough.
+const originalCamera={
+ landscape:{eye:[-10.61,2.4715338620725413,4.8],focus:[-13.329972533060758,2.081533862072541,3.0490147289611356],fov:35},
+ portrait:{eye:[-10.92,2.4715338620725413,4.8],focus:[-13.5,2.0515338620725414,3.4],fov:39}
+};
+async function battlePresentation(page,w,h){
+ const expected=originalCamera[w>h?'landscape':'portrait'];
+ await page.waitForFunction(({w,h,expected})=>{
+  const g=document.querySelector('#game'),v=document.querySelector('#view'),c=JSON.parse(g.dataset.battleCamera||'null');
+  // Wait for both resize and the old eased camera to settle after rotating.
+  return v.clientWidth===w&&v.clientHeight===h&&g.dataset.battleShot==='command'&&c&&Math.abs(c.aspect-w/h)<.000001&&c.fov===expected.fov&&['eye','focus'].every(k=>c[k].every((x,i)=>Math.abs(x-expected[k][i])<.003))&&document.querySelector('#dusk-skirmish').hasAttribute('data-subject-overlap');
+ },{w,h,expected},{timeout:90000});
  const r=await page.evaluate(()=>{
-  const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,r:b.right,b:b.bottom,w:b.width,h:b.height}};
-  return {world:rect(document.querySelector('#view')),hud:rect(document.querySelector('#dusk-skirmish')),layout:document.querySelector('#game').dataset.battleLayout};
+  const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}};
+  const g=document.querySelector('#game'),panel=document.querySelector('#dusk-skirmish');
+  return {world:rect(document.querySelector('#view')),hud:rect(panel),layout:g.dataset.battleLayout,shot:g.dataset.battleShot,camera:JSON.parse(g.dataset.battleCamera),overlap:Number(panel.dataset.subjectOverlap)};
  });
- assert.ok(r.world.w>100&&r.world.h>100&&r.hud.w>100&&r.hud.h>100);
- assert.ok(r.layout==='left'?r.hud.r<=r.world.x+1:r.world.b<=r.hud.y+1,JSON.stringify(r));
+ assert.deepEqual(r.world,{x:0,y:0,w,h});
+ assert.equal(r.shot,'command');
+ assert.ok(Math.abs(r.camera.aspect-w/h)<.000001);
+ assert.equal(r.camera.fov,expected.fov);
+ for(const k of ['eye','focus'])assert.ok(r.camera[k].every((x,i)=>Math.abs(x-expected[k][i])<.003));
+ if(w>h)assert.equal(r.overlap,0,'landscape HUD covers an actor');
+ else assert.ok(r.hud.y>h/2,'portrait HUD must retain original lower placement');
+ assert.ok(r.hud.w>100&&r.hud.h>100);
  return r;
 }
 for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
@@ -20,20 +39,19 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('#debug-launch-button').waitFor({timeout:90000});
   await page.locator('#debug-launch-button').click();
   await page.locator('#game[data-encounter-state=ready]').waitFor({timeout:90000});
-  const priorLandscape=await noOverlap(page);
+  const priorLandscape=await battlePresentation(page,852,393);
   assert.equal(priorLandscape.layout,'left');
-  assert.deepEqual([priorLandscape.world.x,priorLandscape.world.w,priorLandscape.world.h],[252,600,393]);
+  console.log(name+" battle landscape original camera:",priorLandscape);
   const commandBoxes=await page.locator('#skirmish-commands button:not([hidden])').evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,h:e.getBoundingClientRect().height})));
   assert.equal(commandBoxes.length,5);
-  assert.ok(commandBoxes.every(b=>b.h>=44&&b.x<252));
+  assert.ok(commandBoxes.every(b=>b.h>=44));
   await page.locator('[data-move=items]').click();
   await page.locator('[data-move=back]').waitFor();
   await page.screenshot({path:'test-results/'+name+'-battle-hud-landscape.png'});
   await page.setViewportSize({width:393,height:852});
-  await page.waitForFunction(()=>document.querySelector('#game').dataset.battleLayout==='bottom'&&document.querySelector('#view').clientWidth===393&&document.querySelector('#view').clientHeight===592);
-  const priorPortrait=await noOverlap(page);
+  const priorPortrait=await battlePresentation(page,393,852);
   assert.equal(priorPortrait.layout,'bottom');
-  assert.deepEqual([priorPortrait.world.x,priorPortrait.world.w,priorPortrait.world.h],[0,393,592]);
+  console.log(name+" battle portrait original camera:",priorPortrait);
   await page.locator('[data-move=back]').click();
   await page.locator('[data-move=attack]').waitFor();
   await page.screenshot({path:'test-results/'+name+'-battle-hud-portrait.png'});
@@ -140,6 +158,6 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.setViewportSize({width:852,height:393});
   await room.locator('#pad').waitFor();
   assert.deepEqual(errors,[]);
-  console.log(name+' readable UI: isolated battle viewport, rotate, outdoor pages, hosted room A-close');
+  console.log(name+' readable UI: full-screen original battle camera, rotate, outdoor pages, hosted room A-close');
  }finally{await context.close();await browser.close();}
 }

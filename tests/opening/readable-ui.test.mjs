@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../../game/assets/three.mjs';
 import {readFileSync} from 'node:fs';
 import {createDialogue,advanceDialogue,dialogueHint,chooseDialoguePlacement,chooseMeasuredPlacement,battleViewport} from '../../game/dialogue-ui.mjs';
-import {fieldBattleCut,fieldCombatShot} from '../../game/field-combat-plan.mjs';
+import {fieldBattleCut} from '../../game/field-combat-plan.mjs';
 import {enemySpriteFrame} from '../../game/enemy-sizes.mjs';
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 test('one A press per page, final A closes; closing never repeats a callback',()=>{
@@ -18,25 +17,15 @@ test('dialogue uses the empty edge without hiding the person and favors a stable
  assert.equal(chooseDialoguePlacement(view,panel,[{left:300,right:430,top:8,bottom:160}]),'bottom');
  assert.equal(chooseDialoguePlacement(view,panel,[],'top'),'top');
 });
-test('battle HUD has its own space in either orientation and cannot cover the canvas',()=>{
+test('battle HUD never reduces the original full-screen camera viewport',()=>{
  for(const [width,height] of [[852,393],[667,375],[393,852],[320,568]]){
-  const {side,scene,hud}=battleViewport(width,height);
-  assert.ok(scene.width>0&&scene.height>0&&hud.width>0&&hud.height>0);
-  assert.equal(side,width>height?'left':'bottom');
-  if(side==='left')assert.equal(scene.x,hud.width);else assert.equal(scene.height,hud.y);
-  assert.equal(scene.width*scene.height+hud.width*hud.height,width*height);
+  const {scene}=battleViewport(width,height);
+  assert.deepEqual(scene,{x:0,y:0,width,height});
  }
 });
-test('ready shows both combatants; small enemy can opt into the common fitted view',()=>{
- assert.equal(fieldBattleCut('ready'),'wide');
- assert.ok(enemySpriteFrame('mouse',{x:0,y:0,z:0},true)?.length>0);
- for(const [w,h] of [[852,393],[393,852],[667,375]]){
-  const {scene}=battleViewport(w,h),aspect=scene.width/scene.height,hero={x:0,y:0,z:0},foe={x:0,y:0,z:-3};
-  const points=enemySpriteFrame('mouse',foe,true);
-  const shot=fieldCombatShot({base:{eye:[-2,3,4],focus:[0,1,0],fov:52},hero,foe,aspect,mode:'ready',progress:1,height:()=>0,foeFraming:points});
-  const cam=new T.PerspectiveCamera(shot.fov,aspect,.09,160);cam.position.fromArray(shot.eye);cam.lookAt(...shot.focus);cam.updateMatrixWorld();
-  for(const p of [...points,[0,0,0],[0,1.68,0]]){const v=new T.Vector3(...p).project(cam);assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1);}
- }
+test('ready keeps the original close-up and small opponents do not refit the camera',()=>{
+ assert.equal(fieldBattleCut('ready'),'hero');
+ assert.equal(enemySpriteFrame('mouse',{x:0,y:0,z:0}),null);
 });
 test('rooms and field call shared dialogue functions and no timed room speech remains',()=>{
  const room=read('prototypes/current/dist/lake-interior-3d/main.mjs'),field=read('game/app.mjs');

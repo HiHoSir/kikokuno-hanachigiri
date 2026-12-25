@@ -23,8 +23,8 @@ test('large 3D combatants fit both sides of the same wide shot in portrait and l
  }
 });
 test('battle cuts depend on the phase, not on enemy identity',()=>{
- for(const phase of ['heroCast','useItem','win'])assert.equal(camera.fieldBattleCut(phase),'hero');
- for(const phase of ['enter','ready','attack','enemy','guard','lose','leave'])assert.equal(camera.fieldBattleCut(phase),'wide');
+ for(const phase of ['ready','heroCast','useItem','win'])assert.equal(camera.fieldBattleCut(phase),'hero');
+ for(const phase of ['enter','attack','enemy','guard','lose','leave'])assert.equal(camera.fieldBattleCut(phase),'wide');
 });
 test('a 3D enemy provides real model bounds, rather than a dedicated camera pose',()=>{
  const actor=createEncounterActor('mizuchi',null,true);

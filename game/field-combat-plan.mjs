@@ -58,9 +58,9 @@ export const commandLensWeight=(mode,previous,dt,reduced=false)=>{
  return previous+Math.max(-dt/duration,Math.min(dt/duration,target-previous));
 };
 
-// One cut table for all combatants. Command selection preserves the wide
-// view of both opponents; technique and victory retain their close-ups.
-export const fieldBattleCut=mode=>['heroCast','useItem','win'].includes(mode)?'hero':'wide';
+// One cut table for all combatants. A persistent boss still uses the same
+// command, technique, victory and wide action cuts as ordinary opponents.
+export const fieldBattleCut=mode=>['ready','heroCast','useItem','win'].includes(mode)?'hero':'wide';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const mul=(a,s)=>a.map(v=>v*s);
@@ -68,7 +68,8 @@ const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
 const norm=v=>mul(v,1/(Math.hypot(...v)||1));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 // Fit the variable-sized silhouettes along the same shoulder-shot bearing.
-// Both ordinary sprites and bosses can supply real world-space silhouette corners.
+// Only an oversized 3D actor supplies world-space silhouette corners; small
+// enemies keep the reviewed shot without any adjustment.
 function fitCombatSubjects(frame,hero,corners,aspect,height,fov){
  const all=[...corners,...[-.32,.32].flatMap(x=>[0,1.68].flatMap(y=>[-.32,.32].map(z=>[hero.x+x,hero.y+y,hero.z+z])))];
  let focus=frame.target.slice(),eye=frame.eye.slice(),dir=norm(sub(eye,focus));
@@ -81,9 +82,10 @@ function fitCombatSubjects(frame,hero,corners,aspect,height,fov){
   if(i===0){
    const xy=all.map(pt=>{const v=sub(pt,focus);return [dot(v,right),dot(v,up)];});
    const xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys);
-   const xlo=Math.min(...xs),xhi=Math.max(...xs);
-   // The actual canvas excludes the HUD. Center both subjects in that canvas.
-   focus=add(focus,add(mul(right,(xlo+xhi)*.5),mul(up,(lo+hi)*.5)));
+   const xlo=Math.min(...xs),xhi=Math.max(...xs),landscape=aspect>=.8;
+   // The landscape battle notification occupies the lower right. The same
+   // framing fit reserves that HUD space for both combatants.
+   focus=add(focus,add(mul(right,(xlo+xhi)*.5+(landscape?(xhi-xlo)*.19:0)),mul(up,(lo+hi)*.5-(hi-lo)*(landscape?.16:.05))));
   }
   let distance=Math.max(2.1,originalDistance);
   for(const point of all){const p=sub(point,focus);distance=Math.max(distance,dot(p,dir)+Math.max(Math.abs(dot(p,right))/tx,Math.abs(dot(p,up))/ty)+.12);}
