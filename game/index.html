@@ -2,13 +2,13 @@
 #leap-brush[hidden]{display:none}
 #game[data-earth-movie=playing] :is(header,footer,#pad,#buttons){visibility:hidden}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
-</style><link rel="stylesheet" href="./exploration-menu.css?v=thumbUI1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=portraitSwipe1"></head>
+</style><link rel="stylesheet" href="./exploration-menu.css?v=thumbUI1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=tapAction1"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
-<canvas id="view" aria-description="縦持ちは画面をドラッグして移動します" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
+<canvas id="view" aria-description="画面をタップして話す・調べる。縦持ちはドラッグで移動します" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="pointer-events:none"></canvas>
 <div id="status" role="status">ゲームを読み込んでいます</div>
 <div id="pad" role="region" aria-label="移動スティック" aria-description="浅く倒すと歩き、深く倒すと走ります"><span></span></div>
-<div id="buttons" class="touch-dock"><button id="hero-status-button" type="button" aria-haspopup="dialog" aria-controls="hero-status-panel" disabled>メニュー</button><button hidden id="hero-display" aria-pressed="false" aria-label="緋月を3D表示に切り替え">緋月 2D</button><button id="action" type="button" aria-label="Aボタン" disabled>A <span data-action-label></span></button></div>
+<div id="buttons" class="touch-dock"><button id="hero-status-button" type="button" aria-haspopup="dialog" aria-controls="hero-status-panel" disabled aria-label="メニュー" title="メニュー"><svg class="menu-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 6h14M5 12h14M5 18h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button hidden id="hero-display" aria-pressed="false" aria-label="緋月を3D表示に切り替え">緋月 2D</button></div>
 <p id="nearby-call" hidden aria-live="polite">「おーい、そこの旅の人」</p>
 <div id="story" role="dialog" aria-label="会話" hidden><b id="speaker"></b><p id="line"></p><small id="story-hint" class="dialogue-hint"></small><button id="next">次へ</button></div>
 <dialog id="hero-status-panel" class="exploration-menu" aria-labelledby="hero-status-title">
@@ -76,4 +76,4 @@
 </aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=battleCameraOriginal1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=tapAction1"></script></body></html>

@@ -1,5 +1,5 @@
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
-import {bindPortraitSwipe} from './portrait-swipe.mjs?v=portraitSwipe1';
+import {bindPortraitSwipe} from './portrait-swipe.mjs?v=tapAction1';
 import {parameterText} from './parameter-labels.mjs?v=statNames1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=battleCameraOriginal1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
@@ -42,7 +42,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=thumbUI1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=portraitSwipe1';
+import {createLakeRooms} from './lake-rooms.mjs?v=tapAction1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
@@ -548,7 +548,7 @@ function beginEarthRepair(){
  world.stage.setResolved(false);
  earthMovie={world,camera:movieCam,t:0};
  routeFade.style.opacity='1';arrivalCaption.hide();
- $('action').disabled=true;statusButton.disabled=true;
+ statusButton.disabled=true;
  game.dataset.earthMovie='playing';
 }
 function playEarthRepair(dt,now){
@@ -843,13 +843,13 @@ function resize(){
 }
 new ResizeObserver(resize).observe(game);resize();
 const pad=$('pad'), knob=pad.querySelector('span'),portraitMode=window.matchMedia('(orientation: portrait)');
-const portraitSwipe=bindPortraitSwipe(screen,{portrait:()=>portraitMode.matches,canStart:()=>canInspect()&&!statusPanel.open,onInput:state=>{touch=state;if(frameProbe)game.dataset.swipeStrength=String(state.strength);}});
+const portraitSwipe=bindPortraitSwipe(screen,{portrait:()=>portraitMode.matches,canStart:()=>canInspect()&&!statusPanel.open&&pid===null,canTap:()=>pid===null&&!statusPanel.open&&(canInspect()||!!talk),onTap:()=>action(),onInput:state=>{touch=state;if(frameProbe)game.dataset.swipeStrength=String(state.strength);}});
 function joystick(e){
  const b=pad.getBoundingClientRect(), x=e.clientX-b.x-b.width*.5,z=e.clientY-b.y-b.height*.5;
  const reach=b.width*.32;touch=readStick(x,z,reach,touch.fast);
  knob.style.transform=`translate(${touch.x*reach}px,${touch.z*reach}px)`;pad.dataset.run=String(touch.fast);
 }
-pad.addEventListener('pointerdown',e=>{if(pid!==null||statusPanel.open)return;pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
+pad.addEventListener('pointerdown',e=>{if(pid!==null||statusPanel.open)return;portraitSwipe.reset();pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
 pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
 function untouch(){pid=null;touch=NEUTRAL_STICK;knob.style.transform='';delete pad.dataset.run;}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
 function clear(){inputs.clear();portraitSwipe.reset();untouch();}window.matchMedia('(orientation: portrait)').addEventListener('change',clear);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
@@ -876,13 +876,13 @@ window.addEventListener('keydown',e=>{
  if(k==='escape'&&talk&&!talk.locked)closeDialog();
 });
 window.addEventListener('keyup',e=>inputs.delete(e.key.toLowerCase()));
-$('next').onclick=action;$('action').onclick=action;bindDialogueTap($('story'),()=>{if(talk&&!$('action').disabled)action();});
+$('next').onclick=action;bindDialogueTap($('story'),()=>{if(talk)action();});
 let dialogueClosedAt=-Infinity;
 function dialogue(pages,onEnd=null,locked=false){clear();talk=createDialogue(pages,onEnd,locked);game.dataset.dialogue='';$('story').hidden=false;show();}
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
 function closeDialog(){const after=talk?.onEnd;lookMill=false;lookMizuchi=false;talk=null;dialogueClosedAt=performance.now();bondSince=0;$('story').hidden=true;delete game.dataset.dialogue;clear();after?.();}
 function show(){
- $('story').scrollTop=0;const [who,line,tag]=talk.pages[talk.i];if(earthCutaway){stage.setStoryConversation?.(true,tag);if(tag==='clay-bell'){earthCutaway.ringAge=0;$('action').disabled=true;}if(frameProbe)game.dataset.earthStoryBeat=tag??'talk';}if(tag==='flower-bond')bondSince=performance.now();if(tag==='water-harp')music.playWaterHarp();if(tag==='clay-bell'){stage.ringClayBell?.();music.playClayBell();}setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),dialogueHint(talk));setRubyText($('story-hint'),'A または本文タップ　'+dialogueHint(talk));
+ $('story').scrollTop=0;const [who,line,tag]=talk.pages[talk.i];if(earthCutaway){stage.setStoryConversation?.(true,tag);if(tag==='clay-bell'){earthCutaway.ringAge=0;}if(frameProbe)game.dataset.earthStoryBeat=tag??'talk';}if(tag==='flower-bond')bondSince=performance.now();if(tag==='water-harp')music.playWaterHarp();if(tag==='clay-bell'){stage.ringClayBell?.();music.playClayBell();}setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),dialogueHint(talk));setRubyText($('story-hint'),'タップで　'+dialogueHint(talk));
 }
 async function startTea(beat){
  const route=teaPlan(hero);if(!route)return;
@@ -1474,11 +1474,6 @@ function frame(now){
  islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>markerNear(hero,p.at,MARK_REACH.island)).map(p=>p.id):[],s?.markerId??s?.id);
  if(frameProbe)game.dataset.markers=flagIds.join(',');
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
- const action=$('action');
- const label=talk?dialogueHint(talk):(s?.label??'調べる');
- if(action.getAttribute('aria-description')!==label)action.setAttribute('aria-description',label);
- const actionLabel=action.querySelector('[data-action-label]');if(actionLabel.dataset.text!==label){actionLabel.dataset.text=label;setRubyText(actionLabel,label);}
- action.disabled=earthCutaway?.ringAge!=null||!talk&&!s;
  if(frameProbe){game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=(zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
