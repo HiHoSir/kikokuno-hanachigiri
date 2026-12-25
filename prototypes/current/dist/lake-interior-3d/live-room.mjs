@@ -1,5 +1,5 @@
 import {itemDescription} from '../../../../game/inventory.mjs?v=treasure1';
-import {furiganaPrompt} from '../../../../game/furigana.mjs?v=guardianTalk1';
+import {furiganaPrompt} from '../../../../game/furigana.mjs?v=statNames1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=contactLine1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
@@ -32,7 +32,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  function refresh(){
   const state=bridge.readShop?.();
   if(!state){confirm.disabled=true;return;}
-  stats.textContent=`所持金 ${state.money}両　体力 ${state.hp}/${state.maxHp}　技 ${state.mp}/${state.maxMp}`;
+  stats.textContent=`所持金 ${state.money}両　体 ${state.hp}/${state.maxHp}　技 ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
    title.textContent='茶店娘';
    details.textContent=`${state.itemName}　${state.price}両（体力を${state.itemRecovery}回復、ふくろ ${state.items}）`;
@@ -72,7 +72,7 @@ function gearRoomService(dialog,bridge,beforeOpen){
  function refresh(){
   const state=bridge.readGear?.();list.replaceChildren();
   if(!state)return;
-  stats.textContent='所持金 '+state.money+'両　攻 '+state.atk+'　守 '+state.def;
+  stats.textContent='所持金 '+state.money+'両　攻撃力 '+state.atk+'　守備力 '+state.def;
   for(const item of state.goods){
    const row=doc.createElement('section'),desc=doc.createElement('div'),name=doc.createElement('strong'),info=doc.createElement('small'),button=doc.createElement('button');
    name.textContent=item.name;info.textContent=item.description+'　'+(item.worn?'装備中':item.owned?'所持':item.price+'両');

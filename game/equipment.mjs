@@ -6,11 +6,11 @@ import {heroGrowth} from './hero-growth.mjs?v=doreiGuardian1';
 // for the early journey economy (6–9 ryo per ordinary encounter).
 const prices={steel:48,indigo:44,guard:24};
 const treasureGear=[
- {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'はやさ +3',price:null},
- {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備 +2',price:null},
- {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備 +5・はやさ -2',price:null}
+ {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
+ {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
+ {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5・素早さ -2',price:null}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,price:prices[item.id]})),...treasureGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id]})),...treasureGear].map(Object.freeze));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
 const shop=Object.freeze({...gear,goods:GEAR_GOODS.filter(i=>i.price!==null)});

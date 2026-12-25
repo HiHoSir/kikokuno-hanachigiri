@@ -1,3 +1,4 @@
+import {PARAMETER_RUBY} from './parameter-labels.mjs?v=statNames1';
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
 import {PHRASES,WORDS} from './furigana-data.mjs?v=guardianTalk1';
@@ -15,10 +16,11 @@ function insert(text,segments){
 for(const [word,reading] of Object.entries(WORDS))insert(word,[[word,reading]]);
 for(const [phrase,segments] of Object.entries(PHRASES))insert(phrase,segments);
 for(const [phrase,segments] of Object.entries(ENCOUNTER_RUBY))insert(phrase,segments);
+for(const [phrase,segments] of Object.entries(PARAMETER_RUBY))insert(phrase,segments);
 export function rubySegments(value){
  const text=String(value??'');
  if(!HAN.test(text))return [[text,'']];
- const exact=ENCOUNTER_RUBY[text]??PHRASES[text];
+ const exact=PARAMETER_RUBY[text]??ENCOUNTER_RUBY[text]??PHRASES[text];
  if(exact)return exact.map(x=>x.slice());
  const out=[],chars=Array.from(text);
  let pending='';

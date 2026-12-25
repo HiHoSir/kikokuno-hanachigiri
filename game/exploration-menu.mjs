@@ -22,7 +22,7 @@ export function renderMenuParty(container,members){
   else bust.classList.add('menu-portrait-placeholder');
   const values=node('div','menu-member-values'), heading=node('div','menu-person');
   heading.append(node('strong','',member.name),node('small','',stats.level));values.append(heading);
-  for(const [key,label] of [['hp','体力'],['mp','技']]){
+  for(const [key,label] of [['hp','体'],['mp','技']]){
    const meter=node('div','menu-vital '+key), bar=node('i');
    bar.setAttribute('aria-hidden','true');bar.style.setProperty('--value',`${stats[key].ratio*100}%`);
    meter.append(node('small','',label),node('b','',stats[key].text),bar);values.append(meter);

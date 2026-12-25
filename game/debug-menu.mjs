@@ -1,6 +1,7 @@
+import {PARAMETER_NAMES,parameterText} from './parameter-labels.mjs?v=statNames1';
 import {ENEMIES} from './opening-encounters.mjs?v=treasure1';
 import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=treasure1';
-import {setRubyText} from './furigana.mjs?v=treasure1';
+import {setRubyText} from './furigana.mjs?v=statNames1';
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
 p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');
 let config=readDebugConfig(p.toString());
@@ -10,7 +11,7 @@ const cards=new Map();
 for(const [id,e] of Object.entries(ENEMIES)){
  const button=document.createElement('button'),name=document.createElement('b'),label=document.createElement('small'),stats=document.createElement('span');
  button.type='button';button.dataset.enemy=id;setRubyText(name,e.name);label.textContent=DEBUG_AREAS[DEBUG_ZONES[id]]+(e.boss?' / ボス':isRareDebug(id)?' / レア':'');
- stats.className='debug-compact';stats.textContent='体 '+e.hp+'　攻 '+e.atk+'　守 '+e.def+'　速 '+e.speed;
+ stats.className='debug-compact';stats.textContent=parameterText(e,['hp','atk','def','speed']);
  button.append(name,label,stats);roster.append(button);cards.set(id,button);
  button.onclick=()=>{config={...config,enemy:id,rank:DEBUG_RANKS[id],zone:DEBUG_ZONES[id],promotion:false,foeArt:'normal',roll:e.boss&&config.roll==='foe-dodge'?'normal':config.roll};render()};
 }
@@ -25,9 +26,9 @@ function render(){
  foeArt.replaceChildren(...debugArtOptions(config.enemy).map(id=>{const opt=document.createElement('option');opt.value=id;opt.textContent=DEBUG_ARTS[id];return opt;}));foeArt.value=config.foeArt;
  const {enemy,hero,heart,displayHeight,heartGain,moneyGain,heroDodge,foeDodge}=debugBattleStats(config);
  setRubyText($('debug-selection-name'),enemy.name+' / '+DEBUG_AREAS[config.zone]);
- dl($('debug-enemy-stats'),[['体力',enemy.hp],['攻',enemy.atk],['守',enemy.def],['はやさ',enemy.speed],['技',enemy.mp],['術力',enemy.spellPower],['行動',enemy.actions.map(([a])=>a.name).join('／')||'通常攻撃'],['心',heartGain],['両',moneyGain],['回避率',percent(foeDodge)],['表示高',displayHeight===null?'3D固有':displayHeight.toFixed(2)]]);
- dl($('debug-hero-stats'),[['段位',hero.level],['体力',hero.hp],['技',hero.mp],['攻',hero.atk],['守',hero.def],['はやさ',hero.speed],['術力',hero.spellPower],['回避率',percent(heroDodge)],['モデル高','1.58']]);
- $('debug-rate').textContent='現在の心 '+heart+'　次の段まで '+(hero.next??'上限')+(enemy.shell?'　甲羅に引っ込むターンあり':'');
+ dl($('debug-enemy-stats'),[[PARAMETER_NAMES.hp,enemy.hp],[PARAMETER_NAMES.atk,enemy.atk],[PARAMETER_NAMES.def,enemy.def],[PARAMETER_NAMES.speed,enemy.speed],['技',enemy.mp],['術力',enemy.spellPower],['行動',enemy.actions.map(([a])=>a.name).join('／')||'通常攻撃'],['心',heartGain],['両',moneyGain],['回避率',percent(foeDodge)],['表示高',displayHeight===null?'3D固有':displayHeight.toFixed(2)]]);
+ dl($('debug-hero-stats'),[['段位',hero.level],[PARAMETER_NAMES.hp,hero.hp],['技',hero.mp],[PARAMETER_NAMES.atk,hero.atk],[PARAMETER_NAMES.def,hero.def],[PARAMETER_NAMES.speed,hero.speed],['術力',hero.spellPower],['回避率',percent(heroDodge)],['モデル高','1.58']]);
+ $('debug-rate').textContent='心の数 '+heart+'　次の段まで '+(hero.next??'上限')+(enemy.shell?'　甲羅に引っ込むターンあり':'');
  $('debug-start').href=debugGameURL(config);
 }
 rank.onchange=()=>{if(rank.value.trim()===''){render();return;}config={...config,rank:Math.max(1,Math.min(99,Math.trunc(Number(rank.value))||1))};if(config.rank===99)config.promotion=false;render()};

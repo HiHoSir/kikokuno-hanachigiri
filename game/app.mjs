@@ -1,3 +1,4 @@
+import {parameterText} from './parameter-labels.mjs?v=statNames1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport} from './dialogue-ui.mjs?v=readableUI2';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=treasure1';
@@ -20,11 +21,11 @@ import {isEarthZone,earthAction,walkEarth,earthWalkable,crossedEarthRoom,EARTH_H
 import {loadClayTextures} from './clay-scenery.mjs?v=rockPaint1';
 import {buildEarthScene} from './earth-scene.mjs?v=rockPaint1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=treasure1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=statNames1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=inspectReach1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=rockPaint1';
-import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=treasure1';
+import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=statNames1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=rockPaint1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=inspectReach1';
 import {mirrorJourney} from './mirror-journey.mjs?v=inspectReach1';
@@ -36,10 +37,10 @@ import {finishRegionalGround} from './sawane-regional-art.mjs?v=rockPaint1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
-import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=journeyRecord1';
+import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=statNames1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=readableUI2';
+import {createLakeRooms} from './lake-rooms.mjs?v=statNames1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
@@ -635,7 +636,7 @@ function refreshFieldMenu(){
  suspendButton.disabled=false;
  $('record-help').textContent=roomMenu?.interior.id==='inn'?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
  const grown=equippedHero(heart,equipment);
- const values={...statusValues(grown,combatVitals),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:'緋月 '+carriedTotal(combatVitals)+'/'+CARRY_LIMIT+' 個・ふくろあり'};
+ const values={...statusValues(grown,combatVitals),heart:String(heart),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:'緋月 '+carriedTotal(combatVitals)+'/'+CARRY_LIMIT+' 個・ふくろあり'};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
  const keyList=statusPanel.querySelector('[data-bond-instruments]');
  const keys=bondInstruments({mizuchiResolved,earthResolved});
@@ -669,7 +670,7 @@ function renderInventoryMenu(){
 }
 function renderEquipmentMenu(){
  const holder=statusPanel.querySelector('[data-equipment-slots]'),stat=statusPanel.querySelector('[data-equipment-stats]');
- const current=equippedHero(heart,equipment);stat.textContent='攻 '+current.atk+'　守 '+current.def+'　速 '+current.speed;
+ const current=equippedHero(heart,equipment);stat.textContent=parameterText(current);
  holder.replaceChildren();
  for(const slot of EQUIPMENT_SLOTS){
   const section=document.createElement('section'),label=document.createElement('h4');
@@ -678,7 +679,7 @@ function renderEquipmentMenu(){
   for(const choice of equipmentCandidates(equipment,slot.id)){
    const button=document.createElement('button');button.type='button';
    const next=selectEquipment(equipment,slot.id,choice.id),preview=equippedHero(heart,next);
-   button.textContent=choice.name+(choice.id===worn?'（装備中）':'　攻 '+preview.atk+'　守 '+preview.def+'　速 '+preview.speed);
+   button.textContent=choice.name+(choice.id===worn?'（装備中）':'　'+parameterText(preview));
    button.disabled=choice.id===worn;
    button.onclick=()=>{if(!canUseMenu())return;equipment=next;refreshFieldMenu();fieldMenu.focus();menuNotice.textContent=choice.name+'に変えた。';};
    section.append(button);
@@ -1040,7 +1041,7 @@ function renderDebugStats(state=null){
  if(!debugConfig)return;
  const v=debugLiveStats(debugConfig,state),e=v.enemy,h=v.hero,vitals=v.vitals;
  $('debug-live').textContent=e.name+'　体 '+v.enemyHP+'/'+e.hp+'　技 '+v.enemyMP+'/'+e.mp+'　｜　緋月 '+h.level+'段　体 '+vitals.hp+'/'+h.hp+'　技 '+vitals.mp+'/'+h.mp;
- $('debug-live-detail').textContent='敵：攻 '+e.atk+'／守 '+e.def+'／速 '+e.speed+'／術力 '+e.spellPower+'／行動 '+(v.enemyAction||'－')+'　緋月：攻 '+h.atk+'／守 '+h.def+'／速 '+h.speed+'／術力 '+h.spellPower+'　心 '+v.heartGain+'・'+v.moneyGain+'両　条件：'+DEBUG_ROLLS[debugConfig.roll];
+ $('debug-live-detail').textContent='敵：'+parameterText(e,['atk','def','speed','spellPower'],'／')+'／行動 '+(v.enemyAction||'－')+'　緋月：'+parameterText(h,['atk','def','speed','spellPower'],'／')+'　心 '+v.heartGain+'・'+v.moneyGain+'両　条件：'+DEBUG_ROLLS[debugConfig.roll];
 }
 function prepareDebugBattle(){
  const v=debugBattleStats(debugConfig);
