@@ -30,7 +30,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('[data-move=back]').waitFor();
   await page.screenshot({path:'test-results/'+name+'-battle-hud-landscape.png'});
   await page.setViewportSize({width:393,height:852});
-  await page.waitForFunction(()=>document.querySelector('#view').clientWidth<450);
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.battleLayout==='bottom'&&document.querySelector('#view').clientWidth===393&&document.querySelector('#view').clientHeight===592);
   const priorPortrait=await noOverlap(page);
   assert.equal(priorPortrait.layout,'bottom');
   assert.deepEqual([priorPortrait.world.x,priorPortrait.world.w,priorPortrait.world.h],[0,393,592]);
