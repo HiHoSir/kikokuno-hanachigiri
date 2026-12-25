@@ -77,6 +77,8 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   assert.ok(hudSamples.some(s=>s.mode==='attack'),'must sample the attack cut');
   assert.ok(hudSamples.length>3&&hudSamples.every(s=>Math.abs(s.right-12)<1&&Math.abs(s.bottom-8)<1&&s.placement===null&&!s.name.includes('川姫')),'HUD moved or exposed a permanent enemy name during battle');
   console.log(name+' fixed HUD samples:',hudSamples.length);
+  // Battle sampling ended in landscape; exploration tests start in portrait.
+  await page.setViewportSize({width:393,height:852});
   await page.goto(base+'game/index.html?preview=earth-story&qa=1&graphics=balanced');
   await page.locator('#game[data-ready=true]').waitFor({timeout:90000});
   const dock=async(pad,menu,action,portrait)=>{
