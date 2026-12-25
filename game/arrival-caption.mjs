@@ -1,12 +1,14 @@
-import {setRubyText} from './furigana.mjs?v=battleEvade1';
+import {windBridgeAt,windTerrain} from './wind-field-model.mjs?v=windConnect1';
+import {setRubyText} from './furigana.mjs?v=windConnect1';
 
 export const ARRIVAL_CAPTION_MS=2350;
 const areaNames={
  valley:'沢音の家（鏡の祠）',field:'北東の大陸・山裾',world:'北東の大陸・フィールド',
  lake:'湖畔の村',island:'花霞野・フィールド',tenyo:'天妖の社',
- earth:'土鈴の里',clay:'粘土の洞窟',earthland:'山の向こうの大地'
+ earth:'土鈴の里',clay:'粘土の洞窟',earthland:'山の向こうの大地',windfield:'風鳴き橋への道'
 };
 export function areaCaptionName(zone,point={}){
+ if(zone==='windfield'&&Number.isFinite(point.x)&&Number.isFinite(point.z)){if(windBridgeAt(point))return '風鳴き橋';if(windTerrain(point.x,point.z).region==='wind')return '空鏡島';}
  if(zone==='lake'){
   if(point.x>17)return '湖の対岸';
   if(point.x<-24)return '蛟の淵';

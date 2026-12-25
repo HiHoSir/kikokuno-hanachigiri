@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {GATES} from '../game/world-atlas-connections.mjs';
 import {VILLAGE_RETURN} from '../game/overland.mjs';
+import {WIND_BRIDGE} from '../game/wind-field-model.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
 const engines=process.env.ATLAS_CHROMIUM_ONLY==='1'?[['chromium',chromium]]:[['chromium',chromium],['webkit',webkit]];
 fs.mkdirSync('test-results',{recursive:true});
@@ -51,6 +52,36 @@ for(const [name,engine] of engines){
   await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');
   try{await page.locator('#game[data-zone=lake]').waitFor({timeout:25000});}
   finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
+  assert.deepEqual(errors,[]);
+  // The new field is additive: cross the original earthland exit and return.
+  const game=page.locator('#game');
+  const windStart=async spot=>{
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&exploreDebug=1&exploreStart='+spot+'&v=windConnect1');
+   await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
+  };
+  await windStart('earthland');
+  assert.equal(await game.getAttribute('data-zone'),'earthland');
+  await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');
+  try{await page.locator('#game[data-zone=windfield]').waitFor({timeout:90000});}
+  finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
+  await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
+  await page.screenshot({path:'test-results/'+name+'-wind-entry.png'});
+  await page.keyboard.down('Shift');await page.keyboard.down('ArrowLeft');
+  try{await page.locator('#game[data-zone=earthland]').waitFor({timeout:90000});}
+  finally{await page.keyboard.up('ArrowLeft');await page.keyboard.up('Shift');}
+  await page.setViewportSize({width:852,height:393});
+  await windStart('windbridge');
+  await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
+  await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');await page.keyboard.down('ArrowRight');
+  try{await page.waitForFunction(({x,z})=>Math.hypot(+document.querySelector('#game').dataset.x-x,+document.querySelector('#game').dataset.z-z)<2.4,WIND_BRIDGE.b,{timeout:120000});}
+  finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
+  await page.screenshot({path:'test-results/'+name+'-wind-bridge.png'});
+  await windStart('windisland');
+  await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
+  await page.screenshot({path:'test-results/'+name+'-wind-island-wide.png'});
+  await page.setViewportSize({width:393,height:852});
+  await page.waitForTimeout(800);await page.screenshot({path:'test-results/'+name+'-wind-island-portrait.png'});
+  assert.equal(await game.getAttribute('data-zone'),'windfield');
   assert.deepEqual(errors,[]);
   console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');
  }finally{await ctx.close();await browser.close();}

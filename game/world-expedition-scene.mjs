@@ -7,7 +7,7 @@ import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {WORLD_WIDTH,WORLD_HEIGHT,UNIT,GRID_CHUNK,GRID_SEGMENTS,terrain,floor,delta,artPoint,BRIDGE,LAKES,RIVERS,STORM,STRUCTURES,TREE_SPACING,treeSite,LANDMARKS,DOCKS,point} from './world-expedition-model.mjs?v=worldAtlasMain1';
+import * as defaultModel from './world-expedition-model.mjs?v=worldAtlasMain1';
 const C=n=>new T.Color(n),cl=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 const lerp=(a,b,t)=>a.clone().lerp(b,cl(t));
 const grass=C(0x879954),warm=C(0xb0b774),forest=C(0x536e43),stone=C(0x8b8b7b),sand=C(0xc9b17d),dirt=C(0xc3a16c),snow=C(0xe5ece8),ice=C(0x92c0d3),red=C(0xb17a54),dark=C(0x4e5157),seaDeep=C(0x287ba8),seaShallow=C(0x61b5af);
@@ -42,8 +42,10 @@ function groundColor(t,dx,dz){
  color.multiplyScalar(.96+.13*Math.tanh(dx*.46-dz*.66)+.06*(wig-.5));
  return {color,soil:Math.max(path,1-cl(t.shore/2.8),t.dry??0,t.crack),cover:t.forest*.72};
 }
-export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
- scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,132);
+export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaultModel,decorateChunk}={}){
+ const {WORLD_WIDTH,WORLD_HEIGHT,UNIT,GRID_CHUNK,GRID_SEGMENTS,terrain,floor,delta,artPoint,BRIDGE,LAKES,RIVERS,STORM,STRUCTURES,TREE_SPACING,treeSite,LANDMARKS}=model;
+ const regional=Boolean(model.regionDecor),drawRadius=regional?86:109;
+ scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,regional?106:132);
  scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);
  mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';
  const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true});
@@ -75,11 +77,18 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
   const o=new T.Mesh(geom,waterMaterial);o.renderOrder=2;o.name='world-stream-'+r.id;scene.add(o);const mid=r.points[Math.floor(r.points.length/2)];rivers.push({o,x:mid.x,z:mid.z});
  }
  const bridge=new T.Group();bridge.name='wind-bridge';scene.add(bridge);
- const b=meshData(),a=BRIDGE.a,end=BRIDGE.b,len=Math.hypot(end.x-a.x,end.z-a.z);
+ const b=meshData(),a=BRIDGE.a,end=BRIDGE.b,len=Math.hypot(end.x-a.x,end.z-a.z)+2*(BRIDGE.extend??0);
  const local=meshData();for(let i=0;i<Math.ceil(len/.48);i++){const ds=len/Math.ceil(len/.48),x=-len/2+ds*(i+.5);cube(local,x,-.12,0,ds-.018,.13,2.95,0xa27a50+(i%3)*0x030201);}
  for(let x=-len/2+.4;x<len/2;x+=3){for(const z of [-1.30,1.30])cube(local,x,-2,z,.18,2.9,.18,0x715039);}
  for(const z of [-1.36,1.36])cube(local,0,.60,z,len,.09,.10,0x89603e);
- const bridgeDeck=mesh(local);bridgeDeck.rotation.y=-Math.atan2(end.z-a.z,end.x-a.x);bridge.add(bridgeDeck);bridge.position.set((a.x+end.x)/2,BRIDGE.y,(a.z+end.z)/2);bridge.visible=stage>=2;
+ if(BRIDGE.decorate){
+  for(const side of [-1,1]){
+   for(let x=-len/2+.3;x<len/2;x+=1.6){cube(local,x,-.08,side*1.37,.15,.87,.18,0x73523a);cube(local,x,.77,side*1.37,.22,.09,.22,0x8d7351);}
+   cube(local,0,.42,side*1.37,len,.075,.07,0xb5a37d);
+   cube(local,0,-.23,side*1.13,len,.16,.14,0x664b3b);
+  }
+ }
+ const bridgeDeck=mesh(local);bridgeDeck.name='wind-bridge-deck';bridgeDeck.rotation.y=-Math.atan2(end.z-a.z,end.x-a.x);bridge.add(bridgeDeck);bridge.position.set((a.x+end.x)/2,BRIDGE.y,(a.z+end.z)/2);bridge.visible=stage>=2;
  // Broken bridge state has short timber approaches, not an invisible blocker.
  const broken=new T.Group();scene.add(broken);
  for(const p of [a,end]){const g=meshData();cube(g,0,-.1,0,2.1,.18,2.8,0x885f3c);const o=mesh(g);o.position.set(p.x,BRIDGE.y,p.z);o.rotation.y=bridgeDeck.rotation.y;broken.add(o);}
@@ -87,7 +96,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
  const storm=new T.Group();scene.add(storm);
  const stormGeom=new T.RingGeometry(1,1.14,96);stormGeom.rotateX(-Math.PI/2);stormGeom.scale(STORM.rx*UNIT,1,STORM.rz*UNIT);
  const stormMat=new T.MeshBasicMaterial({color:0xd5e4e5,transparent:true,opacity:.36,side:T.DoubleSide,depthWrite:false});
- const stormWater=new T.Mesh(stormGeom,stormMat);stormWater.position.set(STORM.x*UNIT,.06,STORM.z*UNIT);storm.add(stormWater);storm.visible=stage<8;
+ const stormWater=new T.Mesh(stormGeom,stormMat);stormWater.position.set(STORM.x*UNIT,.06,STORM.z*UNIT);storm.add(stormWater);storm.visible=!regional&&stage<8;
  const waveGeo=new T.BufferGeometry(),vp=[];
  for(let i=0;i<100;i++){const a=i*Math.PI*2/100,r=UNIT*(.91+.16*hash(i,2)),x=STORM.x*UNIT+Math.cos(a)*r*STORM.rx,z=STORM.z*UNIT+Math.sin(a)*r*STORM.rz;
   for(let j=0;j<5;j++){const k=(j-2)*.65;vp.push(x+Math.sin(a)*k,.12+.07*Math.cos(k),z-Math.cos(a)*k);if(j!==4)vp.push(x+Math.sin(a)*(k+.65),.12+.07*Math.cos(k+.65),z-Math.cos(a)*(k+.65));}}
@@ -126,6 +135,11 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
   }
   // Deep ocean has the same colour and shader as the single surrounding plane.
   // Draw only the shoreline variation, after terrain has populated depth.
+  if(regional&&samples.some(t=>t.kind==='lake')){
+   const flat=waterPos.slice(),colors=[],lakeIndexes=[];for(let i=0;i<samples.length;i++){flat[3*i+1]=.82;colors.push(.065,.31,.37);}
+   for(let k=0;k<idx.length;k+=3)if([idx[k],idx[k+1],idx[k+2]].some(i=>samples[i].kind==='lake'))lakeIndexes.push(idx[k],idx[k+1],idx[k+2]);
+   if(lakeIndexes.length){const wg=geom(flat,colors,false);wg.setIndex(lakeIndexes);const water=new T.Mesh(wg,waterMaterial);water.renderOrder=2;group.add(water);}
+  }
   if(hasSea){const coast=new T.Mesh(geom(waterPos,waterRGB,false),waterMaterial);coast.name='world-coastal-water';coast.renderOrder=2;group.add(coast);}
   const g=meshData(),treeRows=[],props=[];
   if(hasLand){
@@ -158,10 +172,11 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
    }
    // Cropped, cultivated strips beside Sawane's actual landmark.
    const farm=LANDMARKS.find(q=>q.id==='sawane');
-   for(let r=0;r<4;r++){const qx=farm.x+4+r*1.15,qz=farm.z+3.4;if(qx<x0||qx>=x1||qz<z0||qz>=z1)continue;if(terrain(qx,qz,stage).kind!=='land')continue;const y=floor({x:qx,z:qz},stage);cube(g,qx,y+.03,qz,.95,.08,3.5,0x8c794e);for(let k=0;k<5;k++)cube(g,qx,y+.14,qz-1.3+k*.62,.55,.15,.30,0x88a64b);}
+   if(farm)for(let r=0;r<4;r++){const qx=farm.x+4+r*1.15,qz=farm.z+3.4;if(qx<x0||qx>=x1||qz<z0||qz>=z1)continue;if(terrain(qx,qz,stage).kind!=='land')continue;const y=floor({x:qx,z:qz},stage);cube(g,qx,y+.03,qz,.95,.08,3.5,0x8c794e);for(let k=0;k<5;k++)cube(g,qx,y+.14,qz-1.3+k*.62,.55,.15,.30,0x88a64b);}
   }
   const vista=artPoint(105,610);
-  if(vista.x>=x0&&vista.x<x1&&vista.z>=z0&&vista.z<z1)appendWeatheredStone(g,{x:vista.x,z:vista.z-.58,y:floor({x:vista.x,z:vista.z-.58},stage),rx:.72,height:.48,rz:.45,color:0x8a8979});
+  if(!regional&&vista.x>=x0&&vista.x<x1&&vista.z>=z0&&vista.z<z1)appendWeatheredStone(g,{x:vista.x,z:vista.z-.58,y:floor({x:vista.x,z:vista.z-.58},stage),rx:.72,height:.48,rz:.45,color:0x8a8979});
+  decorateChunk?.(group,{x0,z0,x1,z1,soft});
   if(g.p.length)group.add(mesh(g));
   scene.add(group);const row={group,x:(x0+x1)/2,z:(z0+z1)/2,i,j,last:0,repairRows,clearance:createForegroundClearance(props,{soft})};chunks.set(key,row);if(repairProgress)applyRepair(row);return row;
  }
@@ -178,9 +193,9 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     const u=((i+a)%cols+cols)%cols,v=((j+b)%rows+rows)%rows;
     const xc=(u*step+Math.min(WORLD_WIDTH,(u+1)*step))/2,zc=(v*step+Math.min(WORLD_HEIGHT,(v+1)*step))/2;
-    if(Math.hypot(delta(xc,p.x,WORLD_WIDTH),delta(zc,p.z,WORLD_HEIGHT))<109){const o=chunk(u,v);o.last=tick;}
+    if(Math.hypot(delta(xc,p.x,WORLD_WIDTH),delta(zc,p.z,WORLD_HEIGHT))<drawRadius){const o=chunk(u,v);o.last=tick;}
    }
-   for(const [k,o] of chunks){const d=Math.hypot(delta(o.x,p.x,WORLD_WIDTH),delta(o.z,p.z,WORLD_HEIGHT));o.group.visible=d<115;if(d>158){evict(o);chunks.delete(k);}}
+   for(const [k,o] of chunks){const d=Math.hypot(delta(o.x,p.x,WORLD_WIDTH),delta(o.z,p.z,WORLD_HEIGHT));o.group.visible=d<drawRadius+6;if(d>drawRadius+49){evict(o);chunks.delete(k);}}
   }
   for(const o of chunks.values())o.group.position.set(p.x+delta(o.x,p.x,WORLD_WIDTH)-o.x,0,p.z+delta(o.z,p.z,WORLD_HEIGHT)-o.z);
   for(const l of lakes)l.obj.position.set(p.x+delta(l.x,p.x,WORLD_WIDTH),l.obj.position.y,p.z+delta(l.z,p.z,WORLD_HEIGHT));
@@ -201,7 +216,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
   p.needsUpdate=c.needsUpdate=soil.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
  }
  function setRepairProgress(value){const next=cl(value);if(Math.abs(next-repairProgress)<.003&&next!==0&&next!==1)return;if(next===repairProgress)return;repairProgress=next;for(const row of chunks.values())applyRepair(row);}
- function setStage(value){if(stage===value)return;const before=stage;stage=value;bridge.visible=stage>=2;broken.visible=stage<2;storm.visible=stage<8;
+ function setStage(value){if(stage===value)return;const before=stage;stage=value;bridge.visible=stage>=2;broken.visible=stage<2;storm.visible=!regional&&stage<8;
   if((before<2)!==(stage<2)){for(const [k,o] of chunks){evict(o);chunks.delete(k);}updateKey='';}
  }
  function occlusion(hero,cam,enemy=null){

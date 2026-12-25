@@ -1,3 +1,4 @@
+import {windWalkable} from './wind-field-model.mjs?v=windConnect1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=worldPreserve1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=treasure1';
 import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=inspectReach1';
@@ -19,10 +20,10 @@ import {innCheckpoint} from './inn-checkpoint.mjs?v=inspectReach1';
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
 export function canRecordAt(zone,room=null){
- return ((zone==='world'||zone==='island'||zone==='earthland')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn');
+ return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn');
 }
 const rooms=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
-const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable]]);
+const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable]]);
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
@@ -99,7 +100,7 @@ function validate(record,restore=false,garden=false){
  if(lakeCrossed!==undefined&&typeof lakeCrossed!=='boolean'||farStoneSeen!==undefined&&typeof farStoneSeen!=='boolean')return null;
  if(lakeCrossed&&!mizuchiResolved||farStoneSeen&&!lakeCrossed||zone==='lake'&&x>17&&!lakeCrossed)return null;
  if([earthSeen,earthResolved,earthTrace,earthBell,earthBriefed].some(v=>v!==undefined&&typeof v!=='boolean'))return null;
- if(isEarthZone(zone)&&!lakeCrossed||zone==='earthland'&&!earthResolved)return null;
+ if(isEarthZone(zone)&&!lakeCrossed||(zone==='earthland'||zone==='windfield')&&!earthResolved||zone==='windfield'&&!lakeCrossed)return null;
  if((earthSeen||earthResolved||earthTrace||earthBell||earthBriefed)&&!lakeCrossed||earthResolved&&(!earthSeen||!handled?.includes('earth-guardian'))||handled?.includes('earth-guardian')&&!earthResolved)return null;
  if(shirotaeFlags!==undefined&&(!validShirotaeFlags(shirotaeFlags)||shirotaeFlags&&!mizuchiResolved||(shirotaeFlags&SHIROTAE_FLAGS.petal)&&!stoneSeen||(shirotaeFlags&SHIROTAE_FLAGS.farTrace)&&!farStoneSeen))return null;
  if(gateStory!=='helped'&&(thanked||teaState!=='ready'))return null;

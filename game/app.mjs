@@ -1,3 +1,8 @@
+import {buildWindField} from './wind-field-scene.mjs?v=windConnect1';
+import {WIND_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,windWalkable,walkWind} from './wind-field-model.mjs?v=windConnect1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=windConnect1';
+import {WIND_INSPECT_PAGES} from './wind-field-text.mjs?v=windConnect1';
+import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
 import {bindPortraitSwipe} from './portrait-swipe.mjs?v=tapAction1';
@@ -14,17 +19,17 @@ import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.m
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyScale1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=battleEvade1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=windConnect1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=guardianRise1';
-import {walkingTransition} from './map-transitions.mjs?v=inspectReach1';
+import {walkingTransition} from './map-transitions.mjs?v=windConnect1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=inspectReach1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=treasure1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,crossedEarthRoom,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=treasure1';
 import {loadClayTextures} from './clay-scenery.mjs?v=rockPaint1';
 import {buildEarthScene} from './earth-scene.mjs?v=rockPaint1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=statNames1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=windConnect1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=inspectReach1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=rockPaint1';
@@ -61,7 +66,7 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=worldPreserve1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=windConnect1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=rockPaint1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=vistaMarker1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=inspectReach1';
@@ -99,7 +104,7 @@ import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
 import {createMusic,sceneMusic} from './bgm.mjs?v=battleEvade1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=inspectReach1';
+import {ambience} from './ambience.mjs?v=windConnect1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=battleLoadStable1';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
@@ -115,6 +120,7 @@ let renderer;
 try{const context=screen.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(context)renderer=new T.WebGLRenderer({canvas:screen,context});}catch{}
 if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftware?'cpu3d':'webgl2';
 const graphicsContext=bindGraphicsContext(screen);
+const windPacer=createWorldFramePacer(renderer.isSoftware?null:renderer.getContext());
 if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
 const graphicsProfile=new URLSearchParams(location.search).get('graphics')==='balanced'?'balanced':'standard';
 let drawDpr=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
@@ -200,12 +206,12 @@ function sceneFor(area,style){
    world.userData.regionalBoughAtlas=sawaneTexture?.trees;
    if(area==='lake')world.userData.regionalWillowCards=willowCards;
   }
-  const region=isEarthZone(area)?buildEarthScene(world,area,soft,ink):area==='tenyo'?buildTenyoSanctum(world,soft,ink,atmosphere):area==='island'?buildHanagasumino(world,soft,ink,atmosphere):area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
+  const region=isEarthZone(area)?buildEarthScene(world,area,soft,ink):area==='tenyo'?buildTenyoSanctum(world,soft,ink,atmosphere):area==='island'?buildHanagasumino(world,soft,ink,atmosphere):area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildOverland(world,soft,ink,atmosphere):area==='windfield'?buildWindField(world,soft,world.userData.regionalTreeAtlas):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
-  polishNature(world,area,soft);
+  if(area!=='windfield')polishNature(world,area,soft);
   bindDaylightWater(world);
   if(cameraFacingTrees&&!soft)world.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});
-  if(world.userData.sawaneRegional)finishRegionalGround(world,area);
+  if(area!=='windfield'&&world.userData.sawaneRegional)finishRegionalGround(world,area);
   const foliage=[];
   world.traverse(o=>{if(o.userData.updateOccludingCanopy)foliage.push(o.userData.updateOccludingCanopy);});
   if(foliage.length)world.userData.regionalFoliageFocus=foliage;
@@ -233,13 +239,14 @@ const worldFlags=interactionFlags(cellSize,[
  ['wind-stone',NATURE_HINT.x,0,NATURE_HINT.z,'wind-stone'],
  ['earth-crack',EARTH_WORLD_CRACK.x,0,EARTH_WORLD_CRACK.z,'earth-crack'],
 ],3); // Readable at the closer broad-field camera, without enlarging the world props.
+const windFlags=interactionFlags(cellSize,WIND_MARKERS.map(q=>[q.id,q.x,0,q.z,q.id]),3);
 const earthFlags=interactionFlags(cellSize,[
  ...EARTH_RESIDENTS.map(p=>[p.id,p.x,0,p.z,p.id]),['earth-crack',EARTH_CRACK_LOOK.x,0,EARTH_CRACK_LOOK.z,'earth-crack'],
  ['earth-guardian',GUARDIAN_LOOK.x,0,GUARDIAN_LOOK.z,'earth-guardian'],['clay-site',CLAY_SITE.x,0,CLAY_SITE.z,'clay-site'],['clay-worksite',CLAY_WORKSITE.x,0,CLAY_WORKSITE.z,'clay-worksite'],['clay-trace',CLAY_TRACE.x,0,CLAY_TRACE.z,'clay-trace'],...CLAY_CACHES.map(p=>[p.id,p.x,0,p.z,p.id])
 ]);
 const islandFlags=interactionFlags(cellSize,Object.values(ISLAND_LANDMARKS).map(p=>[p.id,p.at.x,0,p.at.z,p.id]));
 const shrineFlags=interactionFlags(cellSize,[['water-gate',0,2.18,SHRINE_GATES[0].z+.12,'tenyo-mirror'],['shirotae',SHIROTAE_POSITION.x,1.58,SHIROTAE_POSITION.z,'tenyo-shirotae']]);
-scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
+scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,windFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
 const shadow=makeContactShadow(.34,.22,renderer.isSoftware);scene.add(shadow);
 const sound=ambience(atmosphere);
 const inputs=new Set();let touch=NEUTRAL_STICK,pid=null,phase=0,face=[Math.sin(initialYaw),-Math.cos(initialYaw)],opened=false,talk=null,prev=performance.now(),start=prev,first=true,arrived=false;
@@ -248,7 +255,7 @@ const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
 let voyage=null,lakeCrossed=false,farStoneSeen=false,earthSeen=false,earthResolved=false,earthTrace=false,earthBell=false,earthBriefed=false,earthEmergence=null,earthAwake=false,earthCutaway=null,earthSceneFade=null,earthMovie=null,shirotaeFlags=0,shrineRetreat=null,teaAction=null,islandShot=false,lookMill=false,lookMizuchi=false,mizuchiSeen=false,mizuchiSince=0,mizuchiResolved=false,bondSince=0,stoneSeen=false,lakeClues=0,connection=null;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
-const foothillPace=createFoothillPace(),overlandPace=createOverlandPace(),clayPace=createClayPace();
+const foothillPace=createFoothillPace(),overlandPace=createOverlandPace(),clayPace=createClayPace(),windPace=createOverlandPace();
 const campaignBattleTiming=encounterTiming(addBattleBreathingRoom(jumpBattleTiming));
 const battleFloor=(x,z)=>zone==='valley'?surfaceHeight(x,z,cellSize):stage.height(x,z);
 let battleLoading=false,battleSpacing=null,battleWarm=null,skirmish=null,foe=null,combatVitals=openingVitals(OPENING_HERO),handled=[],heart=0,money=0,equipment=equipmentEmpty(),lastInn,encounterDelay=0;
@@ -296,6 +303,7 @@ function warmBattle(){
 function walkCombatGround(p,u,v,len){
  if(isEarthZone(zone))return walkEarth(zone,p,u,v,len,stage.obstacles,earthResolved);
  if(zone==='world')return walkOverland(p,u,v,len,stage.obstacles,earthResolved);
+ if(zone==='windfield')return walkWind(p,u,v,len,stage.obstacles);
  if(zone==='field')return stepField(p,u,v,len,stage.obstacles);
  if(zone==='lake')return stepLake(p,u,v,len,stage.obstacles,mizuchiResolved);
  if(zone==='tenyo')return stepShrine(p,u,v,len,stage.obstacles);
@@ -359,7 +367,8 @@ function beginLoadedCombat(event,sprite){
   const dist=n*.04,x=fx+face[0]*dist,z=fz+face[1]*dist;
   const floor=battleFloor(x,z);
   if(zone==='world'&&isOverlandEncounterSafe({x,z},earthResolved))break;
-  const walkable=zone==='world'?(X,Z,r)=>overlandWalkable(X,Z,r,false,earthResolved):zone==='field'?fieldWalkable:zone==='clay'?(X,Z,r)=>earthWalkable('clay',X,Z,r):null;
+  if(zone==='windfield'&&windEncounterSafe({x,z}))break;
+  const walkable=zone==='windfield'?windWalkable:zone==='world'?(X,Z,r)=>overlandWalkable(X,Z,r,false,earthResolved):zone==='field'?fieldWalkable:zone==='clay'?(X,Z,r)=>earthWalkable('clay',X,Z,r):null;
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
   if(walkable&&!clearEncounterFootprint({x,z},{height:battleFloor,walkable,obstacles:stage.obstacles,spawnObstacles:stage.spawnObstacles,radius:encounterRadius(event.enemy),slope:.30}))break;
   clearRecoil=dist;
@@ -404,7 +413,7 @@ function returnAfterDefeat(){
  const settled=settleDefeat(money,combatVitals,heroGrowth(heart));
  money=settled.money;combatVitals=settled.vitals;
  const inn=innCheckpoint(lastInn);
- const destination=inn??(isEarthZone(zone)?{...EARTH_START,zone:'earth',face:[0,-1]}:zone==='world'?{...OVERLAND_START,zone:'world',face:[-.36,-.933]}:(zone==='field'||zone==='lake')?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
+ const destination=inn??(isEarthZone(zone)?{...EARTH_START,zone:'earth',face:[0,-1]}:zone==='world'?{...OVERLAND_START,zone:'world',face:[-.36,-.933]}:zone==='windfield'?{...WIND_START,zone:'windfield',face:[1,0]}:(zone==='field'||zone==='lake')?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
  zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
  loadRegion();
  writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost}:{}));
@@ -465,7 +474,7 @@ function cachedTeaPlan(p){
  if(cached?.stage===stage&&cached.x===p.x&&cached.z===p.z)return cached.route;
  const route=teaPlan(p);teaRouteCache={stage,x:p.x,z:p.z,route};return route;
 }
-const primaryActionTarget=()=>zone==='tenyo'?tenyoAction():zone==='island'?islandAction(hero,face):(isEarthZone(zone)?earthAction(zone,hero,earthResolved,face,handled):zone==='lake'?lakeAction(hero,useLakeResidents,stage.residentPositions,mizuchiResolved,face):zone==='world'?((lakeCrossed?earthAction(zone,hero,earthResolved,face,handled):null)??fieldNatureAction(hero,face)):zone==='field'?fieldInteraction(hero,face):
+const primaryActionTarget=()=>zone==='tenyo'?tenyoAction():zone==='island'?islandAction(hero,face):(isEarthZone(zone)?earthAction(zone,hero,earthResolved,face,handled):zone==='lake'?lakeAction(hero,useLakeResidents,stage.residentPositions,mizuchiResolved,face):zone==='windfield'?windAction(hero,face):zone==='world'?((lakeCrossed?earthAction(zone,hero,earthResolved,face,handled):null)??fieldNatureAction(hero,face)):zone==='field'?fieldInteraction(hero,face):
  resolveValleyInteraction(hero,{cast:stage.castPositions,story:openingStory,state:gateStory,tea:teaState,garden:gardenOpen,face,teaPath:cachedTeaPlan}));
 const actionTarget=()=>fieldLootTarget(zone,hero,face)??primaryActionTarget();
 function obtainLoot(id){const r=claimLoot(id,handled,combatVitals,equipment,money);handled=r.handled;combatVitals=r.vitals;equipment=r.equipment;money=r.money;stage.setHandled?.(handled);return r.notice;}
@@ -476,23 +485,26 @@ function showAreaArrival(){
  lastAreaCaption=name;screen.setAttribute('aria-label',name+'の3Dマップ');arrivalCaption.show(name);
 }
 function loadRegion(){
+ windPacer.reset();
  arrivalCaption.hide();lastAreaCaption=null;
  shrineRetreat=null;
  if(zone==='field')foothillPace.reset();
  if(zone==='world')overlandPace.reset();
+ if(zone==='windfield')windPace.reset();
  if(zone==='clay')clayPace.reset();
  ({scene,stage}=sceneFor(zone,variant));
- scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
+ scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,windFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
  stage.setResolved?.(earthResolved);stage.setHandled?.(handled);
  if(transfer&&zone==='valley')scene.add(transfer.group);
  if(hero3d)scene.add(hero3d.root);
  if(gardenFlag){scene.add(gardenFlag.root);gardenFlag.root.visible=zone==='valley';}
- earthFlags.root.visible=isEarthZone(zone);flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';islandFlags.root.visible=zone==='island';shrineFlags.root.visible=zone==='tenyo';
+ earthFlags.root.visible=isEarthZone(zone);flags.root.visible=zone==='valley';fieldFlags.root.visible=zone==='field';lakeFlags.root.visible=zone==='lake';worldFlags.root.visible=zone==='world';windFlags.root.visible=zone==='windfield';islandFlags.root.visible=zone==='island';shrineFlags.root.visible=zone==='tenyo';
  if(zone==='field'){
   const [b]=fieldFlags.root.children;
   b.position.y=stage.height(FIELD_OVERLOOK.x,FIELD_OVERLOOK.z)+.65;
  }
  if(zone==='lake'||zone==='world')for(const s of (zone==='lake'?lakeFlags:worldFlags).root.children)s.position.y=stage.height(s.position.x,s.position.z)+(zone==='world'?1.36:.68);
+ if(zone==='windfield')for(const marker of windFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+1.36;
  if(isEarthZone(zone))for(const marker of earthFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+1.15;
  if(zone==='tenyo')shrineFlags.root.children[1].position.y=stage.height(SHIROTAE_POSITION.x,SHIROTAE_POSITION.z)+1.65;
  if(zone==='island')for(const marker of islandFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+.85;
@@ -819,7 +831,7 @@ function renderTitle(now,dt){
  const demo=sceneFor(shot.zone,variant);
  for(const update of demo.scene.userData.regionalFoliageFocus??[])update(null);
  actor.visible=shadow.visible=false;if(hero3d)hero3d.root.visible=false;
- for(const flag of [flags,fieldFlags,lakeFlags,worldFlags,islandFlags,shrineFlags,earthFlags])flag.root.visible=false;
+ for(const flag of [flags,fieldFlags,lakeFlags,worldFlags,windFlags,islandFlags,shrineFlags,earthFlags])flag.root.visible=false;
  transfer?.update(0,0,reduce);
  if(cam.fov!==shot.fov){cam.fov=shot.fov;cam.updateProjectionMatrix();}
  applyWalkingLens(cam,0);
@@ -923,6 +935,7 @@ function action(){
   if(prop){const d=Math.hypot(prop.x-hero.x,prop.z-hero.z)||1;face=[(prop.x-hero.x)/d,(prop.z-hero.z)/d];}
   dialogue(tea.dialogue);return;
  }
+ if(zone==='windfield'&&s&&WIND_INSPECT_PAGES[s.id]){dialog('緋月',WIND_INSPECT_PAGES[s.id]);return;}
  if(s?.hiddenLoot){dialog('緋月',[obtainLoot(s.id)]);return;}
  if(s?.id==='garden-crop'){dialog('緋月',s.lines);return;}
  if(s?.id==='farmer'){
@@ -1096,6 +1109,11 @@ if(exploreDebug){
  if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&new URLSearchParams(location.search).get('exploreStart')==='world'){
   applyCheckpoint({zone:'world',...OVERLAND_START,face:[-.36,-.933],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true});endOpening();
  }
+ const windDebug=new URLSearchParams(location.search).get('exploreStart');
+ if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&['earthland','windfield','windbridge','windisland'].includes(windDebug)){
+  const p=windDebug==='earthland'?WIND_LOCAL_BACK:windDebug==='windbridge'?WIND_BRIDGE.a:windDebug==='windisland'?WIND_VILLAGE:WIND_START;
+  applyCheckpoint({zone:windDebug==='earthland'?'earthland':'windfield',...p,face:windDebug==='earthland'?[0,-1]:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100});endOpening();
+ }
 }
 if(debugConfig)prepareDebugBattle();
 function frame(now){
@@ -1104,6 +1122,7 @@ function frame(now){
   clear();skirmish?.clock(now,'cinematicPause');sound.silence();game.dataset.graphicsContext='lost';requestAnimationFrame(frame);return;
  }
  if(graphicsContext.takeRestored()){
+  windPacer.reset();
   clear();skirmish?.clock(now,'cinematicPause');drawSize=null;resize();delete game.dataset.graphicsContext;
  }
 
@@ -1114,7 +1133,7 @@ function frame(now){
  if(earthCutaway?.ringAge!=null&&talk&&!earthSceneFade&&!document.hidden){earthCutaway.ringAge+=dt;if(earthCutaway.ringAge>=EARTH_BELL_RING_SECONDS){earthCutaway.ringAge=null;closeDialog();}}
  updateEarthSceneFade(dt);
  stepEarthEmergence(dt);
- if(enableRandomEncounters&&!battleWarm&&hero3d&&cinema==='off'&&(zone==='world'||zone==='field'||zone==='clay'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
+ if(enableRandomEncounters&&!battleWarm&&hero3d&&cinema==='off'&&(zone==='world'||zone==='windfield'||zone==='field'||zone==='clay'||(zone==='valley'&&['heard','examined'].includes(teaState)))&&now>=encounterDelay){
   void warmBattle().catch(()=>{encounterDelay=performance.now()+3000;});
  }
  if(skirmish)advanceCombat({type:'tick'},now);
@@ -1150,15 +1169,15 @@ function frame(now){
   }
  }
  if(!debugConfig&&intent&&!voyage&&!retreating&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!earthEmergence&&!earthSceneFade&&!earthCutaway&&cinema==='off'){
-   const yaw=zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw;
+   const yaw=zone==='tenyo'?SHRINE_YAW:(zone==='world'||zone==='windfield')?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw;
    const [wx,wz]=relativeMotion(intent.x,intent.z,yaw);
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
-   speed=isEarthZone(zone)?walkEarth(zone,hero,wx,wz,length,stage.obstacles,earthResolved):zone==='tenyo'?stepShrine(hero,wx,wz,length,stage.obstacles):zone==='island'?stepIsland(hero,wx,wz,length,stage.obstacles):zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles,earthResolved):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles,mizuchiResolved):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
+   speed=isEarthZone(zone)?walkEarth(zone,hero,wx,wz,length,stage.obstacles,earthResolved):zone==='tenyo'?stepShrine(hero,wx,wz,length,stage.obstacles):zone==='island'?stepIsland(hero,wx,wz,length,stage.obstacles):zone==='world'?walkOverland(hero,wx,wz,length,stage.obstacles,earthResolved):zone==='windfield'?walkWind(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles,mizuchiResolved):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
    const crossed=speed>0?(zone==='lake'?crossedLakeRoom({x:prevX,z:prevZ},hero):zone==='earth'?crossedEarthRoom({x:prevX,z:prevZ},hero):null):null;
    if(crossed&&lakeRooms.open(crossed.id,{zone,travellerDeparted:lakeCrossed,label:zone==='earth'?crossed.title:null})){
     arrivalCaption.hide();game.dataset.lakeRoom=crossed.id;clear();requestAnimationFrame(frame);return;
    }
-   if(zone==='lake'&&speed>0&&areaCaptionName(zone,hero).replace('北東の大陸','西の大地')!==lastAreaCaption)showAreaArrival();
+   if((zone==='lake'||zone==='windfield')&&speed>0&&areaCaptionName(zone,hero).replace('北東の大陸','西の大地')!==lastAreaCaption)showAreaArrival();
    if(openingStory&&speed>0){
     const travel=zone==='tenyo'?shrineCrossing({x:prevX,z:prevZ},hero):zone==='island'?islandShrineCrossing({x:prevX,z:prevZ},hero):walkingTransition(zone,{x:prevX,z:prevZ},hero,{lakeCrossed,earthResolved,front:lakeCarpentryPreview});
     if(travel?.id==='tenyo-turn-back'){
@@ -1186,6 +1205,11 @@ function frame(now){
        const event=overlandEncounterSite(hero,[mx,mz],stage);
        if(event){overlandPace.reset();startCombat(event);}
        else overlandPace.defer();
+      }
+     }else if(zone==='windfield'){
+      if(!windEncounterSafe(hero)&&windPace.step(moved)){
+       const event=windEncounterSite(hero,[mx,mz],stage);
+       if(event){windPace.reset();startCombat(event);}else windPace.defer();
       }
      }else if(zone==='clay'){
       if(!claySafe(hero)){
@@ -1248,6 +1272,7 @@ function frame(now){
  if(zone==='tenyo')pose=shrinePose(hero,ground,cam.aspect,playLens());
  if(zone==='island')pose=islandPose(hero,ground,cam.aspect);
  if(zone==='world')pose=(skirmish?overlandBattleBasePose:lookOverland)(hero,ground,cam.aspect);
+ if(zone==='windfield')pose=(skirmish?overlandBattleBasePose:lookOverland)(hero,ground,cam.aspect);
  if(zone==='lake')pose=(natureScenery?lakesideSceneryPose:lakesidePose)(hero,stage.height,cam.aspect,playLens(),wideLakeCamera);
  if(boatFrame&&!boatFrame.done){
   const d=cam.aspect<.8?5.9:5.2,fx=.67,fz=.74;
@@ -1397,7 +1422,7 @@ function frame(now){
  const travel=transit?Math.max(0,transit.d-cinemaDistance):speed;
  if(transit)cinemaDistance=transit.d;
  const mode=selectMotion(transit?transit.walking:travel>.0001,fast&&!transit&&!boatFrame);
- const cell=sampleMotion(mode,compassDir(...(transit?[Math.sin(bearing),Math.cos(bearing)]:face),zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw),phase,travel);phase=cell.phase;
+ const cell=sampleMotion(mode,compassDir(...(transit?[Math.sin(bearing),Math.cos(bearing)]:face),zone==='tenyo'?SHRINE_YAW:(zone==='world'||zone==='windfield')?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw),phase,travel);phase=cell.phase;
  const tag=[mode,cell.row,cell.frame].join(':');
  if(!use3D&&data&&tag!==last){brush.clearRect(0,0,96,144);brush.drawImage(data[mode],cell.frame*96,cell.row*144,96,144,0,0,96,144);atlas.needsUpdate=true;last=tag;}
  game.dataset.motion=mode;game.dataset.motionFrame=String(cell.frame);
@@ -1437,7 +1462,7 @@ function frame(now){
  if(frameProbe){
   cam.updateMatrixWorld();
   game.dataset.portraitLens=lensShift.toFixed(3);
-  if(zone==='world'&&explorationFrame){game.dataset.fieldCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
+  if((zone==='world'||zone==='windfield')&&explorationFrame){game.dataset.fieldCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
   if(skirmish){game.dataset.battleCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
   game.dataset.portraitHeroNdc=walkAnchor.set(display.x,floor+.7,display.z).project(cam).x.toFixed(3);
  }
@@ -1456,7 +1481,7 @@ function frame(now){
  stage.updateGuardian?.(sceneClock,display,Boolean(skirmish?.stoneBoss),bondSince?(now-bondSince)/1000:Infinity,reduce,skirmish?.stoneBoss&&['enemy','guard'].includes(skirmish.state.mode)&&enemyArtAttacks(skirmish.state.enemyAction)?(skirmish.t-skirmish.state.phaseAt-campaignBattleTiming[skirmish.state.mode].impact)/1000:-Infinity,earthEmergence?.age??-Infinity,earthAwake);
  stage.updateMizuchi?.(sceneClock,display,skirmish?.boss?0:mizuchiReveal(mizuchiSeen,mizuchiSince?now-mizuchiSince:Infinity,reduce),reduce,bondSince?(now-bondSince)/1000:Infinity);
  stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||voyage||showIsland||millShot),mizuchiResolved,boatFrame?.boat);
- sound.update(listen,zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw,opened,sceneClock,zone,skirmish ? .18:1);
+ sound.update(listen,zone==='tenyo'?SHRINE_YAW:(zone==='world'||zone==='windfield')?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw,opened,sceneClock,zone,skirmish ? .18:1);
  const s=teaAction||connection||skirmish||voyage||earthEmergence||earthSceneFade||earthCutaway?null:actionTarget();
  if(talk){const subjects=[!earthCutaway&&{x:display.x,y:floor,z:display.z}];const elder=zone==='valley'?stage.castPositions?.find(p=>p[3]===s?.id):null;const person=(elder?{x:elder[0],z:elder[1]}:null)??stage.residentPositions?.get(s?.id)??EARTH_RESIDENTS.find(p=>zone==='earth'&&p.id===s?.id)??(s?.id==='tenyo-shirotae'?SHIROTAE_POSITION:null);if(person&&Number.isFinite(person.x))subjects.push({x:person.x,y:zone==='valley'?surfaceHeight(person.x,person.z,cellSize):stage.height(person.x,person.z),z:person.z});if(zone==='clay'&&earthAwake&&!earthResolved)subjects.push({x:GUARDIAN_AT.x,y:stage.height(GUARDIAN_AT.x,GUARDIAN_AT.z),z:GUARDIAN_AT.z,height:3,radius:1.2});if(zone==='lake'&&lookMizuchi)subjects.push({x:MIZUCHI_POOL.x,y:streamY(MIZUCHI_POOL.x),z:MIZUCHI_POOL.z,height:2.8,radius:2});if(earthCutaway)subjects.push({x:EARTH_DISPLAY_BELL.x,y:stage.height(EARTH_DISPLAY_BELL.x,EARTH_DISPLAY_BELL.z),z:EARTH_DISPLAY_BELL.z-1,height:1.8,radius:1.2});placeDialogue($('story'),game,cam,subjects,walkAnchor,showIsland?['bottom']:undefined);}
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
@@ -1474,17 +1499,19 @@ function frame(now){
  fieldFlags.update(fieldIds,s?.id);
  lakeFlags.update(zone==='lake'&&visible?[[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],[MIZUCHI_LOOK,'mizuchi-pool'],...(lakeCrossed?[[FAR_LOOK,'boat-return']]:[])].filter(([p])=>markerNear(hero,p,MARK_REACH.lake)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?[...(fieldNatureMarker(hero)?['wind-stone']:[]),...(lakeCrossed&&markerNear(hero,EARTH_WORLD_CRACK,MARK_REACH.world)?['earth-crack']:[])]:[],s?.id);
+ windFlags.update(zone==='windfield'&&visible?windMarkers(hero):[],s?.id);
  earthFlags.update(isEarthZone(zone)&&visible?(zone==='earth'?[...EARTH_RESIDENTS.map(p=>[p,p.id]),[EARTH_CRACK_LOOK,'earth-crack']]:zone==='clay'?[...(earthResolved?[[GUARDIAN_LOOK,'earth-guardian']]:[]),[CLAY_SITE,'clay-site'],[CLAY_WORKSITE,'clay-worksite'],[CLAY_TRACE,'clay-trace'],...CLAY_CACHES.filter(p=>!handled.includes(p.id)).map(p=>[p,p.id])]:[]).filter(([p])=>markerNear(hero,p,MARK_REACH.earth)).map(([,id])=>id):[],s?.id);
  const shrineIds=zone==='tenyo'&&visible?shrineMarkers(hero).filter(id=>id!=='shirotae'||stage.shirotae?.isReady()):[];
  shrineFlags.update(shrineIds,s?.id);
  if(frameProbe){game.dataset.shirotaeFlags=String(shirotaeFlags);game.dataset.voyage=voyage?'sailing':lakeCrossed?'crossed':'waiting';game.dataset.farStone=String(farStoneSeen);game.dataset.earthResolved=String(earthResolved);game.dataset.earthSeen=String(earthSeen);game.dataset.earthBell=String(earthBell);game.dataset.earthBriefed=String(earthBriefed);game.dataset.questInstruments=bondInstruments({mizuchiResolved,earthResolved}).map(x=>x.id).join(',');}
  islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>markerNear(hero,p.at,MARK_REACH.island)).map(p=>p.id):[],s?.markerId??s?.id);
- if(frameProbe){game.dataset.markers=flagIds.join(',');game.dataset.worldMarkers=worldFlags.root.children.filter(n=>worldFlags.root.visible&&n.visible).map(n=>n.name).join(',');}
+ if(frameProbe){game.dataset.markers=flagIds.join(',');game.dataset.worldMarkers=worldFlags.root.children.filter(n=>worldFlags.root.visible&&n.visible).map(n=>n.name).join(',');game.dataset.windMarkers=windFlags.root.children.filter(n=>windFlags.root.visible&&n.visible).map(n=>n.name).join(',');}
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
  if(frameProbe){game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
- game.dataset.yaw=(zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
- if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);
+ game.dataset.yaw=(zone==='tenyo'?SHRINE_YAW:(zone==='world'||zone==='windfield')?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw).toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
+ const paceWind=zone==='windfield'&&!skirmish;if(!paceWind)windPacer.reset();
+ if(!paceWind||windPacer.ready()){if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);if(paceWind){windPacer.submitted();if(frameProbe)game.dataset.windDrawn=String((Number(game.dataset.windDrawn)||0)+1);}}
  const fxPainted=leapBrush.paint(brushFrame,cam);
  if(frameProbe){
   game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';

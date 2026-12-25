@@ -14,3 +14,11 @@
 3. 他の島も既存地形の上書きではなく外側へ拡張。接続ライン、往復、セーブ、既存の通行条件、世界地図上の位置を検査する。共通画角・水面・空・樹木の描画を継承する。
 
 既存広域の復元検査: `tests/opening/preserved-field.test.mjs`、`overland-nature.test.mjs`、ブラウザの旧セーブ・置換版セーブ再開と湖畔への接触ライン検査。試遊版用 GPU ペース制御や重複海面描画の軽減は試遊版に残す。
+
+## 風鳴き橋・空鏡島への接続（承認済み）
+- [既存地形を保存する接続構造図](art/world-preserved-wind-connection-approved.webp) に従い、旧フィールドの外側に `windfield` を追加する。旧地形の描画・歩行ロジックはそのまま。
+- 山の向こうの大地の既存北側出口を通り、新しい半島の街道から風鳴き橋を徒歩で渡る。水と大地の異変解決後のみ開通し、逆方向からも同じ接触ラインで帰れる。
+- 新地域の地形・衝突・橋の足場は `game/wind-field-model.mjs` を単一の基準とする。旧地形は世界座標への平行移動のみ。新地域は既存の広域カメラ、水・空・樹木・地面の描画を再利用する。
+- 空鏡島の里・風の社・桟橋は広域フィールドの目印として配置。里の内部、風の異変、ボス、篠笛、仲間加入、先への航路は今後の制作対象とし、まだ解放しない。
+- [島の構造参考図](art/wind-island-structure-reference.webp) / [景観参考図](art/wind-island-landscape-reference.webp)。細かなローカルマップ制作は構造・見せ場の承認を経て行う。
+- `exploreDebug=1&exploreStart=earthland|windfield|windbridge|windisland` でエンカウントなしの独立検査を行える。通常の記録と中断は旧形式互換。

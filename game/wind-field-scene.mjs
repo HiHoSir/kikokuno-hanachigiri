@@ -1,0 +1,77 @@
+import * as T from './assets/three.mjs';
+import {makeExpeditionScene,makeWorldBoat} from './world-expedition-scene.mjs?v=windConnect1';
+import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
+import {celMaterial} from './toon.mjs';
+import {WIND_MODEL,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable} from './wind-field-model.mjs?v=windConnect1';
+const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
+const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
+const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
+const leaves=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+function box(g,x,y,z,w,h,d,col){
+ const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],D=[c[0],y+h,c[2]],E=[e[0],y+h,e[2]];
+ for(const [n,m,k,l,f] of [[A,E,D,B,1.07],[a,b,B,A,.77],[b,c,D,B,.90],[c,e,E,D,.97],[e,a,A,E,.85]])quad(g,n,m,k,l,C(col).multiplyScalar(f));
+}
+const mesh=(g,mat=wood)=>new T.Mesh(geometryFor(g),mat);
+// Use the identical textured rock library as the existing field. Grass and
+// dwarf shrubs are one small batch per real chunk, not per-object draws.
+function decorateChunk(group,{x0,z0,x1,z1,soft}){
+ const rocks=[],grass=meshData(),step=3.0;
+ const owns=(x,z)=>x>=x0&&x<x1&&z>=z0&&z<z1;
+ for(let i=Math.floor(x0/WIND_ROCK_SPACING);i<=Math.ceil(x1/WIND_ROCK_SPACING);i++)for(let j=Math.floor(z0/WIND_ROCK_SPACING);j<=Math.ceil(z1/WIND_ROCK_SPACING);j++){
+  const q=windRockSite(i,j);if(q&&owns(q.x,q.z))rocks.push(q);
+ }
+ if(rocks.length)group.add(placeLibrary(inkRockLibrary(),rocks,soft,'wind-coastal-rocks'));
+ for(let i=Math.floor(x0/step);i<=Math.ceil(x1/step);i++)for(let j=Math.floor(z0/step);j<=Math.ceil(z1/step);j++){
+  const x=(i+.25+.5*hash(i,j))*step,z=(j+.25+.5*hash(j+55,i))*step;if(!owns(x,z))continue;
+  const t=windTerrain(x,z);if(!['corridor','wind'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65||hash(i+62,j)>.64)continue;
+  // Windswept long coastal grass at varied heights, always rooted on the ground.
+  for(let k=0;k<5;k++){
+   const X=x+(hash(k,i+j)-.5)*.66,Z=z+(hash(j+k,i)-.5)*.66,h=.19+.26*hash(k,i*4+j),y=windFloor({x:X,z:Z})-.025;
+   const angle=.3+hash(k+22,j)*1.6,ux=Math.cos(angle),uz=Math.sin(angle),w=.035+hash(j,k)*.02;
+   const base=[X,y,Z],mid=[X+ux*h*.27,y+h*.51,Z+uz*h*.27],tip=[X+ux*h*.74,y+h*.93,Z+uz*h*.74],m=C([0x7c8952,0x899c61,0x9eaa71][k%3]);
+   for(const s of [-1,1]){const edge=[mid[0]-uz*w*s,mid[1],mid[2]+ux*w*s];face(grass,base,edge,mid,m);face(grass,mid,edge,tip,m.clone().multiplyScalar(.86));}
+  }
+ }
+ if(grass.p.length){const m=mesh(grass,leaves);m.name='wind-coastal-grass';group.add(m);}
+}
+function mountPier(scene,soft){
+ const p=WIND_PIER,g=meshData(),z=p.a.z,len=p.b.x-p.a.x;
+ const n=Math.ceil(len/.32);
+ for(let j=0;j<n;j++)box(g,p.a.x+len*(j+.5)/n,p.y-.13,z,len/n-.012,.13,p.width*2,0xa17d53+(j%3)*0x030201);
+ for(let j=0;j<4;j++)for(const s of [-1,1]){
+  const x=p.a.x+j*len/3;box(g,x,-.65,z+s*(p.width-.13),.16,p.y+.65,.16,0x6f5039);
+  if(j<3)box(g,x,p.y,z+s*(p.width-.13),.14,.45,.14,0x805d3f);
+ }
+ const pier=mesh(g);pier.name='windfield-pier';scene.add(pier);
+ const boat=makeWorldBoat();boat.name='windfield-moored-boat';boat.rotation.y=.24;boat.scale.set(.72,.72,.72);
+ boat.position.set(p.b.x+.46,.015,z+1.25);scene.add(boat);
+ return pier;
+}
+function mountWindSigns(scene,soft){
+ const poles=meshData(),flags=[],mat=new T.MeshLambertMaterial({side:T.DoubleSide,color:0xf2e4c4});
+ // Bridge ends and the cape share the same wind direction. Cloth strips
+ // move via six segments, and are stationary with reduced motion.
+ const rows=[
+  [WIND_BRIDGE.a.x-2.2,WIND_BRIDGE.a.z+1.8,0], [WIND_BRIDGE.b.x-2.2,WIND_BRIDGE.b.z-2.0,1],
+  [WIND_LOOKOUT.x-.95,WIND_LOOKOUT.z+1.9,2], [WIND_ENTRY.x+1.2,WIND_ENTRY.z-2.2,3],
+ ];
+ for(const [x,z,k] of rows){
+  const y=windFloor({x,z});box(poles,x,y-.10,z,.11,2.35,.11,0x765537);box(poles,x+.25,y+2.10,z,.58,.075,.075,0x7a634a);
+  const geom=new T.PlaneGeometry(.86,.49,6,2),cloth=new T.Mesh(geom,mat.clone());cloth.material.color.setHex(k%2?0x476c85:0xe8d7a4);
+  cloth.position.set(x+.50,y+1.82,z);cloth.name='wind-banner-'+k;scene.add(cloth);flags.push({cloth,k,base:geom.attributes.position.array.slice()});
+ }
+ const posts=mesh(poles);posts.name='wind-banner-poles';scene.add(posts);
+ return time=>{for(const {cloth,k,base} of flags){const v=cloth.geometry.attributes.position;for(let i=0;i<v.count;i++){
+  const j=i*3,x=base[j],y=base[j+1],w=(x+.43)/.86;v.setXYZ(i,x,y+.07*w*Math.sin(time*2.9+w*5+k),.14*w*Math.sin(time*3.3+w*7+k));}
+  v.needsUpdate=true;if(!soft)cloth.geometry.computeVertexNormals();
+ }};
+}
+export function buildWindField(scene,soft=false,atlas=null){
+ const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model:WIND_MODEL,decorateChunk});
+ mountPier(scene,soft);const wave=mountWindSigns(scene,soft);
+ const height=(x,z)=>windFloor({x,z}),obstacles={blocks(_x,_z,x,z,r=.16){return !windWalkable(x,z,r);}};
+ return {height,obstacles,spawnObstacles:obstacles,castPositions:[],windfield:true,isResolved:()=>true,
+  update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);wave(t);},
+  chunkCount:field.chunkCount
+ };
+}

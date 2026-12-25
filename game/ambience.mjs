@@ -1,3 +1,4 @@
+import {windTerrain,windBridgeAt} from './wind-field-model.mjs?v=windConnect1';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=inspectReach1';
 import {deepLake,shore as coastEdge} from './overland.mjs?v=inspectReach1';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=inspectReach1';
@@ -37,6 +38,7 @@ export function acousticZoneMix(zone,p,yaw){
    const spring=near(Math.hypot(p.x-MIZUCHI_POOL.x+2.15,p.z-MIZUCHI_POOL.z),10);
    return {water:.048*edge**2+.093*stream**2+.036*spring**2,insects:.018*(1-.6*Math.max(stream,spring)),cut:820+680*stream+320*spring,waterPan:.12,forestPan:-.15};
   }
+  case 'windfield':{const t=windTerrain(p.x,p.z),sea=windBridgeAt(p)?1:near(Math.abs(t.shore),12);return {water:.055*sea**2,insects:.015*t.forest,cut:740+180*sea,waterPan:.20,forestPan:-.12};}
   case 'earth':case 'earthland':return {water:0,insects:.018,cut:600,waterPan:0,forestPan:.14};
   case 'clay':{
    const spring=near(Math.hypot(p.x-CLAY_SPRING.x,p.z-CLAY_SPRING.z),8);
@@ -87,6 +89,7 @@ export function recordedAmbienceMix(zone,p,yaw){
    put('lake',.66*edge**2,.12);put('stream',.68*stream**2+.29*spring**2,.12);
    put('forest',.22*(1-.6*Math.max(stream,spring)),-.15);put('wind',.17);break;
   }
+  case 'windfield':{const t=windTerrain(p.x,p.z),sea=windBridgeAt(p)?1:near(Math.abs(t.shore),12);put('surf',.72*sea**2,.20);put('wind',.45);put('forest',.20*t.forest,-.12);break;}
   case 'earth':case 'earthland':put('wind',.23);put('forest',.15,.14);break;
   case 'clay':{
    const spring=near(Math.hypot(p.x-CLAY_SPRING.x,p.z-CLAY_SPRING.z),8);
