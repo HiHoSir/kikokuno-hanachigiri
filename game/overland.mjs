@@ -152,13 +152,21 @@ export const travelAt=(zone,p,cross=false,heading,front=false)=>travelOptions(zo
  Math.hypot(at.x-p.x,at.z-p.z)<(cross?trigger:trigger+.62)
  &&(!cross||!through||!heading||heading[0]*through[0]+heading[1]*through[1]>.26));
 
-// Shared broad-field rig: the distant-sky reveal from the world-study
-// is kept separate from the normal local exploration camera. The yaw and
-// terrain-relative tracking do not change between positions or directions.
-export function lookOverland(p,y,aspect){
- const portrait=aspect<.82,d=portrait?19:20,H=portrait?17.2:18;
+// One shared wide-field exploration rig; only the approved framing changes.
+// The existing combat base is kept separately so battle cuts are untouched.
+function overlandRig(p,y,d,H,degrees,fov){
  const u=Math.sin(OVERLAND_YAW),v=-Math.cos(OVERLAND_YAW),reach=30;
- const pitch=(portrait?22:24)*Math.PI/180,fov=portrait?74:70;
+ const pitch=degrees*Math.PI/180;
  const eye=[p.x-u*d,y+H,p.z-v*d];
  return {eye,focus:[eye[0]+u*reach,eye[1]-Math.tan(pitch)*reach,eye[2]+v*reach],fov};
+}
+export function lookOverland(p,y,aspect){
+ const portrait=aspect<.82;
+ return overlandRig(p,y,portrait?17:16.5,portrait?10.7:10.4,19,portrait?62:60);
+}
+// EXACT fieldSkyView1 battle base; neither command nor wide battle cuts
+// should inherit the revised exploration position or FOV.
+export function overlandBattleBasePose(p,y,aspect){
+ const portrait=aspect<.82;
+ return overlandRig(p,y,portrait?19:20,portrait?17.2:18,portrait?22:24,portrait?74:70);
 }

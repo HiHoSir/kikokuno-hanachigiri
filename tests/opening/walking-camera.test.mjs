@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import {PerspectiveCamera,Vector3} from '../../game/assets/three.mjs';
 import {portraitCenterShift,applyWalkingLens} from '../../game/walking-camera.mjs';
 import {lakesidePose} from '../../game/lakeside-view.mjs';
-import {lookOverland} from '../../game/overland.mjs';
+import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from '../../game/overland.mjs';
 import {initialYaw} from '../../game/view.mjs';
 
 const phone=390/844, fov=62;
@@ -66,4 +67,24 @@ test('wide field camera has an open sky ray and keeps the hero in the safe lower
   assert.ok(top.y>Math.sin(10*Math.PI/180),'top rays must look up so sky can be seen');
   assert.ok(anchor.y<-.25&&anchor.y>-.65,'hero remains in the lower middle, away from bottom controls');
  }
+});
+
+test('broad field actor is 1.5–1.9 times taller while the approved battle base is unchanged',()=>{
+ for(const aspect of [.46,2.16]){
+  const hero={x:7.25,z:15.25},ground=2,portrait=aspect<.82;
+  const u=Math.sin(OVERLAND_YAW),v=-Math.cos(OVERLAND_YAW),d=portrait?19:20,H=portrait?17.2:18;
+  const eye=[hero.x-u*d,ground+H,hero.z-v*d],pitch=(portrait?22:24)*Math.PI/180;
+  const old={eye,focus:[eye[0]+u*30,eye[1]-Math.tan(pitch)*30,eye[2]+v*30],fov:portrait?74:70};
+  assert.deepEqual(overlandBattleBasePose(hero,ground,aspect),old);
+  const next=lookOverland(hero,ground,aspect);
+  const projectedHeight=pose=>{
+   const cam=cameraFor(pose,aspect,pose.fov);
+   return new Vector3(hero.x,ground+1.58,hero.z).project(cam).y-new Vector3(hero.x,ground,hero.z).project(cam).y;
+  };
+  const ratio=projectedHeight(next)/projectedHeight(old);
+  assert.ok(ratio>=1.5&&ratio<=1.9, 'hero projected height ratio '+ratio);
+  assert.ok(next.fov<old.fov);
+ }
+ const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
+ assert.match(app,/if\(zone==='world'\)pose=\(skirmish\?overlandBattleBasePose:lookOverland\)\(hero,ground,cam.aspect\)/);
 });

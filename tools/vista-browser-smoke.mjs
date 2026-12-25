@@ -3,6 +3,30 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
 fs.mkdirSync('test-results',{recursive:true});
+async function fieldCamera(page,fov,distance,aspect){
+ await page.waitForFunction(({fov,distance,aspect})=>{
+  const g=document.querySelector('#game'),c=JSON.parse(g.dataset.fieldCamera||'null');
+  return c?.fov===fov&&Math.abs(c.aspect-aspect)<.001&&Math.abs(Math.hypot(c.eye[0]-Number(g.dataset.x),c.eye[2]-Number(g.dataset.z))-distance)<.05;
+ },{fov,distance,aspect},{timeout:90000});
+}
+// Test-only WebGL submission counts, not a claim about GPU time or iPhone FPS.
+// Measure the previous and new camera in the same scene at the same resolution.
+async function submissionSample(page){
+ return page.evaluate(async()=>{
+  const count=window.__worldDrawCounter;
+  if(!count||document.querySelector('#game').dataset.renderer!=='webgl2')return null;
+  const samples=[];
+  let before={...count};
+  for(let i=0;i<12;i++){
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   const calls=count.calls-before.calls,indices=count.indices-before.indices;
+   if(i>2&&calls>0)samples.push({calls,indices});
+   before={...count};
+  }
+  const median=key=>samples.map(s=>s[key]).sort((a,b)=>a-b)[Math.floor(samples.length/2)];
+  return samples.length?{calls:median('calls'),submittedIndices:median('indices'),frames:samples.length}:null;
+ });
+}
 for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
  const browser=await engine.launch();
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});
@@ -11,15 +35,52 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
  try{
   // Use an isolated ordinary suspend save on the accessible western promontory.
   await page.addInitScript(()=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify({version:1,zone:'world',x:-8.62,z:3.12,face:[-1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true})));
+  if(name==='chromium'){
+   await page.addInitScript(()=>{
+    const proto=globalThis.WebGL2RenderingContext?.prototype;
+    if(!proto)return;
+    window.__worldDrawCounter={calls:0,indices:0};
+    for(const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+     const original=proto[method];
+     if(!original)continue;
+     proto[method]=function(...args){
+      const elements=method.startsWith('drawElements'),count=args[elements?1:2]||0,instances=method.endsWith('Instanced')?(args[elements?4:3]||0):1;
+      window.__worldDrawCounter.calls++;
+      window.__worldDrawCounter.indices+=count*instances;
+      return original.apply(this,args);
+     };
+    }
+   });
+   // Old camera is enabled only by this intercepted test module, not a
+   // runtime setting or a new map-specific camera in the shipped game.
+   await page.route('**/game/overland.mjs?v=fieldFocus1',async route=>{
+    const response=await route.fetch(),body=await response.text();
+    await route.fulfill({response,body:body.replace('export function lookOverland(p,y,aspect){','export function lookOverland(p,y,aspect){if(globalThis.__qaOriginalField)return overlandBattleBasePose(p,y,aspect);')});
+   });
+  }
   await page.goto(base+'game/index.html?qa=1&graphics=balanced');
   await page.locator('#game[data-ready=true]').waitFor({timeout:90000});
   await page.locator('#opening-resume').tap();
   await page.locator('#game[data-zone=world][data-world-markers="inspect-mark-wind-stone"][data-at="wind-stone"]').waitFor({timeout:90000});
+  await fieldCamera(page,62,17,393/852);
   await page.screenshot({path:'test-results/'+name+'-vista-marker-portrait.png'});
   await page.setViewportSize({width:852,height:393});
   await page.locator('#pad').waitFor();
   await page.locator('#game[data-world-markers="inspect-mark-wind-stone"]').waitFor();
+  await fieldCamera(page,60,16.5,852/393);
   await page.screenshot({path:'test-results/'+name+'-vista-marker-landscape.png'});
+  if(name==='chromium'){
+   const closer=await submissionSample(page);
+   if(closer){
+    await page.evaluate(()=>{window.__qaOriginalField=true;});
+    await fieldCamera(page,70,20,852/393);
+    const previous=await submissionSample(page);
+    await page.screenshot({path:'test-results/'+name+'-field-previous-camera.png'});
+    await page.evaluate(()=>{window.__qaOriginalField=false;});
+    await fieldCamera(page,60,16.5,852/393);
+    console.log('Field camera submissions (same scene, desktop Chromium):',JSON.stringify({previous,closer}));
+   }
+  }
   const canvas=page.locator('#view');
   const position=await canvas.evaluate(e=>{
    const b=e.getBoundingClientRect();

@@ -73,7 +73,7 @@ import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,LAKE_ROOM_PLOTS,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake,crossedLakeRoom} from './lakeside.mjs?v=inspectReach1';
 import {buildOverland} from './overland-scene.mjs?v=rockPaint1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
-import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,walkOverland,overlandWalkable,lookOverland} from './overland.mjs?v=inspectReach1';
+import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,walkOverland,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=fieldFocus1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=rockPaint1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=inspectReach1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
@@ -228,7 +228,7 @@ const lakeFlags=interactionFlags(cellSize,[
 const worldFlags=interactionFlags(cellSize,[
  ['wind-stone',NATURE_HINT.x,0,NATURE_HINT.z,'wind-stone'],
  ['earth-crack',EARTH_WORLD_CRACK.x,0,EARTH_WORLD_CRACK.z,'earth-crack'],
-],4); // Wide field: keep markers visible at the established camera distance.
+],3); // Readable at the closer broad-field camera, without enlarging the world props.
 const earthFlags=interactionFlags(cellSize,[
  ...EARTH_RESIDENTS.map(p=>[p.id,p.x,0,p.z,p.id]),['earth-crack',EARTH_CRACK_LOOK.x,0,EARTH_CRACK_LOOK.z,'earth-crack'],
  ['earth-guardian',GUARDIAN_LOOK.x,0,GUARDIAN_LOOK.z,'earth-guardian'],['clay-site',CLAY_SITE.x,0,CLAY_SITE.z,'clay-site'],['clay-worksite',CLAY_WORKSITE.x,0,CLAY_WORKSITE.z,'clay-worksite'],['clay-trace',CLAY_TRACE.x,0,CLAY_TRACE.z,'clay-trace'],...CLAY_CACHES.map(p=>[p.id,p.x,0,p.z,p.id])
@@ -1236,7 +1236,7 @@ function frame(now){
  if(isEarthZone(zone))pose=localExplorationPose(hero,stage.height,cam.aspect,playLens());
  if(zone==='tenyo')pose=shrinePose(hero,ground,cam.aspect,playLens());
  if(zone==='island')pose=islandPose(hero,ground,cam.aspect);
- if(zone==='world')pose=lookOverland(hero,ground,cam.aspect);
+ if(zone==='world')pose=(skirmish?overlandBattleBasePose:lookOverland)(hero,ground,cam.aspect);
  if(zone==='lake')pose=(natureScenery?lakesideSceneryPose:lakesidePose)(hero,stage.height,cam.aspect,playLens(),wideLakeCamera);
  if(boatFrame&&!boatFrame.done){
   const d=cam.aspect<.8?5.9:5.2,fx=.67,fz=.74;
@@ -1425,6 +1425,7 @@ function frame(now){
  if(frameProbe){
   cam.updateMatrixWorld();
   game.dataset.portraitLens=lensShift.toFixed(3);
+  if(zone==='world'&&explorationFrame){game.dataset.fieldCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
   if(skirmish){game.dataset.battleCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
   game.dataset.portraitHeroNdc=walkAnchor.set(display.x,floor+.7,display.z).project(cam).x.toFixed(3);
  }
