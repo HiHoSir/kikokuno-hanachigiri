@@ -31,7 +31,10 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
  const browser=await engine.launch();
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});
  const page=await context.newPage(),errors=[];
- page.on('pageerror',error=>errors.push(error.message));
+ page.on('pageerror',error=>{errors.push(error.message);console.error(name+' vista page error:',error.stack||error.message);});
+ page.on('crash',()=>console.error(name+' vista page crashed'));
+ page.on('console',message=>{if(message.type()==='error')console.error(name+' vista console:',message.text().slice(0,1200));});
+ const snapshot=()=>page.evaluate(()=>({game:{...document.querySelector('#game')?.dataset},resumeDisabled:document.querySelector('#opening-resume')?.disabled,openingHidden:document.querySelector('#opening')?.hidden,storyHidden:document.querySelector('#story')?.hidden,resumeEvents:window.__vistaResumeEvents??[]}));
  try{
   // Use an isolated ordinary suspend save on the accessible western promontory.
   await page.addInitScript(()=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify({version:1,zone:'world',x:-8.62,z:3.12,face:[-1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true})));
@@ -60,7 +63,10 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   }
   await page.goto(base+'game/index.html?qa=1&graphics=balanced');
   await page.locator('#game[data-ready=true]').waitFor({timeout:90000});
-  await page.locator('#opening-resume').tap();
+  await page.evaluate(()=>{window.__vistaResumeEvents=[];const e=document.querySelector('#opening-resume');for(const type of ['pointerdown','pointerup','touchstart','touchend','click'])e.addEventListener(type,event=>window.__vistaResumeEvents.push({type:event.type,at:performance.now()}),{capture:true,passive:true});});
+  console.log(name+' vista before resume:',JSON.stringify(await snapshot()));
+  await page.locator('#opening-resume:not([disabled])').tap();
+  console.log(name+' vista after resume:',JSON.stringify(await snapshot()));
   await page.locator('#game[data-zone=world][data-world-markers="inspect-mark-wind-stone"][data-at="wind-stone"]').waitFor({timeout:90000});
   await fieldCamera(page,72,15,393/852);
   await page.screenshot({path:'test-results/'+name+'-vista-marker-portrait.png'});
@@ -97,5 +103,8 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.screenshot({path:'test-results/'+name+'-flower-mist-island.png'});
   assert.deepEqual(errors,[]);
   console.log(name+' world viewpoint: near marker -> faced canvas tap -> original island cut');
+ }catch(error){
+  try{const state=await snapshot();console.error(name+' vista state:',JSON.stringify(state),JSON.stringify(errors));fs.writeFileSync('test-results/'+name+'-vista-failure.json',JSON.stringify({state,errors},null,2));await page.screenshot({path:'test-results/'+name+'-vista-failure.png',timeout:15000});}catch(probeError){console.error(name+' vista diagnostic failed:',String(probeError));}
+  throw error;
  }finally{await context.close();await browser.close();}
 }

@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const base=process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html';
 fs.mkdirSync('test-results',{recursive:true});
-await import('./readable-ui-browser-smoke.mjs');
+// Run the world integration regression before the longer UI checks so failures have isolated diagnostics.
 await import('./vista-browser-smoke.mjs');
+await import('./readable-ui-browser-smoke.mjs');
 await import('./enemy-facing-browser-smoke.mjs');
 const results=[];
 for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
