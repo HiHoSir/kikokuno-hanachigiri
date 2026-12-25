@@ -1,9 +1,11 @@
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {Scene} from '../../game/assets/three.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
 import {overlandWalkable,OVERLAND_START,walkOverland} from '../../game/overland.mjs';
-import {NATURE_HINT,fieldNatureAction} from '../../game/overland-nature.mjs';
+import * as nature from '../../game/overland-nature.mjs';
+const {NATURE_HINT,fieldNatureAction,fieldNatureMarker}=nature;
 
 test('only the wind clue can be examined and only in its near circle',()=>{
  assert.equal(fieldNatureAction(OVERLAND_START),null);
@@ -45,4 +47,20 @@ test('default field leaves the same stone and water, without proximity flower ge
  assert.equal(scene.getObjectByName('overland-nature').children.length,0);
  assert.ok(scene.getObjectByName('wind-stone').visible);
  assert.ok(fieldNatureAction(NATURE_HINT));
+});
+
+test('the overlook stone has a nearby cursor and a matching faced tap even without flowers',()=>{
+ assert.equal(typeof fieldNatureMarker,'function','the stone must supply a discoverable marker');
+ const near={x:NATURE_HINT.x+2,z:NATURE_HINT.z};
+ assert.equal(fieldNatureMarker(near),true);
+ assert.equal(fieldNatureAction(near,[-1,0])?.id,'wind-stone');
+ assert.equal(fieldNatureAction(near,[1,0]),null);
+ const far={x:NATURE_HINT.x+2.8,z:NATURE_HINT.z};
+ assert.equal(fieldNatureMarker(far),false);
+ assert.equal(fieldNatureAction(far,[-1,0]),null);
+ assert.equal(fieldNatureMarker(OVERLAND_START),false);
+ const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
+ assert.match(app,/\['wind-stone',NATURE_HINT.x,0,NATURE_HINT.z,'wind-stone'\]/);
+ assert.match(app,/fieldNatureMarker\(hero\).*'wind-stone'/);
+ assert.match(app,/fieldNatureAction\(hero,face\)/);
 });

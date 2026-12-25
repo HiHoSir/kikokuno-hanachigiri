@@ -14,7 +14,7 @@ function markerMaterial(color){
  return new T.SpriteMaterial({map:tex,alphaTest:.45,depthTest:true,depthWrite:true});
 }
 
-export function interactionFlags(cell,custom=null){
+export function interactionFlags(cell,custom=null,scale=1){
  const f=foundations.shrine,porch=foundations.house.porch,s=SLUICE;
  const entries=[
   ['mirror',f.b.x,f.top+1.24,f.front+.31,'mirror'],
@@ -33,7 +33,7 @@ export function interactionFlags(cell,custom=null){
    if(!sprite.visible)continue;
    const focus=actions.includes(target);
    sprite.material=focus?selected:neutral;
-   sprite.scale.setScalar(focus?.31:.25);
+   sprite.scale.setScalar((focus?.31:.25)*scale);
   }
  }};
 }

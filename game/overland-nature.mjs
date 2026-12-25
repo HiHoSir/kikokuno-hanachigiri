@@ -1,9 +1,13 @@
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {geography} from './overland.mjs?v=inspectReach1';
+import {markerNear,markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 
 export const NATURE_HINT=Object.freeze({x:-10.62,z:2.68,r:1.24});
-export const fieldNatureAction=p=>Math.hypot(p.x-NATURE_HINT.x,p.z-NATURE_HINT.z)<=NATURE_HINT.r?
+// The vista is an ordinary inspectable landmark, not hidden loot. Use the
+// same proximity cue and facing cone as the foothill overlook.
+export const fieldNatureMarker=p=>markerNear(p,NATURE_HINT,MARK_REACH.foothill);
+export const fieldNatureAction=(p,face)=>markedReach(p,NATURE_HINT,MARK_REACH.foothill,face)?
  {id:'wind-stone',label:'調べる'}:null;
 const sites=[
  [8.85,12.75,1.18,.83,0], [5.31,8.4,.76,1.23,1], [3.24,4.96,1.03,.8,0],
