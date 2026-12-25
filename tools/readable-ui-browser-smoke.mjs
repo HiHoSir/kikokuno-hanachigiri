@@ -43,8 +43,8 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('#story').waitFor({state:'hidden'});
   // Use the real hosted room factory at the authored NPC approach rather than
   // navigating a long pathway with timing dependent movement.
-  await page.route('**/ui-room-harness.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><main id="host"></main>'}));
-  await page.goto(base+'ui-room-harness.html');
+  await page.route('**/ui-room-harness.html?qa=1',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><main id="host"></main>'}));
+  await page.goto(base+'ui-room-harness.html?qa=1');
   await page.evaluate(async()=>{
    const {createLakeRooms}=await import('./game/lake-rooms.mjs');
    const {roomResidents}=await import('./prototypes/current/dist/lake-interior-3d/residents.mjs');
@@ -52,10 +52,15 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
    const rooms=createLakeRooms(document.querySelector('#host'),{onClose(){},openMenu:()=>false});
    rooms.open('home',{interior:{id:'home',x,z,heading:Math.atan2(npc.x-x,npc.z-z)}});
   });
+  const iframe=page.locator('iframe.lake-room__frame');
+  assert.match(await iframe.getAttribute('src'),/[?&]qa=1(?:&|$)/,'parent harness must enable the real room QA probe');
   const room=page.frameLocator('iframe.lake-room__frame');
   await room.locator('#view[data-ready=true]').waitFor({timeout:90000});
   await room.locator('#action').click({timeout:90000});
   await room.locator('#speech:not([hidden])').waitFor();
+  await room.locator('#speech[data-subject-overlap]').waitFor({timeout:15000});
+  await page.screenshot({path:'test-results/'+name+'-room-dialogue-placement.png'});
+  console.log(name+' hosted room placement:',await room.locator('#speech').evaluate(e=>({placement:e.dataset.placement,overlap:e.dataset.subjectOverlap,rect:e.getBoundingClientRect().toJSON()})));
   await room.locator('#speech[data-subject-overlap="0"]').waitFor({timeout:15000});
   const before=await room.locator('#view').evaluate(e=>[e.dataset.x,e.dataset.z]);
   await page.waitForTimeout(4500);
