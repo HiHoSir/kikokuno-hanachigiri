@@ -107,6 +107,19 @@ test('fixed world camera clears the expanded playable landscape before and after
   }
  }
 });
+test('closer world camera clears the narrow eastern slopes at half-meter sampling',()=>{
+ for(const repaired of [false,true])for(const soft of [true,false])for(const aspect of [.46,2.16]){
+  const h=(x,z)=>W.overlandFloor(x,z,W.overlandGrid(soft),repaired);
+  for(let z=1;z<=5;z+=.5)for(let x=36;x<=42;x+=.5){
+   if(!W.overlandWalkable(x,z,.16,false,repaired))continue;
+   const y=h(x,z),pose=W.lookOverland({x,z},y,aspect);
+   for(let n=1;n<=32;n++){
+    const t=n/32,xx=x+(pose.eye[0]-x)*t,zz=z+(pose.eye[2]-z)*t,line=y+.95+(pose.eye[1]-y-.95)*t;
+    assert(line>=h(xx,zz)+.27,`blocked: ${x},${z}`);
+   }
+  }
+ }
+});
 test('a foreground cavern rock fades instead of hiding the player and restores when the player moves',async()=>{
  const T=await import('../../game/assets/three.mjs'),{buildEarthScene}=await import('../../game/earth-scene.mjs');
  const world=new T.Scene(),stage=buildEarthScene(world,'clay',true);

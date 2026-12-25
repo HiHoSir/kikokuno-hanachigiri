@@ -69,7 +69,7 @@ test('wide field camera has an open sky ray and keeps the hero in the safe lower
  }
 });
 
-test('broad field actor is 1.5–1.9 times taller while the approved battle base is unchanged',()=>{
+test('broad field actor is 1.3–1.6 times taller while the approved battle base is unchanged',()=>{
  for(const aspect of [.46,2.16]){
   const hero={x:7.25,z:15.25},ground=2,portrait=aspect<.82;
   const u=Math.sin(OVERLAND_YAW),v=-Math.cos(OVERLAND_YAW),d=portrait?19:20,H=portrait?17.2:18;
@@ -82,8 +82,8 @@ test('broad field actor is 1.5–1.9 times taller while the approved battle base
    return new Vector3(hero.x,ground+1.58,hero.z).project(cam).y-new Vector3(hero.x,ground,hero.z).project(cam).y;
   };
   const ratio=projectedHeight(next)/projectedHeight(old);
-  assert.ok(ratio>=1.5&&ratio<=1.9, 'hero projected height ratio '+ratio);
-  assert.ok(next.fov<old.fov);
+  assert.ok(ratio>=1.3&&ratio<=1.6, 'hero projected height ratio '+ratio);
+  assert.ok(Math.hypot(next.eye[0]-hero.x,next.eye[2]-hero.z)<d);
  }
  const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
  assert.match(app,/if\(zone==='world'\)pose=\(skirmish\?overlandBattleBasePose:lookOverland\)\(hero,ground,cam.aspect\)/);

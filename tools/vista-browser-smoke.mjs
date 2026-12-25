@@ -53,7 +53,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
    });
    // Old camera is enabled only by this intercepted test module, not a
    // runtime setting or a new map-specific camera in the shipped game.
-   await page.route('**/game/overland.mjs?v=fieldFocus1',async route=>{
+   await page.route('**/game/overland.mjs?v=fieldFocus2',async route=>{
     const response=await route.fetch(),body=await response.text();
     await route.fulfill({response,body:body.replace('export function lookOverland(p,y,aspect){','export function lookOverland(p,y,aspect){if(globalThis.__qaOriginalField)return overlandBattleBasePose(p,y,aspect);')});
    });
@@ -62,12 +62,12 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('#game[data-ready=true]').waitFor({timeout:90000});
   await page.locator('#opening-resume').tap();
   await page.locator('#game[data-zone=world][data-world-markers="inspect-mark-wind-stone"][data-at="wind-stone"]').waitFor({timeout:90000});
-  await fieldCamera(page,62,17,393/852);
+  await fieldCamera(page,72,15,393/852);
   await page.screenshot({path:'test-results/'+name+'-vista-marker-portrait.png'});
   await page.setViewportSize({width:852,height:393});
   await page.locator('#pad').waitFor();
   await page.locator('#game[data-world-markers="inspect-mark-wind-stone"]').waitFor();
-  await fieldCamera(page,60,16.5,852/393);
+  await fieldCamera(page,72,15,852/393);
   await page.screenshot({path:'test-results/'+name+'-vista-marker-landscape.png'});
   if(name==='chromium'){
    const closer=await submissionSample(page);
@@ -77,7 +77,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
     const previous=await submissionSample(page);
     await page.screenshot({path:'test-results/'+name+'-field-previous-camera.png'});
     await page.evaluate(()=>{window.__qaOriginalField=false;});
-    await fieldCamera(page,60,16.5,852/393);
+    await fieldCamera(page,72,15,852/393);
     console.log('Field camera submissions (same scene, desktop Chromium):',JSON.stringify({previous,closer}));
    }
   }

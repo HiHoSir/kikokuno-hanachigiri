@@ -161,8 +161,8 @@ function overlandRig(p,y,d,H,degrees,fov){
  return {eye,focus:[eye[0]+u*reach,eye[1]-Math.tan(pitch)*reach,eye[2]+v*reach],fov};
 }
 export function lookOverland(p,y,aspect){
- const portrait=aspect<.82;
- return overlandRig(p,y,portrait?17:16.5,portrait?10.7:10.4,19,portrait?62:60);
+ // A lower, closer fixed rig must still see over the east road and lake ridge.
+ return overlandRig(p,y,15,13.2,24.5,72);
 }
 // EXACT fieldSkyView1 battle base; neither command nor wide battle cuts
 // should inherit the revised exploration position or FOV.
