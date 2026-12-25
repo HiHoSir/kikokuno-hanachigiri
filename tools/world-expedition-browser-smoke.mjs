@@ -2,6 +2,7 @@ import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {GATES} from '../game/world-atlas-connections.mjs';
+import {VILLAGE_RETURN} from '../game/overland.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
 const engines=process.env.ATLAS_CHROMIUM_ONLY==='1'?[['chromium',chromium]]:[['chromium',chromium],['webkit',webkit]];
 fs.mkdirSync('test-results',{recursive:true});
@@ -36,23 +37,21 @@ for(const [name,engine] of engines){
   await page.locator('#exploration-debug-hud').waitFor({timeout:60000});
   await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');await page.waitForTimeout(2500);await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');
   assert.equal(await page.locator('#game').getAttribute('data-encounter-state'),null);assert.deepEqual(errors,[]);
-  // The ordinary game (not the independent expedition or debug scene) must
-  // restore the new coordinate format and cross an actual local map entrance.
-  const gate=GATES['village-enter'];
-  const save={version:1,zone:'world',worldAtlas:1,x:gate.at.x,z:gate.at.z+.36,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,heart:0,money:0};
-  await page.evaluate(s=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify(s)),save);
-  await page.goto(base+'game/index.html?qa=1&v=worldAtlasMain1');
+  // A user who saved on the briefly published replacement terrain must
+  // resume on the adopted existing regional field with progress intact.
+  const q=GATES['village-enter'].back;
+  await page.evaluate(s=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify(s)),{version:1,zone:'world',worldAtlas:1,...q,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,heart:150,money:100});
+  await page.goto(base+'game/index.html?qa=1&v=worldPreserve1');
   await page.locator('#game[data-ready=true]').waitFor({timeout:120000});
-  await page.locator('#opening-resume:not([disabled])').click({timeout:45000});
-  await page.locator('#game[data-zone=world][data-cinema=done]').waitFor({timeout:45000});
-  await page.waitForTimeout(750);
-  await page.screenshot({path:'test-results/'+name+'-world-atlas-main.png'});
-  await page.keyboard.down('ArrowUp');
+  await page.locator('#opening-resume:not([disabled])').tap({timeout:60000});
+  await page.locator('#game[data-zone=world][data-x][data-z]').waitFor({timeout:90000});
+  const old=await page.locator('#game').evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z}));
+  assert.ok(Math.hypot(old.x-VILLAGE_RETURN.x,old.z-VILLAGE_RETURN.z)<.05,'restored field real village return '+JSON.stringify(old));
+  await page.screenshot({path:'test-results/'+name+'-preserved-field.png'});
+  await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');
   try{await page.locator('#game[data-zone=lake]').waitFor({timeout:25000});}
-  finally{await page.keyboard.up('ArrowUp');}
-  assert.equal(await page.locator('#game').getAttribute('data-zone'),'lake');
+  finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   assert.deepEqual(errors,[]);
-
   console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');
  }finally{await ctx.close();await browser.close();}
 }

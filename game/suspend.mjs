@@ -1,4 +1,4 @@
-import {atlasWalkable} from './world-atlas-connections.mjs?v=worldAtlasMain1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=worldPreserve1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=treasure1';
 import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=inspectReach1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
@@ -27,11 +27,10 @@ const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,earthBriefed,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior}=record;
- let {x,z,worldAtlas}=record;
- if(worldAtlas!==undefined&&(zone!=='world'||worldAtlas!==1))return null;
- const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(worldAtlas===1?(x,z)=>atlasWalkable(x,z,.16,earthResolved):(x,z)=>overlandWalkable(x,z,.16,false,earthResolved)):checks.get(zone);
+ let {x,z}=record;
+ const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>overlandWalkable(x,z,.16,false,earthResolved):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
- if(zone==='world'&&worldAtlas!==1){
+ if(zone==='world'){
   if(restore){
    const safe=restoreOverlandPosition(x,z,lakeCrossed===true,earthResolved===true);
    if(!safe)return null;
@@ -121,11 +120,17 @@ function validate(record,restore=false,garden=false){
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>CARRY_LIMIT))return null;
  if(combatVitals?.inventory!==undefined&&(!validInventory(combatVitals.inventory)||combatVitals.items!==countItem(combatVitals,'hizuki','dumpling')))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,...(worldAtlas===1?{worldAtlas:1}:{}),face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 function read(storage,key,garden=false){
  try{
-  const value=validate(JSON.parse(storage.getItem(key)),true,garden);
+  let raw=JSON.parse(storage.getItem(key));
+  if(raw?.worldAtlas===1){
+   let backup=null;try{backup=JSON.parse(storage.getItem(key+':pre-atlas'));}catch{}
+   const safe=restorePreservedField(raw,backup);if(!safe)return null;
+   raw={...raw,...safe};delete raw.worldAtlas;
+  }
+  const value=validate(raw,true,garden);
   return value&&(key!==RECORD_KEY||canRecordAt(value.zone,value.interior?.id??null))?value:null;
  }catch{return null;}
 }
@@ -133,10 +138,8 @@ function write(storage,key,state,garden=false){
  try{
   const value=validate({...state,version:1},false,garden);
   if(!value||(key===RECORD_KEY&&!canRecordAt(value.zone,value.interior?.id??null)))return false;
-  const before=storage.getItem(key);
-  if(before&&!storage.getItem(key+':pre-atlas')){
-   try{const old=JSON.parse(before);if(old?.version===1&&old.worldAtlas!==1&&validate(old,true,garden))storage.setItem(key+':pre-atlas',before);}catch{}
-  }
+  // Never erase the user's newest atlas save while restoring the adopted field.
+  if(!storage.getItem(key+':atlas-before-restore')){const before=storage.getItem(key);try{const old=JSON.parse(before);if(old?.worldAtlas===1)storage.setItem(key+':atlas-before-restore',before);}catch{}}
   storage.setItem(key,JSON.stringify({...value,version:1}));return true;
  }catch{return false;}
 }

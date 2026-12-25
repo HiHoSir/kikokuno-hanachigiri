@@ -4,7 +4,7 @@ import * as M from '../../game/world-expedition-model.mjs';
 import {GATES,ATLAS_START,atlasWalkable,atlasRoutes,migrateWorldPosition} from '../../game/world-atlas-connections.mjs';
 import {crossedRoute} from '../../game/contact-line.mjs';
 
-test('canonical field gates and return positions use the approved geography',()=>{
+test('proposed atlas field gates and return positions use the approved geography',()=>{
  for(const [id,g] of Object.entries(GATES)){
   for(const l of [-g.halfWidth*.8,0,g.halfWidth*.8]){
    const a={x:g.at.x-g.through[0]*.25-g.through[1]*l,z:g.at.z-g.through[1]*.25+g.through[0]*l};
@@ -36,18 +36,11 @@ test('old world saves map to an accessible correct side of the lake',()=>{
 });
 import fs from 'node:fs';
 const app=()=>fs.readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
-test('normal story builds the atlas field, not the independent debug expedition',()=>{
- assert.match(app(),/area==='world'\?buildAtlasField\(/);
- assert.match(app(),/atlasTransition\(zone,\{x:prevX,z:prevZ\},hero/);
- assert.match(app(),/zone==='world'\?walkAtlas\(/);
- assert.match(app(),/zone==='world'\)pose=\(skirmish\?overlandBattleBasePose:lookOverland\)/);
-});
-test('main saves distinguish atlas coordinates and do not reinterpret them as legacy',()=>{
- assert.match(app(),/slot\?\.worldAtlas!==1/);
- assert.match(app(),/zone==='world'\?\{worldAtlas:1\}/);
- const save=fs.readFileSync(new URL('../../game/suspend.mjs',import.meta.url),'utf8');
- assert.match(save,/worldAtlas===1\?\(x,z\)=>atlasWalkable/);
- assert.match(save,/worldAtlas===1\?\{worldAtlas:1\}/);
+// The atlas renderer/gates remain an independent future-region prototype.
+// Production field preservation and save migration are tested separately.
+test('the proposed atlas gate data stays available without replacing the adopted field',()=>{
+ assert.match(app(),/area==='world'\?buildOverland\(/);
+ assert.doesNotMatch(app(),/buildAtlasField\(/);
 });
 test('the fissure has the same real chunk geometry before and after restoration',()=>{
  const scene=fs.readFileSync(new URL('../../game/world-expedition-scene.mjs',import.meta.url),'utf8');
@@ -55,16 +48,7 @@ test('the fissure has the same real chunk geometry before and after restoration'
  assert.match(scene,/terrain\(x,z,2\)/);
  assert.match(scene,/repairRows/);
 });
-import {loadSuspend,writeSuspend,loadRecord,writeRecord} from '../../game/suspend.mjs';
-test('ordinary suspend and journey record round-trip new coordinates including chapter progress',()=>{
- const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
- const state={zone:'world',...GATES['earth-next'].back,worldAtlas:1,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100};
- assert.equal(writeSuspend(storage,state),true);assert.deepEqual(loadSuspend(storage),state);
- assert.equal(writeRecord(storage,state),true);assert.deepEqual(loadRecord(storage),state);
- const bad={...state,x:M.DOCKS.lakeWest.x+18,z:M.DOCKS.lakeWest.z};
- assert.equal(writeSuspend(storage,bad),false);assert.deepEqual(loadSuspend(storage),state);
-});
-test('each local exit returns to its corresponding world entry rather than legacy coordinates',()=>{
+test('trial atlas local exits have corresponding proposed world entries',()=>{
  const progress={lakeCrossed:true,earthResolved:true,front:true};
  const pairs=[['field','ridge-enter','overland-return'],['lake','village-exit','village-enter'],['lake','far-field','far-bank'],['earth','earth-return','earth-enter'],['earth','earth-east','earth-north-enter'],['clay','clay-return','clay-enter'],['earthland','earthland-return','earth-next']];
  for(const [zone,id,gate] of pairs){
@@ -73,15 +57,6 @@ test('each local exit returns to its corresponding world entry rather than legac
   assert.deepEqual(route.position,GATES[gate].back);
   assert.deepEqual(route.forward,GATES[gate].through.map(n=>-n));
  }
-});
-test('first atlas save preserves the legacy record for rollback',()=>{
- const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
- const legacy={version:1,zone:'world',x:7.25,z:15.25,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,heart:0,money:0};
- const key='hanachigiri:story:suspend';data.set(key,JSON.stringify(legacy));
- const newSave={...legacy,...ATLAS_START,worldAtlas:1};
- assert.equal(writeSuspend(storage,newSave),true);
- assert.deepEqual(JSON.parse(data.get(key+':pre-atlas')),legacy);
- assert.equal(loadSuspend(storage).worldAtlas,1);
 });
 import * as T from '../../game/assets/three.mjs';
 import {makeExpeditionScene} from '../../game/world-expedition-scene.mjs';
