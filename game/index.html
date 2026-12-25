@@ -2,9 +2,9 @@
 #leap-brush[hidden]{display:none}
 #game[data-earth-movie=playing] :is(header,footer,#pad,#buttons){visibility:hidden}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
-</style><link rel="stylesheet" href="./exploration-menu.css?v=thumbUI1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=thumbUI1"></head>
+</style><link rel="stylesheet" href="./exploration-menu.css?v=thumbUI1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=portraitSwipe1"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
-<canvas id="view" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
+<canvas id="view" aria-description="縦持ちは画面をドラッグして移動します" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="pointer-events:none"></canvas>
 <div id="status" role="status">ゲームを読み込んでいます</div>
 <div id="pad" role="region" aria-label="移動スティック" aria-description="浅く倒すと歩き、深く倒すと走ります"><span></span></div>
@@ -76,4 +76,4 @@
 </aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=thumbUI1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=portraitSwipe1"></script></body></html>

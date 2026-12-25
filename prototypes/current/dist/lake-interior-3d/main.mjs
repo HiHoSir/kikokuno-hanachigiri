@@ -1,3 +1,4 @@
+import {bindPortraitSwipe} from '../../../../game/portrait-swipe.mjs?v=portraitSwipe1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../../../game/dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../../../game/ink-style.mjs?v=inkScale1';
 import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=treasure1';
@@ -29,6 +30,7 @@ async function boot(){
  const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
  const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
  let current='outside',wide=false,p={x:-1.65,z:-28.1},heading=Math.PI,phase=0;
+ let portraitSwipe=null;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],talk=null,talkSubject=null,speechClosedAt=-Infinity,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
  const compareTitle={gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
@@ -58,7 +60,7 @@ async function boot(){
  };
  function resize(){const ratio=renderPixelRatio(devicePixelRatio??1,params.get('graphics'));if(ratio!==drawDpr){drawDpr=ratio;r.setPixelRatio(ratio);}canvas.dataset.drawDpr=String(drawDpr);const b=view.getBoundingClientRect();r.setSize(Math.round(b.width),Math.round(b.height),false);}
  new ResizeObserver(resize).observe(view);resize();
- function resetPad(){pid=null;stick=NEUTRAL_STICK;pad.querySelector('i').style.transform='';}
+ function resetPad(){portraitSwipe?.reset();pid=null;stick=NEUTRAL_STICK;pad.querySelector('i').style.transform='';}
  const onPad=e=>{
   const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,rad=b.width*.32;
   stick=readStick(x,z,rad,stick.fast);pad.querySelector('i').style.transform=`translate(${stick.x*rad}px,${stick.z*rad}px)`;
@@ -72,6 +74,8 @@ async function boot(){
  function nextSpeech(){if(!talk)return;if(advanceDialogue(talk))paintSpeech();else closeSpeech();}
  const serviceDialog=$('#room-service'),roomMenuButton=$('#room-menu'),actionLabel=act.querySelector('[data-action-label]');let morning=false,menuPaused=false;
  roomMenuButton.hidden=!live;roomMenuButton.onclick=()=>live?.bridge.requestMenu?.();
+ const portraitMode=window.matchMedia('(orientation: portrait)');
+ portraitSwipe=bindPortraitSwipe(canvas,{portrait:()=>portraitMode.matches,canStart:()=>ready&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&!exitPending,onInput:state=>{stick=state;if(state.strength>0)route=[];if(qa)view.dataset.swipeStrength=String(state.strength);}});
  bindDialogueTap(speech,()=>{if(talk&&!menuPaused&&!morning&&!serviceDialog.open)nextSpeech();});
  window.matchMedia('(orientation: portrait)').addEventListener('change',clearInput);
  window.addEventListener('keydown',e=>{
@@ -125,7 +129,7 @@ async function boot(){
   openSpeech(t.resident?t.title:'緋月',t.resident?t.resident.line:notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'暮らしの道具が置かれている。'):'試作の間取りを3Dで再現した一角。')),t);
  };
  canvas.addEventListener('pointerup',e=>{
-  if(current==='outside'||pid!==null||talk||morning||menuPaused||serviceDialog.open)return;
+  if(portraitSwipe.consumed(e)||current==='outside'||pid!==null||talk||morning||menuPaused||serviceDialog.open||exitPending)return;
   const b=canvas.getBoundingClientRect();mouse.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height*2-1));
   ray.setFromCamera(mouse,cam);const plan=plans[current];let dest=null;
   for(const h of plan.pickLevels){

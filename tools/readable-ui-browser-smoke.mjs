@@ -37,12 +37,25 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('#game[data-ready=true]').waitFor({timeout:90000});
   const dock=async(pad,menu,action,portrait)=>{
    const [p,m,a]=await Promise.all([pad.boundingBox(),menu.boundingBox(),action.boundingBox()]);
-   assert.ok(p&&m&&a&&m.height>=44&&a.height>=44&&m.width>=44&&a.width>=44);
+   assert.ok(m&&a&&m.height>=44&&a.height>=44&&m.width>=44&&a.width>=44);
    assert.ok(m.x+m.width<=a.x+1);
-   if(portrait){assert.ok(Math.abs(p.x+p.width/2-393/2)<3);assert.ok(p.y+p.height<=m.y+1);}
-   else{assert.ok(p.x+p.width<250&&m.x>400);}
+   if(portrait){assert.equal(p,null);assert.ok(Math.abs((m.x+a.x+a.width)/2-393/2)<5);}
+   else{assert.ok(p&&p.x+p.width<250&&m.x>400);}
   };
   await dock(page.locator('#pad'),page.locator('#hero-status-button'),page.locator('#action'),true);
+  // A real pointer drag well away from the former fixed pad moves the hero.
+  const worldBefore=await page.locator('#game').evaluate(e=>[Number(e.dataset.x),Number(e.dataset.z)]);
+  await page.mouse.move(75,210);await page.mouse.down();await page.mouse.move(75,242,{steps:4});
+  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.swipeStrength)>.5);
+  await page.waitForFunction(([x,z])=>{const e=document.querySelector('#game');return Math.hypot(Number(e.dataset.x)-x,Number(e.dataset.z)-z)>.04;},worldBefore,{timeout:15000});
+  await page.setViewportSize({width:852,height:393});
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.swipeStrength==='0');
+  await page.mouse.up();await dock(page.locator('#pad'),page.locator('#hero-status-button'),page.locator('#action'),false);
+  await page.setViewportSize({width:393,height:852});
+  // Return to the same authored conversation approach for subsequent assertions.
+  await page.goto(base+'game/index.html?preview=earth-story&qa=1&graphics=balanced');
+  await page.locator('#game[data-ready=true]').waitFor({timeout:90000});
+
   await page.locator('#hero-status-button').tap();
   const panel=page.locator('#hero-status-panel');
   await panel.locator('[data-field-command=items]').tap();
@@ -110,7 +123,18 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.screenshot({path:'test-results/'+name+'-room-dialogue-portrait.png'});
   await room.locator('#speech-line').tap();
   await room.locator('#speech').waitFor({state:'hidden'});
-  assert.equal(await room.locator('#pad').isVisible(),true);
+  assert.equal(await room.locator('#pad').isVisible(),false);
+  const canvas=await room.locator('#screen').boundingBox();
+  assert.ok(canvas);
+  const x=canvas.x+canvas.width*.22,y=canvas.y+canvas.height*.32;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+30,y,{steps:4});
+  await room.locator('#view[data-swipe-strength]').waitFor();
+  assert.ok(Number(await room.locator('#view').getAttribute('data-swipe-strength'))>.5);
+  await page.mouse.up();
+  await room.locator('#view[data-swipe-strength="0"]').waitFor();
+  assert.equal(await room.locator('#view').getAttribute('data-tap'),'false','a swipe must not trigger room tap-to-walk');
+  await page.setViewportSize({width:852,height:393});
+  await room.locator('#pad').waitFor();
   assert.deepEqual(errors,[]);
   console.log(name+' readable UI: isolated battle viewport, rotate, outdoor pages, hosted room A-close');
  }finally{await context.close();await browser.close();}

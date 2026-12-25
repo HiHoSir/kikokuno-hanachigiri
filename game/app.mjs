@@ -1,3 +1,4 @@
+import {bindPortraitSwipe} from './portrait-swipe.mjs?v=portraitSwipe1';
 import {parameterText} from './parameter-labels.mjs?v=statNames1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=thumbUI1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
@@ -40,7 +41,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=thumbUI1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
 import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=thumbUI1';
+import {createLakeRooms} from './lake-rooms.mjs?v=portraitSwipe1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens} from './walking-camera.mjs?v=sharedLocal1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
@@ -838,7 +839,8 @@ function resize(){
  drawSize=[w,h];cam.aspect=w/h;cam.fov=playLens();cam.updateProjectionMatrix();renderer.setSize(w,h,false);
 }
 new ResizeObserver(resize).observe(game);resize();
-const pad=$('pad'), knob=pad.querySelector('span');
+const pad=$('pad'), knob=pad.querySelector('span'),portraitMode=window.matchMedia('(orientation: portrait)');
+const portraitSwipe=bindPortraitSwipe(screen,{portrait:()=>portraitMode.matches,canStart:()=>canInspect()&&!statusPanel.open,onInput:state=>{touch=state;if(frameProbe)game.dataset.swipeStrength=String(state.strength);}});
 function joystick(e){
  const b=pad.getBoundingClientRect(), x=e.clientX-b.x-b.width*.5,z=e.clientY-b.y-b.height*.5;
  const reach=b.width*.32;touch=readStick(x,z,reach,touch.fast);
@@ -847,7 +849,7 @@ function joystick(e){
 pad.addEventListener('pointerdown',e=>{if(pid!==null||statusPanel.open)return;pid=e.pointerId;pad.setPointerCapture(pid);joystick(e);});
 pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
 function untouch(){pid=null;touch=NEUTRAL_STICK;knob.style.transform='';delete pad.dataset.run;}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
-function clear(){inputs.clear();untouch();}window.matchMedia('(orientation: portrait)').addEventListener('change',clear);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+function clear(){inputs.clear();portraitSwipe.reset();untouch();}window.matchMedia('(orientation: portrait)').addEventListener('change',clear);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 const move=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift']);
 let soundChanging=false;
 async function toggleSound(){
