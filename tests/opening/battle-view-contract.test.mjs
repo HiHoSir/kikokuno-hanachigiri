@@ -25,3 +25,16 @@ test('original battle shot and enemy framing contract is restored',()=>{
  assert.match(app,/enemySpriteFrame\(event\.enemy,\{x:fx,y,z:fz\}\)/);
  assert.doesNotMatch(read('style.css').toString(),/\[data-battle-layout[^\]]*\][^{\n]*#view/);
 });
+test('battle overlay uses fixed lower anchors, never camera-following dialogue placement',()=>{
+ const app=read('app.mjs').toString(),css=read('style.css').toString();
+ assert.doesNotMatch(app,/placeDialogue\(combatPanel/);
+ assert.doesNotMatch(css,/#dusk-skirmish[^{}]*\[data-placement/);
+ assert.match(css,/#game\[data-encounter\] #dusk-skirmish\{[^}]*left:auto;right:max\(12px,env\(safe-area-inset-right\)\);bottom:max\(8px,env\(safe-area-inset-bottom\)\);top:auto;transform:none/);
+});
+test('battle header only names the player; enemy details require opening debug parameters',()=>{
+ const html=read('index.html').toString(),app=read('app.mjs').toString();
+ assert.match(html,/<strong id="skirmish-name">緋月<\/strong>/);
+ assert.doesNotMatch(app,/setRubyText\(\$\('skirmish-name'\)/);
+ assert.doesNotMatch(app,/\$\('debug-live'\)\.textContent=[^;]*v\.enemy(?:HP|MP)/);
+ assert.match(app,/\$\('debug-live-detail'\)\.textContent=[^;]*v\.enemyHP/);
+});

@@ -256,7 +256,6 @@ function showCombat(){
  combatPanel.toggleAttribute('data-critical',state.mode==='attack'&&state.acted&&state.critical===true);
  if(call)combatPanel.dataset.call=call.side;
  else delete combatPanel.dataset.call;
- setRubyText($('skirmish-name'),ready?'緋月':ENEMIES[event.enemy].name);
  const spent={hp:state.hizuki,mp:state.mp,items:state.items};
  const preview=state.mode==='win'?settleBattleGrowth(heart,event.enemy,'win',spent):null;
  const reward=preview?.reward;
@@ -267,7 +266,7 @@ function showCombat(){
  const defeatLine=state.mode==='lose'&&lost?'　'+lost+'両を失った。':'';
  const loot=[reward?.gain?'心 '+reward.gain:'',proceeds?proceeds+' 両':''].filter(Boolean).join('と');
  const heartLine=(loot?'　'+loot+'を得た。':'')+(reward?.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':'');
- const line=$('skirmish-line'),message=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.log)||'緋月のコマンド':(call?.text??state.log)+heartLine+defeatLine;
+ const line=$('skirmish-line'),message=ready?(menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.turn===0&&state.log===state.setup.enemy.approach?state.log:'緋月のコマンド'):(call?.text??state.log)+heartLine+defeatLine;
  setRubyText(line,message);
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
  setRubyText($('skirmish-vitals'),heroStats.level+'段　体 '+vitals.hp+'/'+heroStats.hp+'　技 '+vitals.mp+'/'+heroStats.mp);
@@ -1061,8 +1060,8 @@ let debugArenaPlan=null;
 function renderDebugStats(state=null){
  if(!debugConfig)return;
  const v=debugLiveStats(debugConfig,state),e=v.enemy,h=v.hero,vitals=v.vitals;
- $('debug-live').textContent=e.name+'　体 '+v.enemyHP+'/'+e.hp+'　技 '+v.enemyMP+'/'+e.mp+'　｜　緋月 '+h.level+'段　体 '+vitals.hp+'/'+h.hp+'　技 '+vitals.mp+'/'+h.mp;
- $('debug-live-detail').textContent='敵：'+parameterText(e,['atk','def','speed','spellPower'],'／')+'／行動 '+(v.enemyAction||'－')+'　緋月：'+parameterText(h,['atk','def','speed','spellPower'],'／')+'　心 '+v.heartGain+'・'+v.moneyGain+'両　条件：'+DEBUG_ROLLS[debugConfig.roll];
+ $('debug-live').textContent='緋月 '+h.level+'段　体 '+vitals.hp+'/'+h.hp+'　技 '+vitals.mp+'/'+h.mp;
+ $('debug-live-detail').textContent='敵：'+e.name+'　体 '+v.enemyHP+'/'+e.hp+'　技 '+v.enemyMP+'/'+e.mp+'／'+parameterText(e,['atk','def','speed','spellPower'],'／')+'／行動 '+(v.enemyAction||'－')+'　緋月：'+parameterText(h,['atk','def','speed','spellPower'],'／')+'　心 '+v.heartGain+'・'+v.moneyGain+'両　条件：'+DEBUG_ROLLS[debugConfig.roll];
 }
 function prepareDebugBattle(){
  const v=debugBattleStats(debugConfig);
@@ -1446,12 +1445,6 @@ function frame(now){
  sound.update(listen,zone==='tenyo'?SHRINE_YAW:zone==='world'?OVERLAND_YAW:zone==='island'?ISLAND_YAW:initialYaw,opened,sceneClock,zone,skirmish ? .18:1);
  const s=teaAction||connection||skirmish||voyage||earthEmergence||earthSceneFade||earthCutaway?null:actionTarget();
  if(talk){const subjects=[!earthCutaway&&{x:display.x,y:floor,z:display.z}];const elder=zone==='valley'?stage.castPositions?.find(p=>p[3]===s?.id):null;const person=(elder?{x:elder[0],z:elder[1]}:null)??stage.residentPositions?.get(s?.id)??EARTH_RESIDENTS.find(p=>zone==='earth'&&p.id===s?.id)??(s?.id==='tenyo-shirotae'?SHIROTAE_POSITION:null);if(person&&Number.isFinite(person.x))subjects.push({x:person.x,y:zone==='valley'?surfaceHeight(person.x,person.z,cellSize):stage.height(person.x,person.z),z:person.z});if(zone==='clay'&&earthAwake&&!earthResolved)subjects.push({x:GUARDIAN_AT.x,y:stage.height(GUARDIAN_AT.x,GUARDIAN_AT.z),z:GUARDIAN_AT.z,height:3,radius:1.2});if(zone==='lake'&&lookMizuchi)subjects.push({x:MIZUCHI_POOL.x,y:streamY(MIZUCHI_POOL.x),z:MIZUCHI_POOL.z,height:2.8,radius:2});if(earthCutaway)subjects.push({x:EARTH_DISPLAY_BELL.x,y:stage.height(EARTH_DISPLAY_BELL.x,EARTH_DISPLAY_BELL.z),z:EARTH_DISPLAY_BELL.z-1,height:1.8,radius:1.2});placeDialogue($('story'),game,cam,subjects,walkAnchor);}
- if(skirmish&&foe&&!combatPanel.hidden){
-  const size=enemySpriteSpec(skirmish.event.enemy);
-  const subjects=[{x:display.x,y:floor+(combatDisplay?.lift??0),z:display.z}];
-  if(foe.root.visible)subjects.push({x:foe.root.position.x,y:foe.root.position.y,z:foe.root.position.z,height:skirmish.boss?2.8:skirmish.stoneBoss?3:size.height,radius:skirmish.boss?2:skirmish.stoneBoss?1.2:size.height*size.aspect*.5});
-  placeDialogue(combatPanel,game,cam,subjects,walkAnchor,cam.aspect<=1?['bottom']:undefined);
- }
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
  const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];
  flags.update(flagIds,s?.id);

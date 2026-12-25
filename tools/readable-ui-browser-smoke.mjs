@@ -13,20 +13,22 @@ async function battlePresentation(page,w,h){
  await page.waitForFunction(({w,h,expected})=>{
   const g=document.querySelector('#game'),v=document.querySelector('#view'),c=JSON.parse(g.dataset.battleCamera||'null');
   // Wait for both resize and the old eased camera to settle after rotating.
-  return v.clientWidth===w&&v.clientHeight===h&&g.dataset.battleShot==='command'&&c&&Math.abs(c.aspect-w/h)<.000001&&c.fov===expected.fov&&['eye','focus'].every(k=>c[k].every((x,i)=>Math.abs(x-expected[k][i])<.003))&&document.querySelector('#dusk-skirmish').hasAttribute('data-subject-overlap');
+  return v.clientWidth===w&&v.clientHeight===h&&g.dataset.battleShot==='command'&&c&&Math.abs(c.aspect-w/h)<.000001&&c.fov===expected.fov&&['eye','focus'].every(k=>c[k].every((x,i)=>Math.abs(x-expected[k][i])<.003));
  },{w,h,expected},{timeout:90000});
  const r=await page.evaluate(()=>{
   const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}};
   const g=document.querySelector('#game'),panel=document.querySelector('#dusk-skirmish');
-  return {world:rect(document.querySelector('#view')),hud:rect(panel),layout:g.dataset.battleLayout,shot:g.dataset.battleShot,camera:JSON.parse(g.dataset.battleCamera),overlap:Number(panel.dataset.subjectOverlap)};
+  return {world:rect(document.querySelector('#view')),hud:rect(panel),layout:g.dataset.battleLayout,shot:g.dataset.battleShot,camera:JSON.parse(g.dataset.battleCamera),placement:panel.getAttribute('data-placement'),name:document.querySelector('#skirmish-name').innerText};
  });
  assert.deepEqual(r.world,{x:0,y:0,w,h});
  assert.equal(r.shot,'command');
  assert.ok(Math.abs(r.camera.aspect-w/h)<.000001);
  assert.equal(r.camera.fov,expected.fov);
  for(const k of ['eye','focus'])assert.ok(r.camera[k].every((x,i)=>Math.abs(x-expected[k][i])<.003));
- if(w>h)assert.equal(r.overlap,0,'landscape HUD covers an actor');
- else assert.ok(r.hud.y>h/2,'portrait HUD must retain original lower placement');
+ assert.equal(r.placement,null,'battle HUD must never track actors');
+ assert.match(r.name,/緋月|緋.*月/);
+ if(w>h){assert.ok(Math.abs(w-r.hud.x-r.hud.w-12)<1);assert.ok(Math.abs(h-r.hud.y-r.hud.h-8)<1);}
+ else{assert.ok(Math.abs(r.hud.x+r.hud.w/2-w/2)<1);assert.ok(Math.abs(h-r.hud.y-r.hud.h-12)<1);}
  assert.ok(r.hud.w>100&&r.hud.h>100);
  return r;
 }
@@ -42,6 +44,11 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const priorLandscape=await battlePresentation(page,852,393);
   assert.equal(priorLandscape.layout,'left');
   console.log(name+" battle landscape original camera:",priorLandscape);
+  assert.doesNotMatch(await page.locator('#debug-live').innerText(),/川姫/);
+  assert.equal(await page.locator('#debug-live-detail').isVisible(),false);
+  await page.locator('#debug-hud summary').click();
+  assert.match(await page.locator('#debug-live-detail').innerText(),/川姫/);
+  await page.locator('#debug-hud summary').click();
   const commandBoxes=await page.locator('#skirmish-commands button:not([hidden])').evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,h:e.getBoundingClientRect().height})));
   assert.equal(commandBoxes.length,5);
   assert.ok(commandBoxes.every(b=>b.h>=44));
@@ -55,6 +62,21 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.locator('[data-move=back]').click();
   await page.locator('[data-move=attack]').waitFor();
   await page.screenshot({path:'test-results/'+name+'-battle-hud-portrait.png'});
+  // The animation changes the camera and actor positions, but not the HUD anchor.
+  await page.setViewportSize({width:852,height:393});
+  await battlePresentation(page,852,393);
+  await page.evaluate(()=>{
+   window.hudSamples=[];window.sampleHud=true;
+   const record=()=>{if(!window.sampleHud)return;const p=document.querySelector('#dusk-skirmish'),g=document.querySelector('#game'),r=p.getBoundingClientRect();if(!p.hidden)window.hudSamples.push({right:g.clientWidth-r.right,bottom:g.clientHeight-r.bottom,mode:g.dataset.encounterState,placement:p.getAttribute('data-placement'),name:document.querySelector('#skirmish-name').textContent});requestAnimationFrame(record);};
+   record();
+  });
+  await page.locator('[data-move=attack]').click();
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.encounterState!=='ready',{},{timeout:90000});
+  await page.waitForFunction(()=>['ready','win','lose'].includes(document.querySelector('#game').dataset.encounterState),{},{timeout:90000});
+  const hudSamples=await page.evaluate(()=>{window.sampleHud=false;return window.hudSamples;});
+  assert.ok(hudSamples.some(s=>s.mode==='attack'),'must sample the attack cut');
+  assert.ok(hudSamples.length>3&&hudSamples.every(s=>Math.abs(s.right-12)<1&&Math.abs(s.bottom-8)<1&&s.placement===null&&!s.name.includes('川姫')),'HUD moved or exposed a permanent enemy name during battle');
+  console.log(name+' fixed HUD samples:',hudSamples.length);
   await page.goto(base+'game/index.html?preview=earth-story&qa=1&graphics=balanced');
   await page.locator('#game[data-ready=true]').waitFor({timeout:90000});
   const dock=async(pad,menu,action,portrait)=>{
