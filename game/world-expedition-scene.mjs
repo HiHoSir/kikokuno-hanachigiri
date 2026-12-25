@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
@@ -6,7 +7,7 @@ import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {WORLD_WIDTH,WORLD_HEIGHT,UNIT,GRID_CHUNK,GRID_SEGMENTS,terrain,floor,delta,BRIDGE,LAKES,RIVERS,STORM,STRUCTURES,TREE_SPACING,treeSite,LANDMARKS,DOCKS,point} from './world-expedition-model.mjs?v=worldAtlas2';
+import {WORLD_WIDTH,WORLD_HEIGHT,UNIT,GRID_CHUNK,GRID_SEGMENTS,terrain,floor,delta,artPoint,BRIDGE,LAKES,RIVERS,STORM,STRUCTURES,TREE_SPACING,treeSite,LANDMARKS,DOCKS,point} from './world-expedition-model.mjs?v=worldAtlasMain1';
 const C=n=>new T.Color(n),cl=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 const lerp=(a,b,t)=>a.clone().lerp(b,cl(t));
 const grass=C(0x879954),warm=C(0xb0b774),forest=C(0x536e43),stone=C(0x8b8b7b),sand=C(0xc9b17d),dirt=C(0xc3a16c),snow=C(0xe5ece8),ice=C(0x92c0d3),red=C(0xb17a54),dark=C(0x4e5157),seaDeep=C(0x287ba8),seaShallow=C(0x61b5af);
@@ -41,7 +42,7 @@ function groundColor(t,dx,dz){
  color.multiplyScalar(.96+.13*Math.tanh(dx*.46-dz*.66)+.06*(wig-.5));
  return {color,soil:Math.max(path,1-cl(t.shore/2.8),t.dry??0,t.crack),cover:t.forest*.72};
 }
-export async function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
+export function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
  scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,132);
  scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);
  mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';
@@ -52,7 +53,7 @@ export async function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
  const seaBase=new T.PlaneGeometry(290,290);seaBase.rotateX(-Math.PI/2);
  seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[seaDeep.r,seaDeep.g,seaDeep.b]).flat(),3));
  const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=-.055;scene.add(farSea);bindDaylightWater(scene);
- const chunks=new Map();const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
+ const chunks=new Map();let repairProgress=0;const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
  const lakes=[];
  for(const l of LAKES.filter(l=>l.kind==='lake')){
   const g=new T.CircleGeometry(1,64);g.rotateX(-Math.PI/2);g.scale(l.rx*UNIT,1,l.rz*UNIT);const color=[];
@@ -105,16 +106,40 @@ export async function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }
   function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
-  if(hasLand)group.add(new T.Mesh(geom(pos,rgb,true),landMaterial));
+  let repairRows=null;
+  if(hasLand){
+   const landGeom=geom(pos,rgb,true),landMesh=new T.Mesh(landGeom,landMaterial);
+   group.add(landMesh);
+   // Cache only the vertices affected by the real fissure. No scene redraw
+   // pass and no per-frame sampling of the whole world.
+   if(stage<2&&samples.some(t=>t.crack>.001)){
+    repairRows=[];
+    for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){
+     const n=k*(N+1)+l,t=samples[n];if(t.crack<=.001)continue;
+     const x=x0+l*dx,z=z0+k*dz,healed=terrain(x,z,2);
+     const gx=(terrain(x+dx,z,2).y-terrain(x-dx,z,2).y)/(2*dx),gz=(terrain(x,z+dz,2).y-terrain(x,z-dz,2).y)/(2*dz);
+     const finish=groundColor(healed,gx,gz);
+     repairRows.push({n,from:t.y,to:healed.y,old:rgb.slice(n*3,n*3+3),color:[finish.color.r,finish.color.g,finish.color.b],soil:soil[n],newSoil:finish.soil});
+    }
+    repairRows={geometry:landGeom,rows:repairRows};
+   }
+  }
   if(hasSea)group.add(new T.Mesh(geom(waterPos,waterRGB,false),waterMaterial));
-  const g=meshData(),treeRows=[];
+  const g=meshData(),treeRows=[],props=[];
   if(hasLand){
    for(let a=Math.floor(x0/TREE_SPACING);a<=Math.ceil(x1/TREE_SPACING);a++)for(let b=Math.floor(z0/TREE_SPACING);b<=Math.ceil(z1/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage)});}}
-   if(treeRows.length&&atlas){
-    const woods=regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y});if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});group.add(woods);}
+   if(treeRows.length){
+    const woods=atlas&&regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y});
+    if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});group.add(woods);}
+    else for(const t of treeRows){
+     // Asset-load failure only: keep the physical trunks visible so that
+     // an invisible tree does not block the player. Normal trees use atlas.
+     cube(g,t.x,t.y,t.z,.35,t.sy*.60,.35,0x755943);
+     appendWeatheredStone(g,{x:t.x,y:t.y+t.sy*.45,z:t.z,rx:t.sx*.38,height:t.sy*.60,rz:t.sz*.38,color:0x587342});
+    }
    }
    for(const q of STRUCTURES.filter(q=>q.x>=x0&&q.x<x1&&q.z>=z0&&q.z<z1)){
-    const y=floor(q,stage);
+    const g=meshData(),y=floor(q,stage);
     // Contact foundations follow terrain rather than floating on a hillside.
     let low=y;for(const x of [-q.w/2,q.w/2])for(const z of [-q.d/2,q.d/2])low=Math.min(low,floor({x:q.x+x,z:q.z+z},stage));
     if(q.kind==='shrine'){arch(g,q.x,y,q.z);miniHouse(g,q.x,y,q.z-1.8,3.5,2.8,1.9,'inn');}
@@ -127,13 +152,16 @@ export async function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
      miniHouse(g,q.x,y,q.z,q.w,q.d,q.h,q.kind==='port'?'inn':q.kind==='kiln'?'gear':'fisher');
      if(q.kind==='kiln'){const kx=q.x+2.8,kz=q.z-1.1,ky=floor({x:kx,z:kz},stage);appendWeatheredStone(g,{x:kx,y:ky,z:kz,rx:1.4,height:1.8,rz:1.1,color:0x9f7557});cube(g,kx,ky,kz+1,1.0,.75,.12,0x453832);cube(g,kx,ky+1.35,kz,.48,.9,.48,0x916650);}
     }
+    if(g.p.length){const obj=mesh(g);obj.name='world-structure-'+q.id;group.add(obj);props.push(obj);}
    }
    // Cropped, cultivated strips beside Sawane's actual landmark.
    const farm=LANDMARKS.find(q=>q.id==='sawane');
    for(let r=0;r<4;r++){const qx=farm.x+4+r*1.15,qz=farm.z+3.4;if(qx<x0||qx>=x1||qz<z0||qz>=z1)continue;if(terrain(qx,qz,stage).kind!=='land')continue;const y=floor({x:qx,z:qz},stage);cube(g,qx,y+.03,qz,.95,.08,3.5,0x8c794e);for(let k=0;k<5;k++)cube(g,qx,y+.14,qz-1.3+k*.62,.55,.15,.30,0x88a64b);}
   }
+  const vista=artPoint(105,610);
+  if(vista.x>=x0&&vista.x<x1&&vista.z>=z0&&vista.z<z1)appendWeatheredStone(g,{x:vista.x,z:vista.z-.58,y:floor({x:vista.x,z:vista.z-.58},stage),rx:.72,height:.48,rz:.45,color:0x8a8979});
   if(g.p.length)group.add(mesh(g));
-  scene.add(group);const row={group,x:(x0+x1)/2,z:(z0+z1)/2,i,j,last:0};chunks.set(key,row);return row;
+  scene.add(group);const row={group,x:(x0+x1)/2,z:(z0+z1)/2,i,j,last:0,repairRows,clearance:createForegroundClearance(props,{soft})};chunks.set(key,row);if(repairProgress)applyRepair(row);return row;
  }
  // A chunk owns its tree materials and geometry, but shares terrain/sea/props
  // materials and atlas textures. Dispose owned GPU resources on eviction.
@@ -160,11 +188,29 @@ export async function makeExpeditionScene(scene,{soft=false,stage=0,atlas}={}){
   for(const r of rivers)r.o.position.set(p.x+delta(r.x,p.x,WORLD_WIDTH)-r.x,0,p.z+delta(r.z,p.z,WORLD_HEIGHT)-r.z);
   const sx=p.x+delta(STORM.x*UNIT,p.x,WORLD_WIDTH)-STORM.x*UNIT,sz=p.z+delta(STORM.z*UNIT,p.z,WORLD_HEIGHT)-STORM.z*UNIT;storm.position.set(sx,0,sz);
  }
+ function applyRepair(row){
+  if(!row.repairRows)return;
+  const {geometry:g,rows}=row.repairRows,p=g.attributes.position,c=g.attributes.color,soil=g.attributes.soilPaint;
+  for(const q of rows){
+   p.setY(q.n,mix(q.from,q.to,repairProgress));
+   c.setXYZ(q.n,...q.old.map((v,i)=>mix(v,q.color[i],repairProgress)));
+   soil.setX(q.n,mix(q.soil,q.newSoil,repairProgress));
+  }
+  p.needsUpdate=c.needsUpdate=soil.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+ }
+ function setRepairProgress(value){const next=cl(value);if(Math.abs(next-repairProgress)<.003&&next!==0&&next!==1)return;if(next===repairProgress)return;repairProgress=next;for(const row of chunks.values())applyRepair(row);}
  function setStage(value){if(stage===value)return;const before=stage;stage=value;bridge.visible=stage>=2;broken.visible=stage<2;storm.visible=stage<8;
   if((before<2)!==(stage<2)){for(const [k,o] of chunks){evict(o);chunks.delete(k);}updateKey='';}
  }
- function occlusion(hero,cam){for(const o of chunks.values()){const near=Boolean(hero&&o.group.visible&&Math.hypot(delta(o.x,hero.x,WORLD_WIDTH),delta(o.z,hero.z,WORLD_HEIGHT))<38);if(near||o.wasNear)o.group.traverse(n=>n.userData.updateOccludingCanopy?.(near?hero:null,cam));o.wasNear=near;}}
- return {update,setStage,occlusion,chunkCount:()=>chunks.size};
+ function occlusion(hero,cam,enemy=null){
+  const p=hero?new T.Vector3(hero.x,hero.y,hero.z):null,opponent=enemy?new T.Vector3(enemy.x,floor(enemy,stage)+.9,enemy.z):null;
+  for(const o of chunks.values()){
+   const near=Boolean(p&&o.group.visible&&Math.hypot(delta(o.x,p.x,WORLD_WIDTH),delta(o.z,p.z,WORLD_HEIGHT))<38);
+   if(near||o.wasNear){o.group.traverse(n=>n.userData.updateOccludingCanopy?.(near?p:null,cam.position,near?opponent:null));o.clearance(performance.now()/1000,cam,near?[hero,enemy].filter(Boolean):[],(x,z)=>floor({x,z},stage));}
+   o.wasNear=near;
+  }
+ }
+ return {update,setStage,setRepairProgress,occlusion,chunkCount:()=>chunks.size};
 }
 // Japanese wooden transport: reusable narrow double ended hull and cloth sail.
 export function makeWorldBoat(){
@@ -195,3 +241,4 @@ export function makeSpiritBird(){
  group.add(mesh(g));
  return {root:group,update(t){for(const {m,side} of wings)m.rotation.z=side*(.10+.34*Math.sin(t*5.4));}};
 }
+

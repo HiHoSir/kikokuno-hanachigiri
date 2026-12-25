@@ -169,7 +169,7 @@ export function checkpoint(stage){const id=['sawane','lake','earth','wind','fore
 // Landmarks remain on their open front approaches.
 export const STRUCTURES=Object.freeze(LANDMARKS.flatMap(q=>{
  const count=q.kind==='village'||q.kind==='kiln'?3:q.kind==='port'?2:1;
- const offsets=count===3?[[-3.1,-2.9],[3.3,-3.6],[0,-6.8]]:count===2?[[-3,-3.2],[3,-3.2]]:[[0,-3.8]];
+ const offsets=q.id==='sawane'?[[0,3.8]]:count===3?[[-3.1,-2.9],[3.3,-3.6],[0,-6.8]]:count===2?[[-3,-3.2],[3,-3.2]]:[[0,-3.8]];
  return offsets.map(([dx,dz],i)=>({id:q.id+'-'+i,kind:q.kind,name:q.name,x:q.x+dx,z:q.z+dz,w:q.kind==='castle'?5.4:q.kind==='tree'?1.6:3.4,d:q.kind==='castle'?4.5:2.55,h:q.kind==='castle'?3:1.95})).filter(a=>{const t=terrain(a.x,a.z,8);return t.kind==='land'&&t.shore>1.4&&t.ridge<.2&&t.crack<.1;});
 }));
 const hash=(i,j)=>{const n=Math.sin(i*71.169+j*37.411)*43758.545;return n-Math.floor(n);};
@@ -193,3 +193,4 @@ function propBlocks(p,stage){
  }
  return false;
 }
+
