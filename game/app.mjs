@@ -109,11 +109,13 @@ import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
 import {createMusic,sceneMusic} from './bgm.mjs?v=battleEvade1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=windConnect1';
+import {ambience} from './ambience.mjs?v=windSound1';
+import {createFieldCompass} from './field-compass.mjs?v=compassWind1';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=battleLoadStable1';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
+const updateFieldCompass=createFieldCompass($('field-compass'));
 installFurigana(document);
 const rubyButton=$('furigana');
 function showRubySetting(){const on=furiganaEnabled();rubyButton.setAttribute('aria-pressed',String(on));setRubyText(rubyButton,on?'ルビ 表示':'ルビ 非表示');}
@@ -1152,16 +1154,16 @@ if(debugConfig)prepareDebugBattle();
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
  if(graphicsContext.lost){
-  clear();skirmish?.clock(now,'cinematicPause');sound.silence();game.dataset.graphicsContext='lost';requestAnimationFrame(frame);return;
+  updateFieldCompass(zone,false);clear();skirmish?.clock(now,'cinematicPause');sound.silence();game.dataset.graphicsContext='lost';requestAnimationFrame(frame);return;
  }
  if(graphicsContext.takeRestored()){
   windPacer.reset();
   clear();skirmish?.clock(now,'cinematicPause');drawSize=null;resize();delete game.dataset.graphicsContext;
  }
 
- if(lakeRooms.active){sound.silence();requestAnimationFrame(frame);return;}
- if(earthMovie){sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
- if(cinema==='waiting'){music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
+ if(lakeRooms.active){updateFieldCompass(zone,false);sound.silence();requestAnimationFrame(frame);return;}
+ if(earthMovie){updateFieldCompass(zone,false);sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
+ if(cinema==='waiting'){updateFieldCompass(zone,false);music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
  if(earthCutaway?.ringAge!=null&&talk&&!earthSceneFade&&!document.hidden){earthCutaway.ringAge+=dt;if(earthCutaway.ringAge>=EARTH_BELL_RING_SECONDS){earthCutaway.ringAge=null;closeDialog();}}
  updateEarthSceneFade(dt);
@@ -1538,6 +1540,7 @@ function frame(now){
  const s=teaAction||connection||skirmish||voyage||earthEmergence||earthSceneFade||earthCutaway?null:actionTarget();
  if(talk){const subjects=[!earthCutaway&&{x:display.x,y:floor,z:display.z}];const elder=zone==='valley'?stage.castPositions?.find(p=>p[3]===(talk.npcId??s?.id)):null;const person=(elder?{x:elder[0],z:elder[1]}:null)??stage.residentPositions?.get(talk.npcId??s?.id)??EARTH_RESIDENTS.find(p=>zone==='earth'&&p.id===(talk.npcId??s?.id))??((talk.npcId??s?.id)==='tenyo-shirotae'?SHIROTAE_POSITION:null);if(person&&Number.isFinite(person.x))subjects.push({x:person.x,y:zone==='valley'?surfaceHeight(person.x,person.z,cellSize):stage.height(person.x,person.z),z:person.z});if(zone==='clay'&&earthAwake&&!earthResolved)subjects.push({x:GUARDIAN_AT.x,y:stage.height(GUARDIAN_AT.x,GUARDIAN_AT.z),z:GUARDIAN_AT.z,height:3,radius:1.2});if(zone==='lake'&&lookMizuchi)subjects.push({x:MIZUCHI_POOL.x,y:streamY(MIZUCHI_POOL.x),z:MIZUCHI_POOL.z,height:2.8,radius:2});if(earthCutaway)subjects.push({x:EARTH_DISPLAY_BELL.x,y:stage.height(EARTH_DISPLAY_BELL.x,EARTH_DISPLAY_BELL.z),z:EARTH_DISPLAY_BELL.z-1,height:1.8,radius:1.2});placeDialogue($('story'),game,cam,subjects,walkAnchor,showIsland?['bottom']:undefined);}
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
+ updateFieldCompass(zone,visible&&explorationFrame&&!debugConfig,cam.position,look);
  const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];
  flags.update(flagIds,s?.id);
  if(gardenFlag){

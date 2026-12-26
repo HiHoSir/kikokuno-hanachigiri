@@ -36,6 +36,7 @@ export async function checkWindTeaRoom(page,name,game){
  await steer(readOuter,{x:door.x,z:door.front+.34},.04,()=>outer.isVisible());
  await roomReady();
  await roomFrame().locator('#view[data-ready=true][data-place=tea]').waitFor({timeout:120000});
+ await page.locator('#field-compass').waitFor({state:'hidden',timeout:30000});
  assert.equal(await page.locator('iframe.lake-room__frame').getAttribute('title'),'峠の茶屋');
  assert.equal(await game.getAttribute('data-scene-loads'),loadCount);
  await page.screenshot({path:'test-results/'+name+'-wind-teahouse-indoor.png'});

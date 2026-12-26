@@ -1,4 +1,4 @@
-import {windTerrain,windBridgeAt} from './wind-field-model.mjs?v=windConnect1';
+import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=natureAir1';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=inspectReach1';
 import {deepLake,shore as coastEdge} from './overland.mjs?v=inspectReach1';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=inspectReach1';
@@ -59,8 +59,25 @@ export function acousticZoneMix(zone,p,yaw){
 // Separate recorded loops let the sound follow the physical water and vegetation.
 // Values are gain coefficients for the already-quiet Sound files, not generated sound.
 export const AMBIENCE_SOURCES=Object.freeze({
- stream:'stream',lake:'lake',surf:'surf',wind:'wind',forest:'forest',paddy:'paddy',cave:'drips'
+ stream:'stream',lake:'lake',surf:'surf',wind:'wind',forest:'forest',paddy:'paddy',cave:'drips',ridgeWind:'ridge-wind',bridgeWind:'bridge-wind'
 });
+// Wind areas share geography rather than map-specific sound triggers. The
+// actual bridge deck and sheltered precincts determine the crossfade weights.
+const smooth=(a,b,x)=>{const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f);};
+const bridgeLength=Math.hypot(WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,WIND_BRIDGE.b.z-WIND_BRIDGE.a.z);
+const tea=WIND_STOPS.find(s=>s.id==='ridge-teahouse');
+export function windAmbienceProfile(p,t){
+ const {along,side}=bridgeCoordinates(p);
+ const deckDistance=Math.hypot(Math.max(0,-along-WIND_BRIDGE.extend,along-bridgeLength-WIND_BRIDGE.extend),Math.max(0,Math.abs(side)-WIND_BRIDGE.width));
+ const bridge=1-smooth(.6,10,deckDistance);
+ // Ramp in at the restored-field connection; fade while taking shelter near
+ // the teahouse and village. Indoor ambience is already silenced by app.mjs.
+ const entry=t.region==='corridor'?smooth(WIND_ENTRY.x-3,WIND_ENTRY.x+12,p.x):t.region==='wind'?1:0;
+ const teaCover=1-smooth(1,8,Math.hypot(p.x-tea.x,p.z-tea.z));
+ const villageCover=1-smooth(2,10,Math.hypot(p.x-WIND_VILLAGE.x,p.z-WIND_VILLAGE.z));
+ const shelter=Math.max(teaCover*.57,villageCover*.65);
+ return {base:.28*(1-smooth(0,.6,entry))*smooth(10,13,deckDistance),ridge:.68*entry*(1-shelter)*(1-bridge),bridge:.89*bridge,forest:smooth(10,13,deckDistance)};
+}
 export function recordedAmbienceMix(zone,p,yaw){
  const result=Object.fromEntries(Object.keys(AMBIENCE_SOURCES).map(key=>[key,{gain:0,pan:0}]));
  const near=(distance,r)=>clamp(1-distance/r,0,1),pan=dx=>Math.tanh(dx/7)*Math.cos(yaw)*.72;
@@ -89,7 +106,15 @@ export function recordedAmbienceMix(zone,p,yaw){
    put('lake',.66*edge**2,.12);put('stream',.68*stream**2+.29*spring**2,.12);
    put('forest',.22*(1-.6*Math.max(stream,spring)),-.15);put('wind',.17);break;
   }
-  case 'windfield':{const t=windTerrain(p.x,p.z),sea=windBridgeAt(p)?1:near(Math.abs(t.shore),12);put('surf',.72*sea**2,.20);put('wind',.45);put('forest',.20*t.forest,-.12);break;}
+  case 'windfield':{
+   const t=windTerrain(p.x,p.z),w=windAmbienceProfile(p,t),sea=Math.max(w.bridge/.89,near(Math.abs(t.shore),12));
+   // The wind direction matches the coastal tree motion. Mix a broad stereo
+   // field with only a slight bias, never a hard left/right gust in headphones.
+   const windPan=clamp((.94*Math.cos(yaw)-.342*Math.sin(yaw))*.16,-.16,.16);
+   put('surf',.72*sea**2,.20);put('wind',w.base);
+   put('ridgeWind',w.ridge,windPan);put('bridgeWind',w.bridge,windPan);
+   put('forest',.20*t.forest*w.forest,-.12);break;
+  }
   case 'earth':case 'earthland':put('wind',.23);put('forest',.15,.14);break;
   case 'clay':{
    const spring=near(Math.hypot(p.x-CLAY_SPRING.x,p.z-CLAY_SPRING.z),8);
@@ -140,7 +165,7 @@ export function ambience(withInsects=true){
   if(pending.has(key)||active.has(key)||performance.now()<(retryAt.get(key)??0))return;
   const request=new AbortController();pending.set(key,request);
   try{
-   const url=new URL('./assets/ambience/'+AMBIENCE_SOURCES[key]+'.mp3?v=natureVictory1',import.meta.url);
+   const url=new URL('./assets/ambience/'+AMBIENCE_SOURCES[key]+'.mp3?v='+(['ridgeWind','bridgeWind'].includes(key)?'windSound1':'natureVictory1'),import.meta.url);
    const response=await fetch(url,{signal:request.signal});
    if(!response.ok)throw Error('Ambience HTTP '+response.status);
    const buffer=await ctx.decodeAudioData(await response.arrayBuffer());

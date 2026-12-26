@@ -117,7 +117,18 @@ for(const [name,engine] of engines){
    await page.locator('#game[data-ready=true][data-x][data-z]').waitFor({timeout:120000});
    console.log(name+' wind start '+spot,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z})));
   };
-  await windStart('westwind');
+  async function assertCompass(){
+   await page.locator('#field-compass:not([hidden])').waitFor({timeout:30000});
+   const sample=await game.evaluate(e=>{
+    const c=JSON.parse(e.dataset.fieldCamera),node=e.querySelector('#field-compass'),r=node.getBoundingClientRect();
+    const dx=c.focus[0]-c.eye[0],dz=c.focus[2]-c.eye[2];
+    return {actual:Number(node.querySelector('[data-compass-dial]').getAttribute('transform').split('(')[1].split(' ')[0]),expected:-Math.atan2(dx,-dz)*180/Math.PI,rect:{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width},w:innerWidth,h:innerHeight,pointer:getComputedStyle(node).pointerEvents};
+   });
+   assert.ok(Math.abs(sample.actual-sample.expected)<.05,'compass follows the rendered camera '+JSON.stringify(sample));
+   assert.ok(sample.rect.width>0&&sample.rect.width<=68&&sample.rect.left>=0&&sample.rect.right<=sample.w&&sample.rect.top>=0&&sample.rect.bottom<=sample.h,'compass is inside viewport');
+   assert.equal(sample.pointer,'none');
+  }
+  await windStart('westwind');await assertCompass();
   assert.equal(await game.getAttribute('data-zone'),'world');
   const loads=await game.getAttribute('data-scene-loads');
   assert.ok(loads,'scene load counter must be present');
@@ -188,7 +199,11 @@ for(const [name,engine] of engines){
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
   await page.screenshot({path:'test-results/'+name+'-wind-island-wide.png'});
   await page.setViewportSize({width:393,height:852});
-  await page.waitForTimeout(800);await page.screenshot({path:'test-results/'+name+'-wind-island-portrait.png'});
+  await page.waitForTimeout(800);await assertCompass();await page.screenshot({path:'test-results/'+name+'-wind-island-portrait.png'});
+  await page.locator('#hero-status-button:not([disabled])').tap();
+  await page.locator('#hero-status-panel[open]').waitFor({timeout:30000});
+  await page.locator('#field-compass').waitFor({state:'hidden',timeout:30000});
+  await page.locator('[data-menu-close]').tap();await assertCompass();
   assert.equal(await game.getAttribute('data-zone'),'world');
   assert.deepEqual(errors,[]);
   async function assertLocalRoadView(){
@@ -197,6 +212,7 @@ for(const [name,engine] of engines){
    const expected=localExplorationPose(sample,()=>sample.y,sample.camera.aspect);
    assert.ok(Math.abs(sample.camera.fov-explorationLens(sample.camera.aspect))<.01);
    assert.ok(Math.hypot(...sample.camera.eye.map((v,i)=>v-expected.eye[i]))<.20,'view must be the actual shared village camera');
+   await assertCompass();
   }
   // Optional roadside sites are independently loaded at their actual
   // approach positions, using the production action and dialogue surfaces.
@@ -204,6 +220,7 @@ for(const [name,engine] of engines){
   await page.locator('#game[data-at="wind-dosojin-tea"]').waitFor({timeout:90000});
   await page.screenshot({path:'test-results/'+name+'-wind-dosojin.png'});
   await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
+  await page.locator('#field-compass').waitFor({state:'hidden',timeout:30000});
   const textWithoutRuby=()=>page.locator('#line').evaluate(e=>{const n=e.cloneNode(true);n.querySelectorAll('rt,rp').forEach(r=>r.remove());return n.textContent;});
   assert.match(await textWithoutRuby(),/道祖神/);
   await page.locator('#line').tap();assert.match(await textWithoutRuby(),/峠の茶屋/);
@@ -272,7 +289,7 @@ for(const [name,engine] of engines){
   await page.waitForTimeout(220);
   const yard=toContinuousWorld({x:190.5,z:139.2}),junction=toContinuousWorld({x:184.8,z:138}),road=toContinuousWorld({x:184.2,z:146});
   await drive(junction);await drive(road);
-  await page.locator('#game[data-road-camera-weight="0.000"][data-yaw="-0.390"]').waitFor({timeout:35000});
+  await page.locator('#game[data-road-camera-weight="0.000"][data-yaw="-0.390"]').waitFor({timeout:35000});await assertCompass();
   assert.equal(JSON.parse(await game.getAttribute('data-field-camera')).fov,72);assert.ok(intermediate,'camera must blend, not cut');
   await drive(junction);await drive(yard);await page.waitForTimeout(800);await assertLocalRoadView();
   await checkWindTeaRoom(page,name,game);

@@ -92,7 +92,7 @@ test('the wind region keeps all contextual ruby and uses recorded wind and water
   for(const [s,r] of rows)if(/\p{Script=Han}/u.test(s))assert.ok(r,phrase);
  }
  const deck={x:(W.WIND_BRIDGE.a.x+W.WIND_BRIDGE.b.x)/2,z:(W.WIND_BRIDGE.a.z+W.WIND_BRIDGE.b.z)/2};
- const mix=recordedAmbienceMix('windfield',deck,-.39);assert.ok(mix.surf.gain>.5&&mix.wind.gain>.3);
+ const mix=recordedAmbienceMix('windfield',deck,-.39);assert.ok(mix.surf.gain>.5&&mix.bridgeWind.gain>.5);
 });
 test('the direct region does not regenerate trees on the existing western terrain',()=>{
  for(let i=17;i<38;i++)for(let j=30;j<50;j++){
