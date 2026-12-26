@@ -1,6 +1,6 @@
 import {itemDescription} from '../../../../game/inventory.mjs?v=treasure1';
-import {furiganaPrompt} from '../../../../game/furigana.mjs?v=statNames1';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=natureAir1';
+import {furiganaPrompt} from '../../../../game/furigana.mjs?v=windVillage1';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=windVillage1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=contactLine1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
@@ -12,7 +12,7 @@ export function roomSession(search,bridge){
 export function roomArrival(plan,session){
  if(session?.rescued&&plan.id==='inn')return plan.targets.find(([name])=>name==='桐の間').slice(1);
  const position=session?.bridge?.interior;
- if(position?.id===plan.id&&plan.clear(position.x,position.z))return [position.x,position.z];
+ if(position?.id===(session?.bridge?.instanceId??plan.id)&&plan.clear(position.x,position.z))return [position.x,position.z];
  return [...plan.spawn];
 }
 
@@ -35,7 +35,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   if(!state){confirm.disabled=true;return;}
   stats.textContent=`所持金 ${state.money}両　体 ${state.hp}/${state.maxHp}　技 ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
-   title.textContent=bridge.restTea?'茶屋の店員':'茶店娘';
+   title.textContent=bridge.instanceId==='bridge-tool-shop'?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘';
    details.textContent=`${state.itemName}　${state.price}両（体力を${state.itemRecovery}回復、ふくろ ${state.items}）`;
    confirm.textContent='買う';
    confirm.disabled=state.money<state.price||state.items>=state.maxItems;
@@ -78,7 +78,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  return ()=>{
   if(dialog.open)return;
   beforeOpen();
-  result.textContent=room==='tea'?'いらっしゃいませ。お茶とお団子はいかがですか？':'いらっしゃいませ。お泊まりですか？';
+  result.textContent=room==='tea'?(bridge.instanceId==='bridge-tool-shop'?'いらっしゃい。旅の道具はいかがですか？':'いらっしゃいませ。お茶とお団子はいかがですか？'):'いらっしゃいませ。お泊まりですか？';
   refresh();dialog.showModal();
  };
 }
@@ -101,3 +101,4 @@ function gearRoomService(dialog,bridge,beforeOpen){
  }
  return ()=>{if(dialog.open)return;beforeOpen();title.textContent='兵具屋の店主';details.textContent='旅の装備かい？　身を守る道具も揃えておくといいぞ。';result.textContent='';confirm.hidden=true;list.hidden=false;dialog.showModal();refresh();};
 }
+

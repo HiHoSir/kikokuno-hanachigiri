@@ -81,7 +81,7 @@ const visiblePart=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return
 
 // Scenery-side visibility: group each building plus its attachments as one
 // object. No character-shaped cutouts, camera change, or new render target.
-export function createForegroundClearance(meshes,{opacity=FOREGROUND_OPACITY,soft=false,attachments=new Map()}={}){
+export function createForegroundClearance(meshes,{opacity=FOREGROUND_OPACITY,soft=false,attachments=new Map(),samples=null}={}){
  const entries=meshes.map(o=>{
   const parts=[],capture=p=>{if(p.isMesh&&!(p.material.transparent&&!p.material.depthWrite))parts.push(p);};
   o.traverse(capture);attachments.get(o)?.traverse(capture);
@@ -90,9 +90,9 @@ export function createForegroundClearance(meshes,{opacity=FOREGROUND_OPACITY,sof
   box.expandByScalar(.08);
   return {box,parts,apply:parts.map(source=>createObjectFade(source,{soft})),alpha:1};
  });
- return trackForeground(entries,opacity);
+ return trackForeground(entries,opacity,samples);
 }
-function trackForeground(entries,opacity=FOREGROUND_OPACITY){
+function trackForeground(entries,opacity=FOREGROUND_OPACITY,samples=null){
  const ray=new T.Raycaster(),aim=new T.Vector3(),hit=new T.Vector3(),dir=new T.Vector3();
  let last=-Infinity;
  return function update(t,camera,targets,height){
@@ -102,7 +102,7 @@ function trackForeground(entries,opacity=FOREGROUND_OPACITY){
   for(const e of entries){
    const hides=targets?.some(p=>{
      if(!p)return false;
-     for(const y of [.23,.78,1.33]){
+     for(const y of samples??[.23,.78,1.33]){
       aim.set(p.x,height(p.x,p.z)+y,p.z);
       dir.subVectors(aim,eye);const dist=dir.length();if(dist<.10)continue;
       ray.set(eye,dir.multiplyScalar(1/dist));ray.near=.08;ray.far=dist-.04;
@@ -184,3 +184,4 @@ export function createBatchedForegroundClearance(groups,{soft=false}={}){
   dirty.clear();
  };
 }
+

@@ -17,7 +17,9 @@ test('each approved roadside point uses exactly the shared village rig; ordinary
    assert.equal(q.yaw,initialYaw);
    assert.deepEqual(C.roadsideExplorationFrame(p,height,aspect,'world',true).pose,overlandBattleBasePose(p,height(p.x,p.z),aspect));
   }
-  for(const p of [{x:60,z:-10},toContinuousWorld(WIND_BRIDGE.a),toContinuousWorld(WIND_BRIDGE.b)]){
+  // Bridge ends now explicitly blend into the approved horizon view; keep
+  // the unchanged old field outside the authored bridge approach.
+  for(const p of [{x:60,z:-10},toContinuousWorld({x:164,z:165}),toContinuousWorld({x:224,z:49})]){
    const q=C.roadsideExplorationFrame(p,height,aspect,'world',false);
    assert.equal(q.weight,0);assert.equal(q.yaw,OVERLAND_YAW);
    assert.deepEqual(q.pose,lookOverland(p,height(p.x,p.z),aspect));

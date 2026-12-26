@@ -1,5 +1,6 @@
-import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=seamlessWorld1';
-import {setRubyText} from './furigana.mjs?v=windConnect1';
+import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=windVillage1';
+import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=windVillage1';
+import {setRubyText} from './furigana.mjs?v=windVillage1';
 
 export const ARRIVAL_CAPTION_MS=2350;
 const areaNames={
@@ -9,7 +10,7 @@ const areaNames={
 };
 export function areaCaptionName(zone,point={}){
  if(zone==='world'&&inWindRegion(point))return areaCaptionName('windfield',toWindAtlas(point));
- if(zone==='windfield'&&Number.isFinite(point.x)&&Number.isFinite(point.z)){if(windBridgeAt(point))return '風鳴き橋';if(windTerrain(point.x,point.z).region==='wind')return '空鏡島';}
+ if(zone==='windfield'&&Number.isFinite(point.x)&&Number.isFinite(point.z)){if(windBridgeAt(point))return '風鳴き橋';if(bridgeVillagePrecinct(point))return '橋守の里';if(windTerrain(point.x,point.z).region==='wind')return '空鏡島';}
  if(zone==='lake'){
   if(point.x>17)return '湖の対岸';
   if(point.x<-24)return '蛟の淵';
@@ -35,3 +36,4 @@ export function createArrivalCaption(element,{write=setRubyText,schedule=setTime
   }
  };
 }
+

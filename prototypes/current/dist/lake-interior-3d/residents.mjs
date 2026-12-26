@@ -1,8 +1,8 @@
 import {registerNpcFacing,updateNpcFacing} from '../../../../game/npc-conversation.mjs?v=npcShared1';
 import {facingTarget} from '../../../../game/interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../../../game/character-cel.mjs?v=contactGrade1';
-import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=npcShared1';
-import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=lakeUniqueCast1';
+import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=windVillage1';
+import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=windVillage1';
 import {toWorld} from './plans.mjs?v=contactLine1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
@@ -14,7 +14,15 @@ const CAST=Object.freeze(Object.fromEntries(Object.entries({
  tea:{id:'tea-guest',x:247,z:130,yaw:-.82,r:.21,approach:{x:223,z:130},name:'茶店の客',line:'今日は舟が出ないから、いつもより静かね。こういう日は団子を食べながら一休みするの。'},
  inn:{id:'inn-traveller',x:226,z:318,yaw:1.2,r:.21,approach:{x:255,z:318},name:'宿の旅人',line:'湖の向こうまで行くつもりだったんだが、舟が出ないって聞いてな。水が戻るまで、ここで待つことにしたよ。'}
 }).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,asset:WARDROBES[npc.id].asset,wardrobe:npc.id,approach:Object.freeze(npc.approach)})])])));
-export const roomResidents=(id,travellerDeparted=false,zone='lake')=>{
+const WIND_CAST=Object.freeze({
+ 'bridge-keeper-home':{id:'bridge-keeper-son',name:'橋守の息子',line:'父ちゃんは橋の具合を見に行ったよ。風が弱まるといいな。'},
+ 'bridge-home-a':{id:'bridge-home-a-daughter',name:'里の娘',line:'風車の紙を折るのを手伝っているの。向こうの里にも届けたいな。'},
+ 'bridge-home-b':{id:'bridge-home-b-weaver',name:'里の織り手',line:'風が強いから洗濯物は家の中で干しているんだ。'},
+ 'bridge-tool-shop':{id:'bridge-shop-customer',name:'旅の客',line:'橋を渡る前に道具をそろえておかないとね。'},
+ 'bridge-inn':{id:'bridge-inn-guest',name:'旅人',line:'風が静まるまで、ここで待つことにしたよ。'}
+});
+export const roomResidents=(id,travellerDeparted=false,zone='lake',instanceId=null)=>{
+ if(instanceId&&Object.hasOwn(WIND_CAST,instanceId))return (CAST[id]??[]).map(n=>({...n,...WIND_CAST[instanceId],wardrobe:WIND_CAST[instanceId].id}));
  const cast=(CAST[id]??[]).filter(n=>!travellerDeparted||n.id!=='inn-traveller');
  return id==='tea'&&['world','windfield'].includes(zone)?cast.map(n=>({...n,id:'wind-indoor-guest',name:'茶屋の客',line:'ここで　ひとやすみ　しているんだ。'})):cast;
 };
@@ -49,8 +57,8 @@ export function roomTarget(plan,p,residents,heading){
  if(best?.title==='受付'||best?.title==='注文台'||best?.title==='兵具の受付')best.label='話す';
  return best;
 }
-export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted=false,zone='lake'){
- const members=(await Promise.all(roomResidents(plan.id,travellerDeparted,zone).map(async npc=>{
+export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted=false,zone='lake',instanceId=null){
+ const members=(await Promise.all(roomResidents(plan.id,travellerDeparted,zone,instanceId).map(async npc=>{
   try{
    const {geometry,texture}=await loadLakeResidentModel(npc);
    const actor=fitWardrobe(celActor(geometry,3,false,null,texture),geometry,npc.wardrobe),shadow=makeShadow();
@@ -70,3 +78,4 @@ export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted
   }
  };
 }
+

@@ -1,8 +1,8 @@
-import {createArrivalCaption} from './arrival-caption.mjs?v=battleEvade1';
-import {installFurigana} from './furigana.mjs?v=statNames1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=windVillage1';
+import {installFurigana} from './furigana.mjs?v=windVillage1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
-import {roomPlotFor,isWindTeaRoom} from './room-entrances.mjs?v=roadTeaRoom1';
+import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=windVillage1';
 const styles='.lake-room__night{position:absolute;inset:0;z-index:2;background:#000;visibility:hidden;opacity:0;pointer-events:none}.lake-room__night[data-stage]{visibility:visible;pointer-events:auto;transition:opacity '+INN_MORNING.fade+'ms linear}.lake-room__night[data-stage=out]{opacity:1}@media(prefers-reduced-motion:reduce){.lake-room__night[data-stage]{transition:none}}.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#080b09;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room[data-in-room][open]{grid-template-rows:minmax(0,1fr)}.lake-room[data-in-room] .lake-room__bar{display:none}.lake-room>.arrival-caption{position:absolute;pointer-events:none;z-index:3}.lake-room::backdrop{background:#080b09}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#111713}.lake-room__bar button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#080b09;visibility:hidden;opacity:0;transition:opacity 170ms ease-out}.lake-room[data-transition=ready] .lake-room__frame{visibility:visible;opacity:1}.lake-room[data-transition=leaving] .lake-room__frame{visibility:visible;opacity:0}.lake-room__veil{position:fixed;inset:0;background:#080b09;z-index:59;pointer-events:none}.lake-room__veil[data-fade]{animation:lake-uncover 170ms ease-out both}@keyframes lake-uncover{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.lake-room__frame{transition:none}.lake-room__veil[data-fade]{animation:none}}';
 export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,readGear,transactGear,innPrice,rest,restTea,crow,hasRecord,record,openMenu,onClose}){
  const doc=host.ownerDocument,dlg=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('p'),exit=doc.createElement('button'),style=doc.createElement('style');
@@ -33,7 +33,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
  };
  exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();if(!exit.hidden)close();});dlg.addEventListener('close',()=>{if(!dlg.open)finish();});
  function open(room,{rescueLoss=null,interior=null,label:overrideLabel=null,travellerDeparted=false,zone='lake'}={}){
-  const plot=roomPlotFor(zone,room);
+  const plot=roomPlotFor(zone,room),template=roomTemplateFor(zone,room);
   if(id||!plot)return false;
   veil?.remove();veil=null;
   prior=doc.activeElement;id=room;delete dlg.dataset.inRoom;dlg.dataset.transition='loading';exit.hidden=false;exit.textContent=isWindTeaRoom(zone,room)?'街道へ戻る':'村へ戻る';
@@ -58,26 +58,27 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    };
    if(!openMenu({...paused.snapshot,id:room},release))release();
   };
-  const bridge={room,zone,interior,travellerDeparted,inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
+  const bridge={room:template,instanceId:room,zone,interior,travellerDeparted,inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
    if(ready()&&!morning.busy)close();
   },presented:(failed=false)=>{
    if(!stillOpen()||dlg.dataset.transition!=='loading')return;
    dlg.dataset.transition='ready';
    if(!failed){arrivalCaption.show(label);exit.hidden=true;dlg.dataset.inRoom="";f.focus({preventScroll:true});}
   }};
-  if(room==='tea'||room==='inn')bridge.readShop=()=>stillOpen()?readShop():null;
-  if(room==='gear')Object.assign(bridge,{readGear:()=>ready()?readGear?.():null,transactGear:(id,mode)=>ready()?transactGear?.(id,mode):'店は閉まっています。'});
-  if(room==='tea'){bridge.buyDumpling=()=>stillOpen()?buyDumpling():'店は閉まっています。';bridge.buyItem=id=>ready()?buyItem?.(id):'店は閉まっています。';}
+  if(template==='tea'||template==='inn')bridge.readShop=()=>stillOpen()?readShop():null;
+  if(template==='gear')Object.assign(bridge,{readGear:()=>ready()?readGear?.():null,transactGear:(id,mode)=>ready()?transactGear?.(id,mode):'店は閉まっています。'});
+  if(template==='tea'){bridge.buyDumpling=()=>stillOpen()?buyDumpling():'店は閉まっています。';bridge.buyItem=id=>ready()?buyItem?.(id):'店は閉まっています。';}
   if(isWindTeaRoom(zone,room)&&restTea)bridge.restTea=()=>ready()?restTea():'今は休めません。';
-  if(room==='inn')Object.assign(bridge,{price:innPrice,rescueLoss,hasRecord,record:snapshot=>ready()&&!morning.busy?record({...snapshot,id:room}):'今は記録できません。',rest:wake=>morning.run(()=>{if(ready())wake();})});
+  if(template==='inn')Object.assign(bridge,{price:innPrice,rescueLoss,hasRecord,record:snapshot=>ready()&&!morning.busy?record({...snapshot,id:room}):'今は記録できません。',rest:wake=>morning.run(()=>{if(ready())wake();})});
   Object.defineProperty(f,'lakeRoomBridge',{value:Object.freeze(bridge)});
   f.addEventListener('load',()=>{
    if(!stillOpen())return;const inner=f.contentDocument;if(!inner)return;
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','roadTeaRoom1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','windVillage1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};
 }
+

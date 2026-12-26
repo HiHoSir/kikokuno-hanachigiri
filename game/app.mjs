@@ -1,12 +1,12 @@
-import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=roadTeaRoom1';
+import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=windVillage1';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
-import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=natureAir1';
+import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=windVillage1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=localCastShadow1';
-import {buildConnectedWind,buildWindField} from './wind-field-scene.mjs?v=waterPresence2';
-import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=natureAir1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=natureAir1';
-import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,windTeaAction} from './wind-field-text.mjs?v=natureAir1';
+import {buildConnectedWind,buildWindField} from './wind-field-scene.mjs?v=windVillage1';
+import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=windVillage1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=windVillage1';
+import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,windTeaAction} from './wind-field-text.mjs?v=windVillage1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
@@ -24,7 +24,7 @@ import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.m
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyScale1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=seamlessWorld1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=windVillage1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=guardianRise1';
 import {walkingTransition} from './map-transitions.mjs?v=seamlessWorld1';
@@ -34,7 +34,7 @@ import {isEarthZone,earthAction,walkEarth,earthWalkable,EARTH_RESIDENTS,EARTH_ST
 import {loadClayTextures} from './clay-scenery.mjs?v=waterPresence2';
 import {buildEarthScene} from './earth-scene.mjs?v=waterPresence2';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=natureAir1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=windVillage1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=inspectReach1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=waterPresence2';
@@ -52,10 +52,10 @@ import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=thumbUI1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
-import {LAKE_INN,EARTH_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=inspectReach1';
-import {createLakeRooms} from './lake-rooms.mjs?v=roadTeaRoom1';
+import {LAKE_INN,EARTH_INN,BRIDGE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=windVillage1';
+import {createLakeRooms} from './lake-rooms.mjs?v=windVillage1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
-import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=roadsideView1';
+import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=windVillage1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
 import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=treasure1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=battleEvade1';
@@ -71,7 +71,7 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=roadTeaRoom1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=windVillage1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=rockPaint1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=vistaMarker1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=inspectReach1';
@@ -79,7 +79,7 @@ import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
 import {buildLakeside} from './lakeside-scene.mjs?v=waterPresence2';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=rockPaint1';
-import {residentTalk} from './lake-residents.mjs?v=npcShared1';
+import {residentTalk} from './lake-residents.mjs?v=windVillage1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake} from './lakeside.mjs?v=inspectReach1';
 import {buildOverland} from './overland-scene.mjs?v=waterPresence2';
@@ -628,7 +628,7 @@ const lakeRooms=createLakeRooms(game,{
  },
  readShop:()=>{const heroStats=heroGrowth(heart);return {
   money,hp:combatVitals.hp,maxHp:heroStats.hp,mp:combatVitals.mp,maxMp:heroStats.mp,
-  items:countItem(combatVitals,'bag','dumpling'),itemName:ITEM_NAME,price:ITEM_DEFS.dumpling.price,itemRecovery:ITEM_DEFS.dumpling.hp,maxItems:BAG_LIMIT,goods:zone==='world'||zone==='windfield'?shopItems(combatVitals,zone).filter(i=>i.id==='dumpling'):shopItems(combatVitals,zone)
+  items:countItem(combatVitals,'bag','dumpling'),itemName:ITEM_NAME,price:ITEM_DEFS.dumpling.price,itemRecovery:ITEM_DEFS.dumpling.hp,maxItems:BAG_LIMIT,goods:(zone==='world'||zone==='windfield')&&lakeRooms.active!=='bridge-tool-shop'?shopItems(combatVitals,zone).filter(i=>i.id==='dumpling'):shopItems(combatVitals,zone)
  };},
  buyDumpling:()=>{
   const bought=buyShopItem(money,combatVitals,'dumpling',zone);money=bought.money;combatVitals=bought.vitals;
@@ -642,10 +642,10 @@ const lakeRooms=createLakeRooms(game,{
  record:interior=>saveRecord(interior),
  openMenu:(interior,release)=>openFieldMenu({interior,release}),
  rest:()=>{
-  const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart),zone==='earth'?'土鈴の宿':'湖畔の宿');
+  const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart),lakeRooms.active===BRIDGE_INN?'橋守の宿':zone==='earth'?'土鈴の宿':'湖畔の宿');
   money=rested.money;combatVitals=rested.vitals;
   if(rested.stayed){
-   lastInn=zone==='earth'?EARTH_INN:LAKE_INN;
+   lastInn=lakeRooms.active===BRIDGE_INN?BRIDGE_INN:zone==='earth'?EARTH_INN:LAKE_INN;
    writeSuspend(browserStorage(),checkpointState(innCheckpoint(lastInn)));
   }
   return {stayed:rested.stayed,notice:rested.notice};
@@ -668,7 +668,7 @@ function refreshFieldMenu(){
  const allowed=!roomMenu&&canRecordAt(zone);
  recordButton.disabled=!allowed;
  suspendButton.disabled=false;
- $('record-help').textContent=roomMenu?.interior.id==='inn'?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
+ $('record-help').textContent=['inn',BRIDGE_INN].includes(roomMenu?.interior.id)?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
  const grown=equippedHero(heart,equipment);
  const values={...statusValues(grown,combatVitals),heart:String(heart),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:'緋月 '+carriedTotal(combatVitals)+'/'+CARRY_LIMIT+' 個・ふくろあり'};
  for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
@@ -1144,9 +1144,10 @@ if(exploreDebug){
   applyCheckpoint({zone:'world',...OVERLAND_START,face:[-.36,-.933],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true});endOpening();
  }
  const windDebug=new URLSearchParams(location.search).get('exploreStart');
- if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&['westwind','windseam','earthland','windfield','windbridge','windisland','windcape','windtea','windmonument','winddosojin','winddosojinisland'].includes(windDebug)){
-  const roadPreview={'windcape':{x:181.1,z:154.7},'windtea':WIND_STOPS[1].approach,'windmonument':{x:192.1,z:102.6},'winddosojin':WIND_DOSOJIN[0].approach,'winddosojinisland':WIND_DOSOJIN[1].approach}[windDebug];
-  const p=roadPreview??(windDebug==='westwind'?EARTH_NEXT_RETURN:windDebug==='windseam'?WIND_JOIN_START:windDebug==='earthland'?WIND_LOCAL_BACK:windDebug==='windbridge'?WIND_BRIDGE.a:windDebug==='windisland'?WIND_VILLAGE:WIND_START);
+ if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&['westwind','windseam','earthland','windfield','windbridge','windisland','windcape','windtea','windmonument','winddosojin','winddosojinisland','bridgevillage','bridgehorizon'].includes(windDebug)){
+  const roadPreview={'bridgehorizon':{x:(WIND_BRIDGE.a.x+WIND_BRIDGE.b.x)/2,z:(WIND_BRIDGE.a.z+WIND_BRIDGE.b.z)/2},'bridgevillage':{x:186.6,z:118.2},'windcape':{x:181.1,z:154.7},'windtea':WIND_STOPS[1].approach,'windmonument':{x:192.1,z:102.6},'winddosojin':WIND_DOSOJIN[0].approach,'winddosojinisland':WIND_DOSOJIN[1].approach}[windDebug];
+  const qaDoor=frameProbe&&windDebug==='bridgevillage'?roomExteriorPoint('windfield',new URLSearchParams(location.search).get('roomDoor')):null;
+  const p=qaDoor??roadPreview??(windDebug==='westwind'?EARTH_NEXT_RETURN:windDebug==='windseam'?WIND_JOIN_START:windDebug==='earthland'?WIND_LOCAL_BACK:windDebug==='windbridge'?WIND_BRIDGE.a:windDebug==='windisland'?WIND_VILLAGE:WIND_START);
   applyCheckpoint({zone:windDebug==='westwind'?'world':windDebug==='earthland'?'earthland':'windfield',...p,face:(windDebug==='earthland'||windDebug.startsWith('winddosojin'))?[0,-1]:windDebug==='windcape'?[0,-1]:windDebug==='windmonument'?[-1,0]:windDebug==='windtea'?[.8,-.6]:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100,...(windDebug==='windtea'?{combatVitals:{hp:15,mp:3,items:0}}:{})});endOpening();
  }
 }
@@ -1579,4 +1580,5 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
 

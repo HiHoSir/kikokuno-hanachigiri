@@ -1,6 +1,6 @@
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
-import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
@@ -84,15 +84,30 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  const b=meshData(),a=BRIDGE.a,end=BRIDGE.b,len=Math.hypot(end.x-a.x,end.z-a.z)+2*(BRIDGE.extend??0);
  const local=meshData();for(let i=0;i<Math.ceil(len/.48);i++){const ds=len/Math.ceil(len/.48),x=-len/2+ds*(i+.5);cube(local,x,-.12,0,ds-.018,.13,2.95,0xa27a50+(i%3)*0x030201);}
  for(let x=-len/2+.4;x<len/2;x+=3){for(const z of [-1.30,1.30])cube(local,x,-2,z,.18,2.9,.18,0x715039);}
- for(const z of [-1.36,1.36])cube(local,0,.60,z,len,.09,.10,0x89603e);
+ const railParts=[];
  if(BRIDGE.decorate){
+  // The real rail remains on both sides. Divide into physical post spans
+  // for the same object-level fade already used on houses; deck and collision
+  // stay exactly as before. Never cut the player's silhouette into the rail.
+  const count=Math.ceil(len/6.4),span=len/count;
+  const angle=-Math.atan2(end.z-a.z,end.x-a.x);
   for(const side of [-1,1]){
-   for(let x=-len/2+.3;x<len/2;x+=1.6){cube(local,x,-.08,side*1.37,.15,.87,.18,0x73523a);cube(local,x,.77,side*1.37,.22,.09,.22,0x8d7351);}
-   cube(local,0,.42,side*1.37,len,.075,.07,0xb5a37d);
    cube(local,0,-.23,side*1.13,len,.16,.14,0x664b3b);
+   for(let i=0;i<count;i++){
+    const g=meshData(),lo=-len/2+i*span,hi=lo+span,mid=(lo+hi)/2;
+    cube(g,mid,.60,side*1.36,span,.09,.10,0x89603e);
+    cube(g,mid,.42,side*1.37,span,.075,.07,0xb5a37d);
+    for(let x=-len/2+.3;x<len/2;x+=1.6)if(x>=lo&&x<hi){
+     cube(g,x,-.08,side*1.37,.15,.87,.18,0x73523a);cube(g,x,.77,side*1.37,.22,.09,.22,0x8d7351);
+    }
+    const rail=mesh(g);rail.name='wind-bridge-rail-'+side+'-'+i;rail.rotation.y=angle;bridge.add(rail);railParts.push(rail);
+   }
   }
- }
+ }else for(const z of [-1.36,1.36])cube(local,0,.60,z,len,.09,.10,0x89603e);
  const bridgeDeck=mesh(local);bridgeDeck.name='wind-bridge-deck';bridgeDeck.rotation.y=-Math.atan2(end.z-a.z,end.x-a.x);bridge.add(bridgeDeck);bridge.position.set((a.x+end.x)/2,BRIDGE.y,(a.z+end.z)/2);bridge.visible=stage>=2;
+ bridge.updateMatrixWorld(true);
+ const railClearance=railParts.length?createForegroundClearance(railParts,{soft,samples:[.06,.12,.23,.40,.58,.78,1.33]}):null;
+ let railWasNear=false;
  // Broken bridge state has short timber approaches, not an invisible blocker.
  const broken=new T.Group();scene.add(broken);
  for(const p of [a,end]){const g=meshData();cube(g,0,-.1,0,2.1,.18,2.8,0x885f3c);const o=mesh(g);o.position.set(p.x,BRIDGE.y,p.z);o.rotation.y=bridgeDeck.rotation.y;broken.add(o);}
@@ -242,6 +257,9 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   if((before<2)!==(stage<2)){for(const [k,o] of chunks){evict(o);chunks.delete(k);}updateKey='';}
  }
  function occlusion(hero,cam,enemy=null){
+  const railNear=hero&&bridge.visible&&Math.hypot(hero.x-bridge.position.x,hero.z-bridge.position.z)<len/2+6;
+  if(railClearance&&(railNear||railWasNear))railClearance(performance.now()/1000,cam,railNear?[hero,enemy].filter(Boolean):[],(x,z)=>floor({x,z},stage));
+  railWasNear=railNear;
   const p=hero?new T.Vector3(hero.x,hero.y,hero.z):null,opponent=enemy?new T.Vector3(enemy.x,floor(enemy,stage)+.9,enemy.z):null;
   for(const o of chunks.values()){
    const near=Boolean(p&&o.group.visible&&Math.hypot(delta(o.x,p.x,WORLD_WIDTH),delta(o.z,p.z,WORLD_HEIGHT))<38);
@@ -280,4 +298,5 @@ export function makeSpiritBird(){
  group.add(mesh(g));
  return {root:group,update(t){for(const {m,side} of wings)m.rotation.z=side*(.10+.34*Math.sin(t*5.4));}};
 }
+
 

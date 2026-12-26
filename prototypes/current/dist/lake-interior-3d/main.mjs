@@ -9,8 +9,8 @@ import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=foregroundUni
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=treasure1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=contactGrade1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=roadTeaRoom1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=npcShared1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=windVillage1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=windVillage1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -207,7 +207,7 @@ async function boot(){
   plan.pickLevels=[...new Set(plan.floors.map(row=>Math.floor(row[5])))].sort((a,b)=>b-a);
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const room=buildInterior(scene,plan);
-  const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted),live?.bridge?.zone)]);
+  const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted),live?.bridge?.zone,live?.bridge?.instanceId)]);
   rooms.set(plan.id,{scene,room,staff,residents});
  }));
  go(live?.room??'outside');
@@ -217,3 +217,4 @@ async function boot(){
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }
 boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;caption.dataset.error='true';view.dataset.error=e.message;live?.bridge.presented?.(true);});
+

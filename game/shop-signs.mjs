@@ -6,6 +6,8 @@ import {celMaterial} from './toon.mjs';
 // Hand-cut strokes in local 0–1 coordinates; they stay legible without
 // textures, web fonts, or browser-dependent rendering of Japanese glyphs.
 const strokes={
+ 道:[[[.20,.37],[.30,.47],[.22,.65],[.16,.76],[.30,.84],[.88,.88]],[[.18,.19],[.30,.29]],[[.44,.14],[.52,.23]],[[.72,.12],[.64,.25]],[[.38,.28],[.88,.28]],[[.56,.29],[.52,.40]],[[.45,.43],[.79,.43],[.79,.75],[.45,.75],[.45,.43]],[[.45,.53],[.79,.53]],[[.45,.64],[.79,.64]]],
+ goods:[[[.35,.23],[.65,.23],[.60,.39],[.76,.57],[.82,.80],[.67,.88],[.33,.88],[.18,.80],[.24,.57],[.40,.39],[.35,.23]],[[.36,.39],[.64,.39]],[[.45,.34],[.58,.45]]],
  兵:[
  [[.22,.25],[.78,.16]],[[.26,.27],[.26,.64]],[[.28,.42],[.77,.42]],[[.68,.43],[.68,.65]],[[.12,.65],[.88,.65]],[[.39,.73],[.25,.90]],[[.62,.73],[.81,.90]]
  ],
@@ -43,6 +45,7 @@ const strokes={
 const signs=Object.freeze({
  tea:{label:'茶店',front:0x783f32,edge:0xa4764d,text:0xffebbf},
  inn:{label:'宿',front:0x3c5149,edge:0x9f8159,text:0xffebbf},
+ goods:{label:'道具',front:0x665139,edge:0xa98054,text:0xffebbf},
  gear:{label:'兵具',front:0x51404a,edge:0xa98054,text:0xffebbf}
 });
 const C=n=>new T.Color(n);
@@ -77,7 +80,11 @@ export function placeShopSigns(scene,frontages){
   solid(result,x,y,z,w,h,.073,C(style.edge));
   solid(result,x,y,z+.041,w-.070,h-.060,.017,C(style.front));
   const ink=C(style.text),front=z+.052;
-  if(kind==='gear'){
+  if(kind==='goods'){
+   painted(result,x-.365,y,front,.260,'goods',ink,.011);
+   painted(result,x-.087,y,front,.322,'道',ink,.0115);
+   painted(result,x+.245,y,front,.322,'具',ink,.0115);
+  }else if(kind==='gear'){
    painted(result,x-.365,y,front,.260,'gear',ink,.011);
    painted(result,x-.087,y,front,.322,'兵',ink,.0115);
    painted(result,x+.245,y,front,.322,'具',ink,.0115);
@@ -92,7 +99,7 @@ export function placeShopSigns(scene,frontages){
   if(typeof document!=='undefined'){
    const canvas=document.createElement('canvas');canvas.width=192;canvas.height=48;
    const c=canvas.getContext('2d');c.fillStyle='#ffebbf';c.font='bold 35px serif';c.textAlign='center';c.textBaseline='middle';
-   c.fillText({tea:'ちゃみせ',inn:'やど',gear:'へいぐ'}[kind],96,24);
+   c.fillText({tea:'ちゃみせ',inn:'やど',gear:'へいぐ',goods:'どうぐ'}[kind],96,24);
    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
    const ruby=new T.Mesh(new T.PlaneGeometry(kind==='inn'?.38:.69,.095),new T.MeshBasicMaterial({map,alphaTest:.35,side:T.DoubleSide}));
    ruby.position.set(x+(kind==='inn'?.145:.079),y+.185,front+.003);ruby.name='shop-sign-ruby-'+kind;ruby.visible=furiganaEnabled();scene.add(ruby);rubyOverlays.push(ruby);
@@ -104,3 +111,4 @@ export function placeShopSigns(scene,frontages){
  const m=new T.Mesh(geometryFor(result),celMaterial({vertexColors:true,side:T.DoubleSide}));
  m.name='shop-signs';m.userData.shopSigns=specs;m.userData.foregroundRanges=foregroundRanges;scene.add(m);return ()=>{for(const ruby of rubyOverlays)ruby.visible=furiganaEnabled();};
 }
+

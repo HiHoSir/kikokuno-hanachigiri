@@ -3,6 +3,15 @@ import {HAIR_MASKS} from './hair-masks.mjs?v=lakeUniqueCast1';
 import {addTravellerKit} from './traveller-kit.mjs?v=lakeUniqueCast1';
 // Resident wardrobes: dye existing garment colors, preserving painted features and skin.
 export const WARDROBES=Object.freeze({
+ 'bridge-pinwheel-child':{asset:'shore-boy',shirt:[57,108,112],dye:[120,78,91],pants:[54,43,37],trousers:[83,72,62],hair:[54,42,35]},
+ 'bridge-cloth-woman':{asset:'dyer-rust',shirt:[150,88,72],dye:[94,123,97],pants:[63,44,35],trousers:[70,78,69],hair:[60,47,40]},
+ 'bridge-rope-worker':{asset:'fisher-indigo',shirt:[72,87,121],dye:[113,108,68],pants:[98,86,76],trousers:[88,74,62],hair:[64,56,46]},
+ 'bridge-keeper-son':{asset:'shore-boy',shirt:[57,108,112],dye:[61,110,124],pants:[54,43,37],trousers:[70,75,61],hair:[73,46,27]},
+ 'bridge-home-a-daughter':{asset:'errand-girl',shirt:[196,142,82],dye:[171,113,101],pants:[68,57,48],trousers:[70,82,92],hair:[55,45,36]},
+ 'bridge-home-b-weaver':{asset:'dyer-rust',shirt:[150,88,72],dye:[120,109,150],pants:[63,44,35],trousers:[79,67,60],hair:[107,98,78]},
+ 'bridge-shop-customer':{asset:'dyer-rust',shirt:[150,88,72],dye:[171,137,90],pants:[63,44,35],trousers:[83,91,71],hair:[73,56,41]},
+ 'bridge-inn-guest':{asset:'fisher-indigo',shirt:[72,87,121],dye:[118,104,145],pants:[98,86,76],trousers:[110,90,80],hair:[87,72,55]},
+
  'farm-daughter':{asset:'errand-girl',shirt:[196,142,82],dye:[93,126,71],pants:[68,57,48],trousers:[90,82,57],hair:[98,64,39]},
  'weaver':{asset:'dyer-rust',shirt:[150,88,72],dye:[82,99,139],pants:[63,44,35],trousers:[73,70,78],hair:[121,119,112]},
  'fisher-son':{asset:'shore-boy',shirt:[57,108,112],dye:[158,117,66],pants:[54,43,37],trousers:[83,85,77],hair:[85,59,39]},

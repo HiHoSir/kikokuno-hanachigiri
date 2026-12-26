@@ -1,5 +1,5 @@
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom} from './room-entrances.mjs?v=roadTeaRoom1';
-import {windWalkable,continuousWalkable,restoreWindRoadPosition} from './wind-field-model.mjs?v=natureAir1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=windVillage1';
+import {windWalkable,continuousWalkable,restoreWindRoadPosition} from './wind-field-model.mjs?v=windVillage1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=worldPreserve1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=treasure1';
 import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
@@ -16,12 +16,12 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=inspectReach1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=inspectReach1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=windVillage1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
 export function canRecordAt(zone,room=null){
- return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn');
+ return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn')||(['world','windfield'].includes(zone)&&room==='bridge-inn');
 }
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable]]);
 const changedHouses=LAKE_ROOM_PLOTS;
@@ -119,7 +119,7 @@ function validate(record,restore=false,garden=false){
   ![interior.x,interior.z,interior.heading].every(Number.isFinite)||
   Math.abs(interior.x)>10000||Math.abs(interior.z)>10000
  ))return null;
- if(isWindTeaRoom(zone,interior?.id)){
+ if(isWindTeaRoom(zone,interior?.id)||isWindVillageRoom(zone,interior?.id)){
   const door=roomExteriorPoint(zone,interior.id);
   if(!lakeCrossed||!earthResolved||Math.hypot(x-door.x,z-door.z)>.50)return null;
  }
@@ -155,4 +155,5 @@ export const loadSuspend=(storage,garden)=>read(storage,SUSPEND_KEY,garden);
 export const writeSuspend=(storage,state,garden)=>write(storage,SUSPEND_KEY,state,garden);
 export const loadRecord=storage=>read(storage,RECORD_KEY);
 export const writeRecord=(storage,state)=>write(storage,RECORD_KEY,state);
+
 

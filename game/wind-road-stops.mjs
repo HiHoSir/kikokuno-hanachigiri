@@ -1,3 +1,4 @@
+import {bridgeVillageBlocks,bridgeVillageClearance,bridgeVillageGrade,bridgeVillagePathDistance,bridgeVillagePrecinct} from './wind-village-layout.mjs?v=windVillage1';
 // All points use the existing wind atlas metres. Render and collision share
 // these anchors; the unified world converts them with a pure translation.
 const p=(x,z)=>Object.freeze({x,z});
@@ -37,7 +38,11 @@ export const WIND_STOPS=Object.freeze([
 export const WIND_STOP_TREES=Object.freeze([
  {x:178.4,z:153.0,kind:'pine',sx:3.35,sy:3.75,sz:3.02,angle:.7},
  {x:196.1,z:134.4,kind:'pine',sx:3.12,sy:3.6,sz:2.9,angle:1.1},
- {x:188.2,z:104.0,kind:'pine',sx:3.40,sy:3.9,sz:3.1,angle:.35}
+ {x:188.2,z:104.0,kind:'pine',sx:3.40,sy:3.9,sz:3.1,angle:.35},
+ {x:183.0,z:105.5,kind:'pine',sx:3.25,sy:3.72,sz:2.9,angle:.40},
+ {x:179.7,z:117.8,kind:'pine',sx:2.75,sy:3.45,sz:2.55,angle:.90},
+ {x:180.3,z:123.6,kind:'maple',sx:3.12,sy:3.40,sz:2.85,angle:.55},
+ {x:194.0,z:119.1,kind:'pine',sx:2.55,sy:3.1,sz:2.3,angle:.36}
 ].map(Object.freeze));
 // The two actual junctions have distinct stones, placed on the verge, not
 // on the path centre or at the already-authored bridge monument. These are
@@ -57,10 +62,10 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const segment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz)};
 export function stopPathDistance(p){
  if(p.x<170||p.x>199||p.z<95||p.z>161)return Infinity;
- let d=Infinity;for(const s of WIND_STOPS)if(Math.abs(p.z-s.z)<12)for(let i=1;i<s.path.length;i++)d=Math.min(d,segment(p,s.path[i-1],s.path[i]));return d;
+ let d=bridgeVillagePathDistance(p);for(const s of WIND_STOPS)if(Math.abs(p.z-s.z)<12)for(let i=1;i<s.path.length;i++)d=Math.min(d,segment(p,s.path[i-1],s.path[i]));return d;
 }
 export function stopDistance(p,s){return Math.hypot((p.x-s.x)/s.pad[0],(p.z-s.z)/s.pad[1]);}
-export const stopClearance=p=>WIND_STOPS.some(s=>stopDistance(p,s)<1.08)||stopPathDistance(p)<1.65||dosojinSolids.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<Math.max(s.w,s.d)*.75+.18);
+export const stopClearance=p=>bridgeVillageClearance(p)||WIND_STOPS.some(s=>stopDistance(p,s)<1.08)||stopPathDistance(p)<1.65||dosojinSolids.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<Math.max(s.w,s.d)*.75+.18);
 // The tea settlement is protected as a precinct, not a few circles on the
 // road. Include its hillside shoulder and the actual connecting footpath.
 export function teaPrecinctSafe(p){
@@ -68,8 +73,8 @@ export function teaPrecinctSafe(p){
  if(dx*dx+dz*dz<=1)return true;
  return tea.path.slice(1).some((q,i)=>segment(p,tea.path[i],q)<3.0);
 }
-export const stopSafe=p=>teaPrecinctSafe(p)||WIND_STOPS.some(s=>stopDistance(p,s)<1.28)||stopPathDistance(p)<1.1;
-export const stopBlocks=(p,r=0)=>WIND_STOP_SOLIDS.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r);
+export const stopSafe=p=>bridgeVillagePrecinct(p)||teaPrecinctSafe(p)||WIND_STOPS.some(s=>stopDistance(p,s)<1.28)||stopPathDistance(p)<1.1;
+export const stopBlocks=(p,r=0)=>bridgeVillageBlocks(p,r)||WIND_STOP_SOLIDS.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r);
 export function stopGrade(p,y,mainRoad,shore){
  if(p.x<170||p.x>200||p.z<95||p.z>161||shore<.7||mainRoad<1.15)return y;
  for(const s of WIND_STOPS){
@@ -77,7 +82,7 @@ export function stopGrade(p,y,mainRoad,shore){
   const weight=(1-smooth(.77,1.35,d))*smooth(1.15,3.25,mainRoad)*smooth(.7,2.05,shore);
   y+=(s.y-y)*weight;
  }
- return y;
+ return bridgeVillageGrade(p,y,mainRoad,shore);
 }
 export const WIND_STOP_MARKERS=Object.freeze([
  {id:'wind-sea-overlook',x:181.1,z:155.4,r:2.0},
@@ -86,4 +91,5 @@ export const WIND_STOP_MARKERS=Object.freeze([
  {id:'wind-bridge-monument',x:190.8,z:102.1,r:2.0},
  {id:'wind-bridge-keeper',x:191.1,z:104.22,r:1.8}
 ].map(Object.freeze));
+
 

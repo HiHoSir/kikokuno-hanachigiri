@@ -46,7 +46,9 @@ export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspe
 // 2026-12-26: approved roadside close view is not a new map/camera rig.
 // Only the physical site proximity blends the two existing shared poses.
 import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=fieldFocus2';
-import {WIND_STOPS} from './wind-road-stops.mjs?v=windRoadStops1';
+import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=windVillage1';
+import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=windVillage1';
+import {WIND_STOPS} from './wind-road-stops.mjs?v=windVillage1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -60,14 +62,32 @@ export function roadsideCameraWeight(hero,zone='world'){
  if(zone!=='world'&&zone!=='windfield')return 0;
  const offset=zone==='world'?WEST_REGION_OFFSET:{x:0,z:0};
  const x=hero.x+offset.x,z=hero.z+offset.z;
- let weight=0;
+ const district=Math.hypot((x-BRIDGE_VILLAGE.x)/8.4,(z-BRIDGE_VILLAGE.z)/13.0);
+ let weight=Math.max(1-smoothStep((district-1)/.32),1-smoothStep((bridgeVillagePathDistance({x,z})-2)/2.6));
  for(const s of roadsideBounds){
   const d=Math.hypot(x-s.x,z-s.z);
   weight=Math.max(weight,1-smoothStep((d-s.core)/3.05));
  }
  return weight;
 }
-export const roadsideInputYaw=(hero,zone='world')=>mix(OVERLAND_YAW,initialYaw,roadsideCameraWeight(hero,zone));
+// Expressly approved bridge-only exception: the camera looks toward the
+// open ocean, +/- 90 degrees from the existing physical deck axis. Approaching
+// either end blends continuously, never changes battle camera or other maps.
+const bridgeAxis=[WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,WIND_BRIDGE.b.z-WIND_BRIDGE.a.z];
+const bridgeLength=Math.hypot(...bridgeAxis);
+export const BRIDGE_VIEW_YAW=Math.atan2(bridgeAxis[0],-bridgeAxis[1])-Math.PI/2;
+export function bridgeCameraWeight(hero,zone='world'){
+ if(zone!=='world'&&zone!=='windfield')return 0;
+ const offset=zone==='world'?WEST_REGION_OFFSET:{x:0,z:0};
+ const {along,side}=bridgeCoordinates({x:hero.x+offset.x,z:hero.z+offset.z});
+ return smoothStep((along+1.8)/3.6)*smoothStep((bridgeLength+1.8-along)/3.6)*(1-smoothStep((Math.abs(side)-WIND_BRIDGE.width)/1.8));
+}
+export const roadsideInputYaw=(hero,zone='world')=>mix(mix(OVERLAND_YAW,initialYaw,roadsideCameraWeight(hero,zone)),BRIDGE_VIEW_YAW,bridgeCameraWeight(hero,zone));
+function bridgeHorizonPose(hero,y,aspect){
+ const fx=Math.sin(BRIDGE_VIEW_YAW),fz=-Math.cos(BRIDGE_VIEW_YAW),distance=aspect<.75?5.20:4.65;
+ const x=hero.x-fx*distance,z=hero.z-fz*distance,eyeY=y+1.85,reach=8.5;
+ return {eye:[x,eyeY,z],focus:[x+fx*reach,eyeY-1.12,z+fz*reach],fov:explorationLens(aspect)};
+}
 function mixWalkingRigs(wide,local,t){
  const eye=wide.eye.map((v,i)=>mix(v,local.eye[i],t));
  const vector=p=>p.focus.map((v,i)=>v-p.eye[i]),a=vector(wide),b=vector(local);
@@ -78,9 +98,13 @@ function mixWalkingRigs(wide,local,t){
 }
 export function roadsideExplorationFrame(hero,height,aspect,zone='world',battle=false,y=height(hero.x,hero.z)){
  const wide=battle?overlandBattleBasePose(hero,y,aspect):lookOverland(hero,y,aspect);
- const weight=battle?0:roadsideCameraWeight(hero,zone);
- if(weight===0)return {pose:wide,yaw:OVERLAND_YAW,weight};
- const local=localExplorationPose(hero,()=>y,aspect);
- if(weight===1)return {pose:local,yaw:initialYaw,weight};
- return {...mixWalkingRigs(wide,local,weight),weight};
+ if(battle)return {pose:wide,yaw:OVERLAND_YAW,weight:0};
+ const localWeight=roadsideCameraWeight(hero,zone),bridgeWeight=bridgeCameraWeight(hero,zone);
+ const local=localWeight?localExplorationPose(hero,()=>y,aspect):null;
+ const base=localWeight===0?{pose:wide,yaw:OVERLAND_YAW}:localWeight===1?{pose:local,yaw:initialYaw}:mixWalkingRigs(wide,local,localWeight);
+ if(!bridgeWeight)return {...base,weight:localWeight};
+ const horizon=bridgeHorizonPose(hero,y,aspect);
+ return {...(bridgeWeight===1?{pose:horizon,yaw:BRIDGE_VIEW_YAW}:mixWalkingRigs(base.pose,horizon,bridgeWeight)),weight:Math.max(localWeight,bridgeWeight),bridgeWeight};
+
 }
+

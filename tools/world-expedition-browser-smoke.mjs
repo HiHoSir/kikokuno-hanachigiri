@@ -7,7 +7,7 @@ import {VILLAGE_RETURN,VILLAGE_GATE} from '../game/overland.mjs';
 import {PIER_LOOK} from '../game/lake-voyage.mjs';
 import {BROOK_FORD} from '../game/northeast-field.mjs';
 import {WIND_BRIDGE,toContinuousWorld} from '../game/wind-field-model.mjs';
-import {explorationLens,localExplorationPose} from '../game/walking-camera.mjs';
+import {explorationLens,localExplorationPose,roadsideInputYaw} from '../game/walking-camera.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
 const allEngines=[['chromium',chromium],['webkit',webkit]];
 const requested=process.env.ATLAS_ENGINE;
@@ -177,16 +177,24 @@ for(const [name,engine] of engines){
   // renderer can sample diagonal movement unevenly, so correct lateral drift
   // from the hero's measured position without moving the hero programmatically.
   const a=toContinuousWorld(WIND_BRIDGE.a),b=toContinuousWorld(WIND_BRIDGE.b),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);
-  const startBridge=Date.now();let up=false,right=false,lastBridge=null,lastLog=0;
+  const startBridge=Date.now();let heldKeys=new Set(),lastBridge=null,lastLog=0;
   await page.keyboard.down('Shift');
   try{
    while(Date.now()-startBridge<180000){
     const {x,z}=await game.evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z}));
     const along=((x-a.x)*dx+(z-a.z)*dz)/L,side=((z-a.z)*dx-(x-a.x)*dz)/L;lastBridge={x,z,along,side};if(Date.now()-lastLog>5000){console.log(name+' bridge progress',lastBridge);lastLog=Date.now();}
     if(along>=L-2.4&&Math.abs(side)<2.4)break;
-    const nextUp=side>-.48,nextRight=side<.48;
-    if(nextUp!==up){await page.keyboard[nextUp?'down':'up']('ArrowUp');up=nextUp;}
-    if(nextRight!==right){await page.keyboard[nextRight?'down':'up']('ArrowRight');right=nextRight;}
+    // Steering uses the shared real camera input transform; the approved
+    // side-on bridge angle turns forward traversal into screen-right.
+    const yaw=roadsideInputYaw({x,z},'world'),correction=Math.max(-.9,Math.min(.9,-side*1.5));
+    const vx=dx/L-dz/L*correction,vz=dz/L+dx/L*correction;
+    const sx=vx*Math.cos(yaw)+vz*Math.sin(yaw),sz=-vx*Math.sin(yaw)+vz*Math.cos(yaw);
+    const heading=Math.round(Math.atan2(sz,sx)/(Math.PI/4))*Math.PI/4;
+    const next=new Set();if(Math.cos(heading)>.3)next.add('ArrowRight');if(Math.cos(heading)<-.3)next.add('ArrowLeft');
+    if(Math.sin(heading)>.3)next.add('ArrowDown');if(Math.sin(heading)<-.3)next.add('ArrowUp');
+    for(const key of heldKeys)if(!next.has(key))await page.keyboard.up(key);
+    for(const key of next)if(!heldKeys.has(key))await page.keyboard.down(key);
+    heldKeys=next;
     await page.waitForTimeout(250);
    }
    assert.ok(lastBridge&&lastBridge.along>=L-2.4&&Math.abs(lastBridge.side)<2.4,name+' actual bridge progress '+JSON.stringify(lastBridge));
@@ -195,7 +203,7 @@ for(const [name,engine] of engines){
    await page.screenshot({path:'test-results/'+name+'-wind-bridge-timeout.png',timeout:5000}).catch(e=>console.error(name+' screenshot failed: '+String(e)));
    throw e;
   }
-  finally{if(right)await page.keyboard.up('ArrowRight');if(up)await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
+  finally{for(const key of heldKeys)await page.keyboard.up(key);await page.keyboard.up('Shift');}
   await page.screenshot({path:'test-results/'+name+'-wind-bridge.png'});
   // Actual game-camera captures at distinct simulated phases. Reduced-motion
   // earlier traversal captures are deliberately static, not animation proof.
@@ -322,6 +330,22 @@ for(const [name,engine] of engines){
   await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
   assert.match(await page.locator('#line').evaluate(e=>{const n=e.cloneNode(true);n.querySelectorAll('rt,rp').forEach(r=>r.remove());return n.textContent;}),/石碑/);
   await page.locator('#line').tap();
+  assert.deepEqual(errors,[]);
+  await freshWindPage('bridge village actual armory entrance');
+  await windStart('bridgevillage&roomDoor=bridge-gear-shop');
+  await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
+  await assertLocalRoadView();
+  await page.waitForFunction(()=>+document.querySelector('#game').dataset.roadResidents>=3,{},{timeout:90000});
+  assert.equal(await game.getAttribute('data-wind-safe'),'true');
+  await page.screenshot({path:'test-results/'+name+'-bridge-village.png'});
+  await page.keyboard.down('ArrowUp');
+  try{await page.locator('#game[data-lake-room="bridge-gear-shop"]').waitFor({timeout:30000});}
+  finally{await page.keyboard.up('ArrowUp');}
+  await page.locator('.lake-room[data-transition=ready]').waitFor({timeout:90000});
+  await page.frameLocator('.lake-room__frame').locator('#view[data-ready=true]').waitFor({timeout:90000});
+  assert.equal(await page.locator('.lake-room__frame').evaluate(f=>f.lakeRoomBridge.instanceId),'bridge-gear-shop');
+  await page.waitForTimeout(800);
+  await page.screenshot({path:'test-results/'+name+'-bridge-village-armory.png'});
   assert.deepEqual(errors,[]);
   // Inspect the actual render of the shared water family, not a special
   // isolated shader demo. Each scene uses a real checkpoint or an existing
