@@ -1,7 +1,9 @@
+import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemy3dFormation1';
 import {LOOT_IDS} from './loot-locations.mjs?v=bridgeVillageSeparate1';
-import {enemyArts} from './combat-arts.mjs?v=bridgeVillageSeparate1';
+import {enemyArts} from './combat-arts.mjs?v=enemy3dFormation1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
+ ...Object.fromEntries(Object.entries(WIND_ENEMY_DEFS).map(([id,{radius,heart,money,...enemy}])=>[id,Object.freeze(enemy)])),
  frog:{...enemyArts('frog'),name:'いたずら蛙',hp:10,atk:11,def:2,speed:10,approach:'水たまりから、いたずら蛙が跳ね出した。',hit:'蛙が水をはねかけた。'},
  mouse:{...enemyArts('mouse'),name:'笹ねずみ',hp:13,atk:14,def:2,speed:15,approach:'笹が揺れ、笹ねずみが飛び出した。',hit:'笹ねずみが足元に飛びかかった。'},
  susuki:{...enemyArts('susuki'),name:'すすきかぶり',hp:23,atk:18,def:4,speed:16,approach:'草の穂が揺れ、すすきかぶりが跳ね出した。',hit:'すすきかぶりが身をひねって飛びかかった。'},
@@ -22,7 +24,7 @@ export const ENCOUNTERS=Object.freeze([
 ]);
 // Prior versions stored wins on now-retired fixed mountain encounters.
 export const SAVED_ENCOUNTER_IDS=Object.freeze([
- ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu',...LOOT_IDS,'rare-mirror-spirit','rare-stone-princess'
+ ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu',...LOOT_IDS,'rare-mirror-spirit','rare-stone-princess',WIND_BELL_SITE.id
 ]);
 export function findEncounter(zone,pos,travel,dx,dz,handled){
  if(travel<=.001)return null;

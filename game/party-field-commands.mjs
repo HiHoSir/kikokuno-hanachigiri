@@ -1,9 +1,10 @@
 // Existing physical command buttons are mapped to the currently selected
 // member's shared battle engine action; they do not create another engine.
 import {ITEM_DEFS} from './inventory.mjs?v=classicShop1';
-import {battleActionAllowed,battleActionTargets} from '../prototypes/combat-lab/dist/state.mjs?v=bridgeVillageSeparate1';
-import {commandGroup} from './field-commands.mjs?v=bridgeVillageSeparate1';
+import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from '../prototypes/combat-lab/dist/state.mjs?v=enemy3dFormation1';
+import {commandGroup} from './field-commands.mjs?v=enemy3dFormation1';
 const targetButton={targetHizuki:'hizuki',targetShirotae:'white'};
+const enemyButton={targetEnemy0:0,targetEnemy1:1};
 export function partyCommandValue(state,button){
  const white=state.picker==='white';
  if(Object.hasOwn(ITEM_DEFS,button))return 'item:'+button;
@@ -16,6 +17,8 @@ export function partyCommandEnabled(state,button,pending=null){
  if(button==='chooseBack')return state.picker==='white'&&Boolean(state.queue[0])&&state.hizuki>0;
  if(['spells','items','back','targetBack'].includes(button))return true;
  if(button==='flee')return !state.boss;
+ if(button==='enemyTargetBack')return Boolean(state.enemies);
+ if(button in enemyButton)return Boolean(state.enemies&&pending&&battleEnemyTargets(state,pending).includes(enemyButton[button]));
  if(button in targetButton)return Boolean(pending&&battleActionTargets(state,pending).includes(targetButton[button]));
  if(!partyCommandVisible(state,button))return false;
  const value=partyCommandValue(state,button);
@@ -23,6 +26,11 @@ export function partyCommandEnabled(state,button,pending=null){
 }
 export function partyCommandChoice(state,menu,button,pending=null){
  if(state.mode!=='ready'||!partyCommandEnabled(state,button,pending))return null;
+ if(menu==='enemyTargets'){
+  if(button==='enemyTargetBack')return {menu:['attack','paper'].includes(pending)?'root':'spells'};
+  if(button in enemyButton)return {event:{type:'action',value:pending,enemyTarget:enemyButton[button]}};
+  return null;
+ }
  if(menu==='targets'){
   if(button==='targetBack')return {menu:Object.values(ITEM_DEFS).some(x=>'item:'+x.id===pending)||pending?.startsWith('item:')?'items':'spells'};
   if(button in targetButton)return {event:{type:'action',value:pending,target:targetButton[button]}};
@@ -35,6 +43,9 @@ export function partyCommandChoice(state,menu,button,pending=null){
  if(button==='back')return {menu:'root'};
  if(button==='flee')return {event:{type:'flee'}};
  const value=partyCommandValue(state,button),targets=battleActionTargets(state,value);
+ const enemyTargets=state.enemies?battleEnemyTargets(state,value):[];
+ if(enemyTargets.length>1)return {menu:'enemyTargets',value,targets:enemyTargets};
+ if(enemyTargets.length===1)return {event:{type:'action',value,enemyTarget:enemyTargets[0]}};
  if(targets.length>1)return {menu:'targets',value,targets};
  return {event:{type:'action',value,...(targets.length===1?{target:targets[0]}:{})}};
 }

@@ -1,6 +1,6 @@
 // Independent catch-up curve, without scaling enemies or changing Hizuki.
 // Values at the expected final 40th rank follow the approved party role design.
-import {heartToAdvance,battleReward} from './hero-growth.mjs?v=bridgeVillageSeparate1';
+import {heartToAdvance,battleReward} from './hero-growth.mjs?v=enemy3dFormation1';
 const early=[5,8,10,12,15,18,22,26,32,68,105,150,205,270];
 export const shirotaeHeartToAdvance=level=>early[level-1]??heartToAdvance(level);
 const initial={hp:36,mp:24,atk:9,def:7,speed:12,spellPower:16};

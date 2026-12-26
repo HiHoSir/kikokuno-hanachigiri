@@ -1,7 +1,9 @@
+import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemy3dFormation1';
 import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyScale1';
 // Ordinary foes use geography in front of the player; rare foes require BOTH a
 // small mapped footing and the direction of actual accepted movement.
 const pools={
+ wind:WIND_HABITAT_POOLS,
  field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',65],['frog',15],['kawahime',20]],cliff:[['mouse',70],['kodama',30]]},
  world:{grass:[['susuki',50],['tanuki',35],['mouse',15]],wood:[['kodama',45],['tanuki',40],['susuki',15]],water:[['crab',55],['kawahime',45]],cliff:[['nurikabe',70],['tanuki',30]]},
  east:{grass:[['tanuki',45],['moguri',40],['susuki',15]],wood:[['tanuki',55],['kodama',25],['moguri',20]],water:[['kawahime',70],['crab',30]],cliff:[['nurikabe',65],['moguri',35]]},
@@ -9,7 +11,7 @@ const pools={
 };
 // Conservative swept horizontal radius (half sprite width + motion margin).
 // Never use the narrower contact shadow as the visible body radius.
-export const encounterRadius=enemySizeRadius;
+export const encounterRadius=id=>WIND_ENEMY_DEFS[id]?.radius??enemySizeRadius(id);
 export function chooseHabitatEnemy(region,habitat,random=Math.random){
  const entries=pools[region]?.[habitat]??pools[region]?.grass??pools.clay.clay;
  let n=Math.max(0,Math.min(.999999,random()))*entries.reduce((s,e)=>s+e[1],0);
@@ -43,6 +45,7 @@ export function cliffAhead(p,heading,height,terrain){
  return false;
 }
 export const RARE_ENCOUNTERS=Object.freeze([
+ WIND_BELL_SITE,
  {id:'rare-mirror-spirit',enemy:'mirrorSpirit',zone:'field',at:{x:-6,z:5},radius:.60,forward:[0,-1],hint:'沢沿いの苔石から上流を見ると、水面に人影が映ることがある。'},
  {id:'rare-stone-princess',enemy:'stonePrincess',zone:'clay',at:{x:8.5,z:8.5},radius:.60,forward:[.7788768458515015,-.6271768960958434],hint:'採掘場の泉の西の岩場から斜め奥を向くと、淡い琥珀色の石花が光る。'}
 ]);

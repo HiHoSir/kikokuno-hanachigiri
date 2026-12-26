@@ -26,6 +26,7 @@ export const WIND_TEXT_RUBY=Object.freeze({
  '道祖神':[['道祖神','どうそじん']],
  '旅の安全を祈る道祖神だ。':[['旅','たび'],['の',''],['安全','あんぜん'],['を',''],['祈','いの'],['る',''],['道祖神','どうそじん'],['だ。','']],
  '北の街道は橋守の村へ。村を抜けると風鳴き橋へ。':[['北','きた'],['の',''],['街道','かいどう'],['は',''],['橋守','はしもり'],['の',''],['村','むら'],['へ。',''],['村','むら'],['を',''],['抜','ぬ'],['けると',''],['風鳴','かぜな'],['き',''],['橋','ばし'],['へ。','']],
+ '北西の海を望む草地で、時折、鈴の音がするという。':[['北西','ほくせい'],['の',''],['海','うみ'],['を',''],['望','のぞ'],['む',''],['草地','くさち'],['で、',''],['時折','ときおり'],['、',''],['鈴','すず'],['の',''],['音','おと'],['がするという。','']],
  '二体の道祖神が旅人を見守っている。':[['二体','にたい'],['の',''],['道祖神','どうそじん'],['が',''],['旅人','たびびと'],['を',''],['見守','みまも'],['っている。','']],
  '北東の道は風の里へ。南西の小道は風見の岬へ。':[['北東','ほくとう'],['の',''],['道','みち'],['は',''],['風','かぜ'],['の',''],['里','さと'],['へ。',''],['南西','なんせい'],['の',''],['小道','こみち'],['は',''],['風見','かざみ'],['の',''],['岬','みさき'],['へ。','']],
  "海風の岬":[["海風","うみかぜ"],["の",""],["岬","みさき"]],
@@ -62,7 +63,7 @@ export const WIND_TEXT_RUBY=Object.freeze({
 });
 export const WIND_INSPECT_PAGES=Object.freeze({
  'wind-dosojin-tea':['旅の安全を祈る道祖神だ。','北の街道は橋守の村へ。村を抜けると風鳴き橋へ。'],
- 'wind-dosojin-island':['二体の道祖神が旅人を見守っている。','北東の道は風の里へ。南西の小道は風見の岬へ。'],
+ 'wind-dosojin-island':['二体の道祖神が旅人を見守っている。','北東の道は風の里へ。南西の小道は風見の岬へ。','北西の海を望む草地で、時折、鈴の音がするという。'],
  'wind-bridge-info':['向こう岸へ続く橋だ。'],
  'wind-village':['空鏡島の風の里だ。'],
  'wind-shrine':['風の社へ続く道だ。'],
@@ -70,7 +71,7 @@ export const WIND_INSPECT_PAGES=Object.freeze({
  'wind-dock':['波が高い。まだ舟は出せそうにない。']
 });
 
-import {buyShopItem} from './lake-economy.mjs?v=bridgeVillageSeparate1';
+import {buyShopItem} from './lake-economy.mjs?v=enemy3dFormation1';
 import {ITEM_DEFS} from './inventory.mjs?v=treasure1';
 export const WIND_TEA_PRICE=6,WIND_TEA_HP=30,WIND_TEA_MP=8;
 export const WIND_TEA_CHOICES=Object.freeze({
@@ -96,4 +97,3 @@ export function windTeaAction(choice,money,vitals,hero){
  if(money<WIND_TEA_PRICE)return {money,vitals,notice:'所持金が足りません。'};
  return {money:money-WIND_TEA_PRICE,vitals:{...vitals,hp:Math.min(hero.hp,vitals.hp+WIND_TEA_HP),mp:Math.min(hero.mp,vitals.mp+WIND_TEA_MP)},notice:'お茶で一息ついた。体力と技が回復した。'};
 }
-

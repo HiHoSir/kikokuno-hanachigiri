@@ -1,5 +1,5 @@
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
-// Ordinary opponents are single cutouts in the existing 3D scene.
+import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=enemy3dFormation1';
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyScale1';
 import * as T from './assets/three.mjs';
@@ -9,6 +9,7 @@ import {createTenguModel} from './tengu-3d.mjs?v=bridgeVillageSeparate1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
+ windWoman:{file:'windWoman.webp',views:{left:'windWoman-left.webp',right:'windWoman-right.webp',back:'windWoman-back.webp'},anchor:[.5,.981]},
  frog:{file:'mischief-frog-cel.webp',views:{left:'frog-left.webp',right:'frog-right.webp',back:'frog-back.webp'},anchor:[.5,.968]},
  crab:{file:'river-stone-crab-cel.webp',views:{left:'crab-left.webp',right:'crab-right.webp',back:'crab-back.webp'},anchor:[.5,.968]},
  susuki:{file:'susuki-kaburi.webp',asset:'../prototypes/combat-lab/dist/review/grassland-enemy/susuki-kaburi.webp',views:{left:'susuki-left.webp',right:'susuki-right.webp',back:'susuki-back.webp'},anchor:[.5,.981]},
@@ -21,18 +22,48 @@ const specs=Object.freeze({
  stonePrincess:{file:'stonePrincess.webp',views:{left:'stonePrincess-left.webp',right:'stonePrincess-right.webp',back:'stonePrincess-back.webp'},anchor:[.5,.981]},
  mouse:{file:'sasa-mouse-cel.webp',views:{left:'mouse-left.webp',right:'mouse-right.webp',back:'mouse-back.webp'},anchor:[.5,.968]},
 });
-const sizedSpecs=Object.freeze(Object.fromEntries(Object.entries(specs).map(([id,s])=>[id,Object.freeze({...s,...ENEMY_SIZES[id]})])));
-export const enemySpriteSpec=id=>sizedSpecs[id];
+const sizedSpecs=Object.freeze(Object.fromEntries(Object.entries(specs).map(([id,s])=>[id,Object.freeze({...s,...WIND_DISPLAY[id],...ENEMY_SIZES[id]})])));
+export const enemySpriteSpec=id=>sizedSpecs[id]??WIND_DISPLAY[id];
 // Only one encounter may be active at a time (app.startCombat guards this).
 // Keep the most recent species for consecutive encounters; retire its entire
 // bank before loading another species, including when switching to a 3D boss.
 let cachedKind=null,cachedBank=null,loader;
+// Actor instances may outlive their species' entry in the directional cache.
+const users=new WeakMap(),retired=new WeakSet();
+function releaseImages(bank){
+ if(!bank)return;
+ if(users.get(bank)){retired.add(bank);return;}
+ if(bank.isTexture)bank.dispose();
+ else Object.values(bank).forEach(t=>t.dispose());
+}
 function retireBank(){
  const previous=cachedBank;cachedKind=null;cachedBank=null;
- previous?.then(value=>{
-  if(value?.isTexture)value.dispose();
-  else if(value)Object.values(value).forEach(tex=>tex.dispose());
- },()=>{});
+ previous?.then(releaseImages,()=>{});
+}
+// Battle entry point; keep prepareEncounterActor for directional assets and fallback.
+function reserveSprites(kind){
+ return prepareEncounterActor(kind).then(bank=>{
+  if(!bank)return null;
+  users.set(bank,(users.get(bank)??0)+1);
+  let released=false;
+  return {bank,release(){
+   if(released)return;
+   released=true;
+   users.set(bank,users.get(bank)-1);
+   if(retired.has(bank)&&!users.get(bank))releaseImages(bank);
+  }};
+ });
+}
+export async function prepareBattleActor(kind,directional=false){
+ if(directional&&specs[kind])return reserveSprites(kind);
+ if(!hasEnemyModel(kind))return reserveSprites(kind);
+ retireBank();
+ try{return await acquireEnemyModel(kind);}
+ catch(error){
+  if(!specs[kind])throw error;
+  console.warn('Using directional enemy after GLB failure',kind,error);
+  return reserveSprites(kind);
+ }
 }
 export function prepareEncounterActor(kind){
  if(cachedKind!==kind)retireBank();
@@ -69,10 +100,14 @@ function selectView(fx,fz,dx,dz,previous){
  return directions[(Math.round(angle/(Math.PI/2))+4)%4];
 }
 export function createEncounterActor(kind,tex,soft=false){
+ if(tex?.modelId)return makeEnemyModel(tex,soft);
  if(kind==='tengu'){const model=createTenguModel({scale:.64,soft});const shadow=makeContactShadow(.62,.36,soft);model.root.add(shadow);return {...model,faceOpponent(target){const dx=target.x-model.root.position.x,dz=target.z-model.root.position.z;model.root.rotation.y=Math.atan2(dx,dz);},update(params){model.update(params);placeContactShadow(shadow,model.root.position.x,model.root.position.z,model.root.position.y,params.groundHeight,true);shadow.material.opacity=shadow.userData.contact.baseOpacity*.45*(params.reveal??1);},dispose(){shadow.geometry.dispose();shadow.material.dispose();model.dispose();}};}
  if(kind==='guardian')return createEarthGuardian({scale:.92,soft});
  if(kind==='mizuchi'){const model=createMizuchiModel({scale:.92,soft,formId:3});return {...model,framingBounds:new T.Box3().setFromObject(model.root),update:params=>model.update({...params,mode:'battle'})};}
  const {height,anchor,shadow:[sx,sz]}=enemySpriteSpec(kind);
+ if(tex?.bank){const lease=tex;tex=lease.bank;users.set(tex,users.get(tex)+1);lease.release();}
+ else if(tex)users.set(tex,(users.get(tex)??0)+1);
+ let disposed=false;
  const views=tex?.front?tex:null;
  let current=views?.front??tex,view=null,fx=0,fz=1,squashNow=0;
  const material=celSprite(current);
@@ -96,14 +131,23 @@ export function createEncounterActor(kind,tex,soft=false){
    if(view!==next){view=next;current=views[next];material.map=current;sizeSprite();}
    return view;
   }
- }:{}),update({reveal,lift=0,squash=0,flash=0,groundHeight}){
+ }:{}),update({reveal,lift=0,squash=0,flash=0,groundHeight,time=0,motion}){
+  if(kind==='windWoman')lift+=.19+(motion?.reduced?0:.065*Math.sin(time*1.62)+.013*Math.sin(time*3.24));
   root.visible=reveal>.02;
   sprite.material.color.setRGB(1,1-flash*.25,1-flash*.28);
   sprite.material.userData.revealUniform.value=reveal;sprite.userData.reveal=reveal;
   sprite.position.y=.007+lift;
   squashNow=squash;sizeSprite();
   placeContactShadow(contact,root.position.x,root.position.z,root.position.y,groundHeight,true);
-  contact.material.opacity=contact.userData.contact.baseOpacity*reveal/(1+lift*3);
- },dispose(){material.dispose();contact.geometry.dispose();contact.material.dispose();}};
-}
+  contact.material.opacity=contact.userData.contact.baseOpacity*reveal*(kind==='windWoman'?.62:1)/(1+lift*3);
+ },dispose(){
+  if(disposed)return;
+  disposed=true;
+  material.dispose();contact.geometry.dispose();contact.material.dispose();
+  if(tex){
+   users.set(tex,users.get(tex)-1);
+   if(retired.has(tex)&&!users.get(tex))releaseImages(tex);
+  }
+ }};
 
+}

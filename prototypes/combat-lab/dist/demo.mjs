@@ -13,7 +13,7 @@ import {rankUpTile,rankUpFrameAt,rankHopAt} from './rank-up-timing.mjs';
 import {victoryTile,victoryFrameAt} from './victory-timing.mjs';
 import {whiteHitFrameAt,whiteHitTile,whiteIsTarget,whiteHitStart} from './white-hit-timing.mjs?v=partyTurn1';
 import {guardTile,guardFrameAt} from './guard-timing.mjs';
-import {actionLabels,availableItems,turnChoices,biomes,start,dispatch,phase} from './state.mjs?v=doreiGuardian1';
+import {actionLabels,availableItems,turnChoices,biomes,start,dispatch,phase} from './state.mjs?v=enemy3dFormation1';
 import {slashHitAt,slashLength,slashFrameAt,slashTile} from './slash-timing.mjs';
 import {initial,move,projected,snap8} from './field.mjs';
 const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-biome]')];

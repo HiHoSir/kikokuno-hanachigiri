@@ -1,6 +1,6 @@
 import {LOOT} from './loot-locations.mjs?v=bridgeVillageSeparate1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=classicShop1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=bridgeVillageSeparate1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=enemy3dFormation1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};

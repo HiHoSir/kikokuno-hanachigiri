@@ -1,5 +1,5 @@
 import {playRooster} from './inn-morning.mjs?v=innMorning1';
-import {BATTLE_SE} from './battle-impact.mjs?v=bridgeVillageSeparate1';
+import {BATTLE_SE} from './battle-impact.mjs?v=enemy3dFormation1';
 
 // Scene music loops; the opening, encounter horn and result jingles play only once.
 const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, cave: .39, boss: .60, encounter: .74, victory: .85, promotion: .80};

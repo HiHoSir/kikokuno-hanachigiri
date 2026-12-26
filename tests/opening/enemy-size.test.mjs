@@ -14,7 +14,7 @@ test('ordinary foes have authored species-specific proportions against the uncha
 });
 test('the real sprite width determines swept clearance and the oversized sprites receive common framing',async()=>{
  const {ENEMY_SIZES,enemySpriteFrame}=await import('../../game/enemy-sizes.mjs');
- for(const id of Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss)){
+ for(const id of Object.keys(ENEMY_SIZES).filter(id=>!ENEMIES[id].boss)){
   const s=ENEMY_SIZES[id];assert.equal(enemySpriteSpec(id).height,s.height);
   assert.ok(encounterRadius(id)>=s.height*s.aspect*.52+.10,id);
   const tex=new T.Texture({width:s.sourceWidth,height:s.sourceHeight}),actor=createEncounterActor(id,tex,true),sprite=actor.root.children[1];

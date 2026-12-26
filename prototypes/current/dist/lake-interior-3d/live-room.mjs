@@ -1,7 +1,7 @@
-import {bindClassicShop} from '../../../../game/shop-menu.mjs?v=bridgeVillageSeparate1';
+import {bindClassicShop} from '../../../../game/shop-menu.mjs?v=enemy3dFormation1';
 import {itemDescription} from '../../../../game/inventory.mjs?v=classicShop1';
-import {furiganaPrompt} from '../../../../game/furigana.mjs?v=bridgeVillageSeparate1';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=bridgeVillageSeparate1';
+import {furiganaPrompt} from '../../../../game/furigana.mjs?v=enemy3dFormation1';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=enemy3dFormation1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=contactLine1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));

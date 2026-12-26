@@ -40,9 +40,10 @@ test('all opponent selectors have a combat arena on both map renderers',async()=
  const {buildNorthEastField}=await import('../../game/northeast-field-scene.mjs');
  const {buildEarthScene}=await import('../../game/earth-scene.mjs');
  const {buildOverland}=await import('../../game/overland-scene.mjs');
+ const {buildWindField}=await import('../../game/wind-field-scene.mjs');
  for(const soft of [true,false]){
   const scene=()=>{const s=new T.Scene();s.userData.sawaneRegional=!soft;return s};
-  const stages={field:buildNorthEastField(scene(),soft,true,true),world:buildOverland(scene(),soft,true,true),clay:buildEarthScene(scene(),'clay',soft,true)};
+  const stages={field:buildNorthEastField(scene(),soft,true,true),world:buildOverland(scene(),soft,true,true),clay:buildEarthScene(scene(),'clay',soft,true),windfield:buildWindField(scene(),soft,null)};
   for(const [id,zone] of Object.entries(DEBUG_ZONES)){
    const a=debugBattleArena(id,stages[zone]);
    assert.ok(a, id+' / soft '+soft);
@@ -73,3 +74,24 @@ test('live debug parameters show the actual promoted hero and full recovery at v
  assert.equal(leave.hero.level,6);assert.equal(leave.vitals.hp,live.hero.hp);
 });
 
+test('wind enemies have genuine wind-region debug sites and second opponent can be selected',async()=>{
+ const {readDebugConfig,debugGameURL,DEBUG_ZONES}=await import('../../game/debug-battle.mjs');
+ const {debugBattleArena}=await import('../../game/debug-arena.mjs');
+ const {buildWindField}=await import('../../game/wind-field-scene.mjs');
+ const {windWalkable}=await import('../../game/wind-field-model.mjs');
+ const T=await import('../../game/assets/three.mjs');
+ const c=readDebugConfig('?debug=1&enemy=kite&second=windWoman&party=1');
+ assert.equal(c.second,'windWoman');assert.equal(c.party,true);assert.equal(c.zone,'windfield');
+ assert.match(debugGameURL(c),/second=windWoman/);
+ assert.equal(readDebugConfig('?debug=1&enemy=tengu&second=frog').second,null);
+ assert.equal(readDebugConfig('?debug=1&enemy=frog&second=tengu').second,null);
+ for(const soft of [true,false]){
+  const stage=buildWindField(new T.Scene(),soft,null);
+  for(const id of ['weasel','kite','gecko','hermit','bell','windWoman']){
+   assert.equal(DEBUG_ZONES[id],'windfield');
+   const a=debugBattleArena(id,stage);assert.equal(a.event.enemy,id);assert.equal(a.event.zone,'windfield');assert(windWalkable(a.at.x,a.at.z,.24));
+  }
+  const a=debugBattleArena('kite',stage,'windWoman');assert.equal(a.event.enemies.length,2);
+  for(const e of a.event.enemies)assert(windWalkable(e.x,e.z,.24));
+ }
+});

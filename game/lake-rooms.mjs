@@ -1,5 +1,5 @@
-import {createArrivalCaption} from './arrival-caption.mjs?v=bridgeVillageSeparate1';
-import {installFurigana} from './furigana.mjs?v=bridgeVillageSeparate1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=enemy3dFormation1';
+import {installFurigana} from './furigana.mjs?v=enemy3dFormation1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=bridgeVillageSeparate1';

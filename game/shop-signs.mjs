@@ -1,4 +1,4 @@
-import {furiganaEnabled} from './furigana.mjs?v=bridgeVillageSeparate1';
+import {furiganaEnabled} from './furigana.mjs?v=enemy3dFormation1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';

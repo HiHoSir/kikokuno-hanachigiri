@@ -1,6 +1,7 @@
-import {OPENING_HERO} from './opening-encounters.mjs?v=bridgeVillageSeparate1';
+import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemy3dFormation1';
+import {OPENING_HERO} from './opening-encounters.mjs?v=enemy3dFormation1';
 const MAX_LEVEL=99;
-const rewards=Object.freeze({frog:8,mouse:6,crab:8,susuki:9,kodama:8,kawahime:10,tanuki:12,nurikabe:13,moguri:16,mirrorSpirit:18,stonePrincess:28,mizuchi:36,guardian:62,tengu:108});
+const rewards=Object.freeze({...Object.fromEntries(Object.entries(WIND_ENEMY_DEFS).map(([id,e])=>[id,e.heart])),frog:8,mouse:6,crab:8,susuki:9,kodama:8,kawahime:10,tanuki:12,nurikabe:13,moguri:16,mirrorSpirit:18,stonePrincess:28,mizuchi:36,guardian:62,tengu:108});
 const increments={hp:6,mp:2,atk:2,def:1.5,speed:1.5,spellPower:2};
 export const heartToAdvance=level=>level*level+9*level+16;
 const thresholds=[0];
@@ -12,7 +13,7 @@ export function heroGrowth(heart=0){
   ...Object.fromEntries(Object.entries(OPENING_HERO).map(([stat,value])=>[stat,Math.round(value+i*increments[stat])]))};
 }
 export function battleReward(heart,enemy,outcome){
- const total=Math.min(MAX_HEART,heart+(outcome==='win'&&Object.hasOwn(rewards,enemy)?rewards[enemy]:0));
+ const total=Math.min(MAX_HEART,heart+(outcome==='win'?(Array.isArray(enemy)?enemy:[enemy]).reduce((sum,id)=>sum+(Object.hasOwn(rewards,id)?rewards[id]:0),0):0));
  const before=heroGrowth(heart).level,after=heroGrowth(total).level;
  return {gain:total-heart,total,promotedTo:after>before?after:null};
 }

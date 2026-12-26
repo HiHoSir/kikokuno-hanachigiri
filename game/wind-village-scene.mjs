@@ -5,7 +5,7 @@ import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {lakeCarpentry} from './architecture.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {placeShopSigns} from './shop-signs.mjs?v=bridgeVillageSeparate1';
+import {placeShopSigns} from './shop-signs.mjs?v=enemy3dFormation1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
 import {windFloor,windTerrain} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';

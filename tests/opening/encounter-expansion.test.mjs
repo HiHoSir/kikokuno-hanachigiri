@@ -34,7 +34,13 @@ test('rare encounters require exact place AND actual travel heading, not merely 
   assert.equal(rareEncounterCondition(zone,{x:at.x+1,z:at.z+1},forward),null);
   assert.equal(rareEncounterCondition(zone,at,[0,0]),null);
   assert.equal(rareEncounterCondition('lake',at,forward),null);
-  assert.equal(rareEncounterCondition(zone,at,relativeMotion(zone==='field'?-Math.SQRT1_2:Math.SQRT1_2,-Math.SQRT1_2,.43))?.id,id);
+  if(zone==='windfield'){
+   // Convert the authored world heading back into screen input using the
+   // shared camera, then confirm the movement resolves to the rare direction.
+   const u=relativeMotion(1,0,.43),v=relativeMotion(0,1,.43);
+   const screen=[u[0]*forward[0]+u[1]*forward[1],v[0]*forward[0]+v[1]*forward[1]];
+   assert.equal(rareEncounterCondition(zone,at,relativeMotion(...screen,.43))?.id,id);
+  }else assert.equal(rareEncounterCondition(zone,at,relativeMotion(zone==='field'?-Math.SQRT1_2:Math.SQRT1_2,-Math.SQRT1_2,.43))?.id,id);
  }
 });
 
@@ -50,10 +56,13 @@ import {fieldWalkable,FIELD_ROAD} from '../../game/northeast-field.mjs';
 import {earthWalkable} from '../../game/earth-journey.mjs';
 import {CLAY_ROUTES} from '../../game/clay-layout.mjs';
 import {overlandWalkable,OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,NEXT_ROAD} from '../../game/overland.mjs';
-test('both actual rare footings support safe encounters in mobile and desktop terrain',()=>{
+import {buildWindField} from '../../game/wind-field-scene.mjs';
+import {windWalkable} from '../../game/wind-field-model.mjs';
+import {windEncounterSite,windEncounterSafe} from '../../game/wind-field.mjs';
+test('all actual rare footings support safe encounters in mobile and desktop terrain',()=>{
  for(const soft of [true,false])for(const r of RARE_ENCOUNTERS){
-  const field=r.zone==='field',scene=new T.Scene(),stage=field?buildNorthEastField(scene,soft,true,true):buildEarthScene(scene,'clay',soft,true);
-  const seek=field?foothillEncounterSite:clayEncounterSite;
+  const field=r.zone==='field',wind=r.zone==='windfield',scene=new T.Scene(),stage=field?buildNorthEastField(scene,soft,true,true):wind?buildWindField(scene,soft,null):buildEarthScene(scene,'clay',soft,true);
+  const seek=field?foothillEncounterSite:wind?windEncounterSite:clayEncounterSite;
   const opts={...stage,random:()=>0,handled:[],onlyRare:true};
   const e=seek(r.at,r.forward,opts);
   assert.equal(e?.enemy,r.enemy,`${r.enemy} soft=${soft}`);
@@ -66,7 +75,7 @@ test('both actual rare footings support safe encounters in mobile and desktop te
   assert.equal(repeat?.enemy,r.enemy);assert.equal(repeat.repeatable,true);
   assert.notEqual(seek(r.at,r.forward,{...opts,onlyRare:false,handled:[r.id],random:()=>.75})?.enemy,r.enemy);
   assert.equal(seek(r.at,r.forward,{...opts,obstacles:{blocks:()=>true}}),null);
-  assert.ok(clearEncounterFootprint(e,{...stage,radius:encounterRadius(e.enemy),walkable:field?fieldWalkable:(x,z,r)=>earthWalkable('clay',x,z,r),safe:field?()=>false:claySafe,slope:.30}));
+  assert.ok(clearEncounterFootprint(e,{...stage,radius:encounterRadius(e.enemy),walkable:field?fieldWalkable:wind?windWalkable:(x,z,r)=>earthWalkable('clay',x,z,r),safe:field?()=>false:wind?windEncounterSafe:claySafe,slope:.30}));
  }
 });
 

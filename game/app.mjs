@@ -1,18 +1,18 @@
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER} from './wind-tengu-event.mjs?v=bridgeVillageSeparate1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
-import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=bridgeVillageSeparate1';
+import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=enemy3dFormation1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=bridgeVillageSeparate1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
-import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=bridgeVillageSeparate1';
+import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=enemy3dFormation1';
 import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=bridgeVillageSeparate1';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=bridgeVillageSeparate1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=localCastShadow1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage} from './wind-field-scene.mjs?v=bridgeVillageSeparate1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage} from './wind-field-scene.mjs?v=enemy3dFormation1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=bridgeVillageSeparate1';
-import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,windTeaAction} from './wind-field-text.mjs?v=bridgeVillageSeparate1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=enemy3dFormation1';
+import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,windTeaAction} from './wind-field-text.mjs?v=enemy3dFormation1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
@@ -21,32 +21,32 @@ import {parameterText} from './parameter-labels.mjs?v=statNames1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=battleCameraOriginal1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=classicShop1';
-import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=bridgeVillageSeparate1';
-import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=bridgeVillageSeparate1';
+import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=enemy3dFormation1';
+import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=enemy3dFormation1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=battleCameraOriginal1';
-import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=bridgeVillageSeparate1';
-import {debugBattleArena} from './debug-arena.mjs?v=bridgeVillageSeparate1';
-import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=bridgeVillageSeparate1';
+import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=enemy3dFormation1';
+import {debugBattleArena} from './debug-arena.mjs?v=enemy3dFormation1';
+import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=enemy3dFormation1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
-import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyScale1';
+import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemy3dFormation1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=bridgeVillageSeparate1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=enemy3dFormation1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=guardianRise1';
 import {walkingTransition} from './map-transitions.mjs?v=bridgeVillageSeparate1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=inspectReach1';
-import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=bridgeVillageSeparate1';
+import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=enemy3dFormation1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=seamlessWorld1';
 import {loadClayTextures} from './clay-scenery.mjs?v=bridgeVillageSeparate1';
-import {buildEarthScene} from './earth-scene.mjs?v=bridgeVillageSeparate1';
+import {buildEarthScene} from './earth-scene.mjs?v=enemy3dFormation1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=bridgeVillageSeparate1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=enemy3dFormation1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=bridgeVillageSeparate1';
-import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView} from './equipment.mjs?v=bridgeVillageSeparate1';
-import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=bridgeVillageSeparate1';
-import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=bridgeVillageSeparate1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=enemy3dFormation1';
+import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView} from './equipment.mjs?v=enemy3dFormation1';
+import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=enemy3dFormation1';
+import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=enemy3dFormation1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=waterPresence2';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=inspectReach1';
 import {mirrorJourney} from './mirror-journey.mjs?v=inspectReach1';
@@ -57,35 +57,35 @@ import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=rea
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=natureAir1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
-import {fieldRecovery} from './field-recovery.mjs?v=bridgeVillageSeparate1';
+import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=thumbUI1';
-import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=bridgeVillageSeparate1';
+import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=bridgeVillageSeparate1';
-import {createLakeRooms} from './lake-rooms.mjs?v=bridgeVillageSeparate1';
-import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=bridgeVillageSeparate1';
+import {createLakeRooms} from './lake-rooms.mjs?v=enemy3dFormation1';
+import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=bridgeVillageSeparate1';
-import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=bridgeVillageSeparate1';
-import {start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=bridgeVillageSeparate1';
+import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=enemy3dFormation1';
+import {battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=enemy3dFormation1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=battleEvade1';
-import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=bridgeVillageSeparate1';
+import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=enemy3dFormation1';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=battleArts1';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemyScale1';
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleCameraOriginal1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=rockPaint1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=bridgeVillageSeparate1';
-import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=rockPaint1';
-import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=enemyScale1';
-import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=bridgeVillageSeparate1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=enemy3dFormation1';
+import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=enemy3dFormation1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=enemy3dFormation1';
+import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=enemy3dFormation1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=bridgeVillageSeparate1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=enemy3dFormation1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=rockPaint1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=vistaMarker1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=inspectReach1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
-import {buildLakeside} from './lakeside-scene.mjs?v=bridgeVillageSeparate1';
+import {buildLakeside} from './lakeside-scene.mjs?v=enemy3dFormation1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=rockPaint1';
 import {residentTalk} from './lake-residents.mjs?v=windVillage1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
@@ -115,7 +115,7 @@ import {loadRockPaint} from './rock-paint.mjs?v=rockPaint1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
-import {createMusic,sceneMusic} from './bgm.mjs?v=bridgeVillageSeparate1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=enemy3dFormation1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=bridgeVillageSeparate1';
 import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
@@ -329,19 +329,21 @@ function showCombat(){
  if(call)combatPanel.dataset.call=call.side;
  else delete combatPanel.dataset.call;
  const spent={hp:state.hizuki,mp:state.mp,items:state.items};
- const preview=state.mode==='win'?settleBattleGrowth(heart,event.enemy,'win',spent):null;
+ const rewardIds=state.enemies?battleRewardIds(state):event.enemy;
+ const preview=state.mode==='win'?settleBattleGrowth(heart,rewardIds,'win',spent):null;
  const reward=preview?.reward;
  if(state.mode==='win')skirmish.promoted=Boolean(reward?.promotedTo);
- const proceeds=preview?travelProceeds(money,event.enemy,'win').gain:0;
+ const proceeds=preview?travelProceeds(money,rewardIds,'win').gain:0;
  const rescue=state.mode==='lose'?innCheckpoint(lastInn):null;
  const lost=state.mode==='lose'?settleDefeat(money,spent,state.setup.hero).lost:0;
  const defeatLine=state.mode==='lose'&&lost?'　'+lost+'両を失った。':'';
  const loot=[reward?.gain?'心 '+reward.gain:'',proceeds?proceeds+' 両':''].filter(Boolean).join('と');
- const companionReward=state.mode==='win'&&hasShirotae()?settleShirotaeGrowth({heart:shirotaeProgress.heart,hp:state.white,mp:state.whiteMP},event.enemy,'win'):null;
+ const companionReward=state.mode==='win'&&hasShirotae()?settleShirotaeGrowth({heart:shirotaeProgress.heart,hp:state.white,mp:state.whiteMP},rewardIds,'win'):null;
  const heartLine=(loot?'　'+loot+'を得た。':'')+(reward?.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':'')+(companionReward?.promotedTo?' 白妙は '+companionReward.promotedTo+' 段に昇段した。':'');
  const member=state.picker==='white'?'白妙':'緋月';
- const line=$('skirmish-line'),message=ready?(menu==='targets'?'対象を選ぶ':menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.turn===0&&state.log===state.setup.enemy.approach?state.log:member+'のコマンド'):(call?.text??state.log)+heartLine+defeatLine;
- setRubyText(line,message);
+ const line=$('skirmish-line'),message=ready?(['targets','enemyTargets'].includes(menu)?'対象を選ぶ':menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.turn===0&&state.log===battleOpeningLog(state)?state.log:member+'のコマンド'):(call?.text??state.log)+heartLine+defeatLine;
+ const converted=state.enemies?.some(e=>e.hp>0)&&skirmish.slots.some(s=>s.redeemedAt!=null&&skirmish.t-s.redeemedAt<520);
+ setRubyText(line,message+(converted&&!ready?'　改心した。':''));
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
  const p=state.setup.white;
  setRubyText($('skirmish-name'),p?'仲間':'緋月');
@@ -354,6 +356,22 @@ function showCombat(){
  }else setRubyText(vitalsNode,vitalLabel(heroStats,vitals.hp,vitals.mp));
  if(companionReward?.promotedTo)skirmish.promoted=true;
  for(const e of commands.querySelectorAll('button')){
+  const base=e.dataset.originalMove??=e.dataset.move;
+  const targets={targetHizuki:0,targetShirotae:1,targetBack:2};
+  if(menu==='enemyTargets'){
+   const i=targets[base];
+   e.hidden=!ready||i===undefined;
+   if(!e.hidden){
+    e.dataset.move=i===2?'enemyTargetBack':'targetEnemy'+i;
+    setRubyText(e,i===2?'戻る':battleEnemyTargetName(state,i));
+    e.disabled=!partyCommandEnabled(state,e.dataset.move,skirmish.pendingAction);
+   }
+   continue;
+  }
+  if(e.dataset.move!==base){
+   e.dataset.move=base;
+   setRubyText(e,base==='targetHizuki'?'緋月':base==='targetShirotae'?'白妙':'戻る');
+  }
   const move=e.dataset.move,group=commandGroup[move];
   const party=Boolean(state.setup.white),special=move.startsWith('target')||move==='chooseBack';
   if(special){
@@ -398,7 +416,11 @@ function startCombat(event){
  const target=event.minGap?encounterRetreat(hero,event.center??event,event.minGap,walkCombatGround):hero;
  const moved=Math.hypot(target.x-hero.x,target.z-hero.z)>.035;
  if(moved)event={...event,originalPosition:before};
- Promise.all([warmBattle(),prepareEncounterActor(event.enemy),moved?walkEncounterTo(target):Promise.resolve()]).then(([,sprite])=>beginLoadedCombat(event,sprite)).catch(error=>{
+ const directional=Boolean(debugConfig&&frameProbe&&new URLSearchParams(location.search).get('sprites')==='1');
+ const requests=(event.enemies??[event]).map(e=>prepareBattleActor(e.enemy,directional));
+ const spriteTask=Promise.all(requests);
+ Promise.all([warmBattle(),spriteTask,moved?walkEncounterTo(target):Promise.resolve()]).then(([,sprite])=>beginLoadedCombat(event,sprite)).catch(error=>{
+  for(const request of requests)request.then(bank=>bank?.release?.(),()=>{});
   stopEncounterWalk();
   if(event.id===EARTH_BOSS)earthAwake=false;
   console.warn(error);encounterDelay=performance.now()+3000;
@@ -420,7 +442,7 @@ function updateWindEntrance(dt){
  w.actor.update({time:w.age,mode:'idle',lift:reduce?0:3.4*(1-p)**2,reveal:1,groundHeight:battleFloor});
  if(p>=1&&!w.spoke){w.spoke=true;game.dataset.windEntrance='dialogue';dialogue(WIND_TENGU_BEFORE,()=>{const event=w.event;clearWindEntrance();delete game.dataset.windEntrance;startCombat(event);},true);}
 }
-function beginLoadedCombat(event,sprite){
+function beginLoadedCombat(event,[sprite,second]){
  clear();
  const enemy=ENEMIES[event.enemy];
  const dx=event.x-hero.x,dz=event.z-hero.z,d=Math.hypot(dx,dz)||1;
@@ -445,8 +467,10 @@ function beginLoadedCombat(event,sprite){
  const equipped=equippedHero(heart,equipment);
  const rolls=debugConfig?debugBattleRolls(debugConfig,equipped,enemy):{rollCritical:()=>rollBattleCritical(),rollEvasion:rollBattleEvasion};
  const companion=hasShirotae()?{white:equippedActor(shirotaeGrowth(shirotaeProgress.heart),equipment,'shirotae'),whiteVitals:{hp:shirotaeProgress.hp,mp:shirotaeProgress.mp}}:{};
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equipped,enemy,vitals:combatVitals,timing:campaignBattleTiming,...companion,...rolls}},0);
- face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equipped,enemy,...(event.enemies?{enemies:event.enemies.map(({enemy:id})=>({id,enemy:ENEMIES[id]}))}:{}),vitals:combatVitals,timing:campaignBattleTiming,...companion,...rolls}},0);
+ function placement(actor,kind,fx,fz,foeY,foeFraming){
+ const gap=Math.hypot(fx-hero.x,fz-hero.z),y=foeY;
+ const face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
  let clearAdvance=0;
  for(let n=0;n<(stoneBoss||windBoss?90:gap>3.7?62:46);n++){
   const p={x:hero.x+face[0]*clearAdvance,z:hero.z+face[1]*clearAdvance},expected={x:p.x+face[0]*.05,z:p.z+face[1]*.05};
@@ -462,9 +486,20 @@ function beginLoadedCombat(event,sprite){
   if(zone==='windfield'&&windEncounterSafe({x,z}))break;
   const walkable=zone==='windfield'?windWalkable:zone==='world'?(X,Z,r)=>continuousWalkable(X,Z,r,lakeCrossed,earthResolved):zone==='field'?fieldWalkable:zone==='clay'?(X,Z,r)=>earthWalkable('clay',X,Z,r):null;
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
-  if(walkable&&!clearEncounterFootprint({x,z},{height:battleFloor,walkable,obstacles:stage.obstacles,spawnObstacles:stage.spawnObstacles,radius:encounterRadius(event.enemy),slope:.30}))break;
+  if(walkable&&!clearEncounterFootprint({x,z},{height:battleFloor,walkable,obstacles:stage.obstacles,spawnObstacles:stage.spawnObstacles,radius:encounterRadius(kind),slope:.30}))break;
   clearRecoil=dist;
  }
+ return {actor,kind,fx,fz,foeY,foeFraming,gap,face,clearAdvance,clearRecoil};
+ }
+ const slots=[placement(foe,event.enemy,fx,fz,y,foeFraming)];
+ if(event.enemies){
+  const {enemy:kind,x,z}=event.enemies[1],y=battleFloor(x,z);
+  const actor=createEncounterActor(kind,second,renderer.isSoftware);
+  actor.root.position.set(x,y,z);actor.root.visible=false;actor.faceOpponent?.(hero);
+  scene.add(actor.root);
+  slots.push(placement(actor,kind,x,z,y,enemySpriteFrame(kind,{x,y,z})));
+ }
+ face=slots[0].face;
  let whitePosition=null;
  if(hasShirotae()){
   // Find an actual safe footing beside/behind the leader. Do not move the
@@ -478,26 +513,27 @@ function beginLoadedCombat(event,sprite){
   }
   if(!whitePosition)whitePosition=partyTrail.position(1)??{x:hero.x,z:hero.z};
  }
- skirmish={event,state,clock,boss,stoneBoss,windBoss,foeFraming,t:0,menu:'root',cut:'wide',foeY:y,fx,fz,gap,beforeFace,clearAdvance,clearRecoil,whitePosition};
+ skirmish={event,state,clock,boss,stoneBoss,windBoss,slots,...slots[0],t:0,menu:'root',cut:'wide',beforeFace,whitePosition};
  encounterIntro.start();encounterIntro.update(0,reduce);
  combatPanel.hidden=false;showCombat();
 }
 function resolveCombat(result,now){
  const redeemed=result.outcome==='win'&&skirmish.event.id===MIZUCHI_BOSS,earthRedeemed=result.outcome==='win'&&skirmish.event.id===EARTH_BOSS,windRedeemed=result.outcome==='win'&&skirmish.event.id===WIND_TENGU,originalPosition=skirmish.event.originalPosition;
- const grown=settleBattleGrowth(heart,skirmish.event.enemy,result.outcome,{
+ const grown=settleBattleGrowth(heart,result.enemyIds??skirmish.event.enemy,result.outcome,{
   hp:result.hp,mp:result.mp,items:result.items??combatVitals.items,inventory:result.inventory??combatVitals.inventory
  });
  heart=grown.reward.total;
  combatVitals=grown.vitals;
  if(hasShirotae()&&result.white){
-  const next=settleShirotaeGrowth({heart:shirotaeProgress.heart,hp:result.white.hp,mp:result.white.mp},skirmish.event.enemy,result.outcome);
+  const next=settleShirotaeGrowth({heart:shirotaeProgress.heart,hp:result.white.hp,mp:result.white.mp},result.enemyIds??skirmish.event.enemy,result.outcome);
   shirotaeProgress={heart:next.heart,hp:next.hp,mp:next.mp};
  }
- money=travelProceeds(money,skirmish.event.enemy,result.outcome).money;
+ money=travelProceeds(money,result.enemyIds??skirmish.event.enemy,result.outcome).money;
  if(result.outcome==='win'&&!skirmish.event.repeatable)handled=[...new Set([...handled,skirmish.event.id])];
  encounterIntro.stop();
  encounterDelay=now+5200;
- scene.remove(foe.root);foe.dispose();hero3d.endBattle();face=skirmish.beforeFace;foe=null;skirmish=null;combatPanel.hidden=true;
+ for(const {actor} of skirmish.slots){scene.remove(actor.root);actor.dispose();}
+ delete game.dataset.enemyActors;hero3d.endBattle();face=skirmish.beforeFace;foe=null;skirmish=null;combatPanel.hidden=true;
  actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;shadow.visible=true;
  delete game.dataset.encounter;delete game.dataset.encounterState;delete game.dataset.battleMotion;delete game.dataset.battleClip;delete game.dataset.battleShot;resize();clear();
  if(debugConfig){showDebugRestart();return;}
@@ -559,6 +595,11 @@ function advanceCombat(event,now){
    skirmish.criticalAt=skirmish.t;
   }
   if(next.mode!=='ready'||next.picker!==state.picker){skirmish.menu='root';skirmish.pendingAction=null;}
+  if(next.enemies){
+   const slot=skirmish.slots[next.activeEnemyIndex];
+   if(slot.actor!==foe){Object.assign(skirmish,slot);foe=slot.actor;face=slot.face;}
+   next.enemies.forEach((e,i)=>{if(e.hp<=0)skirmish.slots[i].redeemedAt??=skirmish.t;});
+  }
   skirmish.state=next;showCombat();
  }else if(next.mode==='enemy'&&!next.acted&&battleCall(next,skirmish.t-next.phaseAt)?.text!==skirmish.shownCall){
   showCombat();
@@ -571,7 +612,7 @@ commands.addEventListener('click',e=>{
   if(skirmish.t-skirmish.state.phaseAt>=(skirmish.state.mode==='win'?1690:1550))advanceCombat({type:'leave'},performance.now());
   return;
  }
- const choice=skirmish.state.setup.white?partyCommandChoice(skirmish.state,skirmish.menu,move,skirmish.pendingAction):commandChoice(skirmish.menu,move,skirmish.state);
+ const choice=(skirmish.state.setup.white||skirmish.state.enemies)?partyCommandChoice(skirmish.state,skirmish.menu,move,skirmish.pendingAction):commandChoice(skirmish.menu,move,skirmish.state);
  if(choice?.menu){skirmish.menu=choice.menu;skirmish.pendingAction=choice.value??null;showCombat();}
  if(choice?.event)advanceCombat(choice.event,performance.now());
 });
@@ -1282,18 +1323,44 @@ function renderDebugStats(state=null){
 }
 function prepareDebugBattle(){
  const v=debugBattleStats(debugConfig);
- const qaParty=frameProbe&&new URLSearchParams(location.search).get('party')==='1';
+ const qaParty=debugConfig.party===true,qaWind=debugConfig.zone==='windfield';
  const qaTengu=debugConfig.enemy==='tengu',tenguPoint=qaTengu?toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)):null;
- const point=tenguPoint??(debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:CLAY_START);
- applyCheckpoint({zone:qaTengu?'world':debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay',heart:v.heart,money:100,combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:3,shirotaeProgress:{...createShirotaeProgress(),hp:19,mp:22},earthResolved:true,lakeCrossed:true,mizuchiResolved:true}: {})});
- debugArenaPlan??=debugBattleArena(debugConfig.enemy,stage);
+ const point=tenguPoint??(debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
+ applyCheckpoint({zone:qaTengu||qaWind?'world':debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind,heart:v.heart,money:100,combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaWind?7:3,shirotaeProgress:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
+ if(!debugArenaPlan){
+  const id=debugConfig.enemy;
+  if(qaWind){
+   const shift=(x,z)=>toContinuousWorld({x,z});
+   const translateIndex=index=>index?{blocks(ox,oz,x,z,r){const a=shift(ox,oz),b=shift(x,z);return index.blocks(a.x,a.z,b.x,b.z,r);}}:undefined;
+   const atlasStage={height:(x,z)=>{const p=shift(x,z);return stage.height(p.x,p.z);},obstacles:translateIndex(stage.obstacles),spawnObstacles:translateIndex(stage.spawnObstacles)};
+   const plan=debugBattleArena(id,atlasStage,debugConfig.second);
+   debugArenaPlan=plan&&{...plan,at:toContinuousWorld(plan.at),event:{...toContinuousWorld(plan.event),zone:'world',enemies:plan.event.enemies?.map(e=>toContinuousWorld(e))}};
+  }else debugArenaPlan=debugBattleArena(id,stage,debugConfig.second);
+  if(debugArenaPlan){
+   const {event,face:[u,v]}=debugArenaPlan;
+   const second=debugConfig.second;
+   if(!event.enemies&&Object.hasOwn(ENEMIES,second)&&!ENEMIES[second].boss&&!ENEMIES[id].boss){
+    // Debug only: two footprints on the open foothill trail, outside the canopy.
+    const field=debugConfig.zone==='field';
+    if(field){debugArenaPlan.at={x:-2,z:2};debugArenaPlan.face=[1,0];}
+    const half=(encounterRadius(id)+encounterRadius(second)+.26)/2;
+    const enemies=[id,second].map((enemy,i)=>{
+     const side=i?-half:half;
+     return field?{enemy,x:1.65+(i?-.42:.42),z:2+side}:{enemy,x:event.x+v*side,z:event.z-u*side};
+    });
+    const height=stage.height,walkable=field?fieldWalkable:zone==='clay'?(x,z,r)=>earthWalkable('clay',x,z,r):zone==='world'?(x,z,r)=>continuousWalkable(x,z,r,lakeCrossed,earthResolved):null;
+    if(walkable&&enemies.every(e=>clearEncounterFootprint(e,{height,walkable,obstacles:stage.obstacles,spawnObstacles:stage.spawnObstacles,radius:encounterRadius(e.enemy),slope:.36})))Object.assign(event,enemies[0],{enemies});
+    else debugArenaPlan=null;
+   }
+  }
+ }
  endOpening();
  $('debug-hud').hidden=false;$('debug-back').href=debugMenuURL(debugConfig);$('debug-retry').href=debugGameURL(debugConfig);
  $('debug-launch').hidden=false;
  const button=$('debug-launch-button');
  if(!debugArenaPlan){$('debug-launch-note').textContent='このマップに安全な戦闘位置が見つかりません。検査メニューへ戻ってください。';button.disabled=true;return;}
  hero.x=debugArenaPlan.at.x;hero.z=debugArenaPlan.at.z;face=[...debugArenaPlan.face];first=true;arrivalCaption.hide();
- renderDebugStats();$('debug-launch-note').textContent=v.enemy.name+'との戦闘を検査します。';
+ renderDebugStats();$('debug-launch-note').textContent=v.enemy.name+(debugConfig.second?'、'+ENEMIES[debugConfig.second].name:'')+'との戦闘を検査します。';
  button.textContent='戦闘検査を開始';button.disabled=false;button.onclick=launchDebugBattle;
 }
 function launchDebugBattle(){
@@ -1412,9 +1479,11 @@ function frame(now){
        const translateIndex=index=>({blocks(ox,oz,x,z,r){const a=shift(ox,oz),b=shift(x,z);return index.blocks(a.x,a.z,b.x,b.z,r);}});
        const translated={height:(x,z)=>{const q=shift(x,z);return stage.height(q.x,q.z);},obstacles:translateIndex(stage.obstacles),spawnObstacles:translateIndex(stage.spawnObstacles)};
        const safe=windEncounterSafe(p);if(safe&&!windWasSafe)windPace.reset();windWasSafe=safe;
-       if(!safe&&windPace.step(moved)){
-        const event=windEncounterSite(p,[mx,mz],translated);
-        if(event){windPace.reset();startCombat({...toContinuousWorld(event),zone:'world'});}else windPace.defer();
+       const options={...translated,joined:hasShirotae(),handled};
+       const rare=!safe&&windEncounterSite(p,[mx,mz],{...options,onlyRare:true});
+       if(rare||!safe&&windPace.step(moved)){
+        const event=rare||windEncounterSite(p,[mx,mz],options);
+        if(event){windPace.reset();startCombat({...event,...toContinuousWorld(event),zone:'world',enemies:event.enemies?.map(e=>({...e,...toContinuousWorld(e)}))});}else windPace.defer();
        }
       }else if(!(lakeCrossed&&nearby(FAR_WORLD,3.2))&&!isOverlandEncounterSafe(hero,earthResolved)&&overlandPace.step(moved)){
        const event=overlandEncounterSite(hero,[mx,mz],stage);
@@ -1423,8 +1492,10 @@ function frame(now){
       }
      }else if(zone==='windfield'){
       const safe=windEncounterSafe(hero);if(safe&&!windWasSafe)windPace.reset();windWasSafe=safe;
-      if(!safe&&windPace.step(moved)){
-       const event=windEncounterSite(hero,[mx,mz],stage);
+      const options={...stage,joined:hasShirotae(),handled};
+      const rare=!safe&&windEncounterSite(hero,[mx,mz],{...options,onlyRare:true});
+      if(rare||!safe&&windPace.step(moved)){
+       const event=rare||windEncounterSite(hero,[mx,mz],options);
        if(event){windPace.reset();startCombat(event);}else windPace.defer();
       }
      }else if(zone==='clay'){
@@ -1541,7 +1612,7 @@ function frame(now){
      const [dx,dz]=face,wx=hero.x+dx*sample.distance,wz=hero.z+dz*sample.distance;
      return {x:wx+beamTip.x*dz+beamTip.z*dx,z:wz-beamTip.x*dx+beamTip.z*dz,y:height(wx,wz)+.026+sample.lift+beamTip.y};
     };
-    const target={x:fx,y:foeY,z:fz,height:skirmish.boss?1.15:skirmish.stoneBoss?2.5:skirmish.windBoss?2.4:enemySpriteSpec(skirmish.event.enemy).height};
+    const target={x:fx,y:foeY,z:fz,height:skirmish.boss?1.15:skirmish.stoneBoss?2.5:skirmish.windBoss?2.4:enemySpriteSpec(skirmish.kind).height};
     const contact=hit?brushContact(tipAt(attackCue),target,face):null;
     const criticalCue=criticalBrushCue({age:criticalAge,hit,critical:state.critical,reduced:reduce});
     const cue=leapBrushCue({elapsed,impact:attackCue,hit,close:!!contact,reduced:reduce});
@@ -1564,7 +1635,7 @@ function frame(now){
   if(['ally-spell','ally-heal','spell','heal','guard','charge'].includes(artKind)&&state.acted&&!state.dodged&&artAge>=0&&artAge<560){
    const foeTarget=['ally-spell','heal','guard','charge'].includes(artKind);
    const ally=state.actionTarget==='white'&&skirmish.whitePosition?skirmish.whitePosition:hero;
-   const y=foeTarget?foeY+(skirmish.stoneBoss?1.5:skirmish.windBoss?2.1:skirmish.boss?.9:enemySpriteSpec(skirmish.event.enemy).height*.55):height(ally.x,ally.z)+.78;
+   const y=foeTarget?foeY+(skirmish.stoneBoss?1.5:skirmish.windBoss?2.1:skirmish.boss?.9:enemySpriteSpec(skirmish.kind).height*.55):height(ally.x,ally.z)+.78;
    brushFrame={cue:{slash:0,hit:0},art:{kind:artKind,age:artAge,at:{x:foeTarget?fx:ally.x,y,z:foeTarget?fz:ally.z}},reduced:reduce};
   }
   const retreat=m==='win'?Math.min(1,elapsed/540):0;
@@ -1586,9 +1657,20 @@ function frame(now){
    game.dataset.foeGap=Math.hypot(x-hero.x,z-hero.z).toFixed(3);
    game.dataset.attackElapsed=Math.round(elapsed).toString();
   }
+  const downAt=skirmish.slots[state.activeEnemyIndex??0].redeemedAt;
   const opacity=(skirmish.boss||skirmish.stoneBoss||skirmish.windBoss)?1:fieldFoeOpacity(state,p,elapsed,reduce);
-  foe.update({groundHeight:height,time:skirmish.t/1000,mode:m,attack:(skirmish.boss||skirmish.stoneBoss||skirmish.windBoss)?strike:0,hit:impact,reveal:opacity,lift:(skirmish.boss||skirmish.stoneBoss||skirmish.windBoss)?0:hop,squash:!reduce?(windup?Math.sin(Math.PI*elapsed/ENEMY_ANTICIPATION)*.055:m==='ready'?Math.sin(skirmish.t/360)*.019:impact*.10):0,flash:impact});
-  if(cut==='hero')foe.root.visible=false;
+  const motion={mode:m,elapsed,timing:campaignBattleTiming[m],anticipation:ENEMY_ANTICIPATION,hold:shellHold,reduced:reduce};
+  foe.update({motion,groundHeight:height,time:skirmish.t/1000,mode:m,attack:(skirmish.boss||skirmish.stoneBoss||skirmish.windBoss)?strike:0,hit:impact,reveal:downAt==null?opacity:opacity*Math.max(0,1-(skirmish.t-downAt)/520),lift:(skirmish.boss||skirmish.stoneBoss||skirmish.windBoss)?0:hop,squash:!reduce?(windup?Math.sin(Math.PI*elapsed/ENEMY_ANTICIPATION)*.055:m==='ready'?Math.sin(skirmish.t/360)*.019:impact*.10):0,flash:impact});
+  for(const slot of skirmish.slots){
+   const {actor,redeemedAt}=slot;
+   const fade=redeemedAt==null?1:Math.max(0,1-(skirmish.t-redeemedAt)/520);
+   if(actor!==foe){
+    actor.root.position.set(slot.fx,slot.foeY,slot.fz);
+    actor.update({time:skirmish.t/1000+.37,mode:'idle',groundHeight:height,reveal:fade*opacity,motion:{reduced:reduce}});
+   }
+   if(cut==='hero'||!fade)actor.root.visible=false;
+  }
+  if(frameProbe)game.dataset.enemyActors=JSON.stringify(skirmish.slots.map(({actor,kind,redeemedAt})=>({kind,model:actor.modelId??'sprite',active:actor===foe,visible:actor.root.visible,pose:actor.root.userData.motion,yaw:actor.root.rotation.y,redeemed:redeemedAt!=null})));
   actor.visible=false;hero3d.root.visible=true;
   const close=commands.querySelector('[data-move=close]');
   close.disabled=m==='win'?skirmish.t-state.phaseAt<1690:m==='lose'?skirmish.t-state.phaseAt<1550:false;
@@ -1683,6 +1765,7 @@ function frame(now){
  }
  targetEye.fromArray(pose.eye);targetLook.fromArray(pose.focus);
  const ease=first||hardLook?1:1-Math.pow(.0005,dt);eye.lerp(targetEye,ease);look.lerp(targetLook,ease);cam.position.copy(eye);cam.lookAt(look);first=false;
+ if(skirmish?.slots.length>1)for(const {actor} of skirmish.slots)if(actor!==foe)actor.updateView?.(cam.position);
  if(skirmish&&foe?.updateView){const view=foe.updateView(cam.position);if(frameProbe)game.dataset.foeView=view;}else if(frameProbe)delete game.dataset.foeView;
  const explorationFrame=cinema==='off'&&!shot&&!skirmish&&!battleLoading&&!showIsland&&!millShot&&!poolShot&&!gateShot&&!boatFrame&&!earthEmergence&&!earthCutaway&&!earthSceneFade&&!(earthAwake&&talk&&!earthResolved&&zone==='clay')&&teaPose===null;
  const lensShift=portraitCenterShift(cam,pose,hero,ground+.7,explorationFrame);
@@ -1696,7 +1779,7 @@ function frame(now){
  }
  if(scene.userData.regionalFoliageFocus){
   walkAnchor.set(display.x,floor+.72,display.z);
-  const opponent=skirmish&&foe?new T.Vector3(foe.root.position.x,foe.root.position.y+(skirmish.boss?1.15:skirmish.stoneBoss?1.25:skirmish.windBoss?2.1:enemySpriteSpec(skirmish.event.enemy).height*.48),foe.root.position.z):null;
+  const opponent=skirmish&&foe?new T.Vector3(foe.root.position.x,foe.root.position.y+(skirmish.boss?1.15:skirmish.stoneBoss?1.25:skirmish.windBoss?2.1:enemySpriteSpec(skirmish.kind).height*.48),foe.root.position.z):null;
   for(const update of scene.userData.regionalFoliageFocus)update(walkAnchor,cam.position,opponent);
  }
  const sceneClock=(now-start)/1000;
@@ -1755,5 +1838,3 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-
-

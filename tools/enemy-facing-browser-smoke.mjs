@@ -9,7 +9,7 @@ async function checkEngine(name,engine){
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.ok()&&/opponents\/(mischief-frog-cel|frog-(left|right|back))\.webp/.test(r.url()))loaded.add(new URL(r.url()).pathname.split('/').at(-1));});
  try{
-  try{await page.goto(base+'game/index.html?debug=1&enemy=frog&rank=1&roll=hit&qa=1&graphics=balanced');}
+  try{await page.goto(base+'game/index.html?debug=1&enemy=frog&rank=1&roll=hit&qa=1&sprites=1&graphics=balanced');}
   catch(e){if(name==='webkit'&&/page.goto: Page crashed/.test(String(e)))e.retryableStartupCrash=true;throw e;}
   await page.locator('#debug-launch-button').waitFor({timeout:90000});
   await page.locator('#debug-launch-button').click();
@@ -27,7 +27,7 @@ async function checkEngine(name,engine){
    console.log(name+' frog '+orientation+' view: '+view);
    if(w<h){
     // Restart from the isolated debug arena rather than changing save data.
-    await page.goto(base+'game/index.html?debug=1&enemy=frog&rank=1&roll=hit&qa=1&graphics=balanced');
+    await page.goto(base+'game/index.html?debug=1&enemy=frog&rank=1&roll=hit&qa=1&sprites=1&graphics=balanced');
     await page.locator('#debug-launch-button').waitFor({timeout:90000});await page.locator('#debug-launch-button').click();
     await page.locator('#game[data-encounter-state=ready][data-foe-view]').waitFor({timeout:90000});
    }
@@ -36,7 +36,7 @@ async function checkEngine(name,engine){
   // two approved prototype front images), independent of the running battle.
   const verified=await page.evaluate(async()=>{
    const {prepareEncounterActor,createEncounterActor,enemySpriteSpec}=await import('./opening-encounter-actor.mjs?v=enemyFacingAll1-rosterQA');
-   const ids=['frog','crab','mouse','susuki','tanuki','kodama','nurikabe','moguri','kawahime','mirrorSpirit','stonePrincess'];
+   const ids=['frog','crab','mouse','susuki','tanuki','kodama','nurikabe','moguri','kawahime','mirrorSpirit','stonePrincess','windWoman'];
    const checked=[];
    for(const id of ids){
     const bank=await prepareEncounterActor(id),spec=enemySpriteSpec(id);
@@ -53,8 +53,8 @@ async function checkEngine(name,engine){
    await prepareEncounterActor('guardian');
    return checked;
   });
-  assert.equal(verified.length,11);
-  console.log(name+' decoded all 44 direction images');
+  assert.equal(verified.length,12);
+  console.log(name+' decoded all 48 direction images');
   assert.deepEqual(errors,[]);
  }finally{await ctx.close();await browser.close();}
 }

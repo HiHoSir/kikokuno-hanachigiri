@@ -1,3 +1,4 @@
+import {WIND_ENEMY_DEFS} from '../../game/wind-enemies.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fieldCombatShot,fieldCombatWeight,commandLensWeight,fieldFoeOpacity} from '../../game/field-combat-plan.mjs';
@@ -23,8 +24,8 @@ test('old bamboo ease preserves the exploration pose at the exact start/end',()=
  assert.ok(commandLensWeight('ready',0,.05)>0);
  assert.ok(commandLensWeight('attack',.8,.05)<.8);
 });
-test('every opening ordinary enemy is a distinct front/three-quarter 2D sprite with a ground anchor',()=>{
- const ordinary=Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss);
+test('every directional fallback is a distinct front/three-quarter 2D sprite with a ground anchor',()=>{
+ const ordinary=Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss&&(!(id in WIND_ENEMY_DEFS)||id==='windWoman'));
  for(const id of ordinary){
   const spec=enemySpriteSpec(id);
   assert.match(spec.file,/\.webp$/);

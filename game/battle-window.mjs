@@ -1,4 +1,4 @@
-import {HERO_ARTS} from './combat-arts.mjs?v=bridgeVillageSeparate1';
+import {HERO_ARTS} from './combat-arts.mjs?v=enemy3dFormation1';
 // Short action calls are presented before contact. Result text takes over at impact.
 export function battleCall(state,elapsed=Infinity){
  if(state.acted)return null;

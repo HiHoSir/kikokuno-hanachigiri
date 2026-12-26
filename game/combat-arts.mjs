@@ -1,3 +1,4 @@
+import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemy3dFormation1';
 // Shared technique economy and spell power, for allies and yokai.
 export const HERO_ARTS=Object.freeze({
  heroCast:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),
@@ -29,7 +30,7 @@ const values=Object.freeze({
  tengu:{mp:20,spellPower:24,actions:[[charge('風を集める','烈風'),.33],[spell('風刃',.9,5),.34],[guard('風の結界',true),.18]]},
  guardian:{mp:8,spellPower:14,actions:[[charge('鈴に力を込める','地鳴り'),.40],[guard('大地の構え'),.25]]}
 });
-export const enemyArts=id=>values[id]??{mp:0,spellPower:0,actions:[]};
+export const enemyArts=id=>values[id]??(WIND_ENEMY_DEFS[id]&&(({mp,spellPower,actions})=>({mp,spellPower,actions}))(WIND_ENEMY_DEFS[id]))??{mp:0,spellPower:0,actions:[]};
 export const enemyArtAttacks=art=>!art||['attack','spell','heavy','double','dazzle'].includes(art.kind);
 export const enemyArtName=art=>art?.name??'攻撃';
 export function chooseEnemyArt(enemy,state,random=Math.random){
