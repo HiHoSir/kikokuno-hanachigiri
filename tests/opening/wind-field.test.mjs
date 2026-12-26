@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {EAST_PORT_GATE} from '../../game/east-port-layout.mjs';
 import * as W from '../../game/wind-field-model.mjs';
 import {walkingRoutes,walkingTransition} from '../../game/map-transitions.mjs';
 import {earthWalkable,EARTH_NEXT_GATE,EARTH_NEXT_RETURN} from '../../game/earth-journey.mjs';
@@ -47,7 +48,7 @@ test('the short joining street preserves the old terrain and has smooth continuo
  }
 });
 import * as T from '../../game/assets/three.mjs';
-import {buildWindField} from '../../game/wind-field-scene.mjs';
+import {buildWindField,buildEastPort} from '../../game/wind-field-scene.mjs';
 import {windEncounterSite} from '../../game/wind-field.mjs';
 test('new region renderer uses the same real bridge and pier deck dimensions and same terrain floor',()=>{
  const scene=new T.Scene(),stage=buildWindField(scene,true,null);
@@ -56,7 +57,8 @@ test('new region renderer uses the same real bridge and pier deck dimensions and
  assert.ok(scene.getObjectByName('wind-bridge-deck'));
  const deck=scene.getObjectByName('wind-bridge-deck');deck.geometry.computeBoundingBox();
  assert.ok(deck.geometry.boundingBox.max.x-deck.geometry.boundingBox.min.x>30);
- assert.ok(scene.getObjectByName('windfield-pier'));
+ assert.equal(scene.getObjectByName('windfield-pier'),undefined);
+ const port=new T.Scene(),portStage=buildEastPort(port,true);portStage.update(0,false,cam,EAST_PORT_GATE.inside);assert.ok(port.getObjectByName('windfield-pier'));
  assert.equal(stage.height(W.WIND_PIER.b.x-.4,W.WIND_PIER.b.z),W.WIND_PIER.y);
  let land=null;scene.traverse(o=>{if(o.isMesh&&o.geometry?.attributes.soilPaint)land=o;});
  assert.ok(land);const v=land.geometry.attributes.position;
@@ -78,7 +80,7 @@ import {WIND_INSPECT_PAGES,WIND_TEXT_RUBY} from '../../game/wind-field-text.mjs'
 import {recordedAmbienceMix} from '../../game/ambience.mjs';
 test('new field ordinary saves keep progress and reject inaccessible stage or open water',()=>{
  const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
- const save={zone:'windfield',...W.WIND_VILLAGE,face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100};
+ const save={zone:'windfield',...EAST_PORT_GATE.back,face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100};
  assert.ok(writeSuspend(storage,save));assert.deepEqual(loadSuspend(storage),save);assert.ok(writeRecord(storage,save));assert.deepEqual(loadRecord(storage),save);
  assert.equal(writeSuspend(storage,{...save,earthResolved:false}),false);
  assert.equal(writeSuspend(storage,{...save,x:250,z:145}),false);

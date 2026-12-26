@@ -3,6 +3,20 @@ import {HAIR_MASKS} from './hair-masks.mjs?v=lakeUniqueCast1';
 import {addTravellerKit} from './traveller-kit.mjs?v=lakeUniqueCast1';
 // Resident wardrobes: dye existing garment colors, preserving painted features and skin.
 export const WARDROBES=Object.freeze({
+ 'east-port-kite-boy':{asset:'shore-boy',shirt:[57, 108, 112],dye:[166, 92, 68],pants:[54, 43, 37],trousers:[72, 74, 86],hair:[44, 38, 31]},
+ 'east-port-kite-girl':{asset:'errand-girl',shirt:[196, 142, 82],dye:[94, 135, 137],pants:[68, 57, 48],trousers:[84, 68, 71],hair:[46, 47, 45]},
+ 'east-port-sailor':{asset:'fisher-indigo',shirt:[72, 87, 121],dye:[136, 97, 58],pants:[98, 86, 76],trousers:[82, 91, 82],hair:[55, 50, 42]},
+ 'east-port-weaver':{asset:'dyer-rust',shirt:[150, 88, 72],dye:[82, 123, 142],pants:[63, 44, 35],trousers:[95, 83, 64],hair:[84, 77, 68]},
+ 'east-port-resident-a':{asset:'errand-girl',shirt:[196, 142, 82],dye:[170, 126, 157],pants:[68, 57, 48],trousers:[70, 79, 81],hair:[70, 47, 32]},
+ 'east-port-resident-b':{asset:'dyer-rust',shirt:[150, 88, 72],dye:[99, 126, 72],pants:[63, 44, 35],trousers:[83, 72, 84],hair:[87, 79, 69]},
+ 'east-port-resident-c':{asset:'dyer-rust',shirt:[150, 88, 72],dye:[127, 80, 103],pants:[63, 44, 35],trousers:[80, 85, 59],hair:[112, 103, 92]},
+ 'east-port-resident-d':{asset:'errand-girl',shirt:[196, 142, 82],dye:[133, 114, 67],pants:[68, 57, 48],trousers:[76, 89, 110],hair:[41, 38, 35]},
+ 'east-port-resident-e':{asset:'shore-boy',shirt:[57, 108, 112],dye:[97, 127, 154],pants:[54, 43, 37],trousers:[86, 60, 62],hair:[78, 64, 50]},
+ 'east-port-resident-f':{asset:'dyer-rust',shirt:[150, 88, 72],dye:[153, 129, 86],pants:[63, 44, 35],trousers:[80, 62, 45],hair:[63, 59, 50]},
+ 'east-port-resident-ship':{asset:'shore-boy',shirt:[57, 108, 112],dye:[78, 121, 85],pants:[54, 43, 37],trousers:[72, 68, 85],hair:[57, 47, 32]},
+ 'east-port-resident-shop':{asset:'dyer-rust',shirt:[150, 88, 72],dye:[155, 97, 93],pants:[63, 44, 35],trousers:[71, 88, 84],hair:[48, 43, 40]},
+ 'east-port-resident-inn':{asset:'fisher-indigo',shirt:[72, 87, 121],dye:[109, 109, 142],pants:[98, 86, 76],trousers:[80, 91, 63],hair:[84, 64, 47]},
+
  'bridge-pinwheel-child':{asset:'shore-boy',shirt:[57,108,112],dye:[120,78,91],pants:[54,43,37],trousers:[83,72,62],hair:[54,42,35]},
  'bridge-cloth-woman':{asset:'dyer-rust',shirt:[150,88,72],dye:[94,123,97],pants:[63,44,35],trousers:[70,78,69],hair:[60,47,40]},
  'bridge-rope-worker':{asset:'fisher-indigo',shirt:[72,87,121],dye:[113,108,68],pants:[98,86,76],trousers:[88,74,62],hair:[64,56,46]},

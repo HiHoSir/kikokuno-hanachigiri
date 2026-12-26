@@ -8,6 +8,7 @@ test('ordinary walking across the old field gate does not invoke a map transitio
  assert.equal(walkingTransition('world',{x:62,z:-10},{x:61,z:-10},progress),undefined);
  assert.ok(!walkingRoutes('world',progress).some(r=>r.id==='earth-next'));
 });
+import {EAST_PORT_GATE} from '../../game/east-port-layout.mjs';
 import {walkContinuous,continuousWalkable,toContinuousWorld,WIND_ROADS,WIND_JOIN_START,WIND_BRIDGE,WIND_VILLAGE} from '../../game/wind-field-model.mjs';
 test('old road joins the wind region using only continuous step distances and preserves story lock',()=>{
  const p={x:59.95,z:-10},start={...p};
@@ -29,7 +30,7 @@ test('old road joins the wind region using only continuous step distances and pr
 import {loadSuspend,writeSuspend,loadRecord,writeRecord} from '../../game/suspend.mjs';
 test('unified coordinate saves retain the wind region and progress',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
- const save={zone:'world',...toContinuousWorld(WIND_VILLAGE),face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100};
+ const save={zone:'world',...toContinuousWorld(EAST_PORT_GATE.back),face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100};
  assert.ok(writeSuspend(storage,save));assert.deepEqual(loadSuspend(storage),save);
  assert.ok(writeRecord(storage,save));assert.deepEqual(loadRecord(storage),save);
  assert.equal(writeSuspend(storage,{...save,earthResolved:false}),false);

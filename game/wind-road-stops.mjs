@@ -34,8 +34,8 @@ export const WIND_STOP_TREES=Object.freeze([
 export const WIND_DOSOJIN=Object.freeze([
  Object.freeze({id:'wind-dosojin-tea',variant:'standing',x:187.3,z:135.9,yaw:.19,w:.98,d:.72,r:2.4,
   approach:p(187.3,137.12),sign:Object.freeze({x:188.28,z:135.88,arrows:Object.freeze([[0,-1]])})}),
- Object.freeze({id:'wind-dosojin-island',variant:'seated',x:215.3,z:54.15,yaw:.19,w:.94,d:.69,r:2.4,
-  approach:p(215.3,55.35)})
+ Object.freeze({id:'wind-dosojin-island',variant:'seated',x:213.35,z:52.65,yaw:.19,w:.94,d:.69,r:2.4,
+  approach:p(213.35,53.85)})
 ]);
 export const WIND_DOSOJIN_MARKERS=Object.freeze(WIND_DOSOJIN.map(({id,x,z,r})=>Object.freeze({id,x,z,r})));
 const dosojinSolids=WIND_DOSOJIN.flatMap(s=>[solid(s.id,s.x,s.z,s.w,s.d),...(s.sign?[solid(s.id+'-sign',s.sign.x,s.sign.z,.68,.68)]:[])]);

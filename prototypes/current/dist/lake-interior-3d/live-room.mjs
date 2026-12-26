@@ -1,7 +1,7 @@
 import {bindClassicShop} from '../../../../game/shop-menu.mjs?v=windShop2';
 import {itemDescription} from '../../../../game/inventory.mjs?v=classicShop1';
 import {furiganaPrompt} from '../../../../game/furigana.mjs?v=windShop2';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=enemy3dFormation1';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=eastPort1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=partyPolish1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
@@ -21,7 +21,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const {room,bridge}=session;
  if((room==='gear'||room==='tea')&&bridge.readTrade&&bridge.commitTrade){
   const kind=room==='gear'?'gear':'item';
-  const title=kind==='gear'?(bridge.instanceId==='bridge-gear-shop'?'橋守の兵具屋':'鉄灯の兵具屋'):bridge.instanceId==='bridge-tool-shop'?'橋守の道具屋':bridge.restTea?'峠の茶屋':'茶店';
+  const title=kind==='gear'?(bridge.instanceId==='bridge-gear-shop'?'橋守の兵具屋':'鉄灯の兵具屋'):['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'橋守の道具屋':bridge.restTea?'峠の茶屋':'茶店';
   return bindClassicShop(dialog,{title,read:()=>bridge.readTrade(kind),commit:request=>bridge.commitTrade(kind,request),equip:bridge.equipTrade,
    ...(bridge.restTea?{rest:bridge.restTea,restDescription:'お茶 '+WIND_TEA_PRICE+'両（体力を'+WIND_TEA_HP+'、技を'+WIND_TEA_MP+'回復）'}:{})},beforeOpen);
  }
@@ -42,7 +42,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   if(!state){confirm.disabled=true;return;}
   stats.textContent=`所持金 ${state.money}両　体 ${state.hp}/${state.maxHp}　技 ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
-   title.textContent=bridge.instanceId==='bridge-tool-shop'?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘';
+   title.textContent=['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘';
    details.textContent=`${state.itemName}　${state.price}両（体力を${state.itemRecovery}回復、ふくろ ${state.items}）`;
    confirm.textContent='買う';
    confirm.disabled=state.money<state.price||state.items>=state.maxItems;
@@ -85,7 +85,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  return ()=>{
   if(dialog.open)return;
   beforeOpen();
-  result.textContent=room==='tea'?(bridge.instanceId==='bridge-tool-shop'?'いらっしゃい。旅の道具はいかがですか？':'いらっしゃいませ。お茶とお団子はいかがですか？'):'いらっしゃいませ。お泊まりですか？';
+  result.textContent=room==='tea'?(['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'いらっしゃい。旅の道具はいかがですか？':'いらっしゃいませ。お茶とお団子はいかがですか？'):'いらっしゃいませ。お泊まりですか？';
   refresh();dialog.showModal();
  };
 }

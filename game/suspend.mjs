@@ -1,7 +1,8 @@
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=eastPort1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=partyPolish1';
-import {windWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=partyPolish1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=eastPort1';
+import {windWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=eastPort1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=partyPolish1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
 import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
@@ -18,14 +19,14 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=partyPolish1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=partyPolish1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=eastPort1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
 export function canRecordAt(zone,room=null){
- return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn')||(zone==='bridge-village'&&room==='bridge-inn');
+ return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn')||(zone==='bridge-village'&&room==='bridge-inn')||(zone==='east-port'&&room==='east-port-inn');
 }
-const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable],['bridge-village',bridgeVillageWalkable]]);
+const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable],['bridge-village',bridgeVillageWalkable],['east-port',eastPortWalkable]]);
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
@@ -105,7 +106,7 @@ function validate(record,restore=false,garden=false){
  if(lakeCrossed!==undefined&&typeof lakeCrossed!=='boolean'||farStoneSeen!==undefined&&typeof farStoneSeen!=='boolean')return null;
  if(lakeCrossed&&!mizuchiResolved||farStoneSeen&&!lakeCrossed||zone==='lake'&&x>17&&!lakeCrossed)return null;
  if([earthSeen,earthResolved,earthTrace,earthBell,earthBriefed].some(v=>v!==undefined&&typeof v!=='boolean'))return null;
- if(isEarthZone(zone)&&!lakeCrossed||(zone==='earthland'||zone==='windfield'||zone==='bridge-village')&&!earthResolved||['windfield','bridge-village'].includes(zone)&&!lakeCrossed)return null;
+ if(isEarthZone(zone)&&!lakeCrossed||(zone==='earthland'||zone==='windfield'||zone==='bridge-village'||zone==='east-port')&&!earthResolved||['windfield','bridge-village','east-port'].includes(zone)&&!lakeCrossed)return null;
  if((earthSeen||earthResolved||earthTrace||earthBell||earthBriefed)&&!lakeCrossed||earthResolved&&(!earthSeen||!handled?.includes('earth-guardian'))||handled?.includes('earth-guardian')&&!earthResolved)return null;
  if(shirotaeFlags!==undefined&&(!validShirotaeFlags(shirotaeFlags)||shirotaeFlags&&!mizuchiResolved||(shirotaeFlags&SHIROTAE_FLAGS.petal)&&!stoneSeen||(shirotaeFlags&SHIROTAE_FLAGS.farTrace)&&!farStoneSeen))return null;
  if(windFlags!==undefined&&!validWindFlags(windFlags,{earthResolved,lakeCrossed,mizuchiResolved}))return null;
@@ -145,6 +146,12 @@ export function migrateBridgeVillageSave(record,journey=false){
   const {interior,...rest}=record;return {...rest,...VILLAGE_GATES.southInside,zone:'bridge-village'};
  }
  if(record.rescueLoss!==undefined&&record.lastInn==='bridge-inn')return {...record,...roomExteriorPoint('bridge-village','bridge-inn'),zone:'bridge-village'};
+ if(eastPortFieldOccupied(p)){
+  if(journey)return {...record,...toContinuousWorld(EAST_PORT_GATE.back),zone:'world'};
+  let safe=eastPortWalkable(p.x,p.z)?p:null;
+  for(let d=.1;!safe&&d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)};if(eastPortWalkable(q.x,q.z)){safe=q;break;}}
+  return {...record,...(safe??EAST_PORT_GATE.inside),zone:'east-port'};
+ }
  if(!bridgeVillageFieldOccupied(p))return record;
  if(journey)return {...record,...toContinuousWorld(VILLAGE_GATES.southReturn),zone:'world'};
  let safe=bridgeVillageWalkable(p.x,p.z)?p:null;

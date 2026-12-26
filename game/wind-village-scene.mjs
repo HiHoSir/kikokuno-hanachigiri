@@ -1,3 +1,5 @@
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastPort1';
+import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
 import * as T from './assets/three.mjs';
@@ -7,12 +9,12 @@ import {lakeCarpentry} from './architecture.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=partyPolish1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=eastPort1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=windVillage1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=eastPort1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=windVillage1';
+import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=eastPort1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
@@ -52,9 +54,9 @@ function pinwheel(parent,x,z,h,paint) {
  }
  const m=new T.Mesh(geometryFor(blades),wood);rotor.add(m);rotor.position.set(x,y+h,z+.05);rotor.rotation.y=.25;parent.add(rotor);return rotor;
 }
-function dressVillage(parent,scene,wind){
+function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridgeVillagePathDistance,blocks=bridgeVillageBlocks){
  const g=meshData(),patches=[],rotors=[];
- for(const [i,b] of BRIDGE_VILLAGE.plots.entries()){
+ for(const [i,b] of layout.plots.entries()){
   const left=b.x-b.w/2+.36,front=b.z+b.d/2+.05,y=floor(left,front);
   for(let k=0;k<2;k++){
    const x=left+.32*k,z=front+.26;box(g,x,floor(x,z)-.015,z,.25,.28,.25,0x886a42);box(g,x,floor(x,z)+.22,z,.28,.04,.28,0xbaa177);
@@ -62,22 +64,23 @@ function dressVillage(parent,scene,wind){
   const beds=[[b.x-b.w/2-.35,b.z-.45],[b.x+b.w/2+.45,b.z-.35],[b.x-b.w/2-.5,b.z+b.d/2+.44]];
   for(const [j,[x,z]] of beds.entries())for(let k=0;k<6;k++){
    const a=k*2.399+i*1.61+j,r=.18+.48*Math.sqrt((k+.5)/6),X=x+r*Math.cos(a),Z=z+r*Math.sin(a);
-   if(windTerrain(X,Z).shore<.75||bridgeVillagePathDistance({x:X,z:Z})<1.10||bridgeVillageBlocks({x:X,z:Z},.22))continue;
+   if(windTerrain(X,Z).shore<.75||pathDistance({x:X,z:Z})<1.10||blocks({x:X,z:Z},.22))continue;
    patches.push({x:X,z:Z,y:floor(X,Z)-.018,h:.25+.28*Math.sin(a*.7)**2,kind:['fern','sorrel','susuki','shrub'][k%4],seed:a});
   }
  }
  // A wooden rack with spinning paper samples, close to the child but
  // outside the walked road. The bases share the pole collision footprint.
- for(const [x,z,h,c] of [[184.0,116.5,.84,0xbc484b],[184.18,116.49,.77,0xdeb14b],[184.33,116.56,.94,0x688eb5]])rotors.push(pinwheel(parent,x,z,h,c));
+ for(const [x,z,h,c] of (layout===EAST_PORT?[[220.4,53.7,.84,0xbc484b],[220.6,53.7,.77,0xdeb14b],[220.8,53.7,.94,0x688eb5]]:[[184.0,116.5,.84,0xbc484b],[184.18,116.49,.77,0xdeb14b],[184.33,116.56,.94,0x688eb5]]))rotors.push(pinwheel(parent,x,z,h,c));
  const o=new T.Mesh(geometryFor(g),wood);o.name='bridge-village-domestic-props';parent.add(o);
  const plants=windPaintedPlants(patches,scene.userData.regionalHerbAtlas,wind,'bridge-village-ground-plants',80);if(plants)parent.add(plants);
  return t=>rotors.forEach((o,i)=>{o.rotation.z=t*(9.8+i*.6)+i*.9+.25*Math.sin(t*2.1+i)});
 }
-export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null}={}){
- const root=new T.Group();root.name='bridge-village';root.position.set(ox,0,oz);scene.add(root);
- const rows=BRIDGE_VILLAGE.plots.map(p=>house(root,p)),dress=dressVillage(root,scene,wind);root.updateMatrixWorld(true);
- const people=BRIDGE_VILLAGE_PEOPLE.map(n=>({n,requested:false,actor:null}));
- const positions=new Map(BRIDGE_VILLAGE_PEOPLE.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}]));
+export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null,layout=BRIDGE_VILLAGE,residents=BRIDGE_VILLAGE_PEOPLE}={}){
+ const east=layout===EAST_PORT;
+ const root=new T.Group();root.name=layout.id;root.position.set(ox,0,oz);scene.add(root);
+ const rows=layout.plots.map(p=>house(root,p)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks);root.updateMatrixWorld(true);
+ const people=residents.map(n=>({n,requested:false,actor:null}));
+ const positions=new Map(residents.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}]));
  const load=member=>{
   member.requested=true;
   const {n}=member;
@@ -90,10 +93,15 @@ export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null}={}){
   }).catch(e=>console.warn('Bridge village resident',n.id,e));
  };
  const fade=createForegroundClearance(rows.map(r=>r.group),{soft});
+ const kites=east?residents.filter(n=>n.child).map((n,i)=>{
+  const kite=makeWindKite(),geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(new Array(9).fill(0),3));const line=new T.Line(geo,new T.LineBasicMaterial({color:0x997c53}));line.frustumCulled=false;root.add(kite.root,line);kite.root.children[0].material.color.setHex(i?0x789eb2:0xd18c6b);return {n,kite,line,i};
+ }):[];
+ const updateKites=t=>{for(const {n,kite,line,i} of kites){const y=floor(n.x,n.z),p={x:n.x+1.4+.45*Math.sin(t*1.4+i),z:n.z-1.55+.4*Math.cos(t*.8+i),y:2.9+.55*Math.sin(t*1.5+i),yaw:.3};kite.update(p,y,t);const a=line.geometry.attributes.position;a.setXYZ(0,n.x+.12,y+.54,n.z);a.setXYZ(1,(n.x+p.x)/2,y+p.y*.48,(n.z+p.z)/2);a.setXYZ(2,p.x,y+p.y-.38,p.z);a.needsUpdate=true;}};
+
  return {positions,readyCount:()=>people.filter(p=>p.actor).length,update(t,hero,cam,height){
-  if(!hero)return;root.visible=Math.hypot(hero.x-BRIDGE_VILLAGE.x-ox,hero.z-BRIDGE_VILLAGE.z-oz)<48;
+  if(!hero)return;root.visible=Math.hypot(hero.x-layout.x-ox,hero.z-layout.z-oz)<48;
   if(root.visible){
-   fade(t,cam,[hero],height);for(const row of rows)row.sign();dress(t);
+   fade(t,cam,[hero],height);for(const row of rows)row.sign();dress(t);updateKites(t);
    if(typeof document!=='undefined')for(const member of people){
     const d=Math.hypot(hero.x-member.n.x-ox,hero.z-member.n.z-oz);
     if(d<23&&!member.requested)load(member);
@@ -102,3 +110,5 @@ export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null}={}){
   }
  }};
 }
+
+export function mountEastPort(scene,soft,options={}){return mountBridgeVillage(scene,soft,{...options,layout:EAST_PORT,residents:EAST_PORT_PEOPLE});}

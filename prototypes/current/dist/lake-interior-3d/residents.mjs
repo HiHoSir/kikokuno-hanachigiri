@@ -1,8 +1,8 @@
 import {registerNpcFacing,updateNpcFacing} from '../../../../game/npc-conversation.mjs?v=npcShared1';
 import {facingTarget} from '../../../../game/interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../../../game/character-cel.mjs?v=contactGrade1';
-import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=windVillage1';
-import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=windVillage1';
+import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=eastPort1';
+import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=eastPort1';
 import {toWorld} from './plans.mjs?v=partyPolish1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
@@ -15,6 +15,16 @@ const CAST=Object.freeze(Object.fromEntries(Object.entries({
  inn:{id:'inn-traveller',x:226,z:318,yaw:1.2,r:.21,approach:{x:255,z:318},name:'宿の旅人',line:'湖の向こうまで行くつもりだったんだが、舟が出ないって聞いてな。水が戻るまで、ここで待つことにしたよ。'}
 }).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,asset:WARDROBES[npc.id].asset,wardrobe:npc.id,approach:Object.freeze(npc.approach)})])])));
 const WIND_CAST=Object.freeze({
+ 'east-port-home-a':{id:'east-port-resident-a',name:'村の娘',line:'凧の紙は一枚ずつ丁寧に貼るの。'},
+ 'east-port-home-b':{id:'east-port-resident-b',name:'布職人',line:'風を受ける帆は丈夫な布で織るんだ。'},
+ 'east-port-home-c':{id:'east-port-resident-c',name:'村の織り手',line:'海の向こうにもこの布を届けたいね。'},
+ 'east-port-home-d':{id:'east-port-resident-d',name:'浜の子',line:'浜で拾った貝を集めているんだ。'},
+ 'east-port-home-e':{id:'east-port-resident-e',name:'船乗りの息子',line:'祖父さんに風の読み方を教わっているよ。'},
+ 'east-port-home-f':{id:'east-port-resident-f',name:'村人',line:'船が戻ってくるのを見るのが好きさ。'},
+ 'east-port-boatwright':{id:'east-port-resident-ship',name:'船大工の弟子',line:'帆と船底を点検しているところさ。'},
+ 'east-port-shop':{id:'east-port-resident-shop',name:'旅の客',line:'海へ出る前に道具をそろえたいの。'},
+ 'east-port-inn':{id:'east-port-resident-inn',name:'旅人',line:'海の向こうへ行く日を楽しみにしているよ。'},
+
  'bridge-keeper-home':{id:'bridge-keeper-son',name:'橋守の息子',line:'父ちゃんは橋の具合を見に行ったよ。風が弱まるといいな。'},
  'bridge-home-a':{id:'bridge-home-a-daughter',name:'村の娘',line:'風車の紙を折るのを手伝っているの。向こうの里にも届けたいな。'},
  'bridge-home-b':{id:'bridge-home-b-weaver',name:'村の織り手',line:'風が強いから洗濯物は家の中で干しているんだ。'},

@@ -80,6 +80,12 @@ export const WIND_TEA_CHOICES=Object.freeze({
  cancel:'また今度'
 });
 export const WIND_ROAD_DIALOGUES=Object.freeze({
+ 'east-port-kite-boy':[['男の子','天狗さま、風をおくれ！ 余った風はお返しするよ！']],
+ 'east-port-kite-girl':[['女の子','見て！ あんなに高く凧が飛んだよ！']],
+ 'east-port-sailor':[['船乗り','昔から風を読み、帆を張って海を渡ってきたんだ。']],
+ 'east-port-weaver':[['織り手','帆の布はここで織っているの。海へ出る人を支える大切な仕事よ。']],
+ 'east-port-villager':[['村人','橋の向こうもこちらも、同じ橋守の村だよ。']],
+
  'bridge-pinwheel-child':[['村の子','この風車、よく回るでしょう！']],
  'bridge-cloth-woman':[['村の女','昔は向こうの里の子たちと風車を作って遊んだのよ。']],
  'bridge-rope-worker':[['綱を編む男','風が荒れてから、橋を直すのも一苦労だ。']],
@@ -87,7 +93,7 @@ export const WIND_ROAD_DIALOGUES=Object.freeze({
  'wind-sea-overlook':[['緋月','海が見える……。風が強くなってきた。']],
  'wind-tea-host':[['茶屋の主人','いらっしゃい。歩き通しだったろう？'],['茶屋の主人','お茶と団子はいかが？','wind-tea-choice']],
  'wind-traveler':[['旅人','風鳴き橋を渡るつもりだったんだ。'],['旅人','最近は急に強い風が吹くから、ここで少し休んでいるよ。']],
- 'wind-bridge-monument':[['緋月','古い石碑だ。こちらと向こう岸、二つの里の名が刻まれている。']],
+ 'wind-bridge-monument':[['緋月','古い石碑だ。こちらと向こう岸、村の人々が橋を架けた記録が刻まれている。']],
  'wind-bridge-keeper':[['橋守','この橋は昔、両岸の人々が力を合わせて架けたものさ。'],['橋守','今は風が荒れていてな。橋は封鎖中だ。誰も渡ることはできない。']]
 });
 export function windTeaAction(choice,money,vitals,hero){
