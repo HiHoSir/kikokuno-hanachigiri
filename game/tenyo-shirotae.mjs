@@ -9,6 +9,42 @@ import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_YAW} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 
 export const SHIROTAE_MODEL=Object.freeze({file:'shirotae-motion-v4-field.glb',height:1.48,idle:'Shirotae_Idle',bow:'Shirotae_Bow',walk:'Shirotae_Walk'});
+// GLTFLoader strips punctuation from node names. Resolve the loaded (not
+// source file) names so actual limbs, rather than just the torso, animate.
+export const shirotaeBone=(model,name)=>model.getObjectByName(T.PropertyBinding.sanitizeNodeName(name))??model.getObjectByName(name);
+export function shirotaeMotionFor(speed,previous='idle'){
+ return speed>.025?(speed>(previous==='run'?1.65:1.82)?'run':'walk'):'idle';
+}
+// There is no authored Run clip in the approved GLB. Reuse its original
+// walk and idle channels (including cloth/hair), adapting stance, stride,
+// arm swing and cadence without replacing geometry or merely speeding walk.
+export function createShirotaeRunClip(walk,idle){
+ const duration=.72,ratio=duration/walk.duration;
+ const neutral=new Map(idle.tracks.map(t=>[t.name,t]));
+ const axis=new T.Vector3(1,0,0),rest=new T.Quaternion(),sample=new T.Quaternion(),q=new T.Quaternion(),lean=new T.Quaternion();
+ const tracks=walk.tracks.map(original=>{
+  const track=original.clone(),name=track.name.split('.')[0];
+  for(let i=0;i<track.times.length;i++)track.times[i]*=ratio;
+  if(track.getValueSize()===4&&track.name.endsWith('.quaternion')){
+   const limb=/^thigh/.test(name)?1.35:/^shin/.test(name)?1.30:/^foot/.test(name)?1.16:/^upperarm/.test(name)?1.42:/^forearm/.test(name)?1.18:/^(hakama|drape)/.test(name)?1.13:1;
+   const base=neutral.get(track.name)?.values;if(base&&limb!==1)rest.fromArray(base);
+   for(let i=0;i<track.times.length;i++){
+    sample.fromArray(track.values,i*4);q.copy(base&&limb!==1?rest:sample);
+    if(base&&limb!==1)q.slerp(sample,limb).normalize();
+    if(name==='chest')q.premultiply(lean.setFromAxisAngle(axis,.10));
+    if(/^forearm/.test(name))q.multiply(lean.setFromAxisAngle(axis,.20));
+    q.normalize().toArray(track.values,i*4);
+   }
+  }else if(name==='hips'&&track.name.endsWith('.position')){
+   for(let i=0;i<track.times.length;i++){
+    const phase=track.times[i]/duration;
+    track.values[i*3+1]+=.037*Math.sin(2*Math.PI*phase)**2;
+   }
+  }
+  return track;
+ });
+ return new T.AnimationClip('Shirotae_Run',duration,tracks);
+}
 export function shirotaeYaw(hero){
  const n=SHIROTAE_POSITION,dx=hero?.x-n.x,dz=hero?.z-n.z,d=Math.hypot(dx,dz);
  return d>.17&&d<2?Math.atan2(dx,dz):SHRINE_YAW;
@@ -35,7 +71,7 @@ export function mountShirotae(scene,height,soft=false,{party=false}={}){
  const n=SHIROTAE_POSITION,root=new T.Group();root.name='tenyo-shirotae';root.position.set(n.x,height(n.x,n.z)+.025,n.z);root.rotation.y=SHRINE_YAW;
  let active=true,partyMode=party;
  scene.add(root);if(!party)registerNpcFacing(scene,'tenyo-shirotae',root,SHRINE_YAW,{enabled:()=>active&&!partyMode&&root.visible});
- let ready=false,mixer=null,idle=null,bow=null,walk=null,previous=null,wanted=SHRINE_YAW,playing='idle',bones=null;
+ let ready=false,mixer=null,idle=null,bow=null,walk=null,run=null,previous=null,wanted=SHRINE_YAW,playing='idle',bones=null;
  if(typeof document!=='undefined'){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.loadAsync(new URL('./assets/'+SHIROTAE_MODEL.file+'?v=shirotae3d1',import.meta.url).href).then(gltf=>{
@@ -48,10 +84,10 @@ export function mountShirotae(scene,height,soft=false,{party=false}={}){
     o.material=Array.isArray(o.material)?o.material.map(change):change(o.material);
     if(o.isSkinnedMesh)o.frustumCulled=false;
    }});
-   bones=Object.fromEntries(['upperarm.L','upperarm.R','forearm.L','forearm.R','chest','head'].map(name=>[name,model.getObjectByName(name)]));
+   bones=Object.fromEntries(['upperarm.L','upperarm.R','forearm.L','forearm.R','hand.R','chest','head'].map(name=>[name,shirotaeBone(model,name)]));
    mixer=new T.AnimationMixer(model);
    idle=mixer.clipAction(animations[SHIROTAE_MODEL.idle]);idle.play();mixer.update(0);
-   bow=mixer.clipAction(animations[SHIROTAE_MODEL.bow]);bow.setLoop(T.LoopOnce,1);bow.clampWhenFinished=true;walk=mixer.clipAction(animations[SHIROTAE_MODEL.walk]);
+   bow=mixer.clipAction(animations[SHIROTAE_MODEL.bow]);bow.setLoop(T.LoopOnce,1);bow.clampWhenFinished=true;walk=mixer.clipAction(animations[SHIROTAE_MODEL.walk]);run=mixer.clipAction(createShirotaeRunClip(animations[SHIROTAE_MODEL.walk],animations[SHIROTAE_MODEL.idle]));
    mixer.addEventListener('finished',event=>{if(event.action===bow){idle.reset().play();bow.crossFadeTo(idle,.18,false);playing='idle';}});
    model.updateMatrixWorld(true);
    const box=new T.Box3().setFromObject(model,true),size=box.getSize(new T.Vector3()),scale=SHIROTAE_MODEL.height/size.y;
@@ -62,20 +98,21 @@ export function mountShirotae(scene,height,soft=false,{party=false}={}){
  }
  function select(next,speed=1){
   if(!ready)return;
-  const actions={idle,bow,walk};
-  if(next==='walk')walk.timeScale=Math.min(2.25,Math.max(.50,speed/1.15));
+  const actions={idle,bow,walk,run};
+  if(next==='walk')walk.timeScale=Math.min(1.65,Math.max(.50,speed/1.15));
+  if(next==='run')run.timeScale=Math.min(1.32,Math.max(.72,speed/2.8));
   if(playing===next)return;
   const previousAction=actions[playing],action=actions[next];
   action.reset().play();previousAction.crossFadeTo(action,.15,false);playing=next;
  }
- return {...n,root,isReady:()=>ready,setActive(on){active=Boolean(on);root.visible=active;previous=null;},setPartyMode(on){partyMode=Boolean(on);previous=null;},restoreNpc(){if(party){root.removeFromParent();return;}scene.add(root);root.position.set(n.x,height(n.x,n.z)+.025,n.z);root.rotation.y=SHRINE_YAW;partyMode=false;active=true;root.visible=true;previous=null;select('idle');},
+ return {...n,root,isReady:()=>ready,motion:()=>playing,handWorldPosition(){if(!ready||!bones?.['hand.R'])return null;const p=bones['hand.R'].getWorldPosition(new T.Vector3());return {x:p.x,y:p.y,z:p.z};},setActive(on){active=Boolean(on);root.visible=active;previous=null;},setPartyMode(on){partyMode=Boolean(on);previous=null;},restoreNpc(){if(party){root.removeFromParent();return;}scene.add(root);root.position.set(n.x,height(n.x,n.z)+.025,n.z);root.rotation.y=SHRINE_YAW;partyMode=false;active=true;root.visible=true;previous=null;select('idle');},
   greet(){if(!active||partyMode||!ready||bow.isRunning())return;select('bow');},
   follow(p,y,heading,speed,t,visible=true){
    partyMode=true;if(!p)return;
    root.visible=Boolean(visible&&ready);root.position.set(p.x,y+.025,p.z);
    if(Number.isFinite(heading)){const a=Math.atan2(Math.sin(heading-root.rotation.y),Math.cos(heading-root.rotation.y));root.rotation.y+=a*.38;}
    const dt=previous===null?0:Math.max(0,Math.min(t-previous,.1));previous=t;
-   select(speed>.025?'walk':'idle',speed);
+   select(shirotaeMotionFor(speed,playing),speed);
    if(mixer)mixer.update(dt);
   },
   // Reuse the field skeleton and original clothing skin weights. The battle

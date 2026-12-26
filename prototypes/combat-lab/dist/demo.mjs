@@ -8,7 +8,7 @@ import {whiteRankTile} from './white-rank-data.mjs';
 import {whiteRankFrameAt,drawWhiteRankPapers} from './white-rank-effects.mjs';
 import {whiteGuardTile,whiteGuardFrameAt,whiteGuardHitAt,whiteGuardLength} from './white-guard-timing.mjs';
 import {actions,hz,white,releaseAt,castAt,frameAt} from './new-motions.mjs?v=doreiGuardian1';
-import {drawMotionEffect} from './motion-effects.mjs?v=doreiGuardian1';
+import {drawMotionEffect} from './motion-effects.mjs?v=partyPolish1';
 import {rankUpTile,rankUpFrameAt,rankHopAt} from './rank-up-timing.mjs';
 import {victoryTile,victoryFrameAt} from './victory-timing.mjs';
 import {whiteHitFrameAt,whiteHitTile,whiteIsTarget,whiteHitStart} from './white-hit-timing.mjs?v=partyTurn1';

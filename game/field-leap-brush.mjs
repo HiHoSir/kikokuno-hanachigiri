@@ -1,7 +1,7 @@
 // Fight FX for the single C2 attack. Trail follows the physical tip while the
 // brush flecks are projected from a fixed point beside the foe at contact.
 import * as T from './assets/three.mjs';
-import {paintOchrePetal} from '../prototypes/combat-lab/dist/motion-effects.mjs?v=doreiGuardian1';
+import {paintOchrePetal,drawMotionEffect} from '../prototypes/combat-lab/dist/motion-effects.mjs?v=partyPolish1';
 const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const lerp=(x,y,t)=>x+(y-x)*t;
@@ -86,7 +86,7 @@ export function createLeapBrush(canvas){
   if(!ctx)return false;
   const cue=frame?.cue,hit=cue?.hit>0&&frame?.contact;
   const critical=frame?.criticalCue&&frame?.criticalTips?.length>=3;
-  if(!cue||(!hit&&!critical&&cue.slash<=0&&!frame?.art)){
+  if(!cue||(!hit&&!critical&&cue.slash<=0&&!frame?.art&&!frame?.paper)){
    if(last){canvas.hidden=true;last=false;}
    return false;
   }
@@ -108,6 +108,11 @@ export function createLeapBrush(canvas){
   }else if(hit){
    const [x,y]=project(frame.contact);
    ctx.save();spark(ctx,x,y,size*(frame.reduced?.80:1),cue,frame.reduced);ctx.restore();
+  }
+  // Use the original trial's paper silhouette, hand-to-foe trajectory and
+  // timing. The shared impact brush handles contact exactly once.
+  if(frame.paper?.from&&frame.paper?.to){
+   drawMotionEffect(ctx,'paper',frame.paper.age,project(frame.paper.from),project(frame.paper.to),frame.reduced,{tint:frame.paper.tint,scale:clamp(size/31,.82,1.15),noGlow:true,skipImpact:true});
   }
   if(frame.art){
    const [x,y]=project(frame.art.at),t=clamp(frame.art.age/560),heal=['heal','ally-heal'].includes(frame.art.kind),def=['guard','charge'].includes(frame.art.kind);

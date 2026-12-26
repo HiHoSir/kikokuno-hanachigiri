@@ -2,7 +2,7 @@
 // Existing village poses are data, not new camera or interaction modes.
 import {BRIDGE_VILLAGE} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
-import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=inspectReach1';
+import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=partyPolish1';
 import {EARTH_HOUSES,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 import {WIND_STOPS} from './wind-road-stops.mjs?v=bridgeVillageSeparate1';
 

@@ -1,6 +1,6 @@
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../../../game/assets/three.mjs';
-import {toWorld} from './plans.mjs?v=contactLine1';
+import {toWorld} from './plans.mjs?v=partyPolish1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。

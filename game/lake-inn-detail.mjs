@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {face,geometryFor,inkRockLibrary,meshData,placeLibrary,pose,putMesh,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
-import {LAKE_PLOTS,LAKE_ROOM_PLOTS,ROAD,VILLAGER,WATER,terrain,walkable} from './lakeside.mjs?v=inspectReach1';
+import {LAKE_PLOTS,LAKE_ROOM_PLOTS,ROAD,VILLAGER,WATER,terrain,walkable} from './lakeside.mjs?v=partyPolish1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
 

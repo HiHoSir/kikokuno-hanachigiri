@@ -20,7 +20,7 @@ const clamp=v=>Math.min(1,Math.max(0,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v
 export const VOYAGE_SECONDS=9.2;
 const BOARD=1.25, WATER=1.04;
 const mix=(a,b,t)=>a+(b-a)*t;
-export function voyagePose(elapsed,returning,start){
+export function voyagePose(elapsed,returning,start,passengerStart=null){
  const from=returning?FAR_BOAT:LAKE_BOAT,to=returning?LAKE_BOAT:FAR_BOAT;
  const end=returning?PIER_LOOK:FAR_LOOK;
  const heading=Math.atan2(-(to.z-from.z),to.x-from.x),rotation=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
@@ -37,7 +37,21 @@ export function voyagePose(elapsed,returning,start){
   const u=smooth((elapsed-(VOYAGE_SECONDS-BOARD))/BOARD);hero={x:mix(to.x,end.x,u),z:mix(to.z,end.z,u),y:mix(WATER+.045,PIER.top,u)+.16*Math.sin(Math.PI*u)};
   bearing=Math.atan2(end.x-to.x,end.z-to.z);moving=u<1;
  }
- return {boat,hero,bearing,moving,done:elapsed>=VOYAGE_SECONDS};
+ // The companion uses the boat's local stern position (the hull's floor
+ // is above the water). During entry/exit interpolate from/to a dry dock.
+ // Never feed the boat path into the normal ground-following trail.
+ let passenger;
+ if(passengerStart){
+  const seat={x:boat.x-.79*Math.cos(boat.yaw),z:boat.z+.79*Math.sin(boat.yaw),y:WATER+.045};
+  passenger={...seat,bearing:travelYaw,moving:false};
+  if(elapsed<BOARD){
+   const u=smooth(elapsed/BOARD);passenger={x:mix(passengerStart.x,seat.x,u),z:mix(passengerStart.z,seat.z,u),y:mix(passengerStart.y,seat.y,u)+.16*Math.sin(Math.PI*u),bearing:Math.atan2(seat.x-passengerStart.x,seat.z-passengerStart.z),moving:true};
+  }else if(elapsed>=VOYAGE_SECONDS-BOARD){
+   const u=smooth((elapsed-(VOYAGE_SECONDS-BOARD))/BOARD),land={x:end.x+(returning?-.88:.88),z:end.z};
+   passenger={x:mix(seat.x,land.x,u),z:mix(seat.z,land.z,u),y:mix(seat.y,PIER.top,u)+.16*Math.sin(Math.PI*u),bearing:Math.atan2(land.x-seat.x,land.z-seat.z),moving:u<1};
+  }
+ }
+ return {boat,hero,bearing,moving,done:elapsed>=VOYAGE_SECONDS,...(passenger?{passenger}:{})};
 }
 export const TRACE_PAGES=[
  ['緋月','ここにも、花びらが二枚刻まれてる。'],

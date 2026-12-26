@@ -10,13 +10,14 @@ export function partyCommandValue(state,button){
  if(Object.hasOwn(ITEM_DEFS,button))return 'item:'+button;
  return (white?{attack:'paper',guard:'whiteGuard',heal:'whiteHeal',flowerBlade:'spell'}:{heal:'heroCast'})[button]??button;
 }
+const canReturn=state=>state.picker==='white'&&Boolean(state.queue[0])&&state.hizuki>0;
 export function partyCommandVisible(state,button){
- return !(state.picker==='white'&&button==='flowerStorm');
+ return !(state.picker==='white'&&button==='flowerStorm'||button==='flee'&&canReturn(state));
 }
 export function partyCommandEnabled(state,button,pending=null){
- if(button==='chooseBack')return state.picker==='white'&&Boolean(state.queue[0])&&state.hizuki>0;
+ if(button==='chooseBack')return canReturn(state);
  if(['spells','items','back','targetBack'].includes(button))return true;
- if(button==='flee')return !state.boss;
+ if(button==='flee')return !state.boss&&partyCommandVisible(state,button);
  if(button==='enemyTargetBack')return Boolean(state.enemies);
  if(button in enemyButton)return Boolean(state.enemies&&pending&&battleEnemyTargets(state,pending).includes(enemyButton[button]));
  if(button in targetButton)return Boolean(pending&&battleActionTargets(state,pending).includes(targetButton[button]));

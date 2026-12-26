@@ -1,10 +1,10 @@
-import {createArrivalCaption} from './arrival-caption.mjs?v=windShop2';
+import {createArrivalCaption} from './arrival-caption.mjs?v=partyPolish1';
 import {installFurigana} from './furigana.mjs?v=windShop2';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
-import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=bridgeVillageSeparate1';
+import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=partyPolish1';
 const styles='.lake-room__night{position:absolute;inset:0;z-index:2;background:#000;visibility:hidden;opacity:0;pointer-events:none}.lake-room__night[data-stage]{visibility:visible;pointer-events:auto;transition:opacity '+INN_MORNING.fade+'ms linear}.lake-room__night[data-stage=out]{opacity:1}@media(prefers-reduced-motion:reduce){.lake-room__night[data-stage]{transition:none}}.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#080b09;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room[data-in-room][open]{grid-template-rows:minmax(0,1fr)}.lake-room[data-in-room] .lake-room__bar{display:none}.lake-room>.arrival-caption{position:absolute;pointer-events:none;z-index:3}.lake-room::backdrop{background:#080b09}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#111713}.lake-room__bar button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#080b09;visibility:hidden;opacity:0;transition:opacity 170ms ease-out}.lake-room[data-transition=ready] .lake-room__frame{visibility:visible;opacity:1}.lake-room[data-transition=leaving] .lake-room__frame{visibility:visible;opacity:0}.lake-room__veil{position:fixed;inset:0;background:#080b09;z-index:59;pointer-events:none}.lake-room__veil[data-fade]{animation:lake-uncover 170ms ease-out both}@keyframes lake-uncover{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.lake-room__frame{transition:none}.lake-room__veil[data-fade]{animation:none}}';
-export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,readGear,transactGear,readTrade,commitTrade,equipTrade,innPrice,rest,restTea,crow,hasRecord,record,openMenu,onClose}){
+export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,inspectLoot,readGear,transactGear,readTrade,commitTrade,equipTrade,innPrice,rest,restTea,crow,hasRecord,record,openMenu,onClose}){
  const doc=host.ownerDocument,dlg=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('p'),exit=doc.createElement('button'),style=doc.createElement('style');
  style.textContent=styles;dlg.className='lake-room';dlg.setAttribute('aria-label','湖畔の村の建物');bar.className='lake-room__bar';exit.type='button';exit.textContent='村へ戻る';title.className='arrival-caption';title.hidden=true;title.setAttribute('aria-live','polite');bar.append(exit);dlg.append(bar,title);host.append(style,dlg);
  const arrivalCaption=createArrivalCaption(title);
@@ -58,7 +58,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    };
    if(!openMenu({...paused.snapshot,id:room},release))release();
   };
-  const bridge={room:template,instanceId:room,zone,interior,travellerDeparted,inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
+  const bridge={room:template,instanceId:room,zone,interior,travellerDeparted,readParty:()=>stillOpen()?(readParty?.()??[]):[],inspectLoot:lootId=>ready()?inspectLoot?.(room,lootId):'今は調べられません。',connectMenu:pause=>{if(stillOpen())pauseForMenu=pause;},requestMenu,leave:()=>{
    if(ready()&&!morning.busy)close();
   },presented:(failed=false)=>{
    if(!stillOpen()||dlg.dataset.transition!=='loading')return;
@@ -83,7 +83,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','windShop2');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','interiorParty1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

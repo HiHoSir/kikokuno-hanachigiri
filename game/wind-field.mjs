@@ -3,7 +3,7 @@ import {BRIDGE_VILLAGE_PEOPLE} from './wind-village-layout.mjs?v=bridgeVillageSe
 import {WIND_STOP_MARKERS,WIND_DOSOJIN_MARKERS,stopSafe} from './wind-road-stops.mjs?v=bridgeVillageSeparate1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=enemy3dFormation1';
-import {WIND_ENTRY,WIND_JOIN_GATE,VILLAGE_GATES,WIND_BRIDGE,WIND_LANDMARKS,WIND_PIER,WIND_DOCK,windWalkable,windBridgeAt,windPierAt,windTerrain,walkWind} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
+import {WIND_ENTRY,WIND_JOIN_GATE,VILLAGE_GATES,WIND_BRIDGE,WIND_LANDMARKS,WIND_PIER,WIND_DOCK,windWalkable,windBridgeAt,windPierAt,windTerrain,walkWind} from './wind-field-model.mjs?v=partyPolish1';
 export const WIND_MARKERS=Object.freeze([...WIND_STOP_MARKERS,...WIND_DOSOJIN_MARKERS,...BRIDGE_VILLAGE_PEOPLE,...WIND_LANDMARKS.map(q=>({...q,r:2.0})),{id:'wind-bridge-info',x:WIND_BRIDGE.a.x,z:WIND_BRIDGE.a.z+2.5,r:2.2}]);
 const localMarker=q=>WIND_STOP_MARKERS.includes(q)||WIND_DOSOJIN_MARKERS.includes(q)||BRIDGE_VILLAGE_PEOPLE.includes(q);
 const matchesZone=(q,zone)=>zone==='bridge-village'?BRIDGE_VILLAGE_PEOPLE.includes(q)||q.id==='wind-bridge-monument':!BRIDGE_VILLAGE_PEOPLE.includes(q)&&q.id!=='wind-bridge-monument';

@@ -9,7 +9,7 @@ import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=bridgeVillageSeparate1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=partyPolish1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const o=new T.Mesh(geometryFor(g),wood);o.name=name;return o;};

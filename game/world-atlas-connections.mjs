@@ -1,7 +1,7 @@
 // One coordinate contract for the adopted world field. The established local
 // maps retain their own coordinates, story flags and directed contact lines.
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {walkingRoutes} from './map-transitions.mjs?v=bridgeVillageSeparate1';
+import {walkingRoutes} from './map-transitions.mjs?v=partyPolish1';
 import {crossedRoute} from './contact-line.mjs?v=contactLine1';
 const l=id=>{const {x,z}=M.LANDMARKS.find(q=>q.id===id);return {x,z};};
 const gate=(at,through,halfWidth,min)=>Object.freeze({at:Object.freeze(at),through:Object.freeze(through),halfWidth,min,back:Object.freeze({x:at.x-through[0]*2.05,z:at.z-through[1]*2.05})});

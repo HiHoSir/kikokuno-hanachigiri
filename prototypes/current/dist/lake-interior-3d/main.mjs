@@ -3,14 +3,15 @@ import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTa
 import {renderPixelRatio} from '../../../../game/ink-style.mjs?v=inkScale1';
 import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=windShop2';
 import * as T from '../../../../game/assets/three.mjs';
-import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=whiteGear1';
-import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=contactLine1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=windShop2';
+import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=partyPolish1';
+import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=partyPolish1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=partyPolish1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=treasure1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=contactGrade1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=windShop2';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=bridgeVillageSeparate1';
+import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=partyPolish1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=partyPolish1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=partyPolish1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=partyPolish1';
+import {mountInteriorParty} from './party.mjs?v=interiorParty1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -53,7 +54,7 @@ async function boot(){
    const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;
    const saved=live?.bridge.interior;heading=saved?.id===id&&x===saved.x&&z===saved.z?saved.heading:Math.PI;
   }
-  current=id;exitPending=false;rooms.get(id)?.staff.reset();phase=0;route=[];pressed.clear();resetPad();snap=true;closeSpeech();captionId='';
+  current=id;exitPending=false;rooms.get(id)?.staff.reset();rooms.get(id)?.party.reset(p,heading);phase=0;route=[];pressed.clear();resetPad();snap=true;closeSpeech();captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
   for(const e of document.querySelectorAll('nav [data-place]'))e.setAttribute('aria-pressed',String(e.dataset.place===id));
   $('#exit').hidden=!!live||id==='outside';
@@ -114,7 +115,7 @@ async function boot(){
    return await rest(()=>{
     const bed=plans.inn.targets.find(([label])=>label==='桐の間');
     if(bed&&plans.inn.clear(bed[1],bed[2]))p={x:bed[1],z:bed[2]};
-    phase=0;snap=true;heading=Math.PI;
+    phase=0;snap=true;heading=Math.PI;rooms.get(current)?.party.reset(p,heading);
     closeService();
     openSpeech('宿の仲居','おはようございます。よくお休みになれましたか？');
    });
@@ -192,13 +193,14 @@ async function boot(){
   if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
   if(talk){const subjects=[{x:X,y:Y,z:Z}];if(P&&talkSubject?.resident){const n=talkSubject.resident,[x,z]=toWorld(P,n.x,n.z);subjects.push({x,y:P.level(n.x,n.z)*P.scale,z});}placeDialogue(speech,view,cam,subjects,hit);}
   const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&!t.lootId&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
-  let staffPose=null;
+  let staffPose=null,partyPose=[];
   if(P){
-   const {room,staff,residents}=rooms.get(current);room.update(now/1000);
+   const {room,staff,residents,party}=rooms.get(current);room.update(now/1000);
+   partyPose=party.update(p,heading,dt,now/1000,qa);
    residents.update(p,dt,talk?talkSubject:null,reducedMotion.matches);
    staffPose=staff.update(p,now/1000,dt,atService(t));
   }else stage.update(now/1000,false,cam,p);
-  if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose)});
+  if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose),partyPose:JSON.stringify(partyPose)});
   r.render(state,cam);
   if(!presented){presented=true;live?.bridge.presented?.();}
   requestAnimationFrame(tick);
@@ -208,7 +210,8 @@ async function boot(){
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const room=buildInterior(scene,plan);
   const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted),live?.bridge?.zone,live?.bridge?.instanceId)]);
-  rooms.set(plan.id,{scene,room,staff,residents});
+  const party=mountInteriorParty(scene,plan,residents.cast,live?.bridge.readParty?.()??[],contactShadow);
+  rooms.set(plan.id,{scene,room,staff,residents,party});
  }));
  go(live?.room??'outside');
  if(live?.rescued){
