@@ -7,7 +7,7 @@ import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=natureAir1';
+import {WIND_STOPS,stopBlocks,roadResidentFacing} from './wind-road-stops.mjs?v=roadNpcFacing1';
 import {windFloor,windTerrain} from './wind-field-model.mjs?v=natureAir1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -200,5 +200,10 @@ export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null}={}){
    if(visible)fade(t,cam,[hero],height);
   }
  }
- return {setHandled,update,positions,readyCount:()=>rows.reduce((n,row)=>n+row.people.filter(a=>a.o).length,0)};
+ function faceConversation(hero,partner,dt,reduce){
+  for(const row of rows)for(const a of row.people)if(a.o?.visible)
+   a.o.rotation.y=roadResidentFacing(a.o.rotation.y,a.n,hero,partner,ox,oz,dt,reduce);
+ }
+ const facingSnapshot=()=>Object.fromEntries(rows.flatMap(row=>row.people.filter(a=>a.o).map(a=>[a.n.id,{yaw:a.o.rotation.y,home:a.n.yaw,x:a.n.x+ox,z:a.n.z+oz}])));
+ return {setHandled,update,positions,faceConversation,facingSnapshot,readyCount:()=>rows.reduce((n,row)=>n+row.people.filter(a=>a.o).length,0)};
 }

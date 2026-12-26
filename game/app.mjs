@@ -1,7 +1,7 @@
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=natureAir1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=localCastShadow1';
-import {buildConnectedWind,buildWindField} from './wind-field-scene.mjs?v=natureAir1';
+import {buildConnectedWind,buildWindField} from './wind-field-scene.mjs?v=roadNpcFacing1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=natureAir1';
 import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=natureAir1';
 import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,windTeaAction} from './wind-field-text.mjs?v=natureAir1';
@@ -918,8 +918,8 @@ teaOptions.addEventListener('click',event=>{
  event.stopPropagation();
  const r=windTeaAction(b.dataset.windTea,money,combatVitals,heroGrowth(heart));
  money=r.money;combatVitals=r.vitals;
- closeDialog();
- if(r.notice)dialog('茶屋の主人',[r.notice]);
+ const partner=talk.npcId;closeDialog();
+ if(r.notice){dialog('茶屋の主人',[r.notice]);talk.npcId=partner;}
 });
 function dialogue(pages,onEnd=null,locked=false){clear();talk=createDialogue(pages,onEnd,locked);game.dataset.dialogue='';$('story').hidden=false;show();}
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
@@ -961,7 +961,7 @@ function action(){
   if(prop){const d=Math.hypot(prop.x-hero.x,prop.z-hero.z)||1;face=[(prop.x-hero.x)/d,(prop.z-hero.z)/d];}
   dialogue(tea.dialogue);return;
  }
- if((zone==='windfield'||zone==='world')&&s&&WIND_ROAD_DIALOGUES[s.id]){dialogue(WIND_ROAD_DIALOGUES[s.id]);return;}
+ if((zone==='windfield'||zone==='world')&&s&&WIND_ROAD_DIALOGUES[s.id]){dialogue(WIND_ROAD_DIALOGUES[s.id]);if(stage.residentPositions?.has(s.id))talk.npcId=s.id;return;}
  if((zone==='windfield'||zone==='world')&&s&&WIND_INSPECT_PAGES[s.id]){dialog('緋月',WIND_INSPECT_PAGES[s.id]);return;}
  if(s?.hiddenLoot){dialog('緋月',[obtainLoot(s.id)]);return;}
  if(s?.id==='garden-crop'){dialog('緋月',s.lines);return;}
@@ -1524,12 +1524,14 @@ function frame(now){
  stage.updateGuardian?.(sceneClock,display,Boolean(skirmish?.stoneBoss),bondSince?(now-bondSince)/1000:Infinity,reduce,skirmish?.stoneBoss&&['enemy','guard'].includes(skirmish.state.mode)&&enemyArtAttacks(skirmish.state.enemyAction)?(skirmish.t-skirmish.state.phaseAt-campaignBattleTiming[skirmish.state.mode].impact)/1000:-Infinity,earthEmergence?.age??-Infinity,earthAwake);
  stage.updateMizuchi?.(sceneClock,display,skirmish?.boss?0:mizuchiReveal(mizuchiSeen,mizuchiSince?now-mizuchiSince:Infinity,reduce),reduce,bondSince?(now-bondSince)/1000:Infinity);
  stage.update(reduce?0:sceneClock,opened,cam,display,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||voyage||showIsland||millShot),mizuchiResolved,boatFrame?.boat);
+ stage.faceRoadResident?.(display,talk?.npcId,dt,reduce);
+ if(frameProbe&&stage.roadFacingSnapshot)game.dataset.roadFacing=JSON.stringify(stage.roadFacingSnapshot());else if(frameProbe)delete game.dataset.roadFacing;
  stage.localCastShadow?.(hero,String(earthResolved));
  if(frameProbe){const q=scene.userData.localDirectionalShadow;game.dataset.localShadow=q?JSON.stringify({area:q.area,casters:q.casters,receivers:q.receivers,updates:q.updates,map:!!q.light.shadow.map,matrixValid:q.light.shadow.matrix.elements.every(Number.isFinite),mapSize:q.mapSize}):'off';}
  const windAmbience=zone==='world'&&inWindRegion(hero);
  sound.update(windAmbience?toWindAtlas(listen):listen,viewYaw,opened,sceneClock,windAmbience?'windfield':zone,skirmish ? .18:1);
  const s=teaAction||connection||skirmish||voyage||earthEmergence||earthSceneFade||earthCutaway?null:actionTarget();
- if(talk){const subjects=[!earthCutaway&&{x:display.x,y:floor,z:display.z}];const elder=zone==='valley'?stage.castPositions?.find(p=>p[3]===s?.id):null;const person=(elder?{x:elder[0],z:elder[1]}:null)??stage.residentPositions?.get(s?.id)??EARTH_RESIDENTS.find(p=>zone==='earth'&&p.id===s?.id)??(s?.id==='tenyo-shirotae'?SHIROTAE_POSITION:null);if(person&&Number.isFinite(person.x))subjects.push({x:person.x,y:zone==='valley'?surfaceHeight(person.x,person.z,cellSize):stage.height(person.x,person.z),z:person.z});if(zone==='clay'&&earthAwake&&!earthResolved)subjects.push({x:GUARDIAN_AT.x,y:stage.height(GUARDIAN_AT.x,GUARDIAN_AT.z),z:GUARDIAN_AT.z,height:3,radius:1.2});if(zone==='lake'&&lookMizuchi)subjects.push({x:MIZUCHI_POOL.x,y:streamY(MIZUCHI_POOL.x),z:MIZUCHI_POOL.z,height:2.8,radius:2});if(earthCutaway)subjects.push({x:EARTH_DISPLAY_BELL.x,y:stage.height(EARTH_DISPLAY_BELL.x,EARTH_DISPLAY_BELL.z),z:EARTH_DISPLAY_BELL.z-1,height:1.8,radius:1.2});placeDialogue($('story'),game,cam,subjects,walkAnchor,showIsland?['bottom']:undefined);}
+ if(talk){const subjects=[!earthCutaway&&{x:display.x,y:floor,z:display.z}];const elder=zone==='valley'?stage.castPositions?.find(p=>p[3]===s?.id):null;const person=(elder?{x:elder[0],z:elder[1]}:null)??stage.residentPositions?.get(talk.npcId??s?.id)??EARTH_RESIDENTS.find(p=>zone==='earth'&&p.id===s?.id)??(s?.id==='tenyo-shirotae'?SHIROTAE_POSITION:null);if(person&&Number.isFinite(person.x))subjects.push({x:person.x,y:zone==='valley'?surfaceHeight(person.x,person.z,cellSize):stage.height(person.x,person.z),z:person.z});if(zone==='clay'&&earthAwake&&!earthResolved)subjects.push({x:GUARDIAN_AT.x,y:stage.height(GUARDIAN_AT.x,GUARDIAN_AT.z),z:GUARDIAN_AT.z,height:3,radius:1.2});if(zone==='lake'&&lookMizuchi)subjects.push({x:MIZUCHI_POOL.x,y:streamY(MIZUCHI_POOL.x),z:MIZUCHI_POOL.z,height:2.8,radius:2});if(earthCutaway)subjects.push({x:EARTH_DISPLAY_BELL.x,y:stage.height(EARTH_DISPLAY_BELL.x,EARTH_DISPLAY_BELL.z),z:EARTH_DISPLAY_BELL.z-1,height:1.8,radius:1.2});placeDialogue($('story'),game,cam,subjects,walkAnchor,showIsland?['bottom']:undefined);}
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
  const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];
  flags.update(flagIds,s?.id);

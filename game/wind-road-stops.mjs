@@ -86,3 +86,12 @@ export const WIND_STOP_MARKERS=Object.freeze([
  {id:'wind-bridge-monument',x:190.8,z:102.1,r:2.0},
  {id:'wind-bridge-keeper',x:191.1,z:104.22,r:1.8}
 ].map(Object.freeze));
+
+// Match village turning speed, but only the actual conversation partner turns.
+// Anchors are atlas-local; the hero is in the currently mounted world's metres.
+export function roadResidentFacing(current,n,hero,partner,ox=0,oz=0,dt=0,reduce=false){
+ const dx=hero.x-(n.x+ox),dz=hero.z-(n.z+oz);
+ const target=partner===n.id&&Math.hypot(dx,dz)>1e-5?Math.atan2(dx,dz):n.yaw;
+ const delta=Math.atan2(Math.sin(target-current),Math.cos(target-current));
+ return current+delta*(reduce?1:1-Math.exp(-7*Math.max(0,Math.min(dt,.085))));
+}

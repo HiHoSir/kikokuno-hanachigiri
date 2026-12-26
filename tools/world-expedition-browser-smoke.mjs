@@ -230,12 +230,14 @@ for(const [name,engine] of engines){
    await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
    await page.locator('#line').tap();await page.locator('#wind-tea-options:not([hidden])').waitFor();
   };
-  await openTea();
+  const facing=()=>page.waitForFunction(()=>{const e=document.querySelector('#game'),p=JSON.parse(e.dataset.roadFacing||'{}'),h=p['wind-tea-host'],v=p['wind-traveler'];if(!h||!v)return false;const d=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));return d(h.yaw,Math.atan2(+e.dataset.visualX-h.x,+e.dataset.visualZ-h.z))<.12&&d(v.yaw,v.home)<.05;},{},{timeout:30000});
+  await openTea();await facing();
   await page.locator('[data-wind-tea=cancel]').tap();await page.locator('#story').waitFor({state:'hidden'});
   assert.equal(await game.getAttribute('data-road-wallet'),'100');
+  await page.waitForFunction(()=>{const p=JSON.parse(document.querySelector('#game').dataset.roadFacing||'{}')['wind-tea-host'];return p&&Math.abs(Math.atan2(Math.sin(p.yaw-p.home),Math.cos(p.yaw-p.home)))<.05;},{},{timeout:30000});
   await page.waitForTimeout(220);await openTea();
   await page.locator('[data-wind-tea=rest]').tap();
-  await page.locator('#game[data-road-wallet="94"][data-road-hp="45"][data-road-mp="11"]').waitFor({timeout:50000});
+  await page.locator('#game[data-road-wallet="94"][data-road-hp="45"][data-road-mp="11"]').waitFor({timeout:50000});await facing();
   await page.locator('#line').tap();await page.waitForTimeout(220);
   await page.setViewportSize({width:393,height:852});
   await page.waitForTimeout(600);await assertLocalRoadView();

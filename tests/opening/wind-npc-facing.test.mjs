@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as W from '../../game/wind-road-stops.mjs';
+const angle=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+const residents=W.WIND_STOPS.flatMap(s=>s.people);
+test('roadside conversation turns only the addressed resident in world coordinates',()=>{
+ for(const n of residents)for(const [ox,oz] of [[0,0],[-86,-174]]){
+  const hero={x:n.x+ox-1.2,z:n.z+oz+.5};
+  const initial=n.yaw,desired=Math.atan2(-1.2,.5);
+  let yaw=initial;
+  for(let i=0;i<60;i++)yaw=W.roadResidentFacing(yaw,n,hero,n.id,ox,oz,1/60);
+  assert.ok(angle(yaw,desired)<.01,n.id);
+  const other=W.roadResidentFacing(initial,n,hero,'other',ox,oz,1);
+  assert.ok(angle(other,initial)<1e-8,n.id);
+  for(let i=0;i<60;i++)yaw=W.roadResidentFacing(yaw,n,hero,null,ox,oz,1/60);
+  assert.ok(angle(yaw,initial)<.01,n.id);
+ }
+});
+test('turn takes shortest arc and supports reduced motion without frame time',()=>{
+ const n={id:'person',x:0,z:0,yaw:3.1},hero={x:Math.sin(-3.1),z:Math.cos(-3.1)};
+ const yaw=W.roadResidentFacing(3.1,n,hero,n.id,0,0,1/60);
+ assert.ok(yaw>3.1&&yaw<3.18);
+ assert.ok(angle(W.roadResidentFacing(3.1,n,hero,n.id,0,0,0,true),-3.1)<1e-8);
+});

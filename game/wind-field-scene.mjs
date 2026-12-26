@@ -1,6 +1,6 @@
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=natureAir1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=natureAir1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=roadNpcFacing1';
 import {stopClearance} from './wind-road-stops.mjs?v=natureAir1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=natureAir1';
@@ -187,7 +187,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
   if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r);}
   return false;
  }};
- return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:stops.positions,windRoadReady:stops.readyCount,setHandled:stops.setHandled,windTime:wind.time,windfield:true,isResolved:()=>true,
+ return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:stops.positions,windRoadReady:stops.readyCount,faceRoadResident:stops.faceConversation,roadFacingSnapshot:stops.facingSnapshot,setHandled:stops.setHandled,windTime:wind.time,windfield:true,isResolved:()=>true,
   update(t,_opened,cam,hero){
    const nearWest=hero.x<205&&hero.z>104;
    if(nearWest&&!westGroup&&getWesternSource){west=getWesternSource();if(west){if(!west.stage.isResolved())west.stage.setResolved(true);westGroup=mountWesternNeighbor(scene,west,atlas,soft);}}
@@ -250,7 +250,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   if(x<edge)return old.blocks(ox,oz,x,z,r);
   return !continuousWalkable(x,z,r,true,true)||old.blocks(ox,oz,x,z,r);
  }
- return {...west,height,windTime:wind.time,residentPositions:stops.positions,windRoadReady:stops.readyCount,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
+ return {...west,height,windTime:wind.time,residentPositions:stops.positions,windRoadReady:stops.readyCount,faceRoadResident:stops.faceConversation,roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
  }},connectedWind:true,chunkCount:field.chunkCount,
  update(t,opened,cam,hero,...args){
