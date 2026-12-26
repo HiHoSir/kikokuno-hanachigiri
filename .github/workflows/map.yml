@@ -73,9 +73,35 @@ jobs:
         with:
           name: world-traversal-browser-checks-${{ matrix.engine }}
           path: test-results/
+  party-browser:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Joined party menu and battle regression
+        env:
+          PARTY_ENGINE: ${{ matrix.engine }}
+        run: |
+          python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
+          node tools/party-menu-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: party-menu-browser-checks-${{ matrix.engine }}
+          path: test-results/
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [test, world-browser]
+    needs: [test, world-browser, party-browser]
     runs-on: ubuntu-22.04
     environment:
       name: github-pages

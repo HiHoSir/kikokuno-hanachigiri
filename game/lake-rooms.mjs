@@ -83,7 +83,7 @@ export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,ins
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','interiorParty1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','shikigamiRide1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

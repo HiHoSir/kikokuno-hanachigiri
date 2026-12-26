@@ -23,12 +23,10 @@ test('return-to-Hizuki occupies flee slot only while a previous live ally comman
  const html=readFileSync(new URL('../../game/index.html',import.meta.url),'utf8');assert.match(html,/data-move="flee"[^>]*>逃げる<\/button>\s*<button type="button" data-move="chooseBack"/);
  const css=readFileSync(new URL('../../game/style.css',import.meta.url),'utf8');assert.match(css,/\[data-move=flee\],\[data-move=chooseBack\],\[data-move=close\]\)\{grid-column:1\/-1\}/);
 });
-test('the actual sanitized GLTF bone names resolve and the reused walk has a distinct fast gait',()=>{
+test('the sanitized GLTF bone names resolve; high speed selects glide, while ordinary walk remains the original',()=>{
  const root=new T.Group(),bone=new T.Bone();bone.name=T.PropertyBinding.sanitizeNodeName('upperarm.R');root.add(bone);assert.equal(M.shirotaeBone(root,'upperarm.R'),bone);
- const q0=new T.Quaternion(),q1=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.3);const times=[0,.75,1.5];
- const walk=new T.AnimationClip('Walk',1.5,[new T.QuaternionKeyframeTrack('thighL.quaternion',times,[...q0,...q1,...q0]),new T.VectorKeyframeTrack('hips.position',times,[0,.81,0,0,.82,0,0,.81,0])]);
- const idle=new T.AnimationClip('Idle',1,[new T.QuaternionKeyframeTrack('thighL.quaternion',[0,1],[...q0,...q0])]);
- const run=M.createShirotaeRunClip(walk,idle);assert.equal(run.name,'Shirotae_Run');assert.ok(run.duration<walk.duration*.6);assert.ok(run.tracks[0].values[4]>walk.tracks[0].values[4]);assert.deepEqual([...walk.tracks[0].times],times);assert.equal(M.shirotaeMotionFor(2.8),'run');assert.equal(M.shirotaeMotionFor(1.15),'walk');assert.equal(M.shirotaeMotionFor(0),'idle');
+ assert.equal(M.shirotaeMotionFor(2.8),'glide');assert.equal(M.shirotaeMotionFor(1.15),'walk');assert.equal(M.shirotaeMotionFor(0),'idle');
+ assert.equal(M.shirotaeMotionFor(2.8,'idle',false),'walk');assert.equal(typeof M.createShirotaeRunClip,'undefined');
 });
 
 import {drawMotionEffect} from '../../prototypes/combat-lab/dist/motion-effects.mjs';

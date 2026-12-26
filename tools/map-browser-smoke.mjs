@@ -5,7 +5,6 @@ const base=process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html';
 fs.mkdirSync('test-results',{recursive:true});
 await import('./readable-ui-browser-smoke.mjs');
 await import('./shop-layout-browser-smoke.mjs');
-await import('./party-menu-browser-smoke.mjs');
 await import('./vista-browser-smoke.mjs');
 await import('./enemy-facing-browser-smoke.mjs');
 const results=[];

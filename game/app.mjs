@@ -1,7 +1,7 @@
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER} from './wind-tengu-event.mjs?v=partyPolish1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {mountShirotae} from './tenyo-shirotae.mjs?v=boatMotion1';
+import {mountShirotae} from './tenyo-shirotae.mjs?v=shikigamiRide1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=partyPolish1';
@@ -44,7 +44,7 @@ import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyag
 import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=windShop2';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=partyPolish1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=shikigamiRide1';
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint} from './equipment.mjs?v=windShop2';
 import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=windShop2';
 import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=windShop2';
@@ -62,7 +62,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=partyPolish1';
-import {createLakeRooms} from './lake-rooms.mjs?v=interiorParty1';
+import {createLakeRooms} from './lake-rooms.mjs?v=shikigamiRide1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=partyPolish1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=enemy3dFormation1';
@@ -297,11 +297,12 @@ function syncPartyRig(reset=true){
  }
  partyRig.setPartyMode(true);stage?.setShirotaeActive?.(false);scene.add(partyRig.root);
  if(reset){
+  partyRig.resetMotion?.();
   const behind={x:hero.x,z:hero.z};walkCombatGround(behind,-face[0],-face[1],1.03);
   partyTrail.reset(behind);partyTrail.push(hero);partyPrevious=null;
  }
 }
-function updatePartyRig(display,time,dt,boatFrame=null){
+function updatePartyRig(display,time,dt,boatFrame=null,fast=false){
  if(!hasShirotae()||!partyRig)return;
  const visible=cinema==='off'&&!earthCutaway&&(skirmish?skirmish.state.white:shirotaeProgress.hp)>0;
  let p,heading,speed=0,y;
@@ -311,7 +312,9 @@ function updatePartyRig(display,time,dt,boatFrame=null){
  }else if(skirmish){
   p=skirmish.whitePosition;
   if(!p)return;
-  heading=Math.atan2(skirmish.fx-p.x,skirmish.fz-p.z);
+  const state=skirmish.state,healing=state.mode==='spell'&&state.whiteArt==='whiteHeal'&&state.actionTarget==='hizuki';
+  const target=healing?hero:{x:skirmish.fx,z:skirmish.fz};
+  heading=Math.atan2(target.x-p.x,target.z-p.z);
  }else{
   if(!connection)partyTrail.push(hero);
   p=partyTrail.position(1)??hero;
@@ -319,10 +322,12 @@ function updatePartyRig(display,time,dt,boatFrame=null){
   speed=Math.hypot(dx,dz)/Math.max(.016,dt);
   heading=speed>.025?Math.atan2(dx,dz):partyRig.root.rotation.y;
  }
- partyRig.follow(p,y??battleFloor(p.x,p.z),heading,speed,time,visible,Boolean(boatFrame?.passenger?.seated));
+ const rideReset=Boolean(boatFrame||skirmish||battleLoading||connection||lakeRooms.active||talk||statusPanel.open||earthMovie||earthEmergence||earthSceneFade||windEntrance||cinema!=='off');
+ const battle=skirmish?{mode:skirmish.state.mode,whiteArt:skirmish.state.whiteArt,elapsed:skirmish.t-skirmish.state.phaseAt}:null;
+ partyRig.follow(p,y??battleFloor(p.x,p.z),heading,speed,time,visible,Boolean(boatFrame?.passenger?.seated),{fast:fast&&!rideReset,resetRide:rideReset,reduced:reduce,battle,heightAt:battleFloor});
  if(skirmish)partyRig.battleGesture(skirmish.state.mode,phaseLab(skirmish.state,skirmish.t),skirmish.state.enemyTarget,reduce);
- if(frameProbe)game.dataset.partyMotion=partyRig.motion();
- if(frameProbe)game.dataset.partyPose=JSON.stringify({x:p.x,z:p.z,y:y??battleFloor(p.x,p.z),boat:Boolean(boatFrame?.passenger),hand:partyRig.handWorldPosition()});
+ if(frameProbe){game.dataset.partyMotion=partyRig.motion();game.dataset.partyAction=JSON.stringify({mode:battle?.mode??null,elapsed:battle?.elapsed??0,whiteArt:battle?.whiteArt??null,target:skirmish?.state.actionTarget??null,heading,yaw:partyRig.root.rotation.y});}
+ if(frameProbe)game.dataset.partyPose=JSON.stringify({x:p.x,z:p.z,y:y??battleFloor(p.x,p.z),boat:Boolean(boatFrame?.passenger),hand:partyRig.handWorldPosition(),ride:partyRig.rideStatus()});
  partyPrevious={x:p.x,z:p.z};
 }
 
@@ -1459,7 +1464,7 @@ function frame(now){
   clear();skirmish?.clock(now,'cinematicPause');drawSize=null;resize();delete game.dataset.graphicsContext;
  }
 
- if(lakeRooms.active){sound.silence();updateFieldCompass(zone,false);requestAnimationFrame(frame);return;}
+ if(lakeRooms.active){sound.silence();partyRig?.resetMotion?.();updateFieldCompass(zone,false);requestAnimationFrame(frame);return;}
  if(earthMovie){updateFieldCompass(zone,false);sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
  if(cinema==='waiting'){updateFieldCompass(zone,false);music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
@@ -1802,10 +1807,11 @@ function frame(now){
  game.dataset.motion=mode;game.dataset.motionFrame=String(cell.frame);
  if(!skirmish&&cinema==='off'){actor.visible=!use3D&&!earthCutaway;shadow.visible=!earthCutaway;if(hero3d)hero3d.root.visible=use3D&&!earthCutaway;}
  actor.position.set(display.x,floor+.045,display.z);
- updatePartyRig(display,(now-start)/1000,dt,boatFrame);
+ updatePartyRig(display,(now-start)/1000,dt,boatFrame,fast);
  if(brushFrame?.paper){
   const p=skirmish.whitePosition;
-  brushFrame.paper.from=partyRig?.handWorldPosition()??{x:p.x,y:battleFloor(p.x,p.z)+.95,z:p.z};
+  brushFrame.paper.from=partyRig?.paperOrigin(skirmish.state.phaseAt,brushFrame.paper.age)??{x:p.x,y:battleFloor(p.x,p.z)+.95,z:p.z};
+  if(frameProbe)game.dataset.paperOrigin=JSON.stringify(brushFrame.paper.from);
  }
  actor.userData.reveal=reveal;actor.material.userData.revealUniform.value=reveal;
  placeContactShadow(shadow,display.x,display.z,floor,boatFrame?null:battleFloor);shadow.material.opacity=(boatFrame?0:shadow.userData.contact.baseOpacity)*reveal/(1+(combatDisplay?.lift??0)*1.5);

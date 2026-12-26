@@ -2,6 +2,7 @@ import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {GATES} from '../game/world-atlas-connections.mjs';
+import {DOCKS} from '../game/world-expedition-model.mjs';
 import {VILLAGE_RETURN,VILLAGE_GATE} from '../game/overland.mjs';
 import {PIER_LOOK} from '../game/lake-voyage.mjs';
 import {BROOK_FORD} from '../game/northeast-field.mjs';
@@ -28,7 +29,32 @@ for(const [name,engine] of engines){
   await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');await page.waitForTimeout(2400);await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');
   const end=await xy();assert.ok(Math.hypot(end[0]-start[0],end[1]-start[1])>.25,'walk actually moves');
   await page.locator('#map-btn').click();await page.locator('#atlas-panel').waitFor();await page.screenshot({path:'test-results/'+name+'-world-expedition-map.png'});await page.locator('#map-close').click();
-  await jump(1,'lake');await page.locator('#travel-btn').click();await waitMode('ferry');await waitMode('foot');await page.waitForTimeout(400);
+  await jump(1,'lake');
+  // Both the debug selection and the readout must be ready on the west bank
+  // before issuing the real touch. WebKit can defer the click completion
+  // until after a fast transient travel state has already ended.
+  await page.waitForFunction(dock=>{
+   const g=document.querySelector('#expedition'),t=document.querySelector('#travel-btn');
+   return g.dataset.stage==='1'&&g.dataset.travel==='foot'&&Math.hypot(+g.dataset.x-dock.x,+g.dataset.z-dock.z)<.08&&document.querySelector('#debug-panel').hidden&&document.querySelector('#atlas-panel').hidden&&!t.hidden&&t.textContent==='渡し舟';
+  },DOCKS.lakeWest,{timeout:90000});
+  await page.evaluate(()=>{
+   const g=document.querySelector('#expedition');window.__ferryTransitions=[];
+   new MutationObserver(records=>{
+    for(const r of records)if(r.oldValue!==g.dataset.travel)window.__ferryTransitions.push([r.oldValue,g.dataset.travel]);
+   }).observe(g,{attributes:true,attributeFilter:['data-travel'],attributeOldValue:true});
+  });
+  await page.locator('#travel-btn').click();
+  try{
+   await page.waitForFunction(()=>window.__ferryTransitions.some(([from,to])=>from==='ferry'||to==='ferry'),{},{timeout:90000});
+   await page.waitForFunction(dock=>{
+    const g=document.querySelector('#expedition');
+    return g.dataset.travel==='foot'&&Math.hypot(+g.dataset.x-dock.x,+g.dataset.z-dock.z)<.08;
+   },DOCKS.lakeEast,{timeout:90000});
+   assert.ok(await page.evaluate(()=>window.__ferryTransitions.some(([from,to])=>from==='ferry'&&to==='foot')),'ferry actually disembarks');
+  }catch(error){
+   console.error(name+' ferry diagnostic',await page.evaluate(()=>({dataset:{...document.querySelector('#expedition').dataset},notice:document.querySelector('#notice').textContent,travel:document.querySelector('#travel-btn').textContent,transitions:window.__ferryTransitions})));
+   await page.screenshot({path:'test-results/'+name+'-ferry-timeout.png'});throw error;
+  }
   assert.ok((await xy())[0]>129,'ferry reaches the other lake bank');
   await page.locator('#debug-btn').click();await page.locator('#ship-test').click();await waitMode('ship');await page.waitForTimeout(450);
   await page.screenshot({path:'test-results/'+name+'-world-expedition-ship.png'});

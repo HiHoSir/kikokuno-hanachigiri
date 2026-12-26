@@ -14,7 +14,10 @@ const storage={setItem(_,value){saved=value},getItem(){return saved}};
 const gear=equipmentEmpty();gear.bag.windPinwheel=1;
 assert.ok(writeSuspend(storage,{zone:'bridge-village',x:186.6,z:118.2,face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100,combatVitals:{hp:20,mp:10,items:2,inventory:{bag:{herb:1,spiritWater:1},held:{hizuki:{dumpling:2},shirotae:{},ainagi:{}}}},equipment:gear,windFlags:3,shirotaeProgress:{heart:8,hp:10,mp:15}}));
 const h=heroGrowth(150),w=shirotaeGrowth(8);
-for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
+const engines=[['chromium',chromium],['webkit',webkit]],selected=process.env.PARTY_ENGINE;
+if(selected&&!engines.some(([name])=>name===selected))throw Error('Unsupported party browser '+selected);
+for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):engines)){
+
  const browser=await engine.launch(),context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{

@@ -11,7 +11,7 @@ import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=partyPolish1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=partyPolish1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=partyPolish1';
-import {mountInteriorParty} from './party.mjs?v=interiorParty1';
+import {mountInteriorParty} from './party.mjs?v=shikigamiRide1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
