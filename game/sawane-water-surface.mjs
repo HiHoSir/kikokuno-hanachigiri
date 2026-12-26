@@ -1,5 +1,6 @@
 import * as T from './assets/three.mjs';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
+import {quietShoreGLSL,seaShoreGLSL} from './water-edge.mjs?v=waterEdge1';
 
 // Shared reflected sky approximation, using the exact visible panorama and
 // cloud phase. The reflected view ray is distorted by small surface waves.
@@ -24,37 +25,50 @@ const daylightReflectionGLSL=`
   return mix(body,skyColor,clamp(strength*(.34+.63*fresnel),0.,.84));
  }
 `;
-export function createSeaWater({fog=true}={}){
+export function createSeaWater({fog=true,windShore=false}={}){
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexColors:true,fog,depthWrite:true,transparent:false,
-  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms()},
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)}},
   vertexShader:`
    varying vec3 p,col;
+   attribute vec2 shoreInfo; varying vec2 vShoreInfo;
    #include <fog_pars_vertex>
    void main(){
-    p=(modelMatrix*vec4(position,1.)).xyz;col=color;
+    p=(modelMatrix*vec4(position,1.)).xyz;col=color;vShoreInfo=shoreInfo;
     vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
    }`,
   fragmentShader:`
    varying vec3 p,col;
+   varying vec2 vShoreInfo; uniform float shoreWind;
    #include <fog_pars_fragment>
    ${daylightReflectionGLSL}
+   ${seaShoreGLSL}
    void main(){
     float t=daylightTime;
-    float wave=sin(p.z*5.4+p.x*.28+sin(p.x*.73+p.z*.19)*1.7-t*.8);
+    float windy=shoreWind*(1.-smoothstep(1.45,1.55,vShoreInfo.y));
+    float ordinary=p.z*5.4+p.x*.28+sin(p.x*.73+p.z*.19)*1.7-t*.8;
+    float coastal=(p.x*.94-p.z*.342)*4.0+.94*sin(p.x*.56+p.z*1.52)-t*2.02;
+    float wave=sin(mix(ordinary,coastal,windy));
     float ripplePatch=.5+.5*sin(p.x*1.35+p.z*.41+t*.23);
+    // Break coastal crests into short, tapered wind streaks instead of
+    // a repeating stripe across the entire view. Offshore this is only
+    // a faint glint; the signed shoreline supplies the whitewash.
+    float coastalPatch=smoothstep(.15,.78,sin(p.x*.57+p.z*1.56)+.48*sin(p.x*1.38-p.z*.79+t*.18));
+    ripplePatch=mix(ripplePatch,ripplePatch*coastalPatch,windy);
     float nearDetail=1.-smoothstep(22.,80.,distance(cameraPosition,p));
     float wavelet=smoothstep(.69,.995,wave)*ripplePatch*nearDetail;
     vec3 body=col*(.96+.045*wave*nearDetail);
     vec3 water=daylightWater(body,p,.83,1.);
-    water=mix(water,vec3(.73,.89,.96),wavelet*.075);
+    water=mix(water,vec3(.73,.89,.96),wavelet*mix(.075,.18,windy));
+    if(vShoreInfo.y<1.5)water=shoreSeaWash(water,p,vShoreInfo,t,windy);
     gl_FragColor=vec4(water,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
    }`
  });
+ material.defaultAttributeValues.shoreInfo=[0,0];
  material.userData.waterFamily='sawane';material.userData.waterKind='sea';return material;
 }
 
@@ -89,14 +103,16 @@ export function createSawaneWater({ink=false,reflection=true,clearShallows=false
  uniform float clock,gate,brook,reflection;uniform vec3 lightDir;varying vec3 p,col;
 ${sunOnWater}
  ${daylightReflectionGLSL}
- ${clearShallows?'varying float vWaterDepth; '+springTransmission:''}
+ ${clearShallows?'varying float vWaterDepth; '+springTransmission+quietShoreGLSL:''}
  void main(){
   bool river=p.x>10.9;
   if(brook>.5){
    float curl=sin(p.z*.89+p.x*1.74+sin(p.z*1.21)*.65);
    float glimmer=smoothstep(.37,.96,sin(p.z*1.21-clock*1.8+p.x*4.6));
    vec3 baseWet=mix(vec3(.048,.18,.163),vec3(.15,.34,.283),.52+.34*curl);
-   gl_FragColor=vec4(daylightWater(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),p,.50,1.35),${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),glimmer*.5)':'1.'});
+   vec3 brookColor=daylightWater(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),p,.50,1.35);
+   ${clearShallows?'brookColor=shoreQuietLace(brookColor,p,vWaterDepth,clock,.62,1.5,0.);':''}
+   gl_FragColor=vec4(brookColor,${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),glimmer*.5)':'1.'});
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    return;
@@ -184,6 +200,9 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
    ${sunOnWater}
    ${daylightReflectionGLSL}
    ${springTransmission}
+   #if WATER_MODE != 3
+   ${quietShoreGLSL}
+   #endif
    void main(){
     vec3 water;
     float alpha=1.;
@@ -251,6 +270,13 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
       float deepReflection=smoothstep(.03,1.5,vWaterDepth);
       water=daylightWater(water,p,mix(.43,.82,deepReflection),mix(.55,1.25,fast));
      }
+     #if WATER_MODE == 1
+      water=shoreQuietLace(water,p,vWaterDepth,clock,.56,1.4,0.);
+     #elif WATER_MODE == 2
+      water=shoreQuietLace(water,p,vWaterDepth,clock,.16,.10,caveStill);
+     #else
+      water=shoreQuietLace(water,p,vWaterDepth,clock,.42,.30,0.);
+     #endif
     #endif
     gl_FragColor=vec4(water,alpha);
     #include <tonemapping_fragment>

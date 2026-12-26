@@ -1,5 +1,6 @@
+import {paintSeaShore} from './water-edge.mjs?v=waterEdge1';
 import {buildingContact,rockContact} from './contact-light.mjs';
-import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterEdge1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=rockPaint1';
@@ -8,7 +9,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=rockPaint1';
-import {addFieldBrook} from './foothill-brook-render.mjs?v=rockPaint1';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=waterEdge1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
@@ -98,7 +99,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   const t=fieldTerrain(x,z);
   return t.type==='grass'&&t.road>1.8&&t.lookout>1.7&&t.brook.distance>t.brook.width+.47?fieldGround(x,z,step):null;
  });
- const localSea=waterFinish(mesh(water,soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater()),'sea',(x,z)=>z-fieldShore(x));localSea.name='walking-sea';scene.add(localSea);
+ const localSea=waterFinish(mesh(water,soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater()),'sea',(x,z)=>z-fieldShore(x));localSea.name='walking-sea';if(!soft)paintSeaShore(localSea,(x,z)=>fieldGround(x,z,step),SHORE_LEVEL);scene.add(localSea);
  const stream=addFieldBrook(scene,ink,soft,atmosphere);
  const showHanagasumino=addHanagasumino(scene,'field',SHORE_LEVEL,ink,localSea);
  const gleam=points(), crests=[];
@@ -111,14 +112,14 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  // Tiny low breakers follow the same curved shore instead of a line across the water.
  const foam=points(),breakers=[];
- for(let i=0;i<54;i++){
+ for(let i=0;soft&&i<54;i++){
   const x=-27+i*1.14+hash(i,36)*.44,length=.53+hash(i,37)*.68;
   breakers.push({x,length,phase:hash(i,39)*Math.PI*2});
   const z=fieldShore(x)+.42,y=SHORE_LEVEL+.021;
   quad(foam,[x,y,z],[x+length,y,z],[x+length,y,z+.07],[x,y,z+.07],C(0xd7ddd0).multiplyScalar(.86+.10*hash(i,42)));
  }
  const wash=mesh(foam,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.64,depthWrite:false}));
- const foamPos=wash.geometry.getAttribute('position');foamPos.setUsage(T.DynamicDrawUsage);wash.frustumCulled=false;scene.add(wash);
+ const foamPos=wash.geometry.getAttribute('position');foamPos.setUsage(T.DynamicDrawUsage);wash.frustumCulled=false;if(soft)scene.add(wash);
  const surface=mesh(gleam,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.51,depthWrite:false}));
  const floats=surface.geometry.getAttribute('position');floats.setUsage(T.DynamicDrawUsage);surface.frustumCulled=false;scene.add(surface);
  const yAt=(x,z)=>fieldGround(x,z,step);

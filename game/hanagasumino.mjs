@@ -1,4 +1,4 @@
-import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterEdge1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {atlas} from './hanagasumino-relief.mjs?v=valley28';
@@ -87,3 +87,4 @@ export function addHanagasumino(scene,area,sea,ink,localSea){
  group.add(ocean,island);scene.add(group);
  return show=>{group.visible=show;if(localSea)localSea.visible=!show;};
 }
+

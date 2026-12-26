@@ -1,0 +1,62 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../../game/assets/three.mjs';
+import * as edge from '../../game/water-edge.mjs';
+import {createSeaWater,createSawaneWater,createRegionalWater,paintRegionalDepth} from '../../game/sawane-water-surface.mjs';
+
+test('signed waterline comes from the actual sampled bed and its grade, not distance to a drawn coastline',()=>{
+ const geom=new T.BufferGeometry();
+ geom.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,0,0,0,1,0,0],3));
+ const mesh=new T.Mesh(geom,createSeaWater());
+ edge.paintSeaShore(mesh,(x,z)=>x*.5,0);
+ const a=geom.getAttribute('shoreInfo');
+ assert.equal(a.count,3);
+ assert(a.getX(0)>.9&&a.getX(2)<-.9);
+ assert.equal(a.getX(1),0);assert.equal(a.getY(1),1);
+ assert.deepEqual([...geom.attributes.position.array],[-1,0,0,0,0,0,1,0,0]);
+});
+test('coastal impacts are sampled from intersected land triangles, steep onshore only, with no open sea or flat sand spray',()=>{
+ const make=(slope,offset=0,sign=1)=>new Float32Array(Array.from({length:4},(_,j)=>Array.from({length:4},(_,i)=>sign*(i-1.35)*slope+offset)).flat());
+ const args={x0:0,z0:0,dx:1,dz:1,nx:3,nz:3,waterY:0};
+ const sites=edge.shoreImpactSites({...args,heights:make(1.4),limit:5});
+ assert(sites.length>0&&sites.length<=5);for(const q of sites){assert(Math.abs(q.x-1.35)<.001);assert(q.inX>.7);assert(q.y===0);}
+ assert.equal(edge.shoreImpactSites({...args,heights:make(.06)}).length,0);
+ assert.equal(edge.shoreImpactSites({...args,heights:make(1.4,-20)}).length,0);
+ assert.equal(edge.shoreImpactSites({...args,heights:make(1.4,0,-1)}).length,0);
+ const batch=edge.makeCoastalImpact(sites,{time:{value:0},soft:false});
+ assert(batch.isMesh);assert.equal(batch.material.depthWrite,false);assert(batch.geometry.attributes.position.count<=sites.length*24);
+ assert(batch.geometry.attributes.impactSeed.count===batch.geometry.attributes.position.count);
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <color_fragment>'};
+ batch.material.onBeforeCompile(shader);assert.match(shader.vertexShader,/impactAge/);assert.match(shader.fragmentShader,/impactFade/);
+});
+test('shared shaders distinguish strong sea wash, stream lace and quiet clear ponds; paddies and waterfalls do not receive sea foam',()=>{
+ const sea=createSeaWater({windShore:true});assert.match(sea.fragmentShader,/shoreSeaWash/);assert.equal(sea.uniforms.shoreWind.value,1);
+ assert.deepEqual(sea.defaultAttributeValues.shoreInfo,[0,0]);
+ const sawane=createSawaneWater({clearShallows:true});assert.match(sawane.fragmentShader,/shoreQuietLace/);
+ assert.match(sawane.fragmentShader,/if\(brook>.5\)/);
+ const cave=createRegionalWater('pool',undefined,{clearShallows:true,caveStill:true});assert.equal(cave.uniforms.caveStill.value,1);
+ assert.match(cave.fragmentShader,/shoreQuietLace/);assert.match(cave.fragmentShader,/if\(caveStill<.5\)/);
+ const fall=createRegionalWater('spring');assert.equal(fall.defines.WATER_MODE,3);
+ assert.match(fall.fragmentShader,/#if WATER_MODE == 3/);
+});
+
+import {buildConnectedWind} from '../../game/wind-field-scene.mjs';
+import {overlandFloor,overlandGrid} from '../../game/overland.mjs';
+import {WIND_BRIDGE,toContinuousWorld} from '../../game/wind-field-model.mjs';
+test('real connected wind field carries actual signed coastal distance and sparse per-chunk impacts',()=>{
+ const scene=new T.Scene();
+ const west={height:(x,z)=>overlandFloor(x,z,overlandGrid(false),true),obstacles:{blocks:()=>false},spawnObstacles:{blocks:()=>false},update(){}};
+ const stage=buildConnectedWind(scene,false,{middle:new T.Texture(),cedar:new T.Texture()},west);
+ const p=toContinuousWorld(WIND_BRIDGE.a),cam=new T.PerspectiveCamera(52,1,.1,160);
+ cam.position.set(p.x,8,p.z+3);stage.update(3,false,cam,p);
+ let coast=0,impact=0,positive=false,negative=false;
+ scene.traverse(o=>{
+  if(o.name==='world-coastal-water'){
+   coast++;const a=o.geometry.attributes.shoreInfo;assert.equal(a.count,o.geometry.attributes.position.count);
+   for(let i=0;i<a.count;i++){assert.equal(a.getY(i),1);positive||=a.getX(i)>0;negative||=a.getX(i)<0;}
+  }
+  if(o.name==='wind-shore-foam'){
+   impact++;assert(o.userData.shoreImpact.count<=24);assert.equal(o.geometry.attributes.position.count,o.userData.shoreImpact.count*12);
+  }
+ });assert(coast&&impact&&positive&&negative);assert(impact<=coast);
+});

@@ -1,4 +1,4 @@
-import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=rockPaint1';
+import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=waterEdge1';
 import * as T from './assets/three.mjs';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 import {MIZUCHI_POOL,MIZUCHI_LOOK,streamY,streamZ,streamWidth} from './lakeside.mjs?v=inspectReach1';

@@ -241,7 +241,13 @@ for(const [name,engine] of engines){
   await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.roadResidents)>=2,{},{timeout:90000});await assertLocalRoadView();
   assert.equal(await game.getAttribute('data-wind-safe'),'true');
   const windClock=Number(await game.getAttribute('data-wind-sway-time'));await page.waitForFunction(t=>Number(document.querySelector('#game').dataset.windSwayTime)>t+.25,windClock,{timeout:30000});
+  // Both lightweight ambient batches actually update near the roadside,
+  // without a new render loop or any movement/scene changes.
+  await page.waitForFunction(()=>{const e=document.querySelector('#game'),v=JSON.parse(e.dataset.windAir||'{}');return v.dust>0&&v.leaves>0&&v.dust<=14&&v.leaves<=16;},{},{timeout:30000});
   await page.screenshot({path:'test-results/'+name+'-wind-teahouse-wide.png'});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>{const e=document.querySelector('#game'),v=JSON.parse(e.dataset.windAir||'{}');return v.dust===0&&v.leaves===0;},{},{timeout:30000});
+  await page.emulateMedia({reducedMotion:'no-preference'});
   const teaLoads=await game.getAttribute('data-scene-loads');
   // Actual field dialogue advances on text-panel taps; #next is intentionally hidden.
   const openTea=async()=>{

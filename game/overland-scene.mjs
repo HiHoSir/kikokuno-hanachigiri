@@ -1,3 +1,4 @@
+import {paintSeaShore} from './water-edge.mjs?v=waterEdge1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -7,7 +8,7 @@ import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from
 import {FAR_WORLD} from './lake-voyage.mjs?v=contactLine1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=rockPaint1';
+import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterEdge1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
@@ -166,7 +167,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   const t=geography(x,z);
   return t.s>1.4&&t.l>1&&Math.min(t.road,t.side,t.east)>2.05?h(x,z):null;
  });
- const localSea=waterFinish(mesh(waters,soft?flat:createSeaWater()),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';
+ const localSea=waterFinish(mesh(waters,soft?flat:createSeaWater()),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';if(!soft)paintSeaShore(localSea,(x,z)=>overlandFloor(x,z,step,true),SEA);
  // The inland lake has a real continuous bed. The wide sea does not:
  // keep its existing solid surface rather than blending against sky.
  const lakeDepth=(x,z,y=LAKE)=>Math.max(0,y-overlandFloor(x,z,step));

@@ -1,6 +1,7 @@
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {createForegroundClearance,createBatchedForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {createSeaWater} from './sawane-water-surface.mjs?v=rockPaint1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterEdge1';
+import {paintSeaShore} from './water-edge.mjs?v=waterEdge1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import * as T from './assets/three.mjs';
@@ -128,7 +129,7 @@ function buildWater(scene,atmosphere,soft){
   const t=islandSample(x+2.25,z+2.25),depth=t.land>.16?Math.max(0,(1-t.land)*7):t.shore>.1?6:28;
   quad(g,[x,ISLAND_SEA,z],[x,ISLAND_SEA,z+4.5],[x+4.5,ISLAND_SEA,z+4.5],[x+4.5,ISLAND_SEA,z],waterTint('sea',depth,x,z));
  }
- scene.add(mesh(g,'hanagasumino-return-water',soft?flat:createSeaWater()));
+ const sea=mesh(g,'hanagasumino-return-water',soft?flat:createSeaWater());if(!soft)paintSeaShore(sea,islandHeight,ISLAND_SEA);scene.add(sea);
  const a=[],q=meshData();
  // Only shore glints and a few open-water lines, batched into one dynamic mesh.
  for(let i=0;i<(atmosphere?1000:350);i++){
