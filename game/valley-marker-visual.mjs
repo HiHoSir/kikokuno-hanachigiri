@@ -27,13 +27,13 @@ export function interactionFlags(cell,custom=null,scale=1){
   const sprite=new T.Sprite(neutral);sprite.name='inspect-mark-'+id;sprite.position.set(x,y,z);
   sprite.userData.inkForm=2;sprite.visible=false;root.add(sprite);return {sprite,id,actions};
  });
- return {root,update(ids,target){
+ return {root,update(ids,target,displayScale=scale){
   for(const {sprite,id,actions} of nodes){
    sprite.visible=ids.includes(id);
    if(!sprite.visible)continue;
    const focus=actions.includes(target);
    sprite.material=focus?selected:neutral;
-   sprite.scale.setScalar((focus?.31:.25)*scale);
+   sprite.scale.setScalar((focus?.31:.25)*displayScale);
   }
  }};
 }

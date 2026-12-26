@@ -34,8 +34,10 @@ import {buildEarthScene} from '../../game/earth-scene.mjs';
 import {build} from '../../game/scene.mjs';
 import {valleyAssetFor} from './valley-audit-assets.mjs';
 import {decodeElder} from '../../game/valley-cast.mjs';
-const progress={lakeCrossed:true,earthResolved:true,front:true};
-const zones=['valley','field','world','lake','earth','clay','earthland'];
+import {walkContinuous,walkBridgeVillage,walkWind} from '../../game/wind-field-model.mjs';
+import {buildConnectedWind,buildBridgeVillage,buildWindField} from '../../game/wind-field-scene.mjs';
+const progress={lakeCrossed:true,earthResolved:true,front:true,windStoryFlags:7};
+const zones=['valley','field','world','lake','earth','clay','earthland','bridge-village','windfield'];
 const point=(route,d,across)=>{
  const n=Math.hypot(...route.through),u=route.through[0]/n,v=route.through[1]/n,at=route.line??route.at;
  return {x:at.x+d*u+across*v,z:at.z+d*v-across*u};
@@ -63,7 +65,8 @@ test('chapter gates cannot be crossed while locked',()=>{
 test('actual terrain and scene obstacles allow walking through each entrance from center and both sides',()=>{
  for(const soft of [true,false]){
   const scene=new T.Scene();scene.userData.lakeFrontEntry=true;
-  const stages={world:buildOverland(new T.Scene(),soft,true,false),field:buildNorthEastField(new T.Scene(),soft,true),lake:buildLakeside(scene,soft,true,false)};
+  const worldScene=new T.Scene();
+  const stages={world:buildConnectedWind(worldScene,soft,null,buildOverland(worldScene,soft,true,false,false,true)),'bridge-village':buildBridgeVillage(new T.Scene(),soft,null),windfield:buildWindField(new T.Scene(),soft,null),field:buildNorthEastField(new T.Scene(),soft,true),lake:buildLakeside(scene,soft,true,false)};
   const load=T.TextureLoader.prototype.load;
   T.TextureLoader.prototype.load=()=>new T.Texture();
   try{stages.valley=build(new T.Scene(),soft,true,Object.fromEntries(['farmer','host'].map(role=>[role,decodeElder(valleyAssetFor(role))])),true,true);}finally{T.TextureLoader.prototype.load=load;}
@@ -75,7 +78,9 @@ test('actual terrain and scene obstacles allow walking through each entrance fro
     const n=Math.hypot(...r.through),u=r.through[0]/n,v=r.through[1]/n;
     const obstacles=stages[zone].obstacles;
     const length=.83;
-    if(zone==='world')W.walkOverland(p,u,v,length,obstacles,true);
+    if(zone==='world')walkContinuous(p,u,v,length,obstacles,true,true);
+    else if(zone==='bridge-village')walkBridgeVillage(p,u,v,length,obstacles,true);
+    else if(zone==='windfield')walkWind(p,u,v,length,obstacles);
     else if(zone==='lake')stepLake(p,u,v,length,obstacles,true);
     else if(zone==='valley')step(p,u,v,length,'ink',obstacles,stages.valley.castPositions);
     else if(zone==='field')stepField(p,u,v,length,obstacles);
@@ -101,3 +106,4 @@ test('water mirror restoration never removes the foothills from ordinary walking
  const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(app,/restoredPass\(/,'water mirror restoration redirects a normal route');
 });
+

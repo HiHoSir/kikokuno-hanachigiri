@@ -34,7 +34,9 @@ test('battle overlay uses fixed lower anchors, never camera-following dialogue p
 test('battle header only names the player; enemy details require opening debug parameters',()=>{
  const html=read('index.html').toString(),app=read('app.mjs').toString();
  assert.match(html,/<strong id="skirmish-name">緋月<\/strong>/);
- assert.doesNotMatch(app,/setRubyText\(\$\('skirmish-name'\)/);
+ assert.match(app,/setRubyText\(\$\('skirmish-name'\),p\?'仲間':'緋月'\)/);
+ assert.equal([...app.matchAll(/setRubyText\(\$\('skirmish-name'\)/g)].length,1);
  assert.doesNotMatch(app,/\$\('debug-live'\)\.textContent=[^;]*v\.enemy(?:HP|MP)/);
  assert.match(app,/\$\('debug-live-detail'\)\.textContent=[^;]*v\.enemyHP/);
 });
+

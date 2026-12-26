@@ -33,7 +33,7 @@ test('debug forced outcomes use isolated callbacks, only once except fixed hit',
  r=debugBattleRolls(readDebugConfig('?debug=1&enemy=frog&roll=hit'),hero,enemy,()=>0);
  assert.equal(r.rollCritical(),false);assert.equal(r.rollEvasion(hero,enemy),false);
 });
-test('all 13 opponent selectors have a combat arena on both map renderers',async()=>{
+test('all opponent selectors have a combat arena on both map renderers',async()=>{
  const {debugBattleArena}=await import('../../game/debug-arena.mjs');
  const {DEBUG_ZONES}=await import('../../game/debug-battle.mjs');
  const T=await import('../../game/assets/three.mjs');
@@ -46,7 +46,7 @@ test('all 13 opponent selectors have a combat arena on both map renderers',async
   for(const [id,zone] of Object.entries(DEBUG_ZONES)){
    const a=debugBattleArena(id,stages[zone]);
    assert.ok(a, id+' / soft '+soft);
-   assert.equal(a.event.enemy,id);assert.equal(a.event.zone,zone);
+   assert.equal(a.event.enemy,id);assert.equal(a.event.zone,zone==='windbridge'?'world':zone);
    assert.ok(Number.isFinite(a.at.x)&&Number.isFinite(a.at.z));assert.ok(Math.hypot(a.event.x-a.at.x,a.event.z-a.at.z)>2);
   }
  }
@@ -72,3 +72,4 @@ test('live debug parameters show the actual promoted hero and full recovery at v
  const leave=debugLiveStats(c,{...state,mode:'leave',exitResult:'win'});
  assert.equal(leave.hero.level,6);assert.equal(leave.vitals.hp,live.hero.hp);
 });
+

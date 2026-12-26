@@ -100,7 +100,7 @@ import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
 import {sluiceBeat,SLUICE} from './sluice.mjs?v=valley17';
 import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaApproachPoint} from './valley-interaction.mjs?v=inspectReach1';
-import {interactionFlags} from './valley-marker-visual.mjs?v=vistaMarker1';
+import {interactionFlags} from './valley-marker-visual.mjs?v=bridgeMarker1';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
 import {build} from './scene.mjs?v=waterPresence2';
@@ -621,7 +621,7 @@ function loadRegion(){
   b.position.y=stage.height(FIELD_OVERLOOK.x,FIELD_OVERLOOK.z)+.65;
  }
  if(zone==='lake'||zone==='world')for(const s of (zone==='lake'?lakeFlags:worldFlags).root.children)s.position.y=stage.height(s.position.x,s.position.z)+(zone==='world'?1.36:.68);
- if(zone==='windfield'||zone==='world'||zone==='bridge-village')for(let i=0;i<windFlags.root.children.length;i++){const marker=windFlags.root.children[i],p=zone==='world'?worldWindFlagPositions[i]:WIND_MARKERS[i];marker.position.set(p.x,stage.height(p.x,p.z)+1.36,p.z);}
+ if(zone==='windfield'||zone==='world'||zone==='bridge-village')for(let i=0;i<windFlags.root.children.length;i++){const marker=windFlags.root.children[i],p=zone==='world'?worldWindFlagPositions[i]:WIND_MARKERS[i];const markerY=zone==='bridge-village'&&p.asset?(p.child?1.43:1.72):1.36;marker.position.set(p.x,stage.height(p.x,p.z)+markerY,p.z);}
  if(isEarthZone(zone))for(const marker of earthFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+1.15;
  if(zone==='tenyo')shrineFlags.root.children[1].position.y=stage.height(SHIROTAE_POSITION.x,SHIROTAE_POSITION.z)+1.65;
  if(zone==='island')for(const marker of islandFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+.85;
@@ -1733,9 +1733,7 @@ function frame(now){
  fieldFlags.update(fieldIds,s?.id);
  lakeFlags.update(zone==='lake'&&visible?[[OBSERVE,'flow'],[PIER_LOOK,'pier-boat'],[MIZUCHI_LOOK,'mizuchi-pool'],...(lakeCrossed?[[FAR_LOOK,'boat-return']]:[])].filter(([p])=>markerNear(hero,p,MARK_REACH.lake)).map(([,id])=>id):[],s?.id);
  worldFlags.update(zone==='world'&&visible?[...(fieldNatureMarker(hero)?['wind-stone']:[]),...(lakeCrossed&&markerNear(hero,EARTH_WORLD_CRACK,MARK_REACH.world)?['earth-crack']:[])]:[],s?.id);
- windFlags.update(visible?(zone==='bridge-village'?windMarkers(hero,zone):zone==='windfield'?windMarkers(hero):zone==='world'&&inWindRegion(hero)?windMarkers(toWindAtlas(hero)):[]):[],s?.id);
- // This is only a display scale: close view uses the same marker size as a village.
- if(roadsideFrame?.weight)for(const marker of windFlags.root.children)if(marker.visible)marker.scale.multiplyScalar(1-2*roadsideFrame.weight/3);
+ windFlags.update(visible?(zone==='bridge-village'?windMarkers(hero,zone):zone==='windfield'?windMarkers(hero):zone==='world'&&inWindRegion(hero)?windMarkers(toWindAtlas(hero)):[]):[],s?.id,zone==='bridge-village'?1:3-2*(roadsideFrame?.weight??0));
  earthFlags.update(isEarthZone(zone)&&visible?(zone==='earth'?[...EARTH_RESIDENTS.map(p=>[p,p.id]),[EARTH_CRACK_LOOK,'earth-crack']]:zone==='clay'?[...(earthResolved?[[GUARDIAN_LOOK,'earth-guardian']]:[]),[CLAY_SITE,'clay-site'],[CLAY_WORKSITE,'clay-worksite'],[CLAY_TRACE,'clay-trace'],...CLAY_CACHES.filter(p=>!handled.includes(p.id)).map(p=>[p,p.id])]:[]).filter(([p])=>markerNear(hero,p,MARK_REACH.earth)).map(([,id])=>id):[],s?.id);
  const shrineIds=zone==='tenyo'&&visible?shrineMarkers(hero,!hasShirotae()).filter(id=>id!=='shirotae'||stage.shirotae?.isReady()):[];
  shrineFlags.update(shrineIds,s?.id);
