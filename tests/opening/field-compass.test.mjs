@@ -41,11 +41,14 @@ test('field compass is limited to active broad field exploration and updates onl
  for(const zone of ['valley','field','lake','earth','clay','earthland','island','tenyo'])assert.equal(showFieldCompass(zone,true),false);
  assert.equal(showFieldCompass('world',false),false);
  let transform=null,updates=0;
- const node={hidden:true,querySelector:()=>({setAttribute(key,value){assert.equal(key,'transform');transform=value;updates++;}})};
+ // SVGSVGElement does not implement HTMLElement.hidden; visibility must
+ // change the actual attribute.
+ const attrs=new Set(['hidden']);
+ const node={hasAttribute:k=>attrs.has(k),toggleAttribute(k,state){if(state)attrs.add(k);else attrs.delete(k);},querySelector:()=>({setAttribute(key,value){assert.equal(key,'transform');transform=value;updates++;}})};
  const compass=createFieldCompass(node),eye={x:0,z:1},focus={x:0,z:0};
- compass('world',true,eye,focus);assert.equal(node.hidden,false);assert.equal(transform,'rotate(0.00 32 32)');assert.equal(updates,1);
+ compass('world',true,eye,focus);assert.equal(node.hasAttribute('hidden'),false);assert.equal(transform,'rotate(0.00 32 32)');assert.equal(updates,1);
  compass('world',true,eye,focus);assert.equal(updates,1);
  compass('world',true,eye,{x:1,z:1});assert.equal(transform,'rotate(-90.00 32 32)');
- compass('world',false);assert.equal(node.hidden,true);
- compass('lake',true,eye,focus);assert.equal(node.hidden,true);
+ compass('world',false);assert.equal(node.hasAttribute('hidden'),true);
+ compass('lake',true,eye,focus);assert.equal(node.hasAttribute('hidden'),true);
 });

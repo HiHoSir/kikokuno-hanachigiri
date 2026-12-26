@@ -110,7 +110,7 @@ import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
 import {createMusic,sceneMusic} from './bgm.mjs?v=battleEvade1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=windSound1';
-import {createFieldCompass} from './field-compass.mjs?v=compassWind1';
+import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=battleLoadStable1';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
@@ -1161,7 +1161,7 @@ function frame(now){
   clear();skirmish?.clock(now,'cinematicPause');drawSize=null;resize();delete game.dataset.graphicsContext;
  }
 
- if(lakeRooms.active){updateFieldCompass(zone,false);sound.silence();requestAnimationFrame(frame);return;}
+ if(lakeRooms.active){sound.silence();updateFieldCompass(zone,false);requestAnimationFrame(frame);return;}
  if(earthMovie){updateFieldCompass(zone,false);sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
  if(cinema==='waiting'){updateFieldCompass(zone,false);music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);

@@ -93,13 +93,13 @@ test('Sound environment layers follow their real terrain with a mobile-safe mix 
  for(const key of ['forest','wind','paddy','surf','lake'])assert.equal(get('clay',{x:0,z:0})[key].gain,0);
  for(const [zone,p] of [['valley',bands[2]],['field',beach],['world',{x:7,z:15}],['lake',{x:4.24,z:-34.86}],['earth',{x:0,z:0}],['clay',{x:13.35,z:6.85}],['tenyo',{x:0,z:0}],['island',{x:0,z:0}],['room',{x:0,z:0}]]){
   const layers=Object.values(get(zone,p));
-  assert.equal(layers.length,7);
+  assert.equal(layers.length,Object.keys(AMBIENCE_SOURCES).length);
   assert.ok(layers.every(l=>Number.isFinite(l.gain)&&l.gain>=0&&l.gain<=1&&Math.abs(l.pan)<=1));
   assert.ok(layers.filter(l=>l.gain>0).length<=3);
   assert.ok(layers.reduce((s,l)=>s+l.gain,0)<=1.301);
  }
  assert.ok(Object.values(get('room',{x:0,z:0})).every(l=>l.gain===0));
- assert.equal(Object.keys(AMBIENCE_SOURCES).length,7);
+ assert.deepEqual(Object.keys(AMBIENCE_SOURCES).sort(),['stream','lake','surf','wind','forest','paddy','cave','ridgeWind','bridgeWind'].sort());
  for(const file of Object.values(AMBIENCE_SOURCES))assert.ok(readFileSync(new URL('../../game/assets/ambience/'+file+'.mp3',import.meta.url)).length>100000);
 });
 

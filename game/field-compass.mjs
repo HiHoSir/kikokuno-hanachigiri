@@ -13,7 +13,7 @@ export function createFieldCompass(node){
  return (zone,exploration,eye,focus)=>{
   const angle=showFieldCompass(zone,exploration)?fieldCompassDegrees(eye,focus):null;
   const hidden=angle===null;
-  if(node.hidden!==hidden)node.hidden=hidden;
+  if(node.hasAttribute('hidden')!==hidden)node.toggleAttribute('hidden',hidden);
   if(angle===null)return;
   // Avoid recurring DOM writes when the camera is stationary; hundredths of
   // a degree are well below a screen pixel in this tiny overlay.
