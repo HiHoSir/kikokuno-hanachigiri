@@ -65,17 +65,11 @@ test('port occupants never duplicate an outdoor resident or another interior',()
  assert.ok(ids.size>=14);
 });
 
-test('port houses form three straight street-facing rows and aligned plots',()=>{
- const rows=new Map();
- for(const p of L.EAST_PORT.plots){
-  if(!rows.has(p.door.front))rows.set(p.door.front,[]);
-  rows.get(p.door.front).push(p.x);
- }
- assert.equal(rows.size,3);
- const columns=[...rows.values()].map(xs=>xs.sort((a,b)=>a-b));
- assert.ok(columns.every(xs=>xs.length===3));
- assert.deepEqual(columns[0],columns[1]);
- assert.deepEqual(columns[1],columns[2]);
+test('street fronts and the wide forecourt remain walkable and separated',()=>{
+ const north=L.EAST_PORT.plots.filter(p=>p.z<51),south=L.EAST_PORT.plots.filter(p=>p.z>56);
+ assert.equal(north.length,4);assert.equal(south.length,5);
+ assert.ok(north.every(p=>p.door.front===north[0].door.front));
+ assert.ok(Math.min(...south.map(p=>p.z-p.d/2))-Math.max(...north.map(p=>p.z+p.d/2))>=6);
  for(const p of L.EAST_PORT.plots){
   assert.ok(L.eastPortPathDistance(p.door)<.15,p.id);
   assert.ok(W.eastPortWalkable(p.door.x,p.door.z));
@@ -88,7 +82,41 @@ test('existing east port room saves move to the new door and blocked outdoor sav
  const indoor=loadSuspend(st);
  assert.ok(indoor);assert.deepEqual(indoor.interior,room);
  assert.deepEqual({x:indoor.x,z:indoor.z},roomExteriorPoint('east-port',p.id));
- st.setItem('hanachigiri:story:suspend',JSON.stringify({...safeState,zone:'east-port',x:221.5,z:53,version:1}));
+ st.setItem('hanachigiri:story:suspend',JSON.stringify({...safeState,zone:'east-port',x:229.7,z:48.5,version:1}));
+ assert.ok(!W.eastPortWalkable(229.7,48.5));
  const outdoor=loadSuspend(st);
  assert.ok(outdoor);assert.ok(W.eastPortWalkable(outdoor.x,outdoor.z));assert.deepEqual(outdoor.handled,safeState.handled);
+});
+
+import * as T from '../../game/assets/three.mjs';
+import {lakeCarpentry} from '../../game/architecture.mjs';
+import {meshData,geometryFor} from '../../game/ink-props.mjs';
+import {localExplorationPose,portraitCenterShift,applyWalkingLens} from '../../game/walking-camera.mjs';
+test('the actual common camera can see every door from its own approach, without another house in front',()=>{
+ const floor=(x,z)=>W.windFloor({x,z});
+ const meshes=L.EAST_PORT.plots.map(p=>{
+  const g=meshData(),high=Math.max(floor(p.x,p.z),...[-1,1].flatMap(i=>[-1,1].map(j=>floor(p.x+i*p.w/2,p.z+j*p.d/2))));
+  const y=Math.max(floor(p.x,p.z),high-.14)+.055;
+  lakeCarpentry(g,{...p,y,id:p.kind,detailed:true,exterior:true});
+  return {p,y,mesh:new T.Mesh(geometryFor(g),new T.MeshBasicMaterial({side:T.DoubleSide}))};
+ });
+ const ray=new T.Raycaster();
+ for(const {p,y} of meshes)for(const aspect of [852/393,393/852])for(const offset of (p.z<51?[.25,.8,1.4,2.0,3.0]:[.25,.8,1.4,2.0])){
+  const hero={x:p.door.x,z:p.door.z+offset};
+  assert.ok(W.eastPortWalkable(hero.x,hero.z),p.id+' approach '+offset);
+  const pose=localExplorationPose(hero,floor,aspect);
+  const eye=new T.Vector3(...pose.eye);
+  const cam=new T.PerspectiveCamera(pose.fov,aspect,.1,100);
+  cam.position.copy(eye);cam.lookAt(...pose.focus);cam.updateMatrixWorld();
+  applyWalkingLens(cam,portraitCenterShift(cam,pose,hero,floor(hero.x,hero.z)+.72,true));
+  for(const [dx,dy] of [[0,.45],[0,1.1],[-.27,.82],[.27,.82]]){
+   const target=new T.Vector3(p.door.x+dx,y+dy,p.door.front+.07);
+   const screen=target.clone().project(cam);
+   assert.ok(Math.abs(screen.x)<.97&&Math.abs(screen.y)<.97,p.id+' doorway outside screen');
+   const direction=target.clone().sub(eye),distance=direction.length();
+   ray.set(eye,direction.normalize());ray.far=distance-.025;
+   const obstruction=meshes.filter(q=>q.p!==p).find(q=>ray.intersectObject(q.mesh,false).length);
+   assert.ok(!obstruction,p.id+' door blocked by '+obstruction?.p.id+' at '+aspect.toFixed(2)+' / '+offset);
+  }
+ }
 });

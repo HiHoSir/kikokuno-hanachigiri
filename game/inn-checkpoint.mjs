@@ -1,4 +1,4 @@
-import {roomExteriorPoint} from './room-entrances.mjs?v=eastPortGrid1';
+import {roomExteriorPoint} from './room-entrances.mjs?v=eastPortSight1';
 import {EARTH_HOUSES} from './earth-journey.mjs?v=inspectReach1';
 import {LAKE_PLOTS} from './lakeside.mjs?v=partyPolish1';
 

@@ -1,11 +1,11 @@
-import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=eastPortGrid1';
+import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=eastPortSight1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=eastPortGrid1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=eastPortSight1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=partyPolish1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=partyPolish1';
 import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=partyPolish1';
-import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=eastPortGrid1';
+import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=eastPortSight1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=bridgeVillageSeparate1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
@@ -13,7 +13,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=partyPolish1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=eastPortGrid1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=eastPortSight1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -190,7 +190,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=eastPortGrid1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=eastPortSight1';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=partyPolish1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
@@ -314,7 +314,7 @@ export function buildEastPort(scene,soft=false,atlas=null){
  const village=mountEastPort(scene,soft,{wind});mountPier(scene,soft);const gateFade=createForegroundClearance([eastPortGate(scene)],{soft});
  // Existing boat, wood construction and local coastline. Ropework and sail
  // samples at the boatwright's forecourt are grounded by the same height.
- const g=meshData();for(const [x,z] of [[224.9,54.7],[225.2,54.8],[225.5,54.8]]){const y=windFloor({x,z});box(g,x,y,z,.28,.35,.28,0x96734c);box(g,x,y+.31,z,.32,.07,.32,0xba9b6e);}
+ const g=meshData();for(const [x,z] of [[229.15,50.1],[229.35,50.2],[229.55,50.2]]){const y=windFloor({x,z});box(g,x,y,z,.28,.35,.28,0x96734c);box(g,x,y+.31,z,.32,.07,.32,0xba9b6e);}
  const rack=mesh(g);rack.name='east-port-sailmaker-props';scene.add(rack);
  const height=(x,z)=>windFloor({x,z}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !eastPortWalkable(x,z,r);}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,windAirSnapshot:air.counts,isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
