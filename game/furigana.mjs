@@ -1,3 +1,4 @@
+import {SHOP_RUBY} from './shop-ruby.mjs?v=classicShop1';
 import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=windVillage1';
 import {PARAMETER_RUBY} from './parameter-labels.mjs?v=statNames1';
 // Native ruby is shared by every text surface, including the live room iframe.
@@ -19,10 +20,11 @@ for(const [phrase,segments] of Object.entries(PHRASES))insert(phrase,segments);
 for(const [phrase,segments] of Object.entries(ENCOUNTER_RUBY))insert(phrase,segments);
 for(const [phrase,segments] of Object.entries(PARAMETER_RUBY))insert(phrase,segments);
 for(const [phrase,segments] of Object.entries(WIND_TEXT_RUBY))insert(phrase,segments);
+for(const [phrase,segments] of Object.entries(SHOP_RUBY))insert(phrase,segments);
 export function rubySegments(value){
  const text=String(value??'');
  if(!HAN.test(text))return [[text,'']];
- const exact=WIND_TEXT_RUBY[text]??PARAMETER_RUBY[text]??ENCOUNTER_RUBY[text]??PHRASES[text];
+ const exact=SHOP_RUBY[text]??WIND_TEXT_RUBY[text]??PARAMETER_RUBY[text]??ENCOUNTER_RUBY[text]??PHRASES[text];
  if(exact)return exact.map(x=>x.slice());
  const out=[],chars=Array.from(text);
  let pending='';

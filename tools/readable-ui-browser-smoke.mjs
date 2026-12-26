@@ -119,18 +119,30 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   const selected=panel.locator('[data-item-id=dumpling]');
   assert.match(await selected.innerText(),/×2/);
   await panel.locator('[data-inventory-transfer]').tap();
+  await panel.locator('[data-inventory-destination=bag]').tap();
   assert.match(await selected.innerText(),/×1/);
   await panel.locator('[data-inventory-tab=bag]').tap();
   assert.match(await selected.innerText(),/×1/);
   assert.equal(await panel.locator('[data-inventory-use]').isDisabled(),true);
   await page.screenshot({path:'test-results/'+name+'-thumb-inventory-portrait.png'});
   await page.setViewportSize({width:852,height:393});
-  await panel.locator('[data-field-command=items]').waitFor();
+  await panel.locator('[data-inventory-tab=bag]').waitFor();
   await panel.locator('[data-inventory-transfer]').tap();
+  await panel.locator('[data-inventory-destination=hizuki]').tap();
   assert.equal(await selected.count(),0);
   await panel.locator('[data-inventory-tab=hizuki]').tap();
   assert.match(await selected.innerText(),/×2/);
   await page.screenshot({path:'test-results/'+name+'-thumb-inventory-landscape.png'});
+  await panel.locator('[data-menu-close]').tap();
+  await panel.locator('[data-field-command=equipment]').tap();
+  await panel.locator('[data-equip-slot=charm]').tap();
+  assert.equal(await panel.locator('[data-equip-confirm]').isDisabled(),true);
+  assert.ok(await panel.locator('.classic-stat').count()>=3);
+  await page.screenshot({path:'test-results/'+name+'-equipment-landscape.png'});
+  await page.setViewportSize({width:393,height:852});
+  await panel.locator('[data-equip-slot=charm][aria-pressed=true]').waitFor();
+  await page.screenshot({path:'test-results/'+name+'-equipment-portrait.png'});
+  await page.setViewportSize({width:852,height:393});
   await panel.locator('[data-menu-close]').tap();
   await panel.locator('[data-menu-close]').tap();
   await panel.waitFor({state:'hidden'});
@@ -198,3 +210,4 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   console.log(name+' readable UI: full-screen original battle camera, rotate, outdoor pages, hosted room canvas-tap close');
  }finally{await context.close();await browser.close();}
 }
+

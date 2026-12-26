@@ -14,8 +14,8 @@ import {bindPortraitSwipe} from './portrait-swipe.mjs?v=tapAction1';
 import {parameterText} from './parameter-labels.mjs?v=statNames1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=battleCameraOriginal1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
-import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=treasure1';
-import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=windRoadStops1';
+import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=classicShop1';
+import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=classicShop1';
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=battleArts1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=battleCameraOriginal1';
 import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=treasure1';
@@ -34,11 +34,13 @@ import {isEarthZone,earthAction,walkEarth,earthWalkable,EARTH_RESIDENTS,EARTH_ST
 import {loadClayTextures} from './clay-scenery.mjs?v=waterPresence2';
 import {buildEarthScene} from './earth-scene.mjs?v=waterPresence2';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=contactLine1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=windVillage1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=classicShop1';
 import {SHIROTAE_POSITION,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=inspectReach1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=waterPresence2';
-import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equipmentCandidates,selectEquipment,GEAR_GOODS,EQUIPMENT_SLOTS,gearShopView} from './equipment.mjs?v=statNames1';
+import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView} from './equipment.mjs?v=classicShop1';
+import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=classicShop1';
+import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=classicShop1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=waterPresence2';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=inspectReach1';
 import {mirrorJourney} from './mirror-journey.mjs?v=inspectReach1';
@@ -53,7 +55,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=treasure1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=thumbUI1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=battleArts1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=windVillage1';
-import {createLakeRooms} from './lake-rooms.mjs?v=windVillage1';
+import {createLakeRooms} from './lake-rooms.mjs?v=classicShop1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=treasure1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=windVillage1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=encounterRoster1';
@@ -71,7 +73,7 @@ import {createEncounterActor,prepareEncounterActor,enemySpriteSpec} from './open
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=windVillage1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=classicShop1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=rockPaint1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=vistaMarker1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=inspectReach1';
@@ -619,7 +621,27 @@ let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleCloc
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
 const browserStorage=()=>{if(debugConfig||exploreDebug||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
+// The currently reachable story has only 緋月. A joining chapter extends
+// this provider with the actually joined actor's base stats and current
+// vitals; all shop, equipment and inventory screens consume the same list.
+function activeFieldParty(){
+ return [{id:'hizuki',name:'緋月',base:heroGrowth(heart),vitals:combatVitals,
+  portrait:'../prototypes/combat-lab/dist/assets/face-camera/hizuki.webp',
+  applyVitals:next=>{combatVitals={...combatVitals,...next};}}];
+}
+function liveShopState(kind,location={}){
+ const roomZone=location.zone??zone;
+ return {kind,region:roomZone,roadTea:(roomZone==='world'||roomZone==='windfield')&&location.instanceId==='tea',money,vitals:combatVitals,equipment,party:activeFieldParty()};
+}
+function applyShopResult(next){
+ if(next.changed){money=next.money;combatVitals=next.vitals;equipment=next.equipment;}
+ return {changed:next.changed,notice:next.notice};
+}
 const lakeRooms=createLakeRooms(game,{
+ readTrade:(kind,location)=>shopTradeView(liveShopState(kind,location)),
+ commitTrade:(kind,request,location)=>applyShopResult(settleShopTrade(liveShopState(kind,location),request)),
+ equipTrade:(actor,id,location)=>applyShopResult(settleShopEquip(liveShopState('gear',location),actor,id)),
+
  inspectLoot:(room,id)=>LOOT[id]?.zone===zone&&LOOT[id]?.room===room?obtainLoot(id):'何もない。',
  readGear:()=>gearShopView(money,heart,equipment),
  transactGear:(id,mode)=>{
@@ -676,66 +698,87 @@ function refreshFieldMenu(){
  const keys=bondInstruments({mizuchiResolved,earthResolved});
  keyList.replaceChildren(...keys.map(item=>{const li=document.createElement('li');setRubyText(li,item.name);li.title=item.description;return li;}));
  if(!keys.length){const li=document.createElement('li');li.textContent='なし';keyList.append(li);}
- // The current story only has 緋月 in the active party. No preview members enter save data.
- renderMenuParty(menuParty,[{name:'緋月',portrait:'../prototypes/combat-lab/dist/assets/face-camera/hizuki.webp',
-  level:grown.level,hp:combatVitals.hp,maxHp:grown.hp,mp:combatVitals.mp,maxMp:grown.mp}]);
+ renderMenuParty(menuParty,activeFieldParty().map(member=>{
+  const stats=equippedActor(member.base,equipment,member.id);
+  return {...member,level:stats.level,hp:member.vitals.hp,maxHp:stats.hp,mp:member.vitals.mp,maxMp:stats.mp};
+ }));
  for(const [kind,button] of Object.entries(recoverButtons))button.disabled=!fieldRecovery(kind,grown,combatVitals);
  renderInventoryMenu();
  renderEquipmentMenu();
 }
-let inventorySelection={location:'hizuki',id:null};
-const inventoryTabs=[...statusPanel.querySelectorAll('[data-inventory-tab]')];
+let inventorySelection={location:'hizuki',id:null,operation:null},equipmentSelection={actor:'hizuki',slot:'weapon'};
+const inventoryTabs=statusPanel.querySelector('.inventory-tabs');
 const inventoryUse=statusPanel.querySelector('[data-inventory-use]'),inventoryTransfer=statusPanel.querySelector('[data-inventory-transfer]');
+const inventoryTargets=statusPanel.querySelector('[data-inventory-targets]');
+function selectInventoryLocation(location){
+ inventorySelection={location,id:null,operation:null};renderInventoryMenu();menuNotice.textContent='';
+}
 function renderInventoryMenu(){
- const holder=statusPanel.querySelector('[data-inventory-list]'),{location}=inventorySelection,heroStats=equippedHero(heart,equipment);
+ const party=activeFieldParty(),holder=statusPanel.querySelector('[data-inventory-list]');
+ const locations=[...party.map(p=>p.id),'bag'];
+ if(!locations.includes(inventorySelection.location))inventorySelection={location:locations[0],id:null,operation:null};
+ const {location}=inventorySelection;
  const ids=Object.keys(ITEM_DEFS).filter(id=>countItem(combatVitals,location,id)>0);
- if(!ids.includes(inventorySelection.id))inventorySelection.id=ids[0]??null;
- setRubyText(statusPanel.querySelector('[data-stat="items"]'),location==='hizuki'?'緋月 '+carriedTotal(combatVitals)+'/'+CARRY_LIMIT+' 個':'ふくろ '+ids.reduce((n,id)=>n+countItem(combatVitals,location,id),0)+' 個');
- for(const tab of inventoryTabs)tab.setAttribute('aria-pressed',String(tab.dataset.inventoryTab===location));
+ if(!ids.includes(inventorySelection.id)){inventorySelection.id=ids[0]??null;inventorySelection.operation=null;}
+ const memberName=id=>id==='bag'?'ふくろ':party.find(m=>m.id===id)?.name??'';
+ setRubyText(statusPanel.querySelector('[data-stat="items"]'),location==='bag'?'ふくろ '+ids.reduce((n,id)=>n+countItem(combatVitals,location,id),0)+' 個':memberName(location)+' '+carriedTotal(combatVitals,location)+'/'+CARRY_LIMIT+' 個');
+ inventoryTabs.replaceChildren();
+ for(const loc of locations){
+  const tab=document.createElement('button');tab.type='button';tab.dataset.inventoryTab=loc;
+  tab.setAttribute('aria-pressed',String(location===loc));setRubyText(tab,loc==='bag'?'ふくろ':memberName(loc)+'の所持品');
+  tab.onclick=()=>{if(canUseMenu())selectInventoryLocation(loc);};inventoryTabs.append(tab);
+ }
  holder.replaceChildren();
  for(const id of ids){
   const row=document.createElement('button'),name=document.createElement('strong'),desc=document.createElement('small'),n=document.createElement('span');
   row.type='button';row.className='inventory-row';row.dataset.itemId=id;row.setAttribute('aria-pressed',String(inventorySelection.id===id));
   setRubyText(name,ITEM_DEFS[id].name);setRubyText(desc,itemDescription(id));n.textContent='×'+countItem(combatVitals,location,id);row.append(name,desc,n);
-  row.onclick=()=>{if(!canUseMenu())return;inventorySelection.id=id;renderInventoryMenu();holder.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});};
-  holder.append(row);
+  row.onclick=()=>{if(!canUseMenu())return;inventorySelection.id=id;inventorySelection.operation=null;renderInventoryMenu();};holder.append(row);
  }
  if(!ids.length){const p=document.createElement('p');p.textContent='なし';holder.append(p);}
- const id=inventorySelection.id,def=ITEM_DEFS[id];
- inventoryUse.disabled=!id||!def||!canUseItem(combatVitals,heroStats,id,location);
- inventoryTransfer.disabled=!id||(location==='bag'?carriedTotal(combatVitals)>=CARRY_LIMIT:countItem(combatVitals,'bag',id)>=BAG_LIMIT);
- setRubyText(inventoryTransfer,location==='bag'?'持たせる':'ふくろへ');
-}
-for(const tab of inventoryTabs)tab.onclick=()=>{if(!canUseMenu())return;inventorySelection={location:tab.dataset.inventoryTab,id:null};renderInventoryMenu();menuNotice.textContent='';};
-inventoryUse.onclick=()=>{
- if(!canUseMenu())return;const {id,location}=inventorySelection;
- if(!id||!canUseItem(combatVitals,equippedHero(heart,equipment),id,location))return;
- const next=fieldRecovery(id,equippedHero(heart,equipment),combatVitals,location);if(!next)return;
- const hp=next.hp-combatVitals.hp,mp=next.mp-combatVitals.mp;combatVitals=next;refreshFieldMenu();menuNotice.textContent=(hp?'体力が '+hp:'技が '+mp)+' 回復した。';
-};
-inventoryTransfer.onclick=()=>{
- if(!canUseMenu())return;const {id,location}=inventorySelection;if(!id)return;
- const next=transferItem(combatVitals,location,location==='bag'?'hizuki':'bag',id);if(!next)return;
- combatVitals=next;refreshFieldMenu();menuNotice.textContent=location==='bag'?'緋月に持たせた。':'ふくろに戻した。';
-};
-function renderEquipmentMenu(){
- const holder=statusPanel.querySelector('[data-equipment-slots]'),stat=statusPanel.querySelector('[data-equipment-stats]');
- const current=equippedHero(heart,equipment);stat.textContent=parameterText(current);
- holder.replaceChildren();
- for(const slot of EQUIPMENT_SLOTS){
-  const section=document.createElement('section'),label=document.createElement('h4');
-  const worn=equipment.equipped[slot.id],item=GEAR_GOODS.find(g=>g.id===worn);
-  label.textContent=slot.label+'：'+(item?.name??slot.original);section.append(label);
-  for(const choice of equipmentCandidates(equipment,slot.id)){
-   const button=document.createElement('button');button.type='button';
-   const next=selectEquipment(equipment,slot.id,choice.id),preview=equippedHero(heart,next);
-   button.textContent=choice.name+(choice.id===worn?'（装備中）':'　'+parameterText(preview));
-   button.disabled=choice.id===worn;
-   button.onclick=()=>{if(!canUseMenu())return;equipment=next;refreshFieldMenu();fieldMenu.focus();menuNotice.textContent=choice.name+'に変えた。';};
-   section.append(button);
+ const id=inventorySelection.id,def=ITEM_DEFS[id],transferTo=id?inventoryTransferTargets(combatVitals,party,location,id):[];
+ const recoverTo=!def?[]:party.filter(m=>canUseItem({...combatVitals,hp:m.vitals.hp,mp:m.vitals.mp},equippedActor(m.base,equipment,m.id),id,location)).map(m=>m.id);
+ inventoryUse.disabled=!recoverTo.length;
+ inventoryTransfer.disabled=!transferTo.length;
+ setRubyText(inventoryTransfer,location==='bag'?'持たせる':'渡す');
+ inventoryTargets.replaceChildren();inventoryTargets.hidden=!inventorySelection.operation;
+ if(inventorySelection.operation){
+  const operation=inventorySelection.operation,targets=operation==='transfer'?transferTo:recoverTo;
+  if(!targets.length){inventorySelection.operation=null;inventoryTargets.hidden=true;return;}
+  const label=document.createElement('p');setRubyText(label,operation==='transfer'?'誰に渡しますか？':'誰に使いますか？');inventoryTargets.append(label);
+  for(const to of targets){
+   const b=document.createElement('button');b.type='button';b.dataset.inventoryDestination=to;setRubyText(b,memberName(to));b.onclick=()=>{
+    if(!canUseMenu())return;
+    if(operation==='transfer'){
+     const next=transferItem(combatVitals,location,to,id);if(!next)return;
+     combatVitals=next;inventorySelection.operation=null;refreshFieldMenu();
+     setRubyText(menuNotice,to==='bag'?'ふくろに戻した。':memberName(to)+'に持たせた。');return;
+    }
+    const member=activeFieldParty().find(m=>m.id===to);if(!member)return;
+    const stats=equippedActor(member.base,equipment,member.id);
+    const next=fieldRecovery(id,stats,{...combatVitals,hp:member.vitals.hp,mp:member.vitals.mp},location);if(!next)return;
+    const hp=next.hp-member.vitals.hp,mp=next.mp-member.vitals.mp;
+    combatVitals={...combatVitals,items:next.items,inventory:next.inventory};
+    member.applyVitals({hp:next.hp,mp:next.mp});
+    inventorySelection.operation=null;refreshFieldMenu();
+    setRubyText(menuNotice,member.name+'の'+(hp?'体力が '+hp:'技が '+mp)+' 回復した。');
+   };inventoryTargets.append(b);
   }
-  holder.append(section);
+  const cancel=document.createElement('button');cancel.type='button';setRubyText(cancel,'やめる');cancel.onclick=()=>{inventorySelection.operation=null;renderInventoryMenu();};inventoryTargets.append(cancel);
  }
+}
+inventoryUse.onclick=()=>{if(canUseMenu()&&!inventoryUse.disabled){inventorySelection.operation='use';renderInventoryMenu();}};
+inventoryTransfer.onclick=()=>{if(canUseMenu()&&!inventoryTransfer.disabled){inventorySelection.operation='transfer';renderInventoryMenu();}};
+function renderEquipmentMenu(){
+ const holder=statusPanel.querySelector('[data-equipment-body]');
+ renderEquipmentPage(holder,{equipment,party:activeFieldParty(),selection:equipmentSelection,onSelect:next=>{
+  if(!canUseMenu())return;equipmentSelection=next;renderEquipmentMenu();menuNotice.textContent='';
+ },onEquip:({actor,slot,id,name})=>{
+  if(!canUseMenu()||!activeFieldParty().some(m=>m.id===actor))return;
+  const next=selectEquipment(equipment,slot,id,actor);if(!next)return;
+  equipment=next;equipmentSelection={actor,slot,id};refreshFieldMenu();
+  setRubyText(menuNotice,name+(id?'を装備した。':'に戻した。'));
+ }});
 }
 for(const [kind,button] of Object.entries(recoverButtons)){
  button.onclick=()=>{
@@ -749,7 +792,7 @@ for(const [kind,button] of Object.entries(recoverButtons)){
 }
 function openFieldMenu(room=null){
  if(statusPanel.open||roomMenu||!(room?lakeRooms.active===room.interior.id:canInspect()))return false;
- roomMenu=room;clear();inventorySelection={location:'hizuki',id:null};
+ roomMenu=room;clear();inventorySelection={location:'hizuki',id:null,operation:null};equipmentSelection={actor:'hizuki',slot:'weapon'};
  refreshFieldMenu();menuNotice.textContent='';fieldMenu.reset();game.dataset.commandMenu='';
  statusPanel.showModal();fieldMenu.focus();
  return true;

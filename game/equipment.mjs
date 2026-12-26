@@ -1,6 +1,7 @@
-import {gear,transact} from '../prototypes/current/dist/gear-study/shop.mjs';
+import {gear} from '../prototypes/current/dist/gear-study/shop.mjs';
 import {slots as originalSlots} from '../prototypes/current/dist/equipment-menu-study/equipment.mjs';
 import {heroGrowth} from './hero-growth.mjs?v=doreiGuardian1';
+import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=treasure1';
 
 // First village stock: retain the approved study's identities/bonuses, price
 // for the early journey economy (6–9 ryo per ordinary encounter).
@@ -13,40 +14,100 @@ const treasureGear=[
 export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id]})),...treasureGear].map(Object.freeze));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
-const shop=Object.freeze({...gear,goods:GEAR_GOODS.filter(i=>i.price!==null)});
-export const equipmentEmpty=()=>({bag:{},equipped:Object.fromEntries(slots.map(s=>[s.id,null]))});
+// bag keeps the total owned quantity, including worn copies. This is the
+// legacy save contract; deriving spare stock avoids a lossy migration.
+const emptySlots=()=>Object.fromEntries(slots.map(s=>[s.id,null]));
+export const equipmentEmpty=()=>({bag:{},equipped:emptySlots()});
 const byId=id=>GEAR_GOODS.find(item=>item.id===id);
-export function equipmentValid(state){
- if(!state||!state.bag||!state.equipped||Array.isArray(state.bag)||Array.isArray(state.equipped))return false;
- if(Object.keys(state.bag).some(id=>!byId(id)||state.bag[id]!==1))return false;
- return Object.keys(state.equipped).every(id=>slots.some(s=>s.id===id))&&slots.every(({id})=>{
-  if(!Object.hasOwn(state.equipped,id))return !originalSlots.some(s=>s.id===id);
-  const worn=state.equipped[id];
-  return worn===null||Object.hasOwn(state.bag,worn)&&byId(worn)?.slot===id;
+const record=value=>Boolean(value&&typeof value==='object'&&!Array.isArray(value));
+export const equipmentActorSlots=(state,actor='hizuki')=>({...emptySlots(),...(actor==='hizuki'?state?.equipped:state?.partyEquipped?.[actor])});
+export const canEquipGear=(actor,id)=>ACTOR_IDS.includes(actor)&&Boolean(byId(id))&&(!byId(id).allowedActors||byId(id).allowedActors.includes(actor));
+function wornCount(state,id){return ACTOR_IDS.reduce((n,actor)=>n+Object.values(equipmentActorSlots(state,actor)).filter(worn=>worn===id).length,0);}
+export const equipmentAvailable=(state,id)=>Math.max(0,(state?.bag?.[id]??0)-wornCount(state,id));
+function validSlots(row,actor,bag,requireOriginal=false){
+ if(!record(row)||Object.keys(row).some(id=>!slots.some(s=>s.id===id)))return false;
+ return slots.every(({id})=>{
+  if(!Object.hasOwn(row,id))return !requireOriginal||!originalSlots.some(s=>s.id===id);
+  return row[id]===null||Boolean(bag[row[id]]&&byId(row[id])?.slot===id&&canEquipGear(actor,row[id]));
  });
 }
-export function equipmentCopy(state){return equipmentValid(state)?{bag:{...state.bag},equipped:{...equipmentEmpty().equipped,...state.equipped}}:equipmentEmpty();}
+export function equipmentValid(state){
+ if(!record(state)||!record(state.bag)||!validSlots(state.equipped,'hizuki',state.bag,true))return false;
+ if(Object.entries(state.bag).some(([id,n])=>!byId(id)||!Number.isSafeInteger(n)||n<1||n>BAG_LIMIT||(byId(id).price===null&&n!==1)))return false;
+ if(state.partyEquipped!==undefined&&(!record(state.partyEquipped)||Object.keys(state.partyEquipped).some(actor=>actor==='hizuki'||!ACTOR_IDS.includes(actor)||!validSlots(state.partyEquipped[actor],actor,state.bag))))return false;
+ return Object.keys(state.bag).every(id=>wornCount(state,id)<=state.bag[id]);
+}
+export function equipmentCopy(state){
+ if(!equipmentValid(state))return equipmentEmpty();
+ const copy={bag:{...state.bag},equipped:equipmentActorSlots(state)};
+ if(state.partyEquipped)copy.partyEquipped=Object.fromEntries(Object.keys(state.partyEquipped).map(actor=>[actor,equipmentActorSlots(state,actor)]));
+ return copy;
+}
 export function grantEquipment(state,id){
  if(!equipmentValid(state)||!byId(id)||state.bag[id])return null;
  const next=equipmentCopy(state);next.bag[id]=1;return next;
 }
+const validMoney=money=>Number.isSafeInteger(money)&&money>=0&&money<=99999;
+const validQuantity=n=>Number.isSafeInteger(n)&&n>0&&n<=BAG_LIMIT;
+const refusal=(money,equipment,notice)=>({money,equipment,changed:false,notice});
+export const gearSellPrice=id=>Number.isSafeInteger(byId(id)?.price)?Math.max(1,Math.floor(byId(id).price/2)):null;
+export function gearPurchase(money,state,id,quantity=1){
+ const item=byId(id);
+ if(!validMoney(money)||!equipmentValid(state)||!item||!Number.isSafeInteger(item.price)||!validQuantity(quantity))return refusal(money,state,'その品は購入できません。');
+ if(money<item.price*quantity)return refusal(money,state,'所持金が足りません。');
+ if((state.bag[id]??0)+quantity>BAG_LIMIT)return refusal(money,state,'ふくろがいっぱいです。');
+ const next=equipmentCopy(state);next.bag[id]=(next.bag[id]??0)+quantity;
+ return {money:money-item.price*quantity,equipment:next,changed:true,notice:item.name+'を購入しました。'};
+}
+export function gearSale(money,state,id,quantity=1){
+ const price=gearSellPrice(id);
+ if(!validMoney(money)||!equipmentValid(state)||price===null||!validQuantity(quantity)||equipmentAvailable(state,id)<quantity)return refusal(money,state,'その品は売れません。');
+ if(money+price*quantity>99999)return refusal(money,state,'所持金がいっぱいです。');
+ const next=equipmentCopy(state);next.bag[id]-=quantity;if(!next.bag[id])delete next.bag[id];
+ return {money:money+price*quantity,equipment:next,changed:true,notice:byId(id).name+'を売りました。'};
+}
 export function equipmentAction(money,state,id,mode){
- if(!equipmentValid(state)||!Number.isSafeInteger(money)||money<0)return {money,equipment:state,changed:false,notice:'装備を確認できません。'};
- const next={money,...equipmentCopy(state)},notice=transact(shop,next,id,mode);
- const {bag,equipped}=next;
- return {money:next.money,equipment:{bag,equipped},notice,changed:next.money!==money||JSON.stringify(equipped)!==JSON.stringify(state.equipped)};
+ // Retain the legacy single-hero purchase/toggle API for saved prototypes;
+ // the current shop uses explicit purchase, sale and equip commands.
+ if(!equipmentValid(state)||!validMoney(money))return refusal(money,state,'装備を確認できません。');
+ const item=byId(id);
+ if(!item||item.price===null)return refusal(money,state,'その品は取り扱っていません。');
+ if(mode==='buy'){
+  if(state.bag[id])return refusal(money,state,'すでに持っています。');
+  return gearPurchase(money,state,id);
+ }
+ if(mode!=='use')return refusal(money,state,'操作できません。');
+ if(!state.bag[id])return refusal(money,state,'先に購入してください。');
+ const unequip=state.equipped[item.slot]===id;
+ const next=selectEquipment(state,item.slot,unequip?null:id);
+ if(!next)return refusal(money,state,'その品は装備できません。');
+ return {money,equipment:next,changed:true,notice:item.name+(unequip?'を外しました。':'を装備しました。')};
 }
-export function equipmentCandidates(state,slot){
- const part=slots.find(x=>x.id===slot);if(!part)return [];
- return [{id:null,name:part.original,slot,bonus:0},...GEAR_GOODS.filter(i=>i.slot===slot&&state.bag[i.id])];
+export function equipmentCandidates(state,slot,actor='hizuki'){
+ const part=slots.find(x=>x.id===slot);if(!part||!ACTOR_IDS.includes(actor)||!equipmentValid(state))return [];
+ const worn=equipmentActorSlots(state,actor)[slot];
+ return [{id:null,name:actor==='hizuki'?part.original:'なし',slot,bonus:0},...GEAR_GOODS.filter(i=>i.slot===slot&&canEquipGear(actor,i.id)&&(i.id===worn||equipmentAvailable(state,i.id)>0))];
 }
-export function selectEquipment(state,slot,id){
- if(!equipmentValid(state)||!equipmentCandidates(state,slot).some(x=>x.id===id))return null;
- return {...equipmentCopy(state),equipped:{...state.equipped,[slot]:id}};
+export function selectEquipment(state,slot,id,actor='hizuki'){
+ if(!equipmentValid(state)||!equipmentCandidates(state,slot,actor).some(x=>x.id===id))return null;
+ const next=equipmentCopy(state),row={...equipmentActorSlots(next,actor),[slot]:id};
+ if(actor==='hizuki')next.equipped=row;
+ else next.partyEquipped={...next.partyEquipped,[actor]:row};
+ return next;
 }
-export function equippedHero(heart,state=equipmentEmpty()){
- const grown=heroGrowth(heart),bonus=slot=>byId(state.equipped[slot])?.bonus??0;
- return {...grown,atk:grown.atk+bonus('weapon'),def:grown.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:grown.speed+bonus('feet')-(state.equipped.charm==='stoneBrace'?2:0)};
+export function equippedActor(base,state=equipmentEmpty(),actor='hizuki'){
+ const worn=equipmentActorSlots(state,actor),bonus=slot=>byId(worn[slot])?.bonus??0;
+ return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')-(worn.charm==='stoneBrace'?2:0)};
+}
+export function equippedHero(heart,state=equipmentEmpty()){return equippedActor(heroGrowth(heart),state);}
+export function previewGear(base,state,id,actor='hizuki',slot=byId(id)?.slot){
+ if(!equipmentValid(state)||!ACTOR_IDS.includes(actor)||!slots.some(s=>s.id===slot)||id!==null&&(!canEquipGear(actor,id)||byId(id)?.slot!==slot))return null;
+ const current=equippedActor(base,state,actor),copy=equipmentCopy(state),row={...equipmentActorSlots(copy,actor),[slot]:id};
+ // Preview prospective purchase even if not yet in bag. It is a pure
+ // comparison, never a commit; only selectEquipment consumes spare stock.
+ if(actor==='hizuki')copy.equipped=row;
+ else copy.partyEquipped={...copy.partyEquipped,[actor]:row};
+ return {current,next:equippedActor(base,copy,actor)};
 }
 export function gearShopView(money,heart,state){
  const stats=equippedHero(heart,state);

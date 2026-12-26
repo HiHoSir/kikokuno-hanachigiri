@@ -40,7 +40,9 @@ function change(v,location,id,delta){
  if(n)r[id]=n;else delete r[id];
  return {...next,items:count(next.inventory.held.hizuki,'dumpling')};
 }
-export function grantItem(v,id,n=1){return Number.isSafeInteger(n)&&n>0?change(v,'bag',id,n):null;}
+export function grantItemTo(v,location,id,n=1){return Number.isSafeInteger(n)&&n>0&&['bag',...ACTOR_IDS].includes(location)?change(v,location,id,n):null;}
+export function removeItemQuantity(v,location,id,n=1){return Number.isSafeInteger(n)&&n>0&&['bag',...ACTOR_IDS].includes(location)?change(v,location,id,-n):null;}
+export function grantItem(v,id,n=1){return grantItemTo(v,'bag',id,n);}
 export function transferItem(v,from,to,id){
  if(from===to||!['bag',...ACTOR_IDS].includes(from)||!['bag',...ACTOR_IDS].includes(to))return null;
  const next=change(v,from,id,-1);return next?change(next,to,id,1):null;

@@ -1,4 +1,5 @@
-import {itemDescription} from '../../../../game/inventory.mjs?v=treasure1';
+import {bindClassicShop} from '../../../../game/shop-menu.mjs?v=classicShop1';
+import {itemDescription} from '../../../../game/inventory.mjs?v=classicShop1';
 import {furiganaPrompt} from '../../../../game/furigana.mjs?v=windVillage1';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=windVillage1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=contactLine1';
@@ -18,6 +19,12 @@ export function roomArrival(plan,session){
 
 export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const {room,bridge}=session;
+ if((room==='gear'||room==='tea')&&bridge.readTrade&&bridge.commitTrade){
+  const kind=room==='gear'?'gear':'item';
+  const title=kind==='gear'?(bridge.instanceId==='bridge-gear-shop'?'橋守の兵具屋':'鉄灯の兵具屋'):bridge.instanceId==='bridge-tool-shop'?'橋守の道具屋':bridge.restTea?'峠の茶屋':'茶店';
+  return bindClassicShop(dialog,{title,read:()=>bridge.readTrade(kind),commit:request=>bridge.commitTrade(kind,request),equip:bridge.equipTrade,
+   ...(bridge.restTea?{rest:bridge.restTea,restDescription:'お茶 '+WIND_TEA_PRICE+'両（体力を'+WIND_TEA_HP+'、技を'+WIND_TEA_MP+'回復）'}:{})},beforeOpen);
+ }
  if(room==='gear')return gearRoomService(dialog,bridge,beforeOpen);
  const q=s=>dialog.querySelector(s),title=q('h2'),details=q('[data-details]'),stats=q('[data-stats]'),result=q('[data-result]'),confirm=q('[data-confirm]');
  let staying=false;

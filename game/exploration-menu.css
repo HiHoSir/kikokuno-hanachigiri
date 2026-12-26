@@ -142,3 +142,93 @@
  #hero-status-panel.exploration-menu .menu-body{grid-area:2/2/3/3}
  #hero-status-panel.exploration-menu .menu-footer{grid-area:3/1/4/3}
 }
+
+
+/* The classic equipment screen owns its actor/slot/candidate columns.
+   Do not repeat the category grid or party cards above it. */
+#hero-status-panel.exploration-menu:is([data-menu-page=equipment],[data-menu-page=items])>.menu-party{display:none}
+#hero-status-panel.exploration-menu[data-menu-page=equipment]>.menu-grid,
+#hero-status-panel.exploration-menu[data-menu-page=items]>.menu-grid{display:none}
+#hero-status-panel.exploration-menu:is([data-menu-page=equipment],[data-menu-page=items])[open]{
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+}
+#hero-status-panel.exploration-menu:is([data-menu-page=equipment],[data-menu-page=items])>.menu-frame:first-child{grid-area:1/1/2/2}
+#hero-status-panel.exploration-menu:is([data-menu-page=equipment],[data-menu-page=items])>.menu-body{grid-area:2/1/3/2}
+#hero-status-panel.exploration-menu:is([data-menu-page=equipment],[data-menu-page=items])>.menu-footer{grid-area:3/1/4/2}
+#hero-status-panel.exploration-menu [data-field-page=equipment]:not([hidden]){
+ display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;
+}
+.exploration-menu .equipment-view{display:grid;gap:6px;min-height:0;flex:1 1 auto}
+.exploration-menu .equip-parts,.exploration-menu .equip-candidates{
+ min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px;
+}
+.exploration-menu .equip-parts-list,.exploration-menu .equip-choice-list{display:grid;gap:4px}
+#hero-status-panel.exploration-menu .equipment-view .classic-button{
+ width:100%;max-width:none;min-height:44px;margin:0;letter-spacing:0;padding:4px 9px;
+}
+#hero-status-panel.exploration-menu .equipment-view .equip-part{
+ display:grid;grid-template-columns:65px minmax(0,1fr);gap:6px;align-items:center;text-align:left;
+}
+.equip-part-label{font-weight:normal;color:#e5cda9;font-size:12px}
+.equip-part-value{font-size:14px}
+#hero-status-panel.exploration-menu .equipment-view .equip-part[aria-pressed=true] .equip-part-label::before{
+ content:'▶';color:#ffe9af;font-size:10px;margin-right:3px;
+}
+.exploration-menu .equip-candidates{
+ border:1px solid #95774f;border-radius:5px;background:#21192280;padding:7px;
+}
+.exploration-menu .equip-candidates .classic-pane-title{margin:0}
+#hero-status-panel.exploration-menu .equip-confirm{position:sticky;bottom:0;background:#74503a;border-color:#e7bf80;flex:none}
+#hero-status-panel.exploration-menu .inventory-tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#hero-status-panel.exploration-menu .inventory-tabs button{letter-spacing:0;padding:4px;overflow-wrap:anywhere}
+#hero-status-panel.exploration-menu .inventory-targets:not([hidden]){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:none;
+ border:1px solid #ba925d;border-radius:5px;background:#211922;padding:6px;
+}
+#hero-status-panel.exploration-menu .inventory-targets p{grid-column:1/-1;margin:0}
+#hero-status-panel.exploration-menu .inventory-targets button{width:100%;margin:0}
+@media(orientation:landscape){
+ #hero-status-panel.exploration-menu [data-field-page=equipment]:not([hidden]){overflow:hidden}
+ .exploration-menu .equipment-view{grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+ .exploration-menu .equip-parts,.exploration-menu .equip-candidates{overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+ .exploration-menu .equip-candidates .equip-comparison{flex:none}
+ #hero-status-panel.exploration-menu .equip-confirm{margin-top:auto}
+}
+@media(orientation:portrait){
+ /* Keep the full equipment slot and comparison blocks in document flow. The
+    page scrolls as one unit instead of overlapping its last slot and stats. */
+ .exploration-menu .equipment-view{flex:0 0 auto;grid-template-rows:auto auto;align-content:start}
+ .exploration-menu .equip-parts,.exploration-menu .equip-candidates{min-height:auto}
+}
+@media(orientation:portrait){
+ /* Five equipment slots use three thumb-sized rows to leave room for the
+    selected candidate and comparison, rather than burying them belowfold. */
+ .exploration-menu .equip-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hero-status-panel.exploration-menu .equipment-view .equip-part{grid-template-columns:minmax(0,1fr);gap:1px;align-content:center;min-height:46px}
+ .equip-part-value{font-size:13px;overflow-wrap:anywhere}
+}
+#hero-status-panel.exploration-menu .equip-confirm{position:static}
+@media(orientation:landscape){
+ .exploration-menu .equip-choice-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .exploration-menu .equip-choice-list .classic-row{align-items:center;min-height:44px}
+ .exploration-menu .equip-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hero-status-panel.exploration-menu .equipment-view .equip-part{grid-template-columns:minmax(0,1fr);gap:1px;align-content:center;min-height:44px}
+ .exploration-menu .equipment-view .classic-stat{padding:3px;gap:1px}
+ .exploration-menu .equipment-view .classic-stat-values strong{font-size:16px}
+}
+/* The member plus five slots fit in two rows; the comparison remains a
+   deliberate second step rather than a footer covering the statistics. */
+.exploration-menu .equip-parts-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.exploration-menu .equip-choice-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(orientation:landscape) and (min-width:740px){
+ .exploration-menu .equip-comparison .classic-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .exploration-menu .equip-comparison .classic-stat-values{gap:2px}
+ .exploration-menu .equip-comparison .classic-stat-values strong{font-size:14px}
+}
+@media(orientation:landscape) and (min-width:740px){
+ .exploration-menu .equip-candidates{overflow:hidden}
+ .exploration-menu .equip-candidates .classic-pane-title{flex:none}
+ .exploration-menu .equip-choice-list{overflow:auto;min-height:44px;flex:1 1 auto;align-content:start;touch-action:pan-y;overscroll-behavior:contain}
+ .exploration-menu .equip-candidates .equip-comparison{flex:none}
+ #hero-status-panel.exploration-menu .equipment-view .equip-confirm{margin-top:0;flex:none}
+}
