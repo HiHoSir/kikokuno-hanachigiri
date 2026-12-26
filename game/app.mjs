@@ -1,3 +1,4 @@
+import {hizukiBattlePose} from './hizuki-battle-pose.mjs?v=hizukiPose1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER} from './wind-tengu-event.mjs?v=partyPolish1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=enemy3dFormation1';
@@ -1825,7 +1826,9 @@ function frame(now){
   const dodgeStart=campaignBattleTiming.enemy.impact-320;
   const heroDodging=skirmish?.state.mode==='enemy'&&skirmish.state.enemyTarget!=='white'&&skirmish.state.dodged&&battleAge>=dodgeStart;
   const restingFoe=skirmish&&skirmish.state.mode==='enemy'&&(!enemyArtAttacks(skirmish.state.enemyAction)||skirmish.state.enemyTarget==='white');
-  const battleClip=jumpClip||(skirmish&&hero3d.battle(heroDodging?'dodge':restingFoe?'ready':skirmish.state.mode,heroDodging?battleAge-dodgeStart:Math.max(0,battleAge-(skirmish.state.mode==='enemy'?ENEMY_ANTICIPATION:0)),skirmish.state.acted&&!skirmish.state.dodged,bearing,now,reduce));
+  const heroBattlePose=skirmish&&hizukiBattlePose(skirmish,{heroDodging,restingFoe,battleAge,dodgeStart,anticipation:ENEMY_ANTICIPATION});
+  const battleClip=jumpClip||(heroBattlePose&&hero3d.battle(heroBattlePose.mode,heroBattlePose.elapsed,heroBattlePose.acted,bearing,now,reduce));
+  if(frameProbe&&heroBattlePose)game.dataset.hizukiPose=heroBattlePose.mode;else delete game.dataset.hizukiPose;
   if(skirmish)game.dataset.battleMotion=battleClip?(heroDodging?'dodge':skirmish.state.mode):'world';
   if(battleClip){
    game.dataset.battleClip=jumpClip?'leap-'+combatJump.stage:battleClip;
