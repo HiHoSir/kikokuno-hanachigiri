@@ -53,7 +53,8 @@ test('the live valley keeps its positions and water, but gives the soil continuo
   const paddy=finish.water.find(m=>m.name==='sawane-paddy-water');
   assert(paddy?.material.transparent&&paddy.material.depthWrite===false);
   assert.equal(paddy.geometry.attributes.waterDepth.count,paddy.geometry.attributes.position.count);
-  assert.match(paddy.material.fragmentShader,/springAlpha/);
+  assert.match(paddy.material.fragmentShader,/outdoorWaterAlpha\(vWaterDepth/);
+  assert.match(paddy.material.fragmentShader,/vec4\(0\.360,0\.600,0\.450,0\.720\)/);
   assert.deepEqual(base.tree.geometry.attributes.position.array,finish.tree.geometry.attributes.position.array);
   assert.ok(finish.land.every(m=>m.geometry.attributes.soilPaint.count===m.geometry.attributes.position.count));
   assert.ok(finish.land.every(m=>m.material.name==='sawane-continuous-ground'));

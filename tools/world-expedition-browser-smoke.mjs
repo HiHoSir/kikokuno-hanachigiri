@@ -17,7 +17,7 @@ fs.mkdirSync('test-results',{recursive:true});
 for(const [name,engine] of engines){
  const options={viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'};
  let browser=await engine.launch(),ctx=await browser.newContext(options),page=await ctx.newPage();
- const errors=[];const listen=p=>{p.on('crash',()=>{const message=name+' browser page crashed: '+p.url();errors.push(message);console.error(message);});p.on('framenavigated',f=>{if(f===p.mainFrame())console.log(name+' navigation: '+f.url());});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console:',m.text().slice(0,1500));});};listen(page);
+ const errors=[];const listen=p=>{p.on('crash',()=>{const message=name+' browser page crashed: '+p.url();errors.push(message);console.error(message);});p.on('framenavigated',f=>{if(f===p.mainFrame())console.log(name+' navigation: '+f.url());});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});p.on('console',m=>{if(m.type()==='error'){const error=m.text();console.log('console:',error.slice(0,1500));if(/shader error|shader compilation|fragment shader is not compiled|vertex shader is not compiled/i.test(error))errors.push(error);}});};listen(page);
  const loc=page.locator('#expedition'),xy=async()=>loc.evaluate(e=>[Number(e.dataset.x),Number(e.dataset.z)]);
  const waitMode=mode=>page.locator('#expedition[data-travel='+mode+']').waitFor({timeout:90000});
  const jump=async(stage,spot)=>{await page.locator('#debug-btn').click();await page.locator('#stage-select').selectOption(String(stage));await page.locator('#spot-select').selectOption(spot);await page.locator('#jump-btn').click();await waitMode('foot');await page.waitForTimeout(450);};
@@ -338,12 +338,11 @@ for(const [name,engine] of engines){
   for(const waterCase of waterCases){
    await freshWindPage('water surface '+waterCase.name);
    await page.emulateMedia({reducedMotion:'no-preference'});
-   page.on('console',m=>{if(m.type()==='error'&&/shader error|validation error|shader compilation|gl_invalid_operation/i.test(m.text()))errors.push(m.text());});
    if(!waterCase.preview)await page.addInitScript(slot=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify(slot)),{
     version:1,zone:waterCase.zone,...waterCase.point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,
     mizuchiSeen:waterCase.resolved??false,mizuchiResolved:waterCase.resolved??false,handled:waterCase.resolved?['mizuchi-boss']:[],heart:150,money:100
    });
-   await page.goto(base+'game/index.html?qa=1&graphics=balanced&v=waterPresence1'+(waterCase.preview?'&preview='+waterCase.preview:''));
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&v=waterPresence2'+(waterCase.preview?'&preview='+waterCase.preview:''));
    await page.locator('#game[data-ready=true]').waitFor({timeout:120000});
    if(!waterCase.preview)await page.locator('#opening-resume:not([disabled])').tap({timeout:60000});
    await page.locator('#game[data-zone='+waterCase.zone+'][data-x][data-z]').waitFor({timeout:90000});

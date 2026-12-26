@@ -48,10 +48,10 @@ export const quietShoreGLSL=`
   float lead=mix(.22,.016,smoothstep(.04,.5,phase));
   float lip=(1.-smoothstep(.012,.046,abs(depth-lead)))*(1.-smoothstep(.49,.78,phase));
   float wash=(1.-smoothstep(.04,.20,depth))*contact;
-  float patch=.72+.28*sin(p.x*6.4+p.z*3.1+time*.45*feed);
+  float shoreLaceTexture=.72+.28*sin(p.x*6.4+p.z*3.1+time*.45*feed);
   water=mix(water,water*vec3(.76,.86,.84),edge*(.24+.13*cave));
   float range=1.-smoothstep(13.,49.,distance(cameraPosition,p));
-  return mix(water,vec3(.91,.97,.95),submerged*range*strength*(1.-.94*cave)*patch*(.58*lip+.46*wash));
+  return mix(water,vec3(.91,.97,.95),submerged*range*strength*(1.-.94*cave)*shoreLaceTexture*(.58*lip+.46*wash));
  }
 `;
 export const seaShoreGLSL=`
@@ -173,7 +173,7 @@ export function makeCoastalImpact(sites,{time={value:0},soft=false}={}){
  g.computeBoundingSphere();g.boundingSphere.radius+=soft?.3:3.6;
  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:soft?.32:.88,depthWrite:false,side:T.DoubleSide});
  if(!soft){
-  mat.customProgramCacheKey=()=> 'shore-impact-waterPresence1';
+  mat.customProgramCacheKey=()=> 'shore-impact-waterPresence2';
   mat.onBeforeCompile=shader=>{
    shader.uniforms.coastalWindTime=time;
    shader.vertexShader=`uniform float coastalWindTime;

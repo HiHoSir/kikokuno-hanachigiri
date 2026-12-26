@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
-import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterPresence1';
+import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterPresence2';
 
 // Shared reflected sky approximation, using the exact visible panorama and
 // cloud phase. The reflected view ray is distorted by small surface waves.

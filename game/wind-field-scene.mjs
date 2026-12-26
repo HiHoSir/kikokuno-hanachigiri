@@ -1,10 +1,10 @@
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=waterPresence1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=waterPresence2';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=natureAir1';
 import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=npcShared1';
 import {stopClearance} from './wind-road-stops.mjs?v=natureAir1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=waterPresence1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=waterPresence2';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=natureAir1';

@@ -133,3 +133,15 @@ test('surface presence is tuned by water type; shallow streams and paddies remai
  assert.match(createSawaneWater({clearShallows:true}).fragmentShader,/outdoorWaterAlpha\(vWaterDepth/);
  assert.equal(createSeaWater().transparent,false);
 });
+
+test('shared shallow-water GLSL avoids WebGL2 reserved identifiers in every regional material',()=>{
+ const materials=[
+  createSawaneWater({clearShallows:true}),
+  ...['lake','brook','pool','spring'].map(k=>createRegionalWater(k,undefined,{clearShallows:true,caveStill:k==='pool'}))
+ ];
+ for(const m of materials){
+  // GLSL ES 3.00 reserves patch for tessellation. It was accepted by
+  // the JS tests but rejected by both actual WebKit and Chromium.
+  assert.doesNotMatch(m.fragmentShader,/\b(?:float|vec[234]|int|bool)\s+patch\b/);
+ }
+});
