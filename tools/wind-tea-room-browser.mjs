@@ -23,7 +23,9 @@ export async function checkWindTeaRoom(page,name,game){
     if(Math.abs(side)>.29)next.add(side>0?'ArrowRight':'ArrowLeft');
     if(Math.abs(down)>.29)next.add(down>0?'ArrowDown':'ArrowUp');
     for(const k of [...held])if(!next.has(k)){await page.keyboard.up(k);held.delete(k);}
-    for(const k of next)if(!held.has(k)){await page.keyboard.down(k);held.add(k);}
+    // The room clears held keys on focus/orientation changes. Reassert actual
+    // keyboard input rather than assuming the browser still holds our last keys.
+    for(const k of next){await page.keyboard.down(k);held.add(k);}
     await page.waitForTimeout(100);
    }
    assert.fail('tea doorway steering did not reach '+JSON.stringify({target,last}));
@@ -39,7 +41,13 @@ export async function checkWindTeaRoom(page,name,game){
  await page.screenshot({path:'test-results/'+name+'-wind-teahouse-indoor.png'});
 
  // Walk to the existing order counter and open the same live shop using a tap.
- await steer(readInner,{x:126,z:149},9);
+ // The real order marker becomes available before reaching a particular
+ // coordinate; test a usable approach rather than pixel-perfect steering.
+ const orderReady=async()=>{
+  const q=await readInner();
+  return q.x>90&&q.x<165&&q.z>=128&&q.z<174&&await roomFrame().locator('#target-marker').isVisible();
+ };
+ await steer(readInner,{x:126,z:149},9,orderReady);
  await roomFrame().locator('#screen').tap();
  await roomFrame().locator('#room-service[open]').waitFor({timeout:45000});
  assert.match(await roomFrame().locator('[data-gear-goods]').innerText(),/6.*両/);
