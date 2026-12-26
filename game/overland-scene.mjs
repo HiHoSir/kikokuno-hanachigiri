@@ -1,4 +1,4 @@
-import {paintSeaShore} from './water-edge.mjs?v=waterEdge1';
+import {paintSeaShore} from './water-edge.mjs?v=waterSwash2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -8,7 +8,7 @@ import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from
 import {FAR_WORLD} from './lake-voyage.mjs?v=contactLine1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterEdge1';
+import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterSwash2';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';

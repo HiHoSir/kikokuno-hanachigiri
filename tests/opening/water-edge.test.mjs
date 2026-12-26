@@ -11,8 +11,8 @@ test('signed waterline comes from the actual sampled bed and its grade, not dist
  edge.paintSeaShore(mesh,(x,z)=>x*.5,0);
  const a=geom.getAttribute('shoreInfo');
  assert.equal(a.count,3);
- assert(a.getX(0)>.9&&a.getX(2)<-.9);
- assert.equal(a.getX(1),0);assert.equal(a.getY(1),1);
+ assert(a.getX(0)===.5&&a.getX(2)===-.5);
+ assert.equal(a.getX(1),0);assert.equal(a.getY(1),1);assert.equal(a.getZ(1),.5);
  assert.deepEqual([...geom.attributes.position.array],[-1,0,0,0,0,0,1,0,0]);
 });
 test('coastal impacts are sampled from intersected land triangles, steep onshore only, with no open sea or flat sand spray',()=>{
@@ -31,7 +31,7 @@ test('coastal impacts are sampled from intersected land triangles, steep onshore
 });
 test('shared shaders distinguish strong sea wash, stream lace and quiet clear ponds; paddies and waterfalls do not receive sea foam',()=>{
  const sea=createSeaWater({windShore:true});assert.match(sea.fragmentShader,/shoreSeaWash/);assert.equal(sea.uniforms.shoreWind.value,1);
- assert.deepEqual(sea.defaultAttributeValues.shoreInfo,[0,0]);
+ assert.deepEqual(sea.defaultAttributeValues.shoreInfo,[0,0,1]);
  const sawane=createSawaneWater({clearShallows:true});assert.match(sawane.fragmentShader,/shoreQuietLace/);
  assert.match(sawane.fragmentShader,/if\(brook>.5\)/);
  const cave=createRegionalWater('pool',undefined,{clearShallows:true,caveStill:true});assert.equal(cave.uniforms.caveStill.value,1);
@@ -52,11 +52,24 @@ test('real connected wind field carries actual signed coastal distance and spars
  let coast=0,impact=0,positive=false,negative=false;
  scene.traverse(o=>{
   if(o.name==='world-coastal-water'){
-   coast++;const a=o.geometry.attributes.shoreInfo;assert.equal(a.count,o.geometry.attributes.position.count);
+   coast++;assert.equal(o.material.uniforms.shoreClock,stage.windTime);const a=o.geometry.attributes.shoreInfo;assert.equal(a.count,o.geometry.attributes.position.count);
    for(let i=0;i<a.count;i++){assert.equal(a.getY(i),1);positive||=a.getX(i)>0;negative||=a.getX(i)<0;}
   }
   if(o.name==='wind-shore-foam'){
-   impact++;assert(o.userData.shoreImpact.count<=24);assert.equal(o.geometry.attributes.position.count,o.userData.shoreImpact.count*12);
+   impact++;assert(o.userData.shoreImpact.count<=24);assert.equal(o.geometry.attributes.position.count,o.userData.shoreImpact.count*24);
   }
  });assert(coast&&impact&&positive&&negative);assert(impact<=coast);
+});
+
+test('one advancing crest arrives at the shore, lifts water then retreats, and strong wind spray follows arrival',()=>{
+ const early=edge.shoreSwashState(.05,1),peak=edge.shoreSwashState(.52,1),late=edge.shoreSwashState(.99,1);
+ assert(early.crest>2.5&&peak.crest===0&&late.crest===0);
+ assert(early.lift===0&&peak.lift>.20&&late.lift===0);
+ assert(early.spray===0&&peak.spray>0&&late.spray<1e-12);
+ assert(edge.shoreSwashState(.52,0).lift<peak.lift);
+ const sea=createSeaWater({windShore:true});
+ assert.match(sea.vertexShader,/shoreRunup\(phase,shoreWind\)/);
+ assert.match(sea.vertexShader,/vShoreInfo\.x\+=lift/);
+ assert.match(sea.fragmentShader,/contact\.x\/max\(\.15,contact\.z\)/);
+ assert.doesNotMatch(sea.fragmentShader,/float wave=sin\(d\*/);
 });

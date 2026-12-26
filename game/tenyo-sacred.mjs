@@ -4,7 +4,7 @@ import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,placeLibrary,inkRockLibrary} from './ink-props.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {makeFieldVolume} from './field-tree-volume.mjs?v=rockPaint1';
-import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=waterEdge1';
+import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=waterSwash2';
 import {SHRINE_SIDE_SPRINGS,SHRINE_SACRED_TREES,shrineHeight} from './tenyo-sanctum.mjs?v=inspectReach1';
 
 const C=n=>new T.Color(n),rnd=(i,j)=>{const p=Math.sin(i*61.7+j*53.87)*43758.545;return p-Math.floor(p);};

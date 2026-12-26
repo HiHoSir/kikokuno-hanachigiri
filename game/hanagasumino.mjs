@@ -1,4 +1,4 @@
-import {createSeaWater} from './sawane-water-surface.mjs?v=waterEdge1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterSwash2';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {atlas} from './hanagasumino-relief.mjs?v=valley28';

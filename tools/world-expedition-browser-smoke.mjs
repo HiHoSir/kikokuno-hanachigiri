@@ -194,6 +194,8 @@ for(const [name,engine] of engines){
   }
   finally{if(right)await page.keyboard.up('ArrowRight');if(up)await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await page.screenshot({path:'test-results/'+name+'-wind-bridge.png'});
+  // Actual game-camera captures through one wave cycle; no camera override.
+  for(let phase=1;phase<=3;phase++){await page.waitForTimeout(760);await page.screenshot({path:'test-results/'+name+'-wind-bridge-swash-'+phase+'.png'});}
   await freshWindPage('island orientation');
   await windStart('windisland');
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
@@ -228,6 +230,7 @@ for(const [name,engine] of engines){
   await freshWindPage('cape treasure');await windStart('windcape');
   await page.locator('#game[data-at="wind-cape-chest"]').waitFor({timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-cape-stops.png'});
+  for(let phase=1;phase<=3;phase++){await page.waitForTimeout(760);await page.screenshot({path:'test-results/'+name+'-wind-cape-spray-'+phase+'.png'});}
   const capeLoads=await game.getAttribute('data-scene-loads');
   await page.keyboard.press('e');await page.locator('#game[data-road-chest=true]').waitFor({timeout:50000});
   assert.equal(await game.getAttribute('data-scene-loads'),capeLoads);

@@ -6,8 +6,8 @@ import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=windWeather1';
-import {createSeaWater} from './sawane-water-surface.mjs?v=waterEdge1';
-import {seaShoreDistance,shoreImpactSites,makeCoastalImpact} from './water-edge.mjs?v=waterEdge1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterSwash2';
+import {shoreImpactSites,makeCoastalImpact} from './water-edge.mjs?v=waterSwash2';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import * as defaultModel from './world-expedition-model.mjs?v=worldAtlasMain1';
 const C=n=>new T.Color(n),cl=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
@@ -53,6 +53,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';}
  const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true,bedrock:Boolean(model.bedrockPaint)});
  const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater({windShore:Boolean(wind)});
+ if(wind&&!soft)waterMaterial.uniforms.shoreClock=wind.time;
  // Single shared flat distant water using the same shader, below the
  // nearer coastline-tinted geometry. No mirrored scene rendering.
  const seaBase=new T.PlaneGeometry(model.bedrockPaint?450:290,model.bedrockPaint?450:290);seaBase.rotateX(-Math.PI/2);
@@ -63,7 +64,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  for(const l of LAKES.filter(l=>l.kind==='lake')){
   const g=new T.CircleGeometry(1,64);g.rotateX(-Math.PI/2);g.scale(l.rx*UNIT,1,l.rz*UNIT);const color=[];
   for(let i=0;i<g.attributes.position.count;i++){const f=i===0?0:1;const c=lerp(C(0x438f9e),C(0x81c2b6),f*.88);color.push(c.r,c.g,c.b);}
-  g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setAttribute('shoreInfo',new T.Float32BufferAttribute(Array.from({length:g.attributes.position.count},()=>[0,2]).flat(),2));const w=new T.Mesh(g,waterMaterial);w.renderOrder=2;w.position.set(l.x*UNIT,l.level,l.z*UNIT);scene.add(w);lakes.push({obj:w,x:w.position.x,z:w.position.z});
+  g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setAttribute('shoreInfo',new T.Float32BufferAttribute(Array.from({length:g.attributes.position.count},()=>[0,2,1]).flat(),3));const w=new T.Mesh(g,waterMaterial);w.renderOrder=2;w.position.set(l.x*UNIT,l.level,l.z*UNIT);scene.add(w);lakes.push({obj:w,x:w.position.x,z:w.position.z});
  }
  // Rivers share the ordinary water shader; the same route/height is used by
  // the terrain sampler and walking/ford checks. No extra reflection draws.
@@ -76,7 +77,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    for(const sign of [-1,1]){positions.push(q.x+sign*dz/L*r.width,q.y+.035,q.z-sign*dx/L*r.width);colors.push(c.r,c.g,c.b);}
    if(i){let k=i*2;index.push(k-2,k,k-1,k,k+1,k-1);}
   }
-  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(positions,3));geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.setAttribute('shoreInfo',new T.Float32BufferAttribute(Array.from({length:positions.length/3},()=>[0,2]).flat(),2));geom.setIndex(index);geom.computeBoundingSphere();
+  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(positions,3));geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.setAttribute('shoreInfo',new T.Float32BufferAttribute(Array.from({length:positions.length/3},()=>[0,2,1]).flat(),3));geom.setIndex(index);geom.computeBoundingSphere();
   const o=new T.Mesh(geom,waterMaterial);o.renderOrder=2;o.name='world-stream-'+r.id;scene.add(o);const mid=r.points[Math.floor(r.points.length/2)];rivers.push({o,x:mid.x,z:mid.z});
  }
  const bridge=new T.Group();bridge.name='wind-bridge';scene.add(bridge);
@@ -118,7 +119,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    const base=model.groundPaint?.(t,x,z)??groundColor(t,gx,gz);
    const {color,soil:sp,cover:f,rock=0}=model.bedrockPaint?.(t,x,z,gx,gz,base)??base;
    pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);bedrock.push(rock);
-   waterPos.push(x,waterY,z);shoreInfo.push(seaShoreDistance(waterY-t.y,Math.hypot(gx,gz)),1);const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
+   waterPos.push(x,waterY,z);shoreInfo.push(waterY-t.y,1,Math.max(.15,Math.hypot(gx,gz)));const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }
   function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));if(model.bedrockPaint)g.setAttribute('bedrockPaint',new T.Float32BufferAttribute(bedrock,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
@@ -145,10 +146,10 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   if(regional&&samples.some(t=>t.kind==='lake')){
    const flat=waterPos.slice(),colors=[],lakeIndexes=[];for(let i=0;i<samples.length;i++){flat[3*i+1]=.82;colors.push(.065,.31,.37);}
    for(let k=0;k<idx.length;k+=3)if([idx[k],idx[k+1],idx[k+2]].some(i=>samples[i].kind==='lake'))lakeIndexes.push(idx[k],idx[k+1],idx[k+2]);
-   if(lakeIndexes.length){const wg=geom(flat,colors,false);wg.setAttribute('shoreInfo',new T.Float32BufferAttribute(Array.from({length:flat.length/3},()=>[0,2]).flat(),2));wg.setIndex(lakeIndexes);const water=new T.Mesh(wg,waterMaterial);water.renderOrder=2;group.add(water);}
+   if(lakeIndexes.length){const wg=geom(flat,colors,false);wg.setAttribute('shoreInfo',new T.Float32BufferAttribute(Array.from({length:flat.length/3},()=>[0,2,1]).flat(),3));wg.setIndex(lakeIndexes);const water=new T.Mesh(wg,waterMaterial);water.renderOrder=2;group.add(water);}
   }
   if(hasSea){
-   const coastGeo=geom(waterPos,waterRGB,false);coastGeo.setAttribute('shoreInfo',new T.Float32BufferAttribute(shoreInfo,2));
+   const coastGeo=geom(waterPos,waterRGB,false);coastGeo.setAttribute('shoreInfo',new T.Float32BufferAttribute(shoreInfo,3));
    const coast=new T.Mesh(coastGeo,waterMaterial);coast.name='world-coastal-water';coast.renderOrder=2;group.add(coast);
    // Use precisely the same rendered terrain triangles. Spray is present
    // only on onshore steep contacts, not everywhere on the windy map.

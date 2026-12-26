@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
-import {quietShoreGLSL,seaShoreGLSL} from './water-edge.mjs?v=waterEdge1';
+import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterSwash2';
 
 // Shared reflected sky approximation, using the exact visible panorama and
 // cloud phase. The reflected view ray is distorted by small surface waves.
@@ -28,19 +28,30 @@ const daylightReflectionGLSL=`
 export function createSeaWater({fog=true,windShore=false}={}){
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexColors:true,fog,depthWrite:true,transparent:false,
-  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)}},
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)},shoreClock:{value:0}},
   vertexShader:`
    varying vec3 p,col;
-   attribute vec2 shoreInfo; varying vec2 vShoreInfo;
+   attribute vec3 shoreInfo; varying vec3 vShoreInfo;
+   uniform float daylightTime,shoreWind,shoreClock;
+   ${shoreCycleGLSL}
    #include <fog_pars_vertex>
    void main(){
     p=(modelMatrix*vec4(position,1.)).xyz;col=color;vShoreInfo=shoreInfo;
-    vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+    // The thin swash rises onto the actual beach and falls back; only
+    // coastal mesh vertices near zero signed depth can be displaced.
+    float lift=0.;
+    if(shoreInfo.y>.5&&shoreInfo.y<1.5){
+     float phase=shorePhase(p.xz,mix(daylightTime,shoreClock,shoreWind),shoreWind);
+     lift=shoreRunup(phase,shoreWind)*(1.-smoothstep(.22,1.20,abs(shoreInfo.x)));
+    }
+    vec3 raised=position+vec3(0.,lift,0.);
+    p=(modelMatrix*vec4(raised,1.)).xyz;vShoreInfo.x+=lift;
+    vec4 mvPosition=modelViewMatrix*vec4(raised,1.);gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
    }`,
   fragmentShader:`
    varying vec3 p,col;
-   varying vec2 vShoreInfo; uniform float shoreWind;
+   varying vec3 vShoreInfo; uniform float shoreWind,shoreClock;
    #include <fog_pars_fragment>
    ${daylightReflectionGLSL}
    ${seaShoreGLSL}
@@ -61,14 +72,14 @@ export function createSeaWater({fog=true,windShore=false}={}){
     vec3 body=col*(.96+.045*wave*nearDetail);
     vec3 water=daylightWater(body,p,.83,1.);
     water=mix(water,vec3(.73,.89,.96),wavelet*mix(.075,.18,windy));
-    if(vShoreInfo.y<1.5)water=shoreSeaWash(water,p,vShoreInfo,t,windy);
+    if(vShoreInfo.y<1.5)water=shoreSeaWash(water,p,vShoreInfo,mix(t,shoreClock,shoreWind),windy);
     gl_FragColor=vec4(water,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
    }`
  });
- material.defaultAttributeValues.shoreInfo=[0,0];
+ material.defaultAttributeValues.shoreInfo=[0,0,1];
  material.userData.waterFamily='sawane';material.userData.waterKind='sea';return material;
 }
 
