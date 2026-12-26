@@ -1,8 +1,8 @@
-import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=eastPort1';
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=eastPortGrid1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=eastPort1';
-import {windWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=eastPort1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=eastPortGrid1';
+import {windWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=eastPortGrid1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=partyPolish1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
 import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
@@ -19,7 +19,7 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=partyPolish1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=eastPort1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=eastPortGrid1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -139,6 +139,15 @@ function validate(record,restore=false,garden=false){
 }
 // Migrate only old outdoor coordinates and retired room IDs, never grant a story flag.
 export function migrateBridgeVillageSave(record,journey=false){
+ if(record?.zone==='east-port'&&record.lakeCrossed&&record.earthResolved&&Number.isFinite(record.x)&&Number.isFinite(record.z)){
+  const door=roomExteriorPoint('east-port',record.interior?.id);
+  if(door)return {...record,...door};
+  const inn=innCheckpoint(record.lastInn);
+  if(record.rescueLoss!==undefined&&inn?.zone==='east-port')return {...record,x:inn.x,z:inn.z};
+  if(eastPortWalkable(record.x,record.z))return record;
+  for(let d=.1;d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:record.x+d*Math.cos(a),z:record.z+d*Math.sin(a)};if(eastPortWalkable(q.x,q.z))return {...record,...q};}
+  return {...record,...EAST_PORT_GATE.inside};
+ }
  if(!record||!['world','windfield'].includes(record.zone)||!record.lakeCrossed||!record.earthResolved)return record;
  const p=record.zone==='world'?toWindAtlas(record):record,id=record.interior?.id,door=roomExteriorPoint('bridge-village',id);
  if(door)return {...record,...door,zone:'bridge-village'};

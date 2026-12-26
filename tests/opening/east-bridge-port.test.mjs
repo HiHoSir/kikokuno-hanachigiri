@@ -64,3 +64,31 @@ test('port occupants never duplicate an outdoor resident or another interior',()
  for(const p of L.EAST_PORT.plots)for(const n of roomResidents(p.template,false,'east-port',p.id)){assert.ok(!ids.has(n.id),n.id);ids.add(n.id);}
  assert.ok(ids.size>=14);
 });
+
+test('port houses form three straight street-facing rows and aligned plots',()=>{
+ const rows=new Map();
+ for(const p of L.EAST_PORT.plots){
+  if(!rows.has(p.door.front))rows.set(p.door.front,[]);
+  rows.get(p.door.front).push(p.x);
+ }
+ assert.equal(rows.size,3);
+ const columns=[...rows.values()].map(xs=>xs.sort((a,b)=>a-b));
+ assert.ok(columns.every(xs=>xs.length===3));
+ assert.deepEqual(columns[0],columns[1]);
+ assert.deepEqual(columns[1],columns[2]);
+ for(const p of L.EAST_PORT.plots){
+  assert.ok(L.eastPortPathDistance(p.door)<.15,p.id);
+  assert.ok(W.eastPortWalkable(p.door.x,p.door.z));
+ }
+});
+test('existing east port room saves move to the new door and blocked outdoor saves recover without losing progress',()=>{
+ const st=storage(),p=L.EAST_PORT.plots.find(p=>p.id==='east-port-home-b');
+ const room={id:p.id,x:100,z:100,heading:0};
+ st.setItem('hanachigiri:story:suspend',JSON.stringify({...safeState,zone:'east-port',x:222.66,z:48.605,interior:room,version:1}));
+ const indoor=loadSuspend(st);
+ assert.ok(indoor);assert.deepEqual(indoor.interior,room);
+ assert.deepEqual({x:indoor.x,z:indoor.z},roomExteriorPoint('east-port',p.id));
+ st.setItem('hanachigiri:story:suspend',JSON.stringify({...safeState,zone:'east-port',x:221.5,z:53,version:1}));
+ const outdoor=loadSuspend(st);
+ assert.ok(outdoor);assert.ok(W.eastPortWalkable(outdoor.x,outdoor.z));assert.deepEqual(outdoor.handled,safeState.handled);
+});

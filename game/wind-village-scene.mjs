@@ -1,4 +1,4 @@
-import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastPort1';
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastPortGrid1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
@@ -9,12 +9,12 @@ import {lakeCarpentry} from './architecture.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=eastPort1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=eastPortGrid1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=eastPort1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=eastPortGrid1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=eastPort1';
+import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=eastPortGrid1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
@@ -58,6 +58,19 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
  const g=meshData(),patches=[],rotors=[];
  for(const [i,b] of layout.plots.entries()){
   const left=b.x-b.w/2+.36,front=b.z+b.d/2+.05,y=floor(left,front);
+  // Low, walkable stone borders mark the residential plots, not walls.
+  // Leave a generous opening on the exact doorway line.
+  if(layout===EAST_PORT){
+   const edge=front+.42,w=1.98;
+   for(let x=b.x-w;x<=b.x+w+.01;x+=.27){
+    if(Math.abs(x-b.door.x)<.72)continue;
+    box(g,x,floor(x,edge)-.035,edge,.24,.075,.20,i%2?0x908977:0xa09a88);
+   }
+   for(const side of [-1,1])for(let z=b.z-b.d/2-.14;z<edge-.10;z+=.27){
+    const x=b.x+side*w;
+    box(g,x,floor(x,z)-.035,z,.20,.075,.24,0x928c7b);
+   }
+  }
   for(let k=0;k<2;k++){
    const x=left+.32*k,z=front+.26;box(g,x,floor(x,z)-.015,z,.25,.28,.25,0x886a42);box(g,x,floor(x,z)+.22,z,.28,.04,.28,0xbaa177);
   }
@@ -70,7 +83,7 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
  }
  // A wooden rack with spinning paper samples, close to the child but
  // outside the walked road. The bases share the pole collision footprint.
- for(const [x,z,h,c] of (layout===EAST_PORT?[[220.4,53.7,.84,0xbc484b],[220.6,53.7,.77,0xdeb14b],[220.8,53.7,.94,0x688eb5]]:[[184.0,116.5,.84,0xbc484b],[184.18,116.49,.77,0xdeb14b],[184.33,116.56,.94,0x688eb5]]))rotors.push(pinwheel(parent,x,z,h,c));
+ for(const [x,z,h,c] of (layout===EAST_PORT?[[220.0,55.55,.84,0xbc484b],[220.2,55.55,.77,0xdeb14b],[220.4,55.55,.94,0x688eb5]]:[[184.0,116.5,.84,0xbc484b],[184.18,116.49,.77,0xdeb14b],[184.33,116.56,.94,0x688eb5]]))rotors.push(pinwheel(parent,x,z,h,c));
  const o=new T.Mesh(geometryFor(g),wood);o.name='bridge-village-domestic-props';parent.add(o);
  const plants=windPaintedPlants(patches,scene.userData.regionalHerbAtlas,wind,'bridge-village-ground-plants',80);if(plants)parent.add(plants);
  return t=>rotors.forEach((o,i)=>{o.rotation.z=t*(9.8+i*.6)+i*.9+.25*Math.sin(t*2.1+i)});
