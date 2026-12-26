@@ -52,6 +52,10 @@ export function regionalGroundSample(area,x,z,shade=1){
   path=Math.max(road,track*.64);
   roadDist=Math.min(t.road,t.lookout);shoreDist=t.shore;protectedLand=t.brook.wet||t.shore<=0?1:0;
   ground=forestSurface({density:.72+.28*ramp(1.0,4.2,t.hill),road,track,protectedLand:t.brook.wet||t.shore<=1.15?1:0,moisture:t.brook.active?1-ramp(.35,3.3,t.brook.distance-t.brook.width):0});
+  // Existing dense woodland keeps its soil/understory on moderate slopes;
+  // only genuinely steep exposed rock and coastal cuts shed that cover.
+  const rooted=ground.forest*(1-ramp(.60,1.02,Math.hypot(dx,dz)))*ramp(1.4,4,t.shore);
+  protectedLand=Math.max(protectedLand,rooted);
  }else if(area==='world'){
   const farm=[RETURN_FARM.house,...RETURN_FARM.paddies].some(q=>Math.abs(x-q.x)<q.w*.5+.45&&Math.abs(z-q.z)<q.d*.5+.45);
   roadDist=Math.min(t.road,t.east,t.side);shoreDist=Math.min(t.s,t.l);protectedLand=farm||t.s<0||t.l<0||t.crack>.12?1:0;

@@ -94,9 +94,9 @@ export function groundFinishMaterial({forest=false,bedrock=false}={}){
    float grassDetail=0.,dirtDetail=0.;
    vec3 grassInk=vec3(0.);
    // Explicit gradients keep mip selection stable across blend boundaries.
-   if(rockWeight<.97&&soilWeight<1.){grassInk=textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb;grassDetail=dot(grassInk,vec3(.28,.56,.16));}
+   if(${rockMap?'rockWeight<.97&&':''}soilWeight<1.){grassInk=textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb;grassDetail=dot(grassInk,vec3(.28,.56,.16));}
    vec2 dirtScale=vec2(.68,.81);
-   if(rockWeight<.97&&soilWeight>0.)dirtDetail=dot(textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb,vec3(.31,.52,.17));
+   if(${rockMap?'rockWeight<.97&&':''}soilWeight>0.)dirtDetail=dot(textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb,vec3(.31,.52,.17));
    float fine=mix((grassDetail-.29)*.43,(dirtDetail-.29)*.43,soilWeight);
    diffuseColor.rgb*=clamp(1.+fine*(1.-rockWeight),.83,1.14);
    ${bedrock?`

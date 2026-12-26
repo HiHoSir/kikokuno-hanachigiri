@@ -6,7 +6,10 @@ import {VILLAGE_RETURN,VILLAGE_GATE} from '../game/overland.mjs';
 import {WIND_BRIDGE,toContinuousWorld} from '../game/wind-field-model.mjs';
 import {explorationLens,localExplorationPose} from '../game/walking-camera.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
-const engines=process.env.ATLAS_CHROMIUM_ONLY==='1'?[['chromium',chromium]]:[['chromium',chromium],['webkit',webkit]];
+const allEngines=[['chromium',chromium],['webkit',webkit]];
+const requested=process.env.ATLAS_ENGINE;
+if(requested&&!allEngines.some(([name])=>name===requested))throw Error('Unsupported atlas browser '+requested);
+const engines=requested?allEngines.filter(([name])=>name===requested):process.env.ATLAS_CHROMIUM_ONLY==='1'?[allEngines[0]]:allEngines;
 fs.mkdirSync('test-results',{recursive:true});
 for(const [name,engine] of engines){
  const options={viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'};
