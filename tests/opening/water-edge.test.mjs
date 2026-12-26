@@ -15,14 +15,14 @@ test('signed waterline comes from the actual sampled bed and its grade, not dist
  assert.equal(a.getX(1),0);assert.equal(a.getY(1),1);assert.equal(a.getZ(1),.5);
  assert.deepEqual([...geom.attributes.position.array],[-1,0,0,0,0,0,1,0,0]);
 });
-test('coastal impacts are sampled from intersected land triangles, steep onshore only, with no open sea or flat sand spray',()=>{
+test('coastal impacts are sampled from intersected land triangles, steep shores only, with no open sea or flat sand spray',()=>{
  const make=(slope,offset=0,sign=1)=>new Float32Array(Array.from({length:4},(_,j)=>Array.from({length:4},(_,i)=>sign*(i-1.35)*slope+offset)).flat());
  const args={x0:0,z0:0,dx:1,dz:1,nx:3,nz:3,waterY:0};
  const sites=edge.shoreImpactSites({...args,heights:make(1.4),limit:5});
  assert(sites.length>0&&sites.length<=5);for(const q of sites){assert(Math.abs(q.x-1.35)<.001);assert(q.inX>.7);assert(q.y===0);}
  assert.equal(edge.shoreImpactSites({...args,heights:make(.06)}).length,0);
  assert.equal(edge.shoreImpactSites({...args,heights:make(1.4,-20)}).length,0);
- assert.equal(edge.shoreImpactSites({...args,heights:make(1.4,0,-1)}).length,0);
+ const lee=edge.shoreImpactSites({...args,heights:make(1.4,0,-1)});assert(lee.length>0&&lee.every(q=>q.strength<sites[0].strength),'swell still breaks against steep lee shores, but weaker than windward');
  const batch=edge.makeCoastalImpact(sites,{time:{value:0},soft:false});
  assert(batch.isMesh);assert.equal(batch.material.depthWrite,false);assert(batch.geometry.attributes.position.count<=sites.length*24);
  assert(batch.geometry.attributes.impactSeed.count===batch.geometry.attributes.position.count);
@@ -63,7 +63,7 @@ test('real connected wind field carries actual signed coastal distance and spars
 
 test('one advancing crest arrives at the shore, lifts water then retreats, and strong wind spray follows arrival',()=>{
  const early=edge.shoreSwashState(.05,1),peak=edge.shoreSwashState(.52,1),late=edge.shoreSwashState(.99,1);
- assert(early.crest>2.5&&peak.crest===0&&late.crest===0);
+ assert(early.crest>1.15&&peak.crest===0&&late.crest===0);
  assert(early.lift===0&&peak.lift>.20&&late.lift===0);
  assert(early.spray===0&&peak.spray>0&&late.spray<1e-12);
  assert(edge.shoreSwashState(.52,0).lift<peak.lift);
@@ -72,4 +72,14 @@ test('one advancing crest arrives at the shore, lifts water then retreats, and s
  assert.match(sea.vertexShader,/vShoreInfo\.x\+=lift/);
  assert.match(sea.fragmentShader,/contact\.x\/max\(\.15,contact\.z\)/);
  assert.doesNotMatch(sea.fragmentShader,/float wave=sin\(d\*/);
+});
+
+test('a crest never floats alone offshore: foam has a connected bank-side wash at every phase',()=>{
+ for(const windy of [0,1])for(const phase of [0,.18,.35,.52,.73,.96]){
+  const q=edge.shoreSwashState(phase,windy);
+  assert.ok(q.crest<=1.45,'crest stays at the actual shoreline');
+  assert.ok(q.contactFoam>=.48,'continuous contact even under reduced motion');
+  assert.ok(q.wash>=.24,'shore-connected water behind the advancing crest');
+ }
+ assert.match(edge.seaShoreGLSL,/shoreFoamEnvelope\(d,phase,windy\)/);
 });

@@ -1,5 +1,5 @@
 // Waterline detail uses the existing water plane and real terrain samples.
-// One scalar distance + one enable bit per coastal vertex, no new render
+// Signed depth, enable bit and terrain grade per coastal vertex, no new render
 // targets or duplicated scenery. Only windy impact sites emit a tiny batch.
 import * as T from './assets/three.mjs';
 import {COASTAL_WIND_DIR} from './coastal-wind.mjs?v=windWeather1';
@@ -32,7 +32,9 @@ export const shoreCycleGLSL=`
 export function shoreSwashState(phase,windy=0){
  const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
  return {lift:(.075+.145*windy)*smooth(.27,.52,phase)*(1-smooth(.58,.94,phase)),
-  crest:(1.15+1.55*windy)*(1-smooth(.04,.50,phase)),
+  crest:(.78+.57*windy)*(1-smooth(.04,.50,phase)),
+  contactFoam:.50+.20*windy+.19*smooth(.30,.52,phase)*(1-smooth(.61,.97,phase)),
+  wash:.26+.20*smooth(.30,.52,phase)*(1-smooth(.61,.97,phase)),
   spray:Math.max(0,Math.sin(Math.PI*clamp((phase-.46)/.38,0,1)))};
 }
 // Gentle water receives a small shore-connected wash, not ocean whitecaps.
@@ -54,28 +56,30 @@ export const quietShoreGLSL=`
 `;
 export const seaShoreGLSL=`
  ${shoreCycleGLSL}
+ // All phases retain the bank-side contact. Incoming swell is a
+ // thin lip attached to one continuous sheet, never an isolated stripe.
+ vec3 shoreFoamEnvelope(float d,float phase,float windy){
+  float arrival=smoothstep(.30,.52,phase)*(1.-smoothstep(.61,.97,phase));
+  float front=mix(.78,1.35,windy)*(1.-smoothstep(.04,.50,phase));
+  float contact=(1.-smoothstep(.07,mix(.28,.48,windy),d))*(.50+.20*windy+.19*arrival);
+  float wash=(1.-smoothstep(front+.08,front+mix(.22,.46,windy),d))*(.26+.20*arrival);
+  float lip=(1.-smoothstep(.035,mix(.16,.26,windy),abs(d-front)))*(.38+.17*arrival)*(1.-smoothstep(.49,.79,phase));
+  return vec3(contact,wash,lip);
+ }
  vec3 shoreSeaWash(vec3 water,vec3 p,vec3 contact,float time,float windy){
   if(contact.y<.5||contact.y>1.5)return water;
   float d=contact.x/max(.15,contact.z);
-  if(d<-.035||d>4.0)return water;
+  if(d<-.035||d>2.2)return water;
   float phase=shorePhase(p.xz,time,windy);
   float wet=smoothstep(-.025,.025,d);
-  float arrival=smoothstep(.30,.52,phase)*(1.-smoothstep(.61,.97,phase));
-  float front=mix(1.15,2.70,windy)*(1.-smoothstep(.04,.50,phase));
-  // A single broad advancing wave breaks into a connected bank-side
-  // sheet. No independent repeating sine stripes across the shallows.
-  float crestDelta=d-front;
-  float lip=(1.-smoothstep(.035,mix(.19,.38,windy),abs(crestDelta)))*(1.-smoothstep(.49,.72,phase));
-  float trail=smoothstep(-.035,.12,crestDelta)*(1.-smoothstep(.20,mix(.55,1.05,windy),crestDelta))*(1.-smoothstep(.50,.80,phase));
-  float swash=(1.-smoothstep(.04,mix(.52,1.15,windy),d))*arrival;
-  float frontEdge=(1.-smoothstep(.025,mix(.15,.27,windy),d))*arrival;
-  // Continuous edge with small broken lace only in the trailing water.
-  float mottled=.58+.42*smoothstep(-.4,.65,sin(p.x*5.9+p.z*4.6)+.40*cos(p.x*9.8-p.z*7.3));
-  float wetBand=(1.-smoothstep(.10,.68,d))*wet;
-  water=mix(water,water*vec3(.74,.87,.86),wetBand*.45);
-  water=mix(water,vec3(.64,.82,.82),wet*(trail*.30+swash*.50));
-  float foam=wet*max(lip*.78,max(frontEdge*.92,swash*mottled*.70+trail*mottled*.38));
-  float range=1.-smoothstep(22.,93.,distance(cameraPosition,p));
+  vec3 edge=shoreFoamEnvelope(d,phase,windy);
+  // Subtle irregularity in the wash only; the white bank is continuous.
+  float grain=.84+.16*sin(p.x*5.9+p.z*4.6+time*.52);
+  float wetBand=(1.-smoothstep(.10,.52,d))*wet;
+  water=mix(water,water*vec3(.77,.87,.87),wetBand*.32);
+  water=mix(water,vec3(.71,.87,.87),wet*edge.y*.35);
+  float foam=wet*max(edge.x,min(.84,edge.y*grain+edge.z));
+  float range=1.-smoothstep(28.,93.,distance(cameraPosition,p));
   return mix(water,vec3(.94,.98,.98),clamp(foam*range*mix(.68,1.,windy),0.,.95));
  }
 `;
@@ -102,9 +106,9 @@ export function shoreImpactSites({x0,z0,dx,dz,nx,nz,waterY=0,heights,limit=24,wi
   if(Math.abs(det)<1e-8)return;
   const gx=(uy*vz-uz*vy)/det,gz=(ux*vy-uy*vx)/det,grade=Math.hypot(gx,gz),[inX,inZ]=unit(gx,gz);
   const exposed=inX*windDir[0]+inZ*windDir[1];
-  if(grade<.39||exposed<.15)return; // no spray over a gently lapping beach or lee coast
+  if(grade<.39)return; // no spray over a gently lapping beach
   const x=(p[0]+q[0])*.5,z=(p[2]+q[2])*.5,phase=hash(x,z,3);
-  const strength=clamp(.34+.22*grade+.31*exposed,.32,1);
+  const strength=clamp(.42+.22*grade+.31*exposed,.32,1);
   rows.push({x,y:waterY,z,inX,inZ,length:L,strength,phase,score:hash(x,z,8)*(.72+.28*strength)});
  }
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
@@ -121,7 +125,7 @@ export function shoreImpactSites({x0,z0,dx,dz,nx,nz,waterY=0,heights,limit=24,wi
  return sites;
 }
 
-// Sparse bursts: three narrow painted shards at each real contact, moved
+// Sparse bursts: narrow painted shards at each real contact, moved
 // by a shared fixed-cost shader rather than spawning particles or updating
 // meshes each frame. The normal pushes them off rock and the exported wind
 // pushes them downwind. The envelope remains inside the real bank vicinity.
@@ -132,19 +136,19 @@ export function makeCoastalImpact(sites,{time={value:0},soft=false}={}){
  for(const q of sites){
   const {x,y,z,inX,inZ,strength,phase}=q,tx=-inZ,tz=inX;
   for(let k=0;k<(soft?1:8);k++){
-   const salt=hash(x,z,k+17),side=(salt-.5)*Math.min(.68,q.length*.9),w=.045+.058*salt;
+   const salt=hash(x,z,k+17),side=(salt-.5)*Math.min(.68,q.length*.9),w=.068+.09*salt;
    const px=x-inX*.12+tx*side,pz=z-inZ*.12+tz*side;
-   const tip=soft?.10:.08+.27*hash(x,z,k+7),rise=soft?.025:.11+.22*salt;
+   const tip=soft?.10:.08+.27*hash(x,z,k+7),rise=soft?.025:.16+.34*salt;
    const verts=[[px-tx*w,y+.025,pz-tz*w],[px+tx*w,y+.025,pz+tz*w],[px-inX*tip+tx*w*.23,y+rise,pz-inZ*tip+tz*w*.23]];
    for(const p of verts){positions.push(...p);colors.push(tint.r,tint.g,tint.b);seeds.push((phase+k*.079)%1,strength*(.67+.33*salt),inX,inZ);}
   }
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- g.setAttribute('impactSeed',new T.Float32BufferAttribute(seeds,4));g.computeBoundingSphere();g.boundingSphere.radius+=1.7;
+ g.setAttribute('impactSeed',new T.Float32BufferAttribute(seeds,4));g.computeBoundingSphere();g.boundingSphere.radius+=2.4;
  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:soft?.52:.89,depthWrite:false,side:T.DoubleSide});
  if(!soft){
-  mat.customProgramCacheKey=()=> 'shore-impact-waterSwash2';
+  mat.customProgramCacheKey=()=> 'shore-impact-waterSwash3';
   mat.onBeforeCompile=shader=>{
    shader.uniforms.coastalWindTime=time;
    shader.vertexShader='uniform float coastalWindTime; attribute vec4 impactSeed; varying float impactFade;\n'+shoreCycleGLSL+shader.vertexShader.replace('#include <project_vertex>',`
@@ -152,10 +156,10 @@ export function makeCoastalImpact(sites,{time={value:0},soft=false}={}){
     float impactAge=clamp((phase-.46-impactSeed.x*.035)/.38,0.,1.);
     float crest=sin(impactAge*3.14159265);
     float burst=impactSeed.y;
-    vec2 outward=-impactSeed.zw*.74;
-    vec2 carry=vec2(${COASTAL_WIND_DIR[0]},${COASTAL_WIND_DIR[1]})*.72;
+    vec2 outward=-impactSeed.zw*.95;
+    vec2 carry=vec2(${COASTAL_WIND_DIR[0]},${COASTAL_WIND_DIR[1]})*.95;
     transformed.xz+=(outward+carry)*impactAge*burst;
-    transformed.y+=crest*(.45+.78*burst);
+    transformed.y+=crest*(.64+1.22*burst);
     impactFade=crest*burst;
     #include <project_vertex>`);
    shader.fragmentShader='varying float impactFade;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=impactFade;');

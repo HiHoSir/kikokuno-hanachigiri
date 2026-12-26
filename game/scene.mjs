@@ -8,7 +8,7 @@ import {fixedPose} from './fixed-view.mjs';
 import {VALLEY_RETURN} from './northeast-field.mjs?v=inspectReach1';
 import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=inspectReach1';
 import {spawn} from './world.mjs';
-import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterSwash2';
+import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterSwash3';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=springClarity1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=paddyClarity1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';

@@ -6,8 +6,8 @@ import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=windWeather1';
-import {createSeaWater} from './sawane-water-surface.mjs?v=waterSwash2';
-import {shoreImpactSites,makeCoastalImpact} from './water-edge.mjs?v=waterSwash2';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterSwash3';
+import {shoreImpactSites,makeCoastalImpact} from './water-edge.mjs?v=waterSwash3';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import * as defaultModel from './world-expedition-model.mjs?v=worldAtlasMain1';
 const C=n=>new T.Color(n),cl=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
@@ -152,7 +152,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    const coastGeo=geom(waterPos,waterRGB,false);coastGeo.setAttribute('shoreInfo',new T.Float32BufferAttribute(shoreInfo,3));
    const coast=new T.Mesh(coastGeo,waterMaterial);coast.name='world-coastal-water';coast.renderOrder=2;group.add(coast);
    // Use precisely the same rendered terrain triangles. Spray is present
-   // only on onshore steep contacts, not everywhere on the windy map.
+   // only at steep terrain contacts, not everywhere on the windy map.
    if(wind&&hasLand){
     const sites=shoreImpactSites({x0,z0,dx,dz,nx:N,nz:N,waterY,heights:samples.map(q=>q.y),limit:soft?12:24});
     const impact=makeCoastalImpact(sites,{time:wind.time,soft});if(impact)group.add(impact);

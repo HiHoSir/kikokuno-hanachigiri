@@ -168,6 +168,7 @@ for(const [name,engine] of engines){
   try{await page.locator('#game[data-zone=world]').waitFor({timeout:90000});}
   finally{await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await freshWindPage('actual bridge crossing');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await windStart('windbridge');
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
   // Follow the actual bridge using keyboard steering. WebKit's software
@@ -194,8 +195,19 @@ for(const [name,engine] of engines){
   }
   finally{if(right)await page.keyboard.up('ArrowRight');if(up)await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');}
   await page.screenshot({path:'test-results/'+name+'-wind-bridge.png'});
-  // Actual game-camera captures through one wave cycle; no camera override.
-  for(let phase=1;phase<=3;phase++){await page.waitForTimeout(760);await page.screenshot({path:'test-results/'+name+'-wind-bridge-swash-'+phase+'.png'});}
+  // Actual game-camera captures at distinct simulated phases. Reduced-motion
+  // earlier traversal captures are deliberately static, not animation proof.
+  async function movingShoreScreens(label){
+   assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),false);
+   let previous=await game.evaluate(e=>({t:+e.dataset.windSwayTime,draw:+e.dataset.windDrawn}));
+   for(let phase=1;phase<=4;phase++){
+    await page.waitForFunction(p=>{const d=document.querySelector('#game').dataset;return +d.windSwayTime>=p.t+.76&&+d.windDrawn>p.draw;},previous,{timeout:60000});
+    previous=await game.evaluate(e=>({t:+e.dataset.windSwayTime,draw:+e.dataset.windDrawn}));
+    console.log(name+' moving shore '+label+' '+phase,previous);
+    await page.screenshot({path:'test-results/'+name+'-'+label+'-'+phase+'.png'});
+   }
+  }
+  await movingShoreScreens('wind-bridge-swash');
   await freshWindPage('island orientation');
   await windStart('windisland');
   await page.waitForFunction(()=>+document.querySelector('#game').dataset.windDrawn>3,{},{timeout:90000});
@@ -227,10 +239,10 @@ for(const [name,engine] of engines){
   assert.match(await textWithoutRuby(),/道祖神/);
   await page.locator('#line').tap();assert.match(await textWithoutRuby(),/峠の茶屋/);
   await page.locator('#line').tap();await page.locator('#story').waitFor({state:'hidden'});
-  await freshWindPage('cape treasure');await windStart('windcape');
+  await freshWindPage('cape treasure');await page.emulateMedia({reducedMotion:'no-preference'});await windStart('windcape');
   await page.locator('#game[data-at="wind-cape-chest"]').waitFor({timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-cape-stops.png'});
-  for(let phase=1;phase<=3;phase++){await page.waitForTimeout(760);await page.screenshot({path:'test-results/'+name+'-wind-cape-spray-'+phase+'.png'});}
+  await movingShoreScreens('wind-cape-spray');
   const capeLoads=await game.getAttribute('data-scene-loads');
   await page.keyboard.press('e');await page.locator('#game[data-road-chest=true]').waitFor({timeout:50000});
   assert.equal(await game.getAttribute('data-scene-loads'),capeLoads);

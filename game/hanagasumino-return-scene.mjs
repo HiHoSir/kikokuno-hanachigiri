@@ -1,7 +1,7 @@
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {createForegroundClearance,createBatchedForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {createSeaWater} from './sawane-water-surface.mjs?v=waterSwash2';
-import {paintSeaShore} from './water-edge.mjs?v=waterSwash2';
+import {createSeaWater} from './sawane-water-surface.mjs?v=waterSwash3';
+import {paintSeaShore} from './water-edge.mjs?v=waterSwash3';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import * as T from './assets/three.mjs';
