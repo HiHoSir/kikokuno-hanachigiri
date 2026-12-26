@@ -13,7 +13,7 @@ test('joined actor sails on the same hull, never water height, and lands on a di
   const first=V.voyagePose(0,returning,start,passenger),last=V.voyagePose(V.VOYAGE_SECONDS,returning,start,passenger);
   assert.ok(first.passenger);assert.deepEqual([first.passenger.x,first.passenger.z,first.passenger.y],[passenger.x,passenger.z,passenger.y]);
   assert.ok(walkable(last.passenger.x,last.passenger.z,.16,true));assert.ok(Math.hypot(last.hero.x-last.passenger.x,last.hero.z-last.passenger.z)>.7);
-  for(let t=1.30;t<V.VOYAGE_SECONDS-1.30;t+=.15){const f=V.voyagePose(t,returning,start,passenger);const p=f.passenger,dx=p.x-f.boat.x,dz=p.z-f.boat.z;assert.ok(Math.abs(Math.hypot(dx,dz)-.79)<.001);assert.ok(Math.abs(dx*Math.sin(f.boat.yaw)+dz*Math.cos(f.boat.yaw))<.001);assert.equal(p.y,f.hero.y);assert.equal(p.moving,false);}
+  for(let t=1.30;t<V.VOYAGE_SECONDS-1.30;t+=.15){const f=V.voyagePose(t,returning,start,passenger);const p=f.passenger,dx=p.x-f.boat.x,dz=p.z-f.boat.z;assert.ok(Math.abs(Math.hypot(dx,dz)-Math.abs(V.LAKE_SEAT_SLOTS[0]))<.001);assert.deepEqual([p.x,p.z,p.y],[V.boatSeat(f.boat,0).x,V.boatSeat(f.boat,0).z,V.boatSeat(f.boat,0).y]);assert.equal(p.seated,true);assert.ok(Math.abs(dx*Math.sin(f.boat.yaw)+dz*Math.cos(f.boat.yaw))<.001);assert.equal(p.y,f.hero.y);assert.equal(p.moving,false);}
  }
 });
 test('return-to-Hizuki occupies flee slot only while a previous live ally command exists',()=>{

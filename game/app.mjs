@@ -1,7 +1,7 @@
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER} from './wind-tengu-event.mjs?v=partyPolish1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {mountShirotae} from './tenyo-shirotae.mjs?v=partyPolish1';
+import {mountShirotae} from './tenyo-shirotae.mjs?v=boatMotion1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=partyPolish1';
@@ -40,7 +40,7 @@ import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=pa
 import {isEarthZone,earthAction,walkEarth,earthWalkable,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=seamlessWorld1';
 import {loadClayTextures} from './clay-scenery.mjs?v=bridgeVillageSeparate1';
 import {buildEarthScene} from './earth-scene.mjs?v=windShop2';
-import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=partyPolish1';
+import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
 import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=windShop2';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
@@ -121,7 +121,7 @@ import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flas
 import {ambience} from './ambience.mjs?v=partyPolish1';
 import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=partyPolish1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=boatMotion1';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 const updateFieldCompass=createFieldCompass($('field-compass'));
@@ -319,7 +319,7 @@ function updatePartyRig(display,time,dt,boatFrame=null){
   speed=Math.hypot(dx,dz)/Math.max(.016,dt);
   heading=speed>.025?Math.atan2(dx,dz):partyRig.root.rotation.y;
  }
- partyRig.follow(p,y??battleFloor(p.x,p.z),heading,speed,time,visible);
+ partyRig.follow(p,y??battleFloor(p.x,p.z),heading,speed,time,visible,Boolean(boatFrame?.passenger?.seated));
  if(skirmish)partyRig.battleGesture(skirmish.state.mode,phaseLab(skirmish.state,skirmish.t),skirmish.state.enemyTarget,reduce);
  if(frameProbe)game.dataset.partyMotion=partyRig.motion();
  if(frameProbe)game.dataset.partyPose=JSON.stringify({x:p.x,z:p.z,y:y??battleFloor(p.x,p.z),boat:Boolean(boatFrame?.passenger),hand:partyRig.handWorldPosition()});
@@ -1248,6 +1248,7 @@ function action(){
  }
  if(s?.id==='boat-cross'||s?.id==='boat-return'){
   const returning=s.id==='boat-return';
+  hero3d?.prepareRow().catch(error=>console.warn('Rowing preparation:',error));
   dialogue([['緋月',returning?'舟で村へ戻ろう。':'舟を借りて、湖の向こうへ渡ろう。']],()=>{
    const p=hasShirotae()?partyTrail.position(1):null;
    voyage={returning,start:{...hero},elapsed:0,passengerStart:p?{...p,y:battleFloor(p.x,p.z)}:null};arrivalCaption.hide();clear();
@@ -1775,6 +1776,8 @@ function frame(now){
   if(skirmish)game.dataset.battleMotion=battleClip?(heroDodging?'dodge':skirmish.state.mode):'world';
   if(battleClip){
    game.dataset.battleClip=jumpClip?'leap-'+combatJump.stage:battleClip;
+  }else if(boatFrame?.sailing&&hero3d.row(reduce ? .18 : boatFrame.rowPhase,boatFrame.bearing,now)){
+   game.dataset.motion='row';
   }else if(teaPose!==null){
    hero3d.root.position.y=foundations.house.porch+.003;
    const c=hero3d.tea(teaPose,TEA_SEAT.angle,now);

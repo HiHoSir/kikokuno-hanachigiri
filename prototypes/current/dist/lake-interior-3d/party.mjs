@@ -1,4 +1,4 @@
-import {mountShirotae} from '../../../../game/tenyo-shirotae.mjs?v=partyPolish1';
+import {mountShirotae} from '../../../../game/tenyo-shirotae.mjs?v=boatMotion1';
 import {createInteriorPartyTrail,partyCompanionIds} from '../../../../game/interior-party.mjs?v=interiorParty1';
 import {toPlan,toWorld} from './plans.mjs?v=partyPolish1';
 import {blocksResident} from './residents.mjs?v=partyPolish1';

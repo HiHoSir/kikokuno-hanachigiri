@@ -1,3 +1,4 @@
+import {decodeRowMotion,sampleRowMotion,createPaddle} from './hizuki-row-motion.mjs';
 import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
 import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=partyPolish1';
@@ -53,7 +54,8 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
  root.userData.eyePaint=!!eyeMap;
  const from=new Float32Array(points.array.length);
  let lastMode='',blend=1,lastAt=-Infinity,pending=0;
- let teaMotion,teaPromise,combat,walkMean,walkStride;
+ let teaMotion,teaPromise,combat,walkMean,walkStride,rowMotion,rowPromise;
+ const paddle=createPaddle(),rowEndpoints=new Float32Array(6);root.add(paddle.root);
  const cup=new Float32Array(5);
  const refreshGeometry=()=>{
   points.needsUpdate=true;
@@ -72,9 +74,20 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
    })
    .catch(e=>{teaPromise=null;throw e;});
  }
- return {root,prepareTea,prepareCombat(){
+ function prepareRow(){
+  return rowPromise??=fetch(new URL('./assets/hizuki-c2-row.bin',import.meta.url)).then(r=>{if(!r.ok)throw Error('No rowing animation');return r.arrayBuffer();}).then(buffer=>{rowMotion=decodeRowMotion(buffer,points.count);waist.applyFrames(rowMotion.frames,rowMotion.width,rowMotion.scale);return rowMotion;}).catch(e=>{rowPromise=null;throw e;});
+ }
+ return {root,prepareTea,prepareRow,row(phase,angle,now){
+  if(!rowMotion)return false;
+  root.rotation.y=angle;
+  if(lastMode!=='row'||now-lastAt>(software?43:30)){
+   lastMode='row';lastAt=now;sampleRowMotion(rowMotion,phase,points.array,rowEndpoints);refreshGeometry();paddle.update(rowEndpoints);
+  }
+  return true;
+ },prepareCombat(){
   return loadFieldCombat(waist).then(data=>combat??=mountFieldCombat(root,points.array,refreshGeometry,software,data));
  },battle(mode,elapsed,acted,angle,now,reduced){
+  paddle.hide();
   const active=combat?.sample(mode,elapsed,acted,now,reduced);
   if(active){root.rotation.y=angle;lastMode='combat';lastAt=now;}
   return active;
@@ -98,6 +111,7 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
   root.rotation.y=angle;lastMode='combat';lastAt=now;
   return combat.step(kind,progress,walkStride,walkMean,now);
  },endBattle(){combat?.hide();},tea(t,angle,now){
+  paddle.hide();
   const entering=lastMode!=='tea';
   lastMode='tea';root.rotation.y=angle;
   if(entering||now-lastAt>=(software?38:25)){
@@ -105,6 +119,7 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
   }
   return cup;
  },update(mode,phase,angle,dt,now){
+  paddle.hide();
   if(lastMode!==mode){blend=lastMode?0:1;from.set(points.array);lastMode=mode;}
   root.rotation.y+=Math.atan2(Math.sin(angle-root.rotation.y),Math.cos(angle-root.rotation.y))*Math.min(1,dt*24+.05);
   pending+=dt;

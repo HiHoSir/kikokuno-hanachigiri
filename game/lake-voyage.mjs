@@ -19,6 +19,15 @@ export const farClear=(x,z,r=0)=>x>=FAR_PIER.start-r-1&&x<=34+r&&Math.abs(z-farZ
 const clamp=v=>Math.min(1,Math.max(0,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 export const VOYAGE_SECONDS=9.2;
 const BOARD=1.25, WATER=1.04;
+// Measured bench centers in lakeside-pier.mjs. Slots and capacity belong to
+// the hull rather than to individual named characters; a future larger hull
+// can supply further seat centers without altering the riding motion.
+export const LAKE_SEAT_SLOTS=Object.freeze([-.42,.43]);
+export function boatSeat(boat,index){
+ const slot=(boat.seatSlots??LAKE_SEAT_SLOTS)[index];if(slot===undefined)return null;
+ const x=typeof slot==='number'?slot:slot.x,z=typeof slot==='number'?0:slot.z??0,face=typeof slot==='number'?(index===0?-Math.PI/2:Math.PI/2):slot.bearing??Math.PI/2;
+ return {x:boat.x+x*Math.cos(boat.yaw)+z*Math.sin(boat.yaw),z:boat.z-x*Math.sin(boat.yaw)+z*Math.cos(boat.yaw),y:WATER+.045,bearing:boat.yaw+face};
+}
 const mix=(a,b,t)=>a+(b-a)*t;
 export function voyagePose(elapsed,returning,start,passengerStart=null){
  const from=returning?FAR_BOAT:LAKE_BOAT,to=returning?LAKE_BOAT:FAR_BOAT;
@@ -28,8 +37,8 @@ export function voyagePose(elapsed,returning,start,passengerStart=null){
  const yaw=t<.16?rotation(from.yaw,heading,smooth(t/.16)):t>.84?rotation(heading,to.yaw,smooth((t-.84)/.16)):heading;
  const boat={x:mix(from.x,to.x,along),z:mix(from.z,to.z,along),yaw,moving:t>0&&t<1};
  let hero={x:boat.x,z:boat.z,y:WATER+.045};
- const travelYaw=Math.atan2(to.x-from.x,to.z-from.z);
- let bearing=travelYaw,moving=false;
+ let bearing=boat.yaw+Math.PI/2,moving=false;
+ const sailing=elapsed>=BOARD&&elapsed<VOYAGE_SECONDS-BOARD;
  if(elapsed<BOARD){
   const u=smooth(elapsed/BOARD);hero={x:mix(start.x,from.x,u),z:mix(start.z,from.z,u),y:mix(PIER.top,WATER+.045,u)+.16*Math.sin(Math.PI*u)};
   bearing=Math.atan2(from.x-start.x,from.z-start.z);moving=true;
@@ -40,18 +49,23 @@ export function voyagePose(elapsed,returning,start,passengerStart=null){
  // The companion uses the boat's local stern position (the hull's floor
  // is above the water). During entry/exit interpolate from/to a dry dock.
  // Never feed the boat path into the normal ground-following trail.
- let passenger;
- if(passengerStart){
-  const seat={x:boat.x-.79*Math.cos(boat.yaw),z:boat.z+.79*Math.sin(boat.yaw),y:WATER+.045};
-  passenger={...seat,bearing:travelYaw,moving:false};
+ const starts=Array.isArray(passengerStart)?passengerStart:passengerStart?[passengerStart]:[];
+ // No placeholder riders. The current hull has two physical benches; a
+ // future four-person party must use a larger hull with three passenger
+ // seat definitions, reported explicitly rather than silently overlapping.
+ const capacityExceeded=starts.length>LAKE_SEAT_SLOTS.length;
+ const passengers=starts.slice(0,LAKE_SEAT_SLOTS.length).map((start,index)=>{
+  const seat=boatSeat(boat,index);
+  let passenger={...seat,moving:false,seated:true};
   if(elapsed<BOARD){
-   const u=smooth(elapsed/BOARD);passenger={x:mix(passengerStart.x,seat.x,u),z:mix(passengerStart.z,seat.z,u),y:mix(passengerStart.y,seat.y,u)+.16*Math.sin(Math.PI*u),bearing:Math.atan2(seat.x-passengerStart.x,seat.z-passengerStart.z),moving:true};
+   const u=smooth(elapsed/BOARD);passenger={x:mix(start.x,seat.x,u),z:mix(start.z,seat.z,u),y:mix(start.y,seat.y,u)+.16*Math.sin(Math.PI*u),bearing:Math.atan2(seat.x-start.x,seat.z-start.z),moving:true};
   }else if(elapsed>=VOYAGE_SECONDS-BOARD){
-   const u=smooth((elapsed-(VOYAGE_SECONDS-BOARD))/BOARD),land={x:end.x+(returning?-.88:.88),z:end.z};
+   const u=smooth((elapsed-(VOYAGE_SECONDS-BOARD))/BOARD),land={x:end.x+(returning?-.88:.88)*(index+1),z:end.z};
    passenger={x:mix(seat.x,land.x,u),z:mix(seat.z,land.z,u),y:mix(seat.y,PIER.top,u)+.16*Math.sin(Math.PI*u),bearing:Math.atan2(land.x-seat.x,land.z-seat.z),moving:u<1};
   }
- }
- return {boat,hero,bearing,moving,done:elapsed>=VOYAGE_SECONDS,...(passenger?{passenger}:{})};
+  return passenger;
+ });
+ return {boat,hero,bearing,moving,sailing,rowPhase:Math.max(0,elapsed-BOARD)/1.35,done:elapsed>=VOYAGE_SECONDS,passengers,capacityExceeded,...(passengers[0]?{passenger:passengers[0]}:{})};
 }
 export const TRACE_PAGES=[
  ['緋月','ここにも、花びらが二枚刻まれてる。'],
