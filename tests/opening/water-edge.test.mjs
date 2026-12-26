@@ -24,7 +24,7 @@ test('coastal impacts are sampled from intersected land triangles, steep shores 
  assert.equal(edge.shoreImpactSites({...args,heights:make(1.4,-20)}).length,0);
  const lee=edge.shoreImpactSites({...args,heights:make(1.4,0,-1)});assert(lee.length>0&&lee.every(q=>q.strength<sites[0].strength),'swell still breaks against steep lee shores, but weaker than windward');
  const batch=edge.makeCoastalImpact(sites,{time:{value:0},soft:false});
- assert(batch.isMesh);assert.equal(batch.material.depthWrite,false);assert(batch.geometry.attributes.position.count<=sites.length*24);
+ assert(batch.isMesh);assert.equal(batch.material.depthWrite,false);assert(batch.geometry.attributes.position.count<=sites.length*64);
  assert(batch.geometry.attributes.impactSeed.count===batch.geometry.attributes.position.count);
  const shader={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <color_fragment>'};
  batch.material.onBeforeCompile(shader);assert.match(shader.vertexShader,/impactAge/);assert.match(shader.fragmentShader,/impactFade/);
@@ -56,7 +56,7 @@ test('real connected wind field carries actual signed coastal distance and spars
    for(let i=0;i<a.count;i++){assert.equal(a.getY(i),1);positive||=a.getX(i)>0;negative||=a.getX(i)<0;}
   }
   if(o.name==='wind-shore-foam'){
-   impact++;assert(o.userData.shoreImpact.count<=24);assert.equal(o.geometry.attributes.position.count,o.userData.shoreImpact.count*24);
+   impact++;assert(o.userData.shoreImpact.count<=24);assert.equal(o.geometry.attributes.position.count,o.userData.shoreImpact.count*64);assert.equal(o.geometry.index.count,o.userData.shoreImpact.count*96);
   }
  });assert(coast&&impact&&positive&&negative);assert(impact<=coast);
 });
@@ -82,4 +82,25 @@ test('a crest never floats alone offshore: foam has a connected bank-side wash a
   assert.ok(q.wash>=.24,'shore-connected water behind the advancing crest');
  }
  assert.match(edge.seaShoreGLSL,/shoreFoamEnvelope\(d,phase,windy\)/);
+});
+
+test('wind spray is an indexed bank-anchored droplet and mist cloud, never an opaque triangular shard',()=>{
+ const site={x:1,y:0,z:2,inX:1,inZ:0,strength:.9,phase:.4,length:1};
+ const clock={value:1},q=edge.makeCoastalImpact([site],{time:clock}),g=q.geometry;
+ assert.equal(g.attributes.position.count,64);assert.equal(g.index.count,96);
+ const uv=g.getAttribute('impactCorner'),p=g.attributes.position,shape=g.attributes.impactShape;
+ assert.equal(uv.count,64);assert.equal(shape.count,64);
+ for(let i=0;i<64;i+=4){
+  assert.deepEqual(Array.from({length:4},(_,k)=>[uv.getX(i+k),uv.getY(i+k)]),[[-1,-1],[1,-1],[1,1],[-1,1]]);
+  for(let k=1;k<4;k++)assert.deepEqual([p.getX(i+k),p.getY(i+k),p.getZ(i+k)],[p.getX(i),p.getY(i),p.getZ(i)]);
+ }
+ assert.equal(Array.from({length:16},(_,k)=>shape.getW(k*4)).filter(w=>w===1).length,2);
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <project_vertex>',fragmentShader:'#include <color_fragment>'};
+ q.material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.coastalWindTime,clock);
+ assert.match(shader.vertexShader,/impactCorner/);assert.match(shader.vertexShader,/viewVelocity/);
+ assert.match(shader.fragmentShader,/dot\(impactUV,impactUV\)/);
+ assert.match(shader.fragmentShader,/smoothstep/);assert.match(shader.fragmentShader,/discard/);
+ assert.equal(q.material.depthWrite,false);
+ const soft=edge.makeCoastalImpact([site],{soft:true});assert(soft.geometry.attributes.position.count>=18);assert(!soft.geometry.attributes.impactCorner);
 });

@@ -125,46 +125,100 @@ export function shoreImpactSites({x0,z0,dx,dz,nx,nz,waterY=0,heights,limit=24,wi
  return sites;
 }
 
-// Sparse bursts: narrow painted shards at each real contact, moved
-// by a shared fixed-cost shader rather than spawning particles or updating
-// meshes each frame. The normal pushes them off rock and the exported wind
-// pushes them downwind. The envelope remains inside the real bank vicinity.
+// One bounded batch per coastal chunk. Each impact is a short-lived
+// surface jet, fine elliptical droplets and dispersing, low-alpha mist.
+// The two triangles of each quad are never visible as geometry: the
+// analytic alpha mask paints a rounded silhouette inside the quad.
 export function makeCoastalImpact(sites,{time={value:0},soft=false}={}){
  if(!sites.length)return null;
- const positions=[],colors=[],seeds=[];
- const tint=new T.Color(0xe2f2f2);
+ const positions=[],colors=[],seeds=[],corners=[],shapes=[],indices=[];
+ const tint=new T.Color(0xe2f2f2),mistTint=new T.Color(0xc8e4e4);
+ const push=(p,c)=>{positions.push(...p);colors.push(c.r,c.g,c.b);};
  for(const q of sites){
   const {x,y,z,inX,inZ,strength,phase}=q,tx=-inZ,tz=inX;
-  for(let k=0;k<(soft?1:8);k++){
-   const salt=hash(x,z,k+17),side=(salt-.5)*Math.min(.68,q.length*.9),w=.068+.09*salt;
-   const px=x-inX*.12+tx*side,pz=z-inZ*.12+tz*side;
-   const tip=soft?.10:.08+.27*hash(x,z,k+7),rise=soft?.025:.16+.34*salt;
-   const verts=[[px-tx*w,y+.025,pz-tz*w],[px+tx*w,y+.025,pz+tz*w],[px-inX*tip+tx*w*.23,y+rise,pz-inZ*tip+tz*w*.23]];
-   for(const p of verts){positions.push(...p);colors.push(tint.r,tint.g,tint.b);seeds.push((phase+k*.079)%1,strength*(.67+.33*salt),inX,inZ);}
+  if(soft){
+   // A small water-surface foam patch for software rendering; no floating
+   // polygon flakes in the low-cost non-shader fallback.
+   for(let k=0;k<8;k++){
+    const a=k*Math.PI/4,b=(k+1)*Math.PI/4,px=x-inX*.18,pz=z-inZ*.18;
+    push([px,y+.026,pz],tint);
+    for(const f of [a,b])push([px+tx*Math.cos(f)*.25+inX*Math.sin(f)*.12,y+.026,pz+tz*Math.cos(f)*.25+inZ*Math.sin(f)*.12],mistTint);
+   }
+   continue;
+  }
+  for(let k=0;k<16;k++){
+   const mist=k>=14,salt=hash(x,z,k+17),launch=hash(x,z,k+71),speed=hash(x,z,k+7);
+   const side=(salt-.5)*Math.min(.92,q.length*1.1);
+   const px=x-inX*.18+tx*side,pz=z-inZ*.18+tz*side;
+   const radius=mist?.20+.12*salt:.036+.074*hash(x,z,k+44);
+   const height=mist?.27+.18*salt:.46+1.18*launch;
+   const travel=mist?.40+.32*speed:.48+1.04*speed;
+   const base=positions.length/3;
+   for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    push([px,y+.045,pz],mist?mistTint:tint);
+    corners.push(u,v);shapes.push(radius,height,travel,mist?1:0);
+    seeds.push((phase+k*.079)%1,strength*(.72+.28*salt),inX,inZ);
+   }
+   indices.push(base,base+1,base+2,base,base+2,base+3);
   }
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- g.setAttribute('impactSeed',new T.Float32BufferAttribute(seeds,4));g.computeBoundingSphere();g.boundingSphere.radius+=2.4;
- const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:soft?.52:.89,depthWrite:false,side:T.DoubleSide});
  if(!soft){
-  mat.customProgramCacheKey=()=> 'shore-impact-waterSwash3';
+  g.setIndex(indices);
+  g.setAttribute('impactSeed',new T.Float32BufferAttribute(seeds,4));
+  g.setAttribute('impactCorner',new T.Float32BufferAttribute(corners,2));
+  g.setAttribute('impactShape',new T.Float32BufferAttribute(shapes,4));
+ }
+ g.computeBoundingSphere();g.boundingSphere.radius+=soft?.3:3.6;
+ const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:soft?.32:.88,depthWrite:false,side:T.DoubleSide});
+ if(!soft){
+  mat.customProgramCacheKey=()=> 'shore-impact-waterSpray4';
   mat.onBeforeCompile=shader=>{
    shader.uniforms.coastalWindTime=time;
-   shader.vertexShader='uniform float coastalWindTime; attribute vec4 impactSeed; varying float impactFade;\n'+shoreCycleGLSL+shader.vertexShader.replace('#include <project_vertex>',`
+   shader.vertexShader=`uniform float coastalWindTime;
+    attribute vec4 impactSeed,impactShape; attribute vec2 impactCorner;
+    varying vec2 impactUV; varying float impactFade,impactMist;
+    `+shoreCycleGLSL+shader.vertexShader.replace('#include <project_vertex>',`
     float phase=shorePhase(position.xz,coastalWindTime,1.);
-    float impactAge=clamp((phase-.46-impactSeed.x*.035)/.38,0.,1.);
-    float crest=sin(impactAge*3.14159265);
-    float burst=impactSeed.y;
-    vec2 outward=-impactSeed.zw*.95;
-    vec2 carry=vec2(${COASTAL_WIND_DIR[0]},${COASTAL_WIND_DIR[1]})*.95;
-    transformed.xz+=(outward+carry)*impactAge*burst;
-    transformed.y+=crest*(.64+1.22*burst);
-    impactFade=crest*burst;
-    #include <project_vertex>`);
-   shader.fragmentShader='varying float impactFade;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=impactFade;');
+    float mist=impactShape.w,burst=impactSeed.y,seed=impactSeed.x;
+    float impactAge=clamp((phase-mix(.46,.43,mist)-seed*.072)/mix(.35,.46,mist),0.,1.);
+    float arc=4.*impactAge*(1.-impactAge);
+    vec2 tangent=vec2(-impactSeed.w,impactSeed.z);
+    vec2 outward=(-impactSeed.zw+tangent*(seed-.5)*.85)*impactShape.z*burst;
+    vec2 carry=vec2(${COASTAL_WIND_DIR[0]},${COASTAL_WIND_DIR[1]})*(.70+impactShape.z*.42);
+    transformed.xz+=outward*impactAge+carry*impactAge*impactAge;
+    transformed.y+=arc*impactShape.y*burst;
+    // Align fine water streaks with projected ballistic motion. Mist is
+    // broader and stays close to the breaking lip of the wave.
+    vec2 drift=outward+2.*carry*impactAge;
+    vec3 velocity=vec3(drift.x,4.*(1.-2.*impactAge)*impactShape.y*burst,drift.y);
+    vec3 viewVelocity=mat3(modelViewMatrix)*velocity;
+    vec2 axis=viewVelocity.xy+vec2(.0001,.0001);
+    axis/=max(length(axis),.0001);
+    axis=mix(axis,vec2(0.,1.),mist*.70);
+    vec2 normal=vec2(axis.y,-axis.x);
+    float size=impactShape.x*mix(.85+impactAge*.35,1.+impactAge*1.5,mist);
+    float stretch=mix(1.25+min(length(viewVelocity.xy)*.18,.85),.68,mist);
+    vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
+    mvPosition.xy+=size*(normal*impactCorner.x+axis*impactCorner.y*stretch);
+    gl_Position=projectionMatrix*mvPosition;
+    impactUV=impactCorner;
+    impactMist=mist;
+    impactFade=smoothstep(.0,.085,impactAge)*(1.-smoothstep(.48,1.,impactAge))*burst*mix(1.,.37,mist);
+   `);
+   shader.fragmentShader=`varying vec2 impactUV; varying float impactFade,impactMist;
+`+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float r2=dot(impactUV,impactUV);
+    float rounded=1.-smoothstep(.30,.94,r2);
+    float mistEdge=1.-smoothstep(.02,.98,r2);
+    // Soft alpha falloff hides the quad edges without a blur pass.
+    float mask=mix(rounded,mistEdge*mistEdge,impactMist);
+    diffuseColor.a*=impactFade*mask;
+    if(diffuseColor.a<.012)discard;
+   `);
   };
  }
  const mesh=new T.Mesh(g,mat);mesh.name='wind-shore-foam';mesh.renderOrder=9;
- mesh.userData.shoreImpact={count:sites.length,soft};return mesh;
+ mesh.userData.shoreImpact={count:sites.length,soft,particlesPerSite:soft?0:16};return mesh;
 }
