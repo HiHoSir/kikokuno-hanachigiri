@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
-import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterSpray4';
+import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterPresence1';
 
 // Shared reflected sky approximation, using the exact visible panorama and
 // cloud phase. The reflected view ray is distorted by small surface waves.
@@ -100,11 +100,28 @@ const sunOnWater=` vec3 sunOnWater(vec3 p,float fast){
   float fresnel=pow(1.-max(viewDir.y,0.),4.);
   return vec3(1.,.91,.66)*sunCatch*(.15+.85*openSky)+vec3(.08,.115,.115)*fresnel*(.35+.65*openSky);
  }`;
-// Equal to the approved clay spring shallow-water transmission. All new
-// outdoor profiles use the same alpha curve; only flow/reflection differ.
+// Keep the approved underground spring's transmission. Outdoors the
+// floor is still visible in shallows, but the surface has its own optical
+// body even at small depths (especially the compressed-scale field lake).
 const springTransmission=`float springAlpha(float depthMix,float lace){
  return mix(.25,.70,depthMix)+.11*lace;
 }`;
+const outdoorProfiles=Object.freeze({
+ lake:[.49,.98,.90,.995],brook:[.38,.91,.95,.98],
+ pool:[.38,.95,1.35,.99],paddy:[.36,.60,.45,.72]
+});
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+export function outdoorWaterOpacity(kind,depth,viewY=1,gleam=0){
+ const [low,high,range,cap]=outdoorProfiles[kind];
+ return Math.min(cap,low+(high-low)*smooth(.025,range,depth)+.16*(1-Math.max(0,Math.min(1,viewY)))**3+.07*Math.max(0,Math.min(1,gleam)));
+}
+const waterProfileGLSL=kind=>'vec4('+outdoorProfiles[kind].map(v=>v.toFixed(3)).join(',')+')';
+const outdoorTransmission=`
+ float outdoorWaterAlpha(float depth,float viewY,float gleam,vec4 profile){
+  float grazing=pow(1.-clamp(viewY,0.,1.),3.);
+  return min(profile.w,mix(profile.x,profile.y,smoothstep(.025,profile.z,depth))+.16*grazing+.07*clamp(gleam,0.,1.));
+ }
+`;
 export function createSawaneWater({ink=false,reflection=true,clearShallows=false,lightDir=new T.Vector3(-22,28,14)}={}){
  const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,transparent:clearShallows,depthWrite:!clearShallows,opacity:clearShallows?.72:1,uniforms:{...daylightUniforms(),clock:{value:0},gate:{value:0},brook:{value:0},reflection:{value:reflection?1:0},lightDir:{value:lightDir.clone().normalize()}},vertexShader:`
  varying vec3 p; varying vec3 col;
@@ -114,7 +131,7 @@ export function createSawaneWater({ink=false,reflection=true,clearShallows=false
  uniform float clock,gate,brook,reflection;uniform vec3 lightDir;varying vec3 p,col;
 ${sunOnWater}
  ${daylightReflectionGLSL}
- ${clearShallows?'varying float vWaterDepth; '+springTransmission+quietShoreGLSL:''}
+ ${clearShallows?'varying float vWaterDepth; '+outdoorTransmission+quietShoreGLSL:''}
  void main(){
   bool river=p.x>10.9;
   if(brook>.5){
@@ -123,7 +140,7 @@ ${sunOnWater}
    vec3 baseWet=mix(vec3(.048,.18,.163),vec3(.15,.34,.283),.52+.34*curl);
    vec3 brookColor=daylightWater(mix(baseWet,col,.20)+glimmer*vec3(.05,.078,.072)+sunOnWater(p,1.),p,.50,1.35);
    ${clearShallows?'brookColor=shoreQuietLace(brookColor,p,vWaterDepth,clock,.62,1.5,0.);':''}
-   gl_FragColor=vec4(brookColor,${clearShallows?'springAlpha(smoothstep(.05,1.35,vWaterDepth),glimmer*.5)':'1.'});
+   gl_FragColor=vec4(brookColor,${clearShallows?'outdoorWaterAlpha(vWaterDepth,normalize(cameraPosition-p).y,glimmer*.5,'+waterProfileGLSL('brook')+')':'1.'});
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    return;
@@ -141,7 +158,7 @@ ${sunOnWater}
   water += (tonal-dot(water,vec3(.27,.55,.18)))*.68;
   water+=sunOnWater(p,river?1.:.20);
   if(gate>.5 && p.z < -1.8 && p.z > -4.5)water+=.035*lace;
-  ${clearShallows?'float alpha=springAlpha(smoothstep(.05,1.35,vWaterDepth),lace);':''}
+  ${clearShallows?'float alpha=outdoorWaterAlpha(vWaterDepth,normalize(cameraPosition-p).y,lace,river?'+waterProfileGLSL('brook')+':'+waterProfileGLSL('paddy')+');':''}
   ${clearShallows?`if(!river){
    // Quiet reflected sky and narrow moving threads at the surface; the
    // wet soil and submerged stems remain visible instead of painted green.
@@ -152,7 +169,7 @@ ${sunOnWater}
    float film=.08+.13*shallowSky;
    water=mix(water,vec3(.57,.75,.77),film);
    water+=vec3(.18,.22,.21)*waterline*.44;
-   alpha=clamp(alpha+.05*shallowSky+.045*waterline,.25,.48);
+   alpha=min(.72,alpha+.025*shallowSky+.035*waterline);
   }`:''}
   water=daylightWater(${ink?'mix(water,vec3(.18,.46,.42),.27)':'water'},p,river?.54:.56,river?1.3:.45);
   gl_FragColor=vec4(water,${clearShallows?'alpha':'1.'});
@@ -211,6 +228,7 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
    ${sunOnWater}
    ${daylightReflectionGLSL}
    ${springTransmission}
+   ${outdoorTransmission}
    #if WATER_MODE != 3
    ${quietShoreGLSL}
    #endif
@@ -259,6 +277,11 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
      #elif WATER_MODE == 0
       float depth=smoothstep(.35,7.5,vWaterDepth);
       water=mix(water,vec3(.035,.18,.21),depth*.30);
+      // Lake water needs a recognizable cool body over the warm terrain.
+      // The overworld compresses its true bed depth to about one metre.
+      float opticalDepth=smoothstep(.04,1.35,vWaterDepth);
+      water=mix(water,mix(vec3(.105,.39,.43),vec3(.035,.18,.26),opticalDepth),.62);
+      water+=vec3(.018,.035,.046)*broad;
      #endif
      water=mix(water,vec3(.045,.22,.23),shadow*.25*strength);
      water=mix(water,vec3(.83,.94,.89),strength*(lace*.65+glint*.25));
@@ -271,11 +294,17 @@ export function createRegionalWater(kind,lightDir=new T.Vector3(-22,28,14),optio
       float caustic=smoothstep(.86,.985,sin(q.x*15.8+.7*sin(q.y*8.9))*sin(q.y*14.2+.9*cos(q.x*9.6)));
       water=mix(water,vec3(.38,.61,.57),shallow*.27*(1.-caveStill*.48));
       water=mix(water,vec3(.89,.96,.86),shallow*(caustic*.34+lace*.20)*(1.-caveStill*.68));
-      alpha=clamp(mix(.30,.96,depthMix)+shallow*(.28*lace+.16*glint+.14*caustic),.25,.97);
-      if(caveStill>.5){water=mix(water,vec3(.035,.20,.20),.42);alpha=springAlpha(depthMix,lace);}
-      // Preserve the cave's clear transmission near the visible bed; over
-      // genuinely deep water return to a solid body instead of showing void.
-      if(springClarity>.5)alpha=mix(springAlpha(depthMix,lace),1.,smoothstep(1.35,2.8,vWaterDepth));
+      float surfaceLight=lace*.65+glint*.35;
+      #if WATER_MODE == 0
+       alpha=outdoorWaterAlpha(vWaterDepth,normalize(cameraPosition-p).y,surfaceLight,${waterProfileGLSL('lake')});
+      #elif WATER_MODE == 1
+       alpha=outdoorWaterAlpha(vWaterDepth,normalize(cameraPosition-p).y,surfaceLight,${waterProfileGLSL('brook')});
+      #else
+       alpha=outdoorWaterAlpha(vWaterDepth,normalize(cameraPosition-p).y,surfaceLight,${waterProfileGLSL('pool')});
+      #endif
+      if(caveStill>.5){water=mix(water,vec3(.035,.20,.20),.42);alpha=springAlpha(depthMix,lace);
+       if(springClarity>.5)alpha=mix(alpha,1.,smoothstep(1.35,2.8,vWaterDepth));}
+
      }
      if(caveStill<.5){
       float deepReflection=smoothstep(.03,1.5,vWaterDepth);

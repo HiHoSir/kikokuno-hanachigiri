@@ -173,7 +173,7 @@ export function makeCoastalImpact(sites,{time={value:0},soft=false}={}){
  g.computeBoundingSphere();g.boundingSphere.radius+=soft?.3:3.6;
  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:soft?.32:.88,depthWrite:false,side:T.DoubleSide});
  if(!soft){
-  mat.customProgramCacheKey=()=> 'shore-impact-waterSpray4';
+  mat.customProgramCacheKey=()=> 'shore-impact-waterPresence1';
   mat.onBeforeCompile=shader=>{
    shader.uniforms.coastalWindTime=time;
    shader.vertexShader=`uniform float coastalWindTime;

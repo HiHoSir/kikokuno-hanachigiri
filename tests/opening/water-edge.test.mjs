@@ -104,3 +104,32 @@ test('wind spray is an indexed bank-anchored droplet and mist cloud, never an op
  assert.equal(q.material.depthWrite,false);
  const soft=edge.makeCoastalImpact([site],{soft:true});assert(soft.geometry.attributes.position.count>=18);assert(!soft.geometry.attributes.impactCorner);
 });
+
+import * as waterSurface from '../../game/sawane-water-surface.mjs';
+import {deepLake,LAKE} from '../../game/overland.mjs';
+test('field lake remains visibly water at its actual shallow terrain depths, not a transparent grass basin',()=>{
+ assert.equal(typeof waterSurface.outdoorWaterOpacity,'function');const {outdoorWaterOpacity}=waterSurface;const depths=[];
+ for(let x=-1;x<16;x+=.5)for(let z=-28;z<-6;z+=.5)if(deepLake(x,z)<0){
+  const d=LAKE-overlandFloor(x,z,overlandGrid(false));if(d>0)depths.push(d);
+ }
+ depths.sort((a,b)=>a-b);
+ const median=depths[Math.floor(depths.length/2)];
+ assert.ok(median>.4&&median<.8);
+ assert.ok(outdoorWaterOpacity('lake',median,.4,.1)>=.77);
+ assert.ok(outdoorWaterOpacity('lake',1.35,.4,0)>=.94);
+ assert.ok(outdoorWaterOpacity('lake',.08,.4,0)<.70);
+});
+test('surface presence is tuned by water type; shallow streams and paddies remain translucent, sea and cave retain existing profiles',()=>{
+ assert.equal(typeof waterSurface.outdoorWaterOpacity,'function');const {outdoorWaterOpacity}=waterSurface;for(const kind of ['lake','brook','pool','paddy']){
+  const near=outdoorWaterOpacity(kind,.12,.7,.1),far=outdoorWaterOpacity(kind,.12,.12,.1);
+  assert.ok(near>=.35&&near<=.78,kind);assert.ok(far>near,kind+' grazing-angle surface');
+  assert.ok(outdoorWaterOpacity(kind,.6,.7,0)>near);
+ }
+ assert.ok(outdoorWaterOpacity('paddy',.1,.7,0)<.58);
+ const lake=createRegionalWater('lake',undefined,{clearShallows:true,springClarity:true});
+ const cave=createRegionalWater('pool',undefined,{clearShallows:true,caveStill:true});
+ assert.match(lake.fragmentShader,/outdoorWaterAlpha\(vWaterDepth/);
+ assert.match(cave.fragmentShader,/caveStill>.5/);
+ assert.match(createSawaneWater({clearShallows:true}).fragmentShader,/outdoorWaterAlpha\(vWaterDepth/);
+ assert.equal(createSeaWater().transparent,false);
+});

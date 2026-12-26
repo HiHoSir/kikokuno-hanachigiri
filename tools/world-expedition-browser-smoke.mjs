@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {GATES} from '../game/world-atlas-connections.mjs';
 import {VILLAGE_RETURN,VILLAGE_GATE} from '../game/overland.mjs';
+import {PIER_LOOK} from '../game/lake-voyage.mjs';
+import {BROOK_FORD} from '../game/northeast-field.mjs';
 import {WIND_BRIDGE,toContinuousWorld} from '../game/wind-field-model.mjs';
 import {explorationLens,localExplorationPose} from '../game/walking-camera.mjs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html').href;
@@ -321,7 +323,37 @@ for(const [name,engine] of engines){
   assert.match(await page.locator('#line').evaluate(e=>{const n=e.cloneNode(true);n.querySelectorAll('rt,rp').forEach(r=>r.remove());return n.textContent;}),/石碑/);
   await page.locator('#line').tap();
   assert.deepEqual(errors,[]);
-  console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug OK');
+  // Inspect the actual render of the shared water family, not a special
+  // isolated shader demo. Each scene uses a real checkpoint or an existing
+  // story preview, the production camera, and the same mobile graphics.
+  const waterCases=[
+   {name:'lake-low',zone:'lake',point:PIER_LOOK,resolved:false},
+   {name:'lake-restored',zone:'lake',point:PIER_LOOK,resolved:true,portrait:true},
+   {name:'sawane-paddy',zone:'valley',point:{x:-4,z:9}},
+   {name:'sawane-stream',zone:'valley',point:{x:9.3,z:-3}},
+   {name:'foothill-brook',zone:'field',point:{x:BROOK_FORD.x-1.05,z:BROOK_FORD.z}},
+   {name:'shrine-shallows',zone:'tenyo',preview:'tenyo'},
+   {name:'cave-spring',zone:'clay',preview:'earth-cave-spring'}
+  ];
+  for(const waterCase of waterCases){
+   await freshWindPage('water surface '+waterCase.name);
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   page.on('console',m=>{if(m.type()==='error'&&/shader error|validation error|shader compilation|gl_invalid_operation/i.test(m.text()))errors.push(m.text());});
+   if(!waterCase.preview)await page.addInitScript(slot=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify(slot)),{
+    version:1,zone:waterCase.zone,...waterCase.point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,
+    mizuchiSeen:waterCase.resolved??false,mizuchiResolved:waterCase.resolved??false,handled:waterCase.resolved?['mizuchi-boss']:[],heart:150,money:100
+   });
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced&v=waterPresence1'+(waterCase.preview?'&preview='+waterCase.preview:''));
+   await page.locator('#game[data-ready=true]').waitFor({timeout:120000});
+   if(!waterCase.preview)await page.locator('#opening-resume:not([disabled])').tap({timeout:60000});
+   await page.locator('#game[data-zone='+waterCase.zone+'][data-x][data-z]').waitFor({timeout:90000});
+   await page.waitForTimeout(900);
+   console.log(name+' water surface '+waterCase.name,await game.evaluate(e=>({zone:e.dataset.zone,x:e.dataset.x,z:e.dataset.z,restored:e.dataset.mizuchiResolved})));
+   await page.screenshot({path:'test-results/'+name+'-water-'+waterCase.name+'.png'});
+   if(waterCase.portrait){await page.setViewportSize({width:393,height:852});await page.waitForTimeout(600);await page.screenshot({path:'test-results/'+name+'-water-'+waterCase.name+'-portrait.png'});}
+   assert.deepEqual(errors,[]);
+  }
+  console.log(name+' world atlas walking, ferry, ship, air, unlock, orientation, exploration debug and water surfaces OK');
  }finally{await ctx.close();await browser.close();}
 }
 
