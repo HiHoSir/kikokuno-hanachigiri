@@ -112,7 +112,7 @@ export function windFloor(p){
  return u+v<=1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);
 }
 export const WIND_LANDMARKS=Object.freeze([
- {id:'wind-village',kind:'village',name:'風の里',...WIND_VILLAGE},
+ {id:'wind-village',kind:'village',name:'橋守の村・東側',...WIND_VILLAGE},
  {id:'wind-shrine',kind:'shrine',name:'風の社',...WIND_SHRINE},
  {id:'wind-cape',kind:'lookout',name:'風見の岬',...WIND_LOOKOUT},
  {id:'wind-dock',kind:'port',name:'船着場',...WIND_DOCK}

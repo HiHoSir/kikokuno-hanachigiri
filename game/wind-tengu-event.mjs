@@ -1,4 +1,4 @@
-import {WIND_BRIDGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=partyPolish1';
+import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=partyPolish1';
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 const dx=WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,dz=WIND_BRIDGE.b.z-WIND_BRIDGE.a.z;
 export const WIND_BRIDGE_LENGTH=Math.hypot(dx,dz),WIND_TENGU='wind-tengu',WIND_TENGU_TRIGGER=WIND_BRIDGE_LENGTH*.42;
@@ -19,4 +19,53 @@ export function windTenguEvent(zone,from,to,flags){
 }
 export const WIND_GUARD_PAGES=Object.freeze([['橋守','その装束は……風の巫女さまではありませんか！'],['白妙','はい。橋に吹く風の異変を確かめに来ました。'],['橋守','巫女さまがご一緒ならば、橋をお開けしましょう。どうかお気をつけて。']]);
 export const WIND_TENGU_BEFORE=Object.freeze([['天狗','待て！　この橋を渡ることは許さぬ！'],['白妙','お待ちください。なぜ風を荒らすのですか？'],['天狗','人の子らに、風のことなど分かるものか！'],['緋月','……話を聞いてくれそうにない。白妙、行こう！']]);
-export const WIND_TENGU_AFTER=Object.freeze([['天狗','……なぜだ。昔は、風と共に笑っていたではないか……。'],['白妙','何があったのでしょう……。向こうの村で、話を聞いてみましょう。']]);
+// A won-but-unbound legacy save can return to the bridge without fighting again.
+export function windTenguAftermathEvent(zone,from,to,flags){
+ if((flags&(WIND_FLAGS.won|WIND_FLAGS.bond))!==WIND_FLAGS.won)return null;
+ const event=windTenguEvent(zone,from,to,flags&~WIND_FLAGS.won);
+ if(!event)return null;
+ const atlas=zone==='world'?toWindAtlas(to):to,{along}=bridgeCoordinates(atlas);
+ // Choose the far side of the player even when a legacy save already
+ // stands inside the crossing band. Dialogue must not put the boss on top.
+ const target=windBridgePoint(along+(along<=WIND_BRIDGE_LENGTH*.5?1:-1)*3.7);
+ return {...event,...(zone==='world'?toContinuousWorld(target):target)};
+
+}
+export const windTenguSurvivesVictory=(id,outcome,debug)=>id===WIND_TENGU&&outcome==='win'&&!debug;
+export const WIND_TENGU_DEPART_SECONDS=3.8;
+export function windTenguAftermathPose(at,phase,age,reduced){
+ if(phase!=='depart')return {...at,mode:'peace',lift:0,reveal:1,done:false};
+ const p=Math.min(1,Math.max(0,age/WIND_TENGU_DEPART_SECONDS));
+ return {...at,x:at.x+ux*p*13,z:at.z+uz*p*13,mode:'depart',lift:p*p*(reduced?5:9),reveal:1,done:p===1};
+}
+export function windChildrenAt(zone){
+ const points=[{x:WIND_VILLAGE.x+.15,z:WIND_VILLAGE.z+1.1},{x:WIND_VILLAGE.x+1.45,z:WIND_VILLAGE.z+.85}];
+ return zone==='world'?points.map(toContinuousWorld):points;
+}
+export function windKitePose(at,age,child=false){
+ const p=Math.min(1,Math.max(0,age/2.8));
+ return {x:at.x+(child?.25:ux*(1-p)*7)+Math.sin(age*2)*.14,z:at.z+(child?.35:uz*(1-p)*7)-.4*Math.sin(Math.PI*p),y:child?2.2+.22*Math.sin(age*2.1):2.5-.65*p+.2*Math.sin(age*3),yaw:(child?Math.atan2(ux,uz):Math.atan2(-uz,ux)-.25)+.26*Math.sin(age*2)};
+}
+export const WIND_TENGU_AFTER=Object.freeze([
+ ['天狗','……なぜだ。昔は、風と共に笑っていたではないか……。'],
+ ['天狗','風の民は帆船に風を受け、海を渡っておった。'],
+ ['天狗','橋ができてからは、わしの風を待つ者もいなくなった。'],
+ ['白妙','……天狗さま。あれは？']
+]);
+export const WIND_TENGU_CRANE=Object.freeze([
+ ['白妙','凧です。糸が切れて、風に乗ってきたようです。'],
+ ['天狗','……凧？']
+]);
+export const WIND_TENGU_CHILDREN=Object.freeze([
+ ['男の子','天狗さま、風をおくれ！'],
+ ['女の子','余った風はお返しするよ！'],
+ ['男の子','わあ、飛んだ！']
+]);
+export const WIND_TENGU_RECONCILE=Object.freeze([
+ ['天狗','……そうか。風を忘れたわけではなかったのだな。'],
+ ['天狗','時代は変わっても、風を追う子らの笑顔は変わらぬ。'],
+ ['白妙','昔と同じでなくても、風との縁は続いているのです。'],
+ ['天狗','わしも昔に戻そうとばかりしておった。すまなかった。'],
+ ['天狗','これからは、あの子らの行く末を見守ろう。'],
+ ['緋月','花結び……風と人の縁を、もう一度。','flower-bond']
+]);

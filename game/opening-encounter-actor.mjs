@@ -5,7 +5,7 @@ import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyScale1';
 import * as T from './assets/three.mjs';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {createTenguModel} from './tengu-3d.mjs?v=bridgeVillageSeparate1';
+import {createTenguModel} from './tengu-3d.mjs?v=tenguBond1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({

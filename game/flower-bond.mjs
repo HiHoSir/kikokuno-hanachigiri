@@ -23,7 +23,7 @@ export function mountFlowerBond(scene,water,at){
  }
  const glow=new T.Mesh(new T.CircleGeometry(.12,32),mat(0xffffe6));core.add(glow);
  const rings=Array.from({length:3},(_,i)=>{const r=new T.Mesh(new T.RingGeometry(.965,1,64),mat(i===1?0xffdbac:0xfff0cf));r.rotation.x=-Math.PI/2;group.add(r);return r;});
- return {update(age,hero,reduce=false){
+ return {dispose(){scene.remove(group);const geometries=new Set();group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);o.material.dispose();}});for(const g of geometries)g.dispose();},update(age,hero,reduce=false){
   group.visible=Number.isFinite(age)&&age>=0&&age<=BOND_SECONDS;
   if(!group.visible||!hero)return;
   const p=clamp(age/BOND_SECONDS),fade=Math.sin(Math.PI*p)**.65;

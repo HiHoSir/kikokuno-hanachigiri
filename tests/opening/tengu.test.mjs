@@ -25,3 +25,11 @@ test('floating feet remain above floor during idle, hit and attack; wings and fa
  assert.ok(tenguModelStats().head.triangles>100);
  a.dispose();
 });
+test('reconciled Tengu lowers his guard and remains alive above the bridge',()=>{
+ const a=createTenguModel(),arm=a.root.getObjectByName('fan-arm'),face=a.root.getObjectByName('tengu-face');
+ a.update({time:1,mode:'battle',attack:1});const attack=arm.rotation.x;
+ a.update({time:1,mode:'peace',reveal:1});
+ assert.ok(a.root.visible);assert.ok(arm.rotation.x>attack+.3);assert.ok(face.rotation.x>0);assert.ok(box(a.root).min.y>0);
+ a.update({time:2,mode:'depart',lift:4,reveal:1});assert.ok(a.root.visible&&box(a.root).min.y>4);
+ a.dispose();
+});

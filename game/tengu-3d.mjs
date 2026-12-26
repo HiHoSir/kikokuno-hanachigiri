@@ -207,6 +207,8 @@ export function createTenguModel({scale=1,soft=false,formId=3}={}){
   armR.rotation.set(.08*Math.sin(time*1.5)-.13*attack,0,-.045+.03*drift);
   held.rotation.set(-.08*attack,0,.31+.13*attack);
   face.rotation.set(.07*hit-.03*attack,0,0);
+  if(mode==='peace'){pose.position.y-=.15;armL.rotation.set(.24,0,-.12);armR.rotation.x=.06;face.rotation.x=.17;left.rotation.z=-.18-.065*flap;right.rotation.z=.18+.065*flap;}
+  if(mode==='depart'){left.rotation.z=-.18-.38*Math.sin(time*4.2);right.rotation.z=.18+.38*Math.sin(time*4.2);armL.rotation.x=.18;pose.rotation.x=-.10;}
   for(const a of actors){const m=a.children[0];m.userData.reveal=reveal;m.userData.heroInBattle=mode==='battle';}
  }
  update();
