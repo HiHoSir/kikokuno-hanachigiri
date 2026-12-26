@@ -13,7 +13,7 @@ import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './lo
 import {buildConnectedWind,buildWindField,buildBridgeVillage} from './wind-field-scene.mjs?v=partyPolish1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=partyPolish1';
 import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=partyPolish1';
-import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,windTeaAction} from './wind-field-text.mjs?v=enemy3dFormation1';
+import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=enemy3dFormation1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
@@ -59,14 +59,14 @@ import {finishRegionalGround} from './sawane-regional-art.mjs?v=partyPolish1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
-import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=thumbUI1';
+import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=partyPolish1';
 import {createLakeRooms} from './lake-rooms.mjs?v=interiorParty1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=partyPolish1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=enemy3dFormation1';
-import {battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=enemy3dFormation1';
+import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=enemy3dFormation1';
 import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=enemy3dFormation1';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=partyPolish1';
@@ -79,7 +79,7 @@ import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=
 import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=enemy3dFormation1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
-import {statusValues} from './status-panel.mjs?v=statuspanel1';
+import {partyStatusView,partyArtView,partyRecovery,partyRestView} from './party-exploration-menu.mjs?v=partyMenu1';
 import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=partyPolish1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=partyPolish1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=partyPolish1';
@@ -284,7 +284,7 @@ const partyTrail=createPartyTrail(1.03);
 const hasShirotae=()=>Boolean(shirotaeProgress&&(windStoryFlags&WIND_FLAGS.joined));
 const windProgress=()=>({earthResolved,lakeCrossed,mizuchiResolved,shirotaeFlags,windFlags:windStoryFlags});
 function partyHealthFull(){
- if(shirotaeProgress){const g=shirotaeGrowth(shirotaeProgress.heart);shirotaeProgress={heart:shirotaeProgress.heart,hp:g.hp,mp:g.mp};}
+ applyPartyPatches(partyRestView(activeFieldParty(),equipment,Infinity,Infinity));
 }
 function syncPartyRig(reset=true){
  if(!hasShirotae()){
@@ -386,7 +386,7 @@ function showCombat(){
   e.disabled=move==='close'?false:party?!partyCommandEnabled(state,move,skirmish.pendingAction):!commandEnabled(state,move);
 
   if(move==='close')setRubyText(e,debugConfig?'検査を終える':state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':event.id===EARTH_BOSS?'番人に近づく':'探索に戻る'));
-  if(move==='heal')setRubyText(e,state.picker==='white'?'回復術　技5':SPELL_NAME+'　技5');
+  if(move==='heal')setRubyText(e,state.picker==='white'?WHITE_ARTS.whiteHeal.name+'　技'+WHITE_ARTS.whiteHeal.cost:SPELL_NAME+'　技5');
   if(['flowerBlade','flowerStorm'].includes(move)){const a=HERO_ARTS[move];setRubyText(e,state.picker==='white'?'風の術　技4':a.name+'　技'+a.cost+(heroStats.level<a.rank?'（'+a.rank+'段）':''));}
   if(Object.hasOwn(ITEM_DEFS,move)){const n=countItem(state,state.picker==='white'?'shirotae':'hizuki',move);setRubyText(e,ITEM_DEFS[move].name+' ×'+n);if(n===0)e.hidden=true;}
  }
@@ -771,15 +771,27 @@ let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleCloc
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
 const browserStorage=()=>{if(debugConfig||exploreDebug||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
-// The currently reachable story has only 緋月. A joining chapter extends
-// this provider with the actually joined actor's base stats and current
-// vitals; all shop, equipment and inventory screens consume the same list.
+// All menus and recovery actions use the joined roster, including each
+// member's own progression, arts and current vitals.
 function activeFieldParty(){
- return [{id:'hizuki',name:'緋月',base:heroGrowth(heart),vitals:combatVitals,
+ return [{id:'hizuki',name:'緋月',heart,base:heroGrowth(heart),vitals:combatVitals,arts:HERO_ARTS,
   portrait:'../prototypes/combat-lab/dist/assets/face-camera/hizuki.webp',
   applyVitals:next=>{combatVitals={...combatVitals,...next};}},
-  ...(hasShirotae()?[{id:'shirotae',name:'白妙',base:shirotaeGrowth(shirotaeProgress.heart),vitals:shirotaeProgress,
+  ...(hasShirotae()?[{id:'shirotae',name:'白妙',heart:shirotaeProgress.heart,base:shirotaeGrowth(shirotaeProgress.heart),vitals:shirotaeProgress,arts:WHITE_ARTS,
    portrait:'../prototypes/combat-lab/dist/assets/face-camera/white.webp',applyVitals:next=>{shirotaeProgress={...shirotaeProgress,...next};}}]:[])];
+}
+function applyPartyPatches(patches){
+ for(const member of activeFieldParty())if(patches[member.id])member.applyVitals(patches[member.id]);
+}
+function partyTeaAction(choice){
+ if(choice!=='rest'){
+  const r=windTeaAction(choice,money,combatVitals,heroGrowth(heart));money=r.money;combatVitals=r.vitals;return r;
+ }
+ const patches=partyRestView(activeFieldParty(),equipment,WIND_TEA_HP,WIND_TEA_MP);
+ if(!Object.keys(patches).length)return {notice:'もう十分に元気だね。'};
+ if(money<WIND_TEA_PRICE)return {notice:'所持金が足りません。'};
+ money-=WIND_TEA_PRICE;applyPartyPatches(patches);
+ return {notice:'お茶で一息ついた。体力と技が回復した。'};
 }
 function liveShopState(kind,location={}){
  const roomZone=location.zone??zone;
@@ -810,7 +822,7 @@ const lakeRooms=createLakeRooms(game,{
   return bought.notice;
  },
  buyItem:id=>{const bought=buyShopItem(money,combatVitals,id,zone);money=bought.money;combatVitals=bought.vitals;return bought.notice;},
- restTea:()=>{const r=windTeaAction('rest',money,combatVitals,heroGrowth(heart));money=r.money;combatVitals=r.vitals;return r.notice;},
+ restTea:()=>partyTeaAction('rest').notice,
  innPrice:INN_PRICE,
  crow:music.playInnCrow,
  hasRecord:()=>Boolean(loadRecord(browserStorage())),
@@ -839,15 +851,60 @@ const menuParty=statusPanel.querySelector('[data-menu-party]');
 let roomMenu=null;
 const canUseMenu=()=>statusPanel.open&&(roomMenu?lakeRooms.active===roomMenu.interior.id:canInspect());
 const canWriteFieldRecord=()=>!roomMenu&&canUseMenu()&&canRecordAt(zone);
-const recoverButtons={magic:statusPanel.querySelector('[data-field-menu-cast]')};
+let statusActor='hizuki',magicActor='hizuki',magicArt=null,magicTargeting=false;
+const statusTabs=statusPanel.querySelector('[data-status-actors]'),magicTabs=statusPanel.querySelector('[data-magic-actors]');
+const magicList=statusPanel.querySelector('[data-magic-list]'),magicTargets=statusPanel.querySelector('[data-magic-targets]'),magicCast=statusPanel.querySelector('[data-field-menu-cast]');
+function memberTabs(container,party,selected,kind,onSelect){
+ container.replaceChildren(...party.map(member=>{
+  const b=document.createElement('button');b.type='button';b.dataset[kind+'Actor']=member.id;
+  b.setAttribute('aria-pressed',String(selected===member.id));setRubyText(b,member.name);
+  b.onclick=()=>{if(canUseMenu())onSelect(member.id);};return b;
+ }));
+}
+function renderStatusMenu(){
+ const party=activeFieldParty(),v=partyStatusView(party,equipment,statusActor);if(!v)return;
+ statusActor=v.member.id;
+ memberTabs(statusTabs,party,statusActor,'status',id=>{statusActor=id;renderStatusMenu();});
+ for(const e of statusPanel.querySelectorAll('[data-field-page="status"] [data-stat]'))setRubyText(e,v.values[e.dataset.stat]);
+}
+function renderMagicMenu(){
+ const party=activeFieldParty(),member=partyStatusView(party,equipment,magicActor)?.member;if(!member)return;
+ magicActor=member.id;memberTabs(magicTabs,party,magicActor,'magic',id=>{magicActor=id;magicArt=null;magicTargeting=false;renderMagicMenu();menuNotice.textContent='';});
+ const arts=partyArtView(party,equipment,magicActor);
+ if(!arts.some(a=>a.id===magicArt)){magicArt=arts.find(a=>a.kind==='heal')?.id??arts[0]?.id??null;magicTargeting=false;}
+ magicList.replaceChildren();
+ for(const art of arts){
+  const row=document.createElement('button'),label=document.createElement('strong'),desc=document.createElement('small');
+  row.type='button';row.dataset.magicArt=art.id;row.className='inventory-row';
+  row.setAttribute('aria-pressed',String(art.id===magicArt));setRubyText(label,art.name+'　技 '+art.cost);
+  setRubyText(desc,art.kind==='heal'?'仲間の体力を回復する。':'戦闘中に使う術。');
+  row.append(label,desc);row.onclick=()=>{if(!canUseMenu())return;magicArt=art.id;magicTargeting=false;renderMagicMenu();menuNotice.textContent='';};magicList.append(row);
+ }
+ if(!arts.length){const p=document.createElement('p');setRubyText(p,'なし');magicList.append(p);}
+ const art=arts.find(a=>a.id===magicArt);
+ magicCast.disabled=!art?.enabled;
+ magicTargets.replaceChildren();magicTargets.hidden=!magicTargeting||!art?.enabled;
+ if(!magicTargets.hidden){
+  const label=document.createElement('p');setRubyText(label,'誰に使いますか？');magicTargets.append(label);
+  for(const id of art.targets){
+   const b=document.createElement('button');b.type='button';b.dataset.magicTarget=id;
+   setRubyText(b,party.find(m=>m.id===id).name);b.onclick=()=>{
+    if(!canUseMenu())return;
+    const current=activeFieldParty(),healed=partyRecovery(current,equipment,magicActor,magicArt,id);if(!healed)return;
+    applyPartyPatches(healed.patches);magicTargeting=false;refreshFieldMenu();
+    setRubyText(menuNotice,current.find(m=>m.id===id).name+'の体力が '+healed.amount+' 回復した。');
+   };magicTargets.append(b);
+  }
+  const b=document.createElement('button');b.type='button';setRubyText(b,'やめる');b.onclick=()=>{magicTargeting=false;renderMagicMenu();};magicTargets.append(b);
+ }
+}
+magicCast.onclick=()=>{if(canUseMenu()&&!magicCast.disabled){magicTargeting=true;renderMagicMenu();}};
 function refreshFieldMenu(){
  const allowed=!roomMenu&&canRecordAt(zone);
  recordButton.disabled=!allowed;
  suspendButton.disabled=false;
  $('record-help').textContent=['inn',BRIDGE_INN].includes(roomMenu?.interior.id)?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
- const grown=equippedHero(heart,equipment);
- const values={...statusValues(grown,combatVitals),heart:String(heart),next:grown.next===null?'上限':String(grown.next),money:money+' 両',items:'緋月 '+carriedTotal(combatVitals)+'/'+CARRY_LIMIT+' 個・ふくろあり'};
- for(const value of statusPanel.querySelectorAll('[data-stat]'))value.textContent=values[value.dataset.stat];
+ setRubyText(statusPanel.querySelector('[data-stat=money]'),money+' 両');
  const keyList=statusPanel.querySelector('[data-bond-instruments]');
  const keys=bondInstruments({mizuchiResolved,earthResolved});
  keyList.replaceChildren(...keys.map(item=>{const li=document.createElement('li');setRubyText(li,item.name);li.title=item.description;return li;}));
@@ -856,7 +913,7 @@ function refreshFieldMenu(){
   const stats=equippedActor(member.base,equipment,member.id);
   return {...member,level:stats.level,hp:member.vitals.hp,maxHp:stats.hp,mp:member.vitals.mp,maxMp:stats.mp};
  }));
- for(const [kind,button] of Object.entries(recoverButtons))button.disabled=!fieldRecovery(kind,grown,combatVitals);
+ renderStatusMenu();renderMagicMenu();
  renderInventoryMenu();
  renderEquipmentMenu();
 }
@@ -934,19 +991,9 @@ function renderEquipmentMenu(){
   setRubyText(menuNotice,name+(id?'を装備した。':'に戻した。'));
  }});
 }
-for(const [kind,button] of Object.entries(recoverButtons)){
- button.onclick=()=>{
-  if(!canUseMenu())return;
-  const next=fieldRecovery(kind,heroGrowth(heart),combatVitals);
-  if(!next)return;
-  const gained=next.hp-combatVitals.hp;combatVitals=next;
-  refreshFieldMenu();fieldMenu.focus();
-  menuNotice.textContent='体力が '+gained+' 回復した。';
- };
-}
 function openFieldMenu(room=null){
  if(statusPanel.open||roomMenu||!(room?lakeRooms.active===room.interior.id:canInspect()))return false;
- roomMenu=room;clear();inventorySelection={location:'hizuki',id:null,operation:null};equipmentSelection={actor:'hizuki',slot:'weapon'};
+ roomMenu=room;clear();statusActor=magicActor='hizuki';magicArt=null;magicTargeting=false;inventorySelection={location:'hizuki',id:null,operation:null};equipmentSelection={actor:'hizuki',slot:'weapon'};
  refreshFieldMenu();menuNotice.textContent='';fieldMenu.reset();game.dataset.commandMenu='';
  statusPanel.showModal();fieldMenu.focus();
  return true;
@@ -1118,8 +1165,7 @@ teaOptions.addEventListener('click',event=>{
  const b=event.target.closest('button[data-wind-tea]');
  if(!b||!isWindTeaChoice())return;
  event.stopPropagation();
- const r=windTeaAction(b.dataset.windTea,money,combatVitals,heroGrowth(heart));
- money=r.money;combatVitals=r.vitals;
+ const r=partyTeaAction(b.dataset.windTea);
  const partner=talk.npcId;closeDialog();
  if(r.notice){dialog('茶屋の主人',[r.notice]);talk.npcId=partner;}
 });
@@ -1232,8 +1278,9 @@ function action(){
  const resident=zone==='lake'?residentTalk(s?.id,mizuchiResolved):null;
  if(resident){dialog(resident.who,resident.lines);return;}
  if(s?.id==='hamlet'){
-  const rested=villagerRelief(money,combatVitals,heroGrowth(heart));
-  const shared=rested!==combatVitals;combatVitals=rested;
+  const party=activeFieldParty(),patches={};
+  for(const member of party){const rested=villagerRelief(money,member.vitals,equippedActor(member.base,equipment,member.id));if(rested!==member.vitals)patches[member.id]={hp:rested.hp,mp:rested.mp};}
+  const shared=Object.keys(patches).length>0;applyPartyPatches(patches);
   const beat=lakeClueBeat('hamlet',lakeClues,{shared,stoneSeen,restored:mizuchiResolved});lakeClues=beat.next;
   dialog(beat.who,beat.lines);return;
  }

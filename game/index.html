@@ -10,7 +10,7 @@
 #story #wind-tea-options button{position:static;min-height:44px;min-width:96px;padding:6px 12px;border:1px solid #baaf87;border-radius:6px;background:#35483d;color:#f6efda;font:inherit;touch-action:manipulation}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
 #skirmish-vitals[data-party]{display:grid;gap:.15rem;width:100%;font-size:.76rem;line-height:1.25}.party-battle-vitals{display:block;white-space:nowrap}
-</style><link rel="stylesheet" href="./shop-menu.css?v=windShop2"><link rel="stylesheet" href="./exploration-menu.css?v=classicShop1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=tapAction1"></head>
+</style><link rel="stylesheet" href="./shop-menu.css?v=windShop2"><link rel="stylesheet" href="./exploration-menu.css?v=partyMenu1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=tapAction1"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
 <canvas id="view" aria-description="画面をタップして話す・調べる。縦持ちはドラッグで移動します" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="pointer-events:none"></canvas>
@@ -51,14 +51,15 @@
    <div class="menu-page" data-field-page="items" hidden><h3 tabindex="-1">道具</h3><div class="inventory-tabs" aria-label="所持品の場所"><button type="button" data-inventory-tab="hizuki">緋月の所持品</button><button type="button" data-inventory-tab="bag">ふくろ</button></div><div class="inventory-scroll"><p data-stat="items"></p><div data-inventory-list></div><h4>大切な物</h4><ul data-bond-instruments></ul></div><div class="inventory-actions"><button type="button" data-inventory-use disabled>使う</button><button type="button" data-inventory-transfer disabled>渡す</button></div><div data-inventory-targets class="inventory-targets" hidden></div></div>
    <div class="menu-page" data-field-page="status" hidden>
     <h3 tabindex="-1">強さ</h3>
-    <dl><div><dt>攻撃力</dt><dd data-stat="atk"></dd></div><div><dt>守備力</dt><dd data-stat="def"></dd></div>
+    <div data-status-actors class="party-select-tabs" role="group" aria-label="仲間を選ぶ"></div>
+    <dl><div><dt>段</dt><dd data-stat="level"></dd></div><div><dt>体力</dt><dd data-stat="hp"></dd></div><div><dt>技</dt><dd data-stat="mp"></dd></div><div><dt>攻撃力</dt><dd data-stat="atk"></dd></div><div><dt>守備力</dt><dd data-stat="def"></dd></div>
         <div><dt>素早さ</dt><dd data-stat="speed"></dd></div><div><dt>術力</dt><dd data-stat="spellPower"></dd></div>
         <div><dt>心の数</dt><dd data-stat="heart"></dd></div><div><dt>次の段まで</dt><dd data-stat="next"></dd></div></dl>
    </div>
    <div class="menu-page" data-field-page="settings" hidden><h3 tabindex="-1">設定</h3>
     <button id="bgm" type="button" aria-pressed="false">BGMを聴く</button><button id="sound" type="button" aria-pressed="false">環境音 切</button><button id="furigana" type="button" aria-pressed="true">ルビ 表示</button>
    </div>
-   <div class="menu-page" data-field-page="magic" hidden><h3 tabindex="-1">術</h3><p>つむぎ　技 5</p><p>緋月の体力を回復する。</p><button type="button" data-field-menu-cast>使う</button></div>
+   <div class="menu-page" data-field-page="magic" hidden><h3 tabindex="-1">術</h3><div data-magic-actors class="party-select-tabs" role="group" aria-label="仲間を選ぶ"></div><div data-magic-list></div><div class="magic-actions"><button type="button" data-field-menu-cast>使う</button></div><div data-magic-targets class="inventory-targets" hidden></div></div>
    <div class="menu-page" data-field-page="equipment" hidden><h3 tabindex="-1">装備</h3><div data-equipment-body class="equipment-view"></div></div>
    <div class="menu-page" data-field-page="record" hidden><h3 tabindex="-1">記録</h3><p id="record-help"></p><button id="write-record" type="button">記録する</button></div>
    <div class="menu-page" data-field-page="suspend" hidden><h3 tabindex="-1">中断</h3><p>ここから再開できるようにして、タイトルへ戻ります。旅の記録は上書きしません。</p><button id="suspend" type="button">中断する</button></div>
@@ -99,6 +100,6 @@
 </aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=boatMotion1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=partyMenu1"></script></body></html>
 
 

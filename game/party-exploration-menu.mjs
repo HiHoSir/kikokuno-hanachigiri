@@ -1,0 +1,37 @@
+// One joined roster describes the state shown by Strength, Arts and recovery.
+// The real actor's progression and equipped stats are never borrowed from the leader.
+import {equippedActor} from './equipment.mjs?v=windShop2';
+import {statusValues} from './status-panel.mjs?v=statuspanel1';
+import {spellHealing} from './combat-arts.mjs?v=enemy3dFormation1';
+export function partyStatusView(party,equipment,selected){
+ const member=party.find(m=>m.id===selected)??party[0];
+ if(!member)return null;
+ const stats=equippedActor(member.base,equipment,member.id);
+ return {member,stats,values:{level:String(stats.level),...statusValues(stats,member.vitals),heart:String(member.heart??0),next:stats.next===null?'上限':String(stats.next)}};
+}
+export function partyArtView(party,equipment,selected){
+ const source=partyStatusView(party,equipment,selected);if(!source)return [];
+ const {member,stats}=source;
+ return Object.entries(member.arts??{}).filter(([,art])=>stats.level>=art.rank).map(([id,art])=>{
+  const targets=art.kind==='heal'&&member.vitals.hp>0&&member.vitals.mp>=art.cost?party.filter(to=>to.vitals.hp>0&&to.vitals.hp<equippedActor(to.base,equipment,to.id).hp).map(to=>to.id):[];
+  return {id,...art,targets,enabled:targets.length>0};
+ });
+}
+export function partyRecovery(party,equipment,sourceId,artId,targetId){
+ const source=party.find(m=>m.id===sourceId),target=party.find(m=>m.id===targetId);
+ if(!source||!target)return null;
+ const art=partyArtView(party,equipment,sourceId).find(a=>a.id===artId);
+ if(!art?.targets.includes(targetId))return null;
+ const caster=equippedActor(source.base,equipment,source.id),recipient=equippedActor(target.base,equipment,target.id);
+ const amount=Math.min(recipient.hp-target.vitals.hp,spellHealing(caster.spellPower));
+ const patches={[sourceId]:{mp:source.vitals.mp-art.cost}};
+ patches[targetId]={...patches[targetId],hp:target.vitals.hp+amount};
+ return {amount,patches};
+}
+export function partyRestView(party,equipment,hp,mp){
+ return Object.fromEntries(party.flatMap(member=>{
+  const max=equippedActor(member.base,equipment,member.id),v=member.vitals;
+  const next={hp:Math.min(max.hp,v.hp+hp),mp:Math.min(max.mp,v.mp+mp)};
+  return next.hp===v.hp&&next.mp===v.mp?[]:[[member.id,next]];
+ }));
+}

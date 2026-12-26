@@ -41,7 +41,7 @@ export function bindExplorationMenu(panel){
  const note=panel.querySelector('[data-menu-note]');
  let page='',selected=0,detail=0;
  const activePane=()=>panes.find(node=>node.dataset.fieldPage===page);
- const choices=()=>page?Array.from(activePane().querySelectorAll('button:not([disabled]):not([hidden])')):entries;
+ const choices=()=>page?Array.from(activePane().querySelectorAll('button:not([disabled]):not([hidden])')).filter(button=>!button.closest('[hidden]')):entries;
  function paint(focus=false){
   panel.dataset.menuPage=page||'root';
   // Portrait detail pages replace the category grid; landscape keeps it visible.
@@ -73,7 +73,7 @@ export function bindExplorationMenu(panel){
   if(!page){panel.close();return;}
   page='';detail=0;note.textContent='';paint(true);
  }
- function accept(){choices()[page?detail:selected]?.click();}
+ function accept(){const buttons=choices();buttons[Math.min(page?detail:selected,buttons.length-1)]?.click();}
  entries.forEach((button,index)=>{
   button.addEventListener('click',()=>openCommand(index));
   button.addEventListener('focus',()=>{if(!page)selected=index;});

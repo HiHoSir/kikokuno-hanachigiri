@@ -53,8 +53,9 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
    });
    // Old camera is enabled only by this intercepted test module, not a
    // runtime setting or a new map-specific camera in the shipped game.
-   await page.route('**/game/overland.mjs?v=fieldFocus2',async route=>{
+   await page.route(url=>url.pathname.endsWith('/game/overland.mjs'),async route=>{
     const response=await route.fetch(),body=await response.text();
+    assert.ok(body.includes('export function lookOverland(p,y,aspect){'),'comparison hook must exist in current module');
     await route.fulfill({response,body:body.replace('export function lookOverland(p,y,aspect){','export function lookOverland(p,y,aspect){if(globalThis.__qaOriginalField)return overlandBattleBasePose(p,y,aspect);')});
    });
   }
