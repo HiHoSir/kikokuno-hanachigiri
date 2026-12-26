@@ -1,3 +1,4 @@
+import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -9,7 +10,7 @@ import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=rockPaint1';
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=rockPaint1';
-import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=contactGrade1';
+import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=npcShared1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=rockPaint1';
 import {placeShopSigns} from './shop-signs.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
@@ -302,7 +303,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   mat.setAttribute('color',v);surface.geometry=mat;
   mat.computeBoundingBox();
   const hat=new T.Mesh(new T.CylinderGeometry(.075,.305,.14,12),wood(0xb3965c));hat.position.set(0,mat.boundingBox.max.y-.035,.026);turn.add(hat);
-  npc.root.position.set(VILLAGER.x,h(VILLAGER.x,VILLAGER.z),VILLAGER.z);npc.root.rotation.y=.51;scene.add(npc.root);
+  npc.root.position.set(VILLAGER.x,h(VILLAGER.x,VILLAGER.z),VILLAGER.z);npc.root.rotation.y=.51;scene.add(npc.root);registerNpcFacing(scene,'hamlet',npc.root,.51);
   bodies.push({x:VILLAGER.x,z:VILLAGER.z,rx:.27,rz:.24});
  }
  if(npc||residentMode){
@@ -490,7 +491,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   houseForeground(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(actor?[actor]:[]),h);
   updateLakeLevel(restored);updateBoat(t,restored,actor,voyage);
   town?.update(partyClock??t,actor,canPatrol,partyClock!==undefined,partyPaused);
-  if(npc&&actor&&near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);
+  if(npc&&actor){if(scene.userData.npcFacingManaged)npc.update(t,0);else if(near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);}
   if(last>=0&&Math.abs(t-last)<.055&&restored===waterVisualState)return;
   last=t;waterVisualState=restored;updateRegionalWater(lakeMesh.material,t,restored);for(const [o] of streamMeshes)updateRegionalWater(o.material,t,restored);wheel.rotation.z=(restored?1:-1)*t*.52;
   for(let i=0;i<20;i++){

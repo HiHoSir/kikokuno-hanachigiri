@@ -1,3 +1,4 @@
+import {registerNpcFacing,npcFacingYaw} from './npc-conversation.mjs?v=npcShared1';
 // The approved Shirotae-Motion-v4 rig, reduced for mobile rather than
 // replaced with a directional image. Retains the original skin, materials
 // and three authored animation clips.
@@ -32,7 +33,7 @@ function skinMaterial(old,soft){
 }
 export function mountShirotae(scene,height,soft=false){
  const n=SHIROTAE_POSITION,root=new T.Group();root.name='tenyo-shirotae';root.position.set(n.x,height(n.x,n.z)+.025,n.z);root.rotation.y=SHRINE_YAW;
- scene.add(root);
+ scene.add(root);registerNpcFacing(scene,'tenyo-shirotae',root,SHRINE_YAW);
  let ready=false,mixer=null,idle=null,bow=null,previous=null,wanted=SHRINE_YAW;
  if(typeof document!=='undefined'){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -54,7 +55,7 @@ export function mountShirotae(scene,height,soft=false){
    const box=new T.Box3().setFromObject(model,true),size=box.getSize(new T.Vector3()),scale=SHIROTAE_MODEL.height/size.y;
    if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid Shirotae height');
    model.scale.multiplyScalar(scale);model.position.y-=box.min.y*scale;
-   root.add(model);root.rotation.y=wanted;ready=true;
+   root.add(model);if(!scene.userData.npcFacingManaged)root.rotation.y=wanted;ready=true;
   }).catch(error=>console.warn('Shirotae model:',error));
  }
  return {...n,root,isReady:()=>ready,greet(){
@@ -64,8 +65,7 @@ export function mountShirotae(scene,height,soft=false){
   if(!hero)return;
   wanted=shirotaeYaw(hero);
   const dt=previous===null?0:Math.max(0,Math.min(t-previous,.1));previous=t;
-  const angle=Math.atan2(Math.sin(wanted-root.rotation.y),Math.cos(wanted-root.rotation.y));
-  root.rotation.y+=angle*(1-Math.exp(-dt*8));
+  if(!scene.userData.npcFacingManaged)root.rotation.y=npcFacingYaw(root.rotation.y,wanted,n,hero,false,dt);
   if(mixer)mixer.update(dt);
  }};
 }

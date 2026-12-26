@@ -1,7 +1,8 @@
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom} from './room-entrances.mjs?v=roadTeaRoom1';
 import {windWalkable,continuousWalkable,restoreWindRoadPosition} from './wind-field-model.mjs?v=natureAir1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=worldPreserve1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=treasure1';
-import {EARTH_HOUSES,isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
+import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=inspectReach1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
@@ -22,7 +23,6 @@ export const RECORD_KEY='hanachigiri:story:record';
 export function canRecordAt(zone,room=null){
  return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn');
 }
-const rooms=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable]]);
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
@@ -115,10 +115,14 @@ function validate(record,restore=false,garden=false){
  if(rescueLoss!==undefined&&(!Number.isSafeInteger(rescueLoss)||rescueLoss<0||rescueLoss>Math.floor(MAX_MONEY/4)
      ||!inn||zone!==inn.zone||x!==inn.x||z!==inn.z))return null;
  if(interior!==undefined&&(
-  (zone!=='lake'&&zone!=='earth')||rescueLoss!==undefined||!(zone==='earth'?EARTH_HOUSES.some(p=>p.id===interior?.id):rooms.has(interior?.id))||
+  rescueLoss!==undefined||!roomPlotFor(zone,interior?.id)||
   ![interior.x,interior.z,interior.heading].every(Number.isFinite)||
   Math.abs(interior.x)>10000||Math.abs(interior.z)>10000
  ))return null;
+ if(isWindTeaRoom(zone,interior?.id)){
+  const door=roomExteriorPoint(zone,interior.id);
+  if(!lakeCrossed||!earthResolved||Math.hypot(x-door.x,z-door.z)>.50)return null;
+ }
  const limits=heroGrowth(heart);
  if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>CARRY_LIMIT))return null;

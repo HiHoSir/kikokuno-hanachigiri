@@ -1,3 +1,4 @@
+import {checkWindTeaRoom} from './wind-tea-room-browser.mjs';
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -274,6 +275,7 @@ for(const [name,engine] of engines){
   await page.locator('#game[data-road-camera-weight="0.000"][data-yaw="-0.390"]').waitFor({timeout:35000});
   assert.equal(JSON.parse(await game.getAttribute('data-field-camera')).fov,72);assert.ok(intermediate,'camera must blend, not cut');
   await drive(junction);await drive(yard);await page.waitForTimeout(800);await assertLocalRoadView();
+  await checkWindTeaRoom(page,name,game);
   await freshWindPage('bridge monument');await windStart('windmonument');
   await page.locator('#game[data-at="wind-bridge-monument"]').waitFor({timeout:90000});await assertLocalRoadView();
   await page.screenshot({path:'test-results/'+name+'-wind-monument.png'});

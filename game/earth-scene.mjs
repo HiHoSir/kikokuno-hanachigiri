@@ -1,3 +1,4 @@
+import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
@@ -16,7 +17,7 @@ import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
 import {placeShopSigns} from './shop-signs.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=contactGrade1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=npcShared1';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
@@ -253,7 +254,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   solids.push({x:x+1.7,z,rx:.49,rz:.36});
   // Occupants use the established base meshes. Pose is neutral; they look toward the player.
   if(typeof document!=='undefined')for(const p of EARTH_RESIDENTS)loadLakeResidentModel(p).then(({geometry,texture})=>{
-   const model=celActor(geometry,3,p.wardrobe?false:soft,null,texture);if(p.wardrobe)fitWardrobe(model,geometry,p.wardrobe);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;const shadow=makeContactShadow(.30,.20,soft);placeContactShadow(shadow,p.x,p.z,model.position.y,height);scene.add(model,shadow);people.push({model,p,shadow});
+   const model=celActor(geometry,3,p.wardrobe?false:soft,null,texture);if(p.wardrobe)fitWardrobe(model,geometry,p.wardrobe);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;const shadow=makeContactShadow(.30,.20,soft);placeContactShadow(shadow,p.x,p.z,model.position.y,height);scene.add(model,shadow);people.push({model,p,shadow});registerNpcFacing(scene,p.id,model,p.yaw,{enabled:()=>!storyConversation});
   }).catch(e=>console.warn('earth resident',e));
   for(const p of EARTH_RESIDENTS)solids.push({x:p.x,z:p.z,rx:.23,rz:.23});
  }else if(cave){
@@ -414,7 +415,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
     placeContactShadow(shadow,p.x,p.z,model.position.y,height);
     if(storyConversation&&(p.id==='potter'||p.id==='earth-traveller')){
      const other=storyBellFocus?EARTH_DISPLAY_BELL:EARTH_RESIDENTS.find(q=>q.id===(p.id==='potter'?'earth-traveller':'potter'));model.rotation.y=Math.atan2(other.x-p.x,other.z-p.z);
-    }else if(!storyConversation&&hero&&Math.hypot(hero.x-p.x,hero.z-p.z)<1.8)model.rotation.y=Math.atan2(hero.x-p.x,hero.z-p.z);
+    }else if(!scene.userData.npcFacingManaged&&!storyConversation&&hero&&Math.hypot(hero.x-p.x,hero.z-p.z)<1.8)model.rotation.y=Math.atan2(hero.x-p.x,hero.z-p.z);
    }
    clayBell?.userData.ring(performance.now()/1000-bellAt);
    smoke.forEach(({o:m,chimney,i})=>{const u=(t*.26+i/6)%1;m.visible=restored;m.position.set(chimney.x+u*.7,chimney.y+u*2.5,chimney.z+u*.22);m.scale.setScalar(.75+u*2.1);m.material.opacity=restored?.22*Math.sin(Math.PI*u):0;});

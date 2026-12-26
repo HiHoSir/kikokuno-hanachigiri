@@ -1,3 +1,4 @@
+import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 // Lightweight permanent roadside sites, in the existing continuous scene.
 // Only the same approved village actor bases are loaded, on approach.
@@ -7,7 +8,7 @@ import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {WIND_STOPS,stopBlocks,roadResidentFacing} from './wind-road-stops.mjs?v=roadNpcFacing1';
+import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=roadNpcFacing1';
 import {windFloor,windTerrain} from './wind-field-model.mjs?v=natureAir1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -156,7 +157,7 @@ function monument(root){
 }
 const modelCache=new Map();
 function actorModel(n){
- const key=n.asset;if(!modelCache.has(key))modelCache.set(key,import('./lake-residents.mjs?v=lakeDoorSpace1').then(m=>m.loadLakeResidentModel(n,true)).catch(e=>{console.warn('Roadside resident',n.id,e);return null;}));
+ const key=n.asset;if(!modelCache.has(key))modelCache.set(key,import('./lake-residents.mjs?v=npcShared1').then(m=>m.loadLakeResidentModel(n,true)).catch(e=>{console.warn('Roadside resident',n.id,e);return null;}));
  return modelCache.get(key);
 }
 export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null}={}){
@@ -193,17 +194,13 @@ export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null}={}){
       const cap=new T.Mesh(new T.ConeGeometry(.30,.18,16),celMaterial({color:0xb59a62,side:T.DoubleSide}));
       cap.position.y=data.geometry.boundingBox.max.y+.035;cap.name='traveler-straw-hat';o.add(cap);
      }
-     root.add(o);a.o=o;
+     root.add(o);a.o=o;registerNpcFacing(scene,n.id,o,n.yaw,{position:()=>({x:n.x+ox,z:n.z+oz}),enabled:()=>o.visible&&root.visible});
     }).catch(e=>console.warn(e));
    }
    for(const a of row.people)if(a.o)a.o.visible=Math.hypot(hero.x-a.n.x-ox,hero.z-a.n.z-oz)<19;
    if(visible)fade(t,cam,[hero],height);
   }
  }
- function faceConversation(hero,partner,dt,reduce){
-  for(const row of rows)for(const a of row.people)if(a.o?.visible)
-   a.o.rotation.y=roadResidentFacing(a.o.rotation.y,a.n,hero,partner,ox,oz,dt,reduce);
- }
  const facingSnapshot=()=>Object.fromEntries(rows.flatMap(row=>row.people.filter(a=>a.o).map(a=>[a.n.id,{yaw:a.o.rotation.y,home:a.n.yaw,x:a.n.x+ox,z:a.n.z+oz}])));
- return {setHandled,update,positions,faceConversation,facingSnapshot,readyCount:()=>rows.reduce((n,row)=>n+row.people.filter(a=>a.o).length,0)};
+ return {setHandled,update,positions,facingSnapshot,readyCount:()=>rows.reduce((n,row)=>n+row.people.filter(a=>a.o).length,0)};
 }

@@ -3,7 +3,7 @@ import {createForegroundClearance} from './foreground-clearance.mjs?v=foreground
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {furiganaEnabled} from './furigana.mjs?v=battleEvade1';
-import {mountShirotae} from './tenyo-shirotae.mjs?v=inspectReach1';
+import {mountShirotae} from './tenyo-shirotae.mjs?v=npcShared1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=rockPaint1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=rockPaint1';
 import * as T from './assets/three.mjs';

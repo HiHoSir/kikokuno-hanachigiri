@@ -1,3 +1,4 @@
+import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -543,7 +544,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   const work=openingStory&&kind==='farmer'?buildWaterwork(elderGeometry[kind],soft):null;
   const model=placeValleyElder(work?.geometry??elderGeometry[kind],kind==='farmer'?3:4,soft);
   if(work)model.root.add(work.rake);
-  model.root.position.set(x,surfaceHeight(x,z,cell)+.013,z);model.root.rotation.y=angle;scene.add(model.root);
+  model.root.position.set(x,surfaceHeight(x,z,cell)+.013,z);model.root.rotation.y=angle;scene.add(model.root);registerNpcFacing(scene,kind,model.root,angle);
   shadow(scene,x,z,.32,.22,cell,soft); return {...model,work};
  });
  let glance=[0,0],lastWork=-Infinity,lastWorkState=null;
@@ -568,7 +569,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
     // The stick and caught branches move together while he clears the ditch.
     snag.position.set(snagX+(work.pull-.4)*.23+lift*.79,base(snagX,snagZ)-.24+lift*.04,snagZ-(work.pull-.4)*.06-lift*.55);
     snag.rotation.y=work.pull*.24+lift*.68;snag.visible=lift<.98;
-   }else model.update(t,glance[i]);
+   }else model.update(t,scene.userData.npcFacingManaged?0:glance[i]);
   });
  }
 

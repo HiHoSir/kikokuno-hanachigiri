@@ -1,6 +1,7 @@
+import {registerNpcFacing,updateNpcFacing} from '../../../../game/npc-conversation.mjs?v=npcShared1';
 import {facingTarget} from '../../../../game/interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../../../game/character-cel.mjs?v=contactGrade1';
-import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=contactGrade1';
+import {loadLakeResidentModel} from '../../../../game/lake-residents.mjs?v=npcShared1';
 import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=lakeUniqueCast1';
 import {toWorld} from './plans.mjs?v=contactLine1';
 
@@ -13,7 +14,10 @@ const CAST=Object.freeze(Object.fromEntries(Object.entries({
  tea:{id:'tea-guest',x:247,z:130,yaw:-.82,r:.21,approach:{x:223,z:130},name:'茶店の客',line:'今日は舟が出ないから、いつもより静かね。こういう日は団子を食べながら一休みするの。'},
  inn:{id:'inn-traveller',x:226,z:318,yaw:1.2,r:.21,approach:{x:255,z:318},name:'宿の旅人',line:'湖の向こうまで行くつもりだったんだが、舟が出ないって聞いてな。水が戻るまで、ここで待つことにしたよ。'}
 }).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,asset:WARDROBES[npc.id].asset,wardrobe:npc.id,approach:Object.freeze(npc.approach)})])])));
-export const roomResidents=(id,travellerDeparted=false)=>(CAST[id]??[]).filter(n=>!travellerDeparted||n.id!=='inn-traveller');
+export const roomResidents=(id,travellerDeparted=false,zone='lake')=>{
+ const cast=(CAST[id]??[]).filter(n=>!travellerDeparted||n.id!=='inn-traveller');
+ return id==='tea'&&['world','windfield'].includes(zone)?cast.map(n=>({...n,id:'wind-indoor-guest',name:'茶屋の客',line:'ここで　ひとやすみ　しているんだ。'})):cast;
+};
 
 const meters=(plan,a,b)=>Math.hypot(a.x-b.x,a.z-b.z)*plan.scale;
 export function blocksResident(plan,residents,from,to){
@@ -45,8 +49,8 @@ export function roomTarget(plan,p,residents,heading){
  if(best?.title==='受付'||best?.title==='注文台'||best?.title==='兵具の受付')best.label='話す';
  return best;
 }
-export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted=false){
- const members=(await Promise.all(roomResidents(plan.id,travellerDeparted).map(async npc=>{
+export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted=false,zone='lake'){
+ const members=(await Promise.all(roomResidents(plan.id,travellerDeparted,zone).map(async npc=>{
   try{
    const {geometry,texture}=await loadLakeResidentModel(npc);
    const actor=fitWardrobe(celActor(geometry,3,false,null,texture),geometry,npc.wardrobe),shadow=makeShadow();
@@ -54,18 +58,15 @@ export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted
    actor.name='room-resident-'+npc.id;
    actor.position.set(x,y,z);actor.rotation.y=npc.yaw;
    shadow.position.set(x,y+.014,z);shadow.scale.set(npc.r*2.9,npc.r*2.1,1);
-   scene.add(shadow,actor);
+   scene.add(shadow,actor);registerNpcFacing(scene,npc.id,actor,npc.yaw);
    return {actor,npc};
   }catch(e){console.warn(e);return null;}
  }))).filter(Boolean);
  return {
   cast:members.map(({npc})=>npc),
-  update(p,dt,target){
-   for(const {actor,npc} of members){
-    const yaw=target?.resident===npc?Math.atan2(p.x-npc.x,p.z-npc.z):npc.yaw;
-    const delta=yaw-actor.rotation.y;
-    actor.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-7*dt));
-   }
+  update(p,dt,target,reduce=false){
+   const [x,z]=toWorld(plan,p.x,p.z);
+   updateNpcFacing(scene,{x,z},target?.resident?.id,dt,reduce);
   }
  };
 }

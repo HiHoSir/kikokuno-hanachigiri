@@ -1,5 +1,6 @@
 import {itemDescription} from '../../../../game/inventory.mjs?v=treasure1';
 import {furiganaPrompt} from '../../../../game/furigana.mjs?v=statNames1';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=natureAir1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=contactLine1';
 
 const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
@@ -34,11 +35,27 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   if(!state){confirm.disabled=true;return;}
   stats.textContent=`所持金 ${state.money}両　体 ${state.hp}/${state.maxHp}　技 ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
-   title.textContent='茶店娘';
+   title.textContent=bridge.restTea?'茶屋の店員':'茶店娘';
    details.textContent=`${state.itemName}　${state.price}両（体力を${state.itemRecovery}回復、ふくろ ${state.items}）`;
    confirm.textContent='買う';
    confirm.disabled=state.money<state.price||state.items>=state.maxItems;
-   if(state.goods&&list){list.hidden=false;list.replaceChildren();for(const item of state.goods.filter(i=>i.id!=='dumpling')){const row=dialog.ownerDocument.createElement('section'),desc=dialog.ownerDocument.createElement('div'),button=dialog.ownerDocument.createElement('button');desc.textContent=item.name+' '+item.price+'両（'+itemDescription(item.id)+'、ふくろ '+item.owned+'）';button.textContent='買う';button.type='button';button.disabled=state.money<item.price||item.owned>=item.max;button.onclick=()=>{if(!dialog.open||button.disabled)return;result.textContent=bridge.buyItem(item.id);refresh()};row.append(desc,button);list.append(row)}}
+   if(list&&(state.goods||bridge.restTea)){
+    const doc=dialog.ownerDocument;list.hidden=false;list.replaceChildren();
+    if(bridge.restTea){
+     const row=doc.createElement('section'),desc=doc.createElement('div'),button=doc.createElement('button');
+     desc.textContent='お茶　'+WIND_TEA_PRICE+'両（体力を'+WIND_TEA_HP+'、技を'+WIND_TEA_MP+'回復）';
+     button.type='button';button.textContent='お茶で休む';button.disabled=state.money<WIND_TEA_PRICE||(state.hp>=state.maxHp&&state.mp>=state.maxMp);
+     button.onclick=()=>{if(!dialog.open||button.disabled)return;result.textContent=bridge.restTea();refresh();};
+     row.append(desc,button);list.append(row);
+    }
+    for(const item of (state.goods??[]).filter(i=>i.id!=='dumpling')){
+     const row=doc.createElement('section'),desc=doc.createElement('div'),button=doc.createElement('button');
+     desc.textContent=item.name+' '+item.price+'両（'+itemDescription(item.id)+'、ふくろ '+item.owned+'）';
+     button.textContent='買う';button.type='button';button.disabled=state.money<item.price||item.owned>=item.max;
+     button.onclick=()=>{if(!dialog.open||button.disabled)return;result.textContent=bridge.buyItem(item.id);refresh();};
+     row.append(desc,button);list.append(row);
+    }
+   }
   }else{
    title.textContent='宿の仲居';details.textContent=`一泊 ${bridge.price}両。体力と技が全快します。`;
    confirm.textContent='泊まる';confirm.disabled=state.money<bridge.price;

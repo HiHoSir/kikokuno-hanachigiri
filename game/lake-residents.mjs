@@ -1,3 +1,4 @@
+import {registerNpcFacing,npcFacingYaw} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
 import {LAKE_PATROL,loadResidentWalk,loadResidentIdle,applyResidentIdle,startPatrol,createPatrolPacer,walkDeformer} from './lake-resident-walk.mjs?v=lakeDoorSpace1';
@@ -201,7 +202,7 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
    placeContactShadow(shadow,n.x,n.z,o.position.y,height);
    const patrol=mode===true?startPatrol(n):null;
    world.add(shadow,o);people.push({o,n,i,shadow,patrol,geometry,idleOffsets,deform:null,loading:false,weight:0,elapsed:0});
-   positions.set(n.id,patrol??n);
+   positions.set(n.id,patrol??n);registerNpcFacing(world,n.id,o,()=>patrol?.yaw??n.yaw);
   }
   return people.length;
  }).catch(e=>{console.error(e);return 0;});
@@ -209,7 +210,7 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
  function update(t,hero,canStep,active=false,paused=false){
   if(!hero)return;
   const dt=Math.max(0,Math.min(prev===null?0:t-prev,.085));prev=t;
-  const blend=1-Math.exp(-7*dt);pacer.tick(dt);
+  pacer.tick(dt);
   for(const a of people){
    const {o,n,i,patrol,shadow,geometry}=a;
    let x=patrol?.x??n.x,z=patrol?.z??n.z,range=Math.hypot(hero.x-x,hero.z-z);
@@ -223,9 +224,8 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
    }else if(patrol)patrol.travel=0;
    const wanted=patrol?.yaw??n.yaw;
    range=Math.hypot(hero.x-x,hero.z-z);
-   const towards=Math.atan2(hero.x-x,hero.z-z)-wanted,delta=Math.atan2(Math.sin(towards),Math.cos(towards));
-   const yaw=wanted+(!patrol?.travel&&range<1.65?delta:0);
-   o.rotation.y+=Math.atan2(Math.sin(yaw-o.rotation.y),Math.cos(yaw-o.rotation.y))*blend;
+   // Standalone studies retain ambient greeting; main uses the shared registry.
+   if(!world.userData.npcFacingManaged)o.rotation.y=npcFacingYaw(o.rotation.y,wanted,{x,z},hero,!patrol?.travel&&range<1.65,dt);
    if(patrol){
     if(x!==o.position.x||z!==o.position.z){
      o.position.set(x,height(x,z),z);placeContactShadow(shadow,x,z,o.position.y,height);
