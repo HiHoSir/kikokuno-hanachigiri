@@ -13,19 +13,20 @@ test('old saves keep worn equipment and do not make it available twice',()=>{
  assert.deepEqual(E.equipmentCopy(copied),copied);
 });
 
-test('two copies may be worn by two party members without double assignment',()=>{
- const original=E.equipmentEmpty();
- const bought=E.gearPurchase(100,original,'guard',2);
+test('exclusive gear cannot be worn by another member; one shared treasure cannot be assigned twice',()=>{
+ const bought=E.gearPurchase(100,E.equipmentEmpty(),'guard',2);
  assert.equal(bought.money,52);
- assert.equal(E.equipmentAvailable(bought.equipment,'guard'),2);
  const a=E.selectEquipment(bought.equipment,'hands','guard','hizuki');
- const b=E.selectEquipment(a,'hands','guard','shirotae');
- assert.equal(E.equipmentActorSlots(b,'hizuki').hands,'guard');
- assert.equal(E.equipmentActorSlots(b,'shirotae').hands,'guard');
- assert.equal(E.equipmentAvailable(b,'guard'),0);
- assert.equal(E.selectEquipment(b,'hands','guard','ainagi'),null);
+ assert.equal(E.equipmentAvailable(a,'guard'),1);
+ assert.equal(E.selectEquipment(a,'hands','guard','shirotae'),null);
+ assert.equal(E.selectEquipment(a,'hands','guard','ainagi'),null);
+ const treasure=E.grantEquipment(a,'stoneBrace');
+ const b=E.selectEquipment(treasure,'charm','stoneBrace','shirotae');
+ assert.equal(E.equipmentActorSlots(b,'shirotae').charm,'stoneBrace');
+ assert.equal(E.equipmentAvailable(b,'stoneBrace'),0);
+ assert.equal(E.selectEquipment(b,'charm','stoneBrace','hizuki'),null);
  assert.equal(E.equipmentValid(b),true);
- assert.equal(E.equipmentValid({...b,bag:{guard:1}}),false);
+ assert.equal(E.equipmentValid({...b,equipped:{...b.equipped,charm:'stoneBrace'}}),false);
 });
 
 test('a worn item cannot be sold; an unequipped copy can',()=>{
@@ -106,22 +107,23 @@ test('selling from one member pays half price and preserves legacy dumpling mirr
  assert.equal(S.commitTrade(s,{mode:'sell',id:'dumpling',quantity:1,location:'bag'}).changed,false);
 });
 
-test('trade menu view exposes active party, gear stock and per-person replacement comparisons',()=>{
- const s={...state(),kind:'gear'};
- const v=S.shopTradeView(s),g=v.goods.find(x=>x.id==='steel');
+test('trade menu view exposes active party, regional stock and per-person replacement comparisons',()=>{
+ const s={...state(),kind:'gear',region:'bridge-village'};
+ const v=S.shopTradeView(s),g=v.goods.find(x=>x.id==='steel'),pin=v.goods.find(x=>x.id==='windPinwheel');
  assert.equal(g.price,48);
  assert.equal(v.party.length,2);
  assert.equal(g.comparisons.hizuki.next.atk,22);
- assert.equal(g.comparisons.shirotae.next.atk,16);
- const bought=S.commitTrade(s,{mode:'buy',id:'steel',quantity:1,location:'shirotae'});
- assert.equal(bought.money,52);
- assert.equal(E.equipmentAvailable(bought.equipment,'steel'),1);
+ assert.equal(g.comparisons.shirotae,null);
+ assert.equal(pin.comparisons.shirotae.next.atk,15);
+ const bought=S.commitTrade(s,{mode:'buy',id:'windPinwheel',quantity:1,location:'shirotae'});
+ assert.equal(bought.money,42);
+ assert.equal(E.equipmentAvailable(bought.equipment,'windPinwheel'),1);
  // Buying alone does not equip until a separate affirmative reply.
  assert.equal(E.equipmentActorSlots(bought.equipment,'shirotae').weapon,null);
- const equipped=S.equipTrade({...s,equipment:bought.equipment,money:bought.money},'shirotae','steel');
- assert.equal(E.equipmentActorSlots(equipped.equipment,'shirotae').weapon,'steel');
+ const equipped=S.equipTrade({...s,equipment:bought.equipment,money:bought.money},'shirotae','windPinwheel');
+ assert.equal(E.equipmentActorSlots(equipped.equipment,'shirotae').weapon,'windPinwheel');
  assert.equal(E.equipmentActorSlots(equipped.equipment,'hizuki').weapon,null);
- assert.equal(S.equipTrade({...s,equipment:bought.equipment},'ainagi','steel').changed,false);
+ assert.equal(S.equipTrade({...s,equipment:bought.equipment},'ainagi','windPinwheel').changed,false);
 });
 
 import {createShopFlow} from '../game/shop-menu.mjs';
@@ -188,8 +190,9 @@ test('transfer targets include only other active members and the bag with room f
 import {writeSuspend,loadSuspend} from '../game/suspend.mjs';
 test('equipment and inventory of distinct party members round trip through the existing save format',()=>{
  const initial=state();
- const purchase=E.gearPurchase(initial.money,initial.equipment,'guard',2);
- const ekip=E.selectEquipment(E.selectEquipment(purchase.equipment,'hands','guard'),'hands','guard','shirotae');
+ const first=E.gearPurchase(initial.money,initial.equipment,'guard',1);
+ const purchase=E.gearPurchase(first.money,first.equipment,'knotBrace',1);
+ const ekip=E.selectEquipment(E.selectEquipment(purchase.equipment,'hands','guard'),'hands','knotBrace','shirotae');
  const v=I.grantItemTo(initial.vitals,'shirotae','herb',2);
  const map=new Map(),store={getItem:key=>map.get(key)??null,setItem:(key,val)=>map.set(key,val)};
  const save={zone:'valley',x:-4.08,z:17.14,face:[0,1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:false,

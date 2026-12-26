@@ -6,12 +6,18 @@ import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=treasure1';
 // First village stock: retain the approved study's identities/bonuses, price
 // for the early journey economy (6–9 ryo per ordinary encounter).
 const prices={steel:48,indigo:44,guard:24};
+const traditionalGear=Object.freeze(['steel','indigo','guard']);
+const shirotaeGear=[
+ {id:'windPinwheel',name:'風車の形代',slot:'weapon',bonus:7,description:'攻撃力 +7',price:58,swatch:'wind',attackTint:'#c6efab'},
+ {id:'shrineSilk',name:'白絹の巫女衣',slot:'armor',bonus:5,description:'守備力 +5',price:44,swatch:'indigo'},
+ {id:'knotBrace',name:'結び紐の腕飾り',slot:'hands',bonus:3,description:'守備力 +3',price:26,swatch:'guard'}
+].map(item=>({...item,allowedActors:Object.freeze(['shirotae']),shopRegions:Object.freeze(['bridge-village'])}));
 const treasureGear=[
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
  {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5・素早さ -2',price:null}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id]})),...treasureGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki'])})),...shirotaeGear,...treasureGear].map(Object.freeze));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
 // bag keeps the total owned quantity, including worn copies. This is the
@@ -24,19 +30,36 @@ export const equipmentActorSlots=(state,actor='hizuki')=>({...emptySlots(),...(a
 export const canEquipGear=(actor,id)=>ACTOR_IDS.includes(actor)&&Boolean(byId(id))&&(!byId(id).allowedActors||byId(id).allowedActors.includes(actor));
 function wornCount(state,id){return ACTOR_IDS.reduce((n,actor)=>n+Object.values(equipmentActorSlots(state,actor)).filter(worn=>worn===id).length,0);}
 export const equipmentAvailable=(state,id)=>Math.max(0,(state?.bag?.[id]??0)-wornCount(state,id));
-function validSlots(row,actor,bag,requireOriginal=false){
+function validSlots(row,actor,bag,requireOriginal=false,legacy=false){
  if(!record(row)||Object.keys(row).some(id=>!slots.some(s=>s.id===id)))return false;
  return slots.every(({id})=>{
   if(!Object.hasOwn(row,id))return !requireOriginal||!originalSlots.some(s=>s.id===id);
-  return row[id]===null||Boolean(bag[row[id]]&&byId(row[id])?.slot===id&&canEquipGear(actor,row[id]));
+  return row[id]===null||Boolean(bag[row[id]]&&byId(row[id])?.slot===id&&(canEquipGear(actor,row[id])||legacy&&traditionalGear.includes(row[id])));
  });
 }
-export function equipmentValid(state){
- if(!record(state)||!record(state.bag)||!validSlots(state.equipped,'hizuki',state.bag,true))return false;
+function validateEquipment(state,legacy=false){
+ if(!record(state)||!record(state.bag)||!validSlots(state.equipped,'hizuki',state.bag,true,legacy))return false;
  if(Object.entries(state.bag).some(([id,n])=>!byId(id)||!Number.isSafeInteger(n)||n<1||n>BAG_LIMIT||(byId(id).price===null&&n!==1)))return false;
- if(state.partyEquipped!==undefined&&(!record(state.partyEquipped)||Object.keys(state.partyEquipped).some(actor=>actor==='hizuki'||!ACTOR_IDS.includes(actor)||!validSlots(state.partyEquipped[actor],actor,state.bag))))return false;
+ if(state.partyEquipped!==undefined&&(!record(state.partyEquipped)||Object.keys(state.partyEquipped).some(actor=>actor==='hizuki'||!ACTOR_IDS.includes(actor)||!validSlots(state.partyEquipped[actor],actor,state.bag,false,legacy))))return false;
  return Object.keys(state.bag).every(id=>wornCount(state,id)<=state.bag[id]);
 }
+export const equipmentValid=state=>validateEquipment(state);
+// Saves from before actor restrictions may contain traditional equipment on a
+// companion. Validate against that exact legacy rule, then return only worn
+// incompatible pieces to spare stock. Never lose a bought copy or actor gear.
+export function migrateLegacyEquipment(state){
+ if(equipmentValid(state)||!validateEquipment(state,true))return state;
+ const next={...state,bag:{...state.bag},equipped:{...state.equipped},partyEquipped:{}};
+ for(const [actor,row] of Object.entries(state.partyEquipped??{})){
+  next.partyEquipped[actor]=Object.fromEntries(Object.entries(row).map(([slot,id])=>[slot,id===null||canEquipGear(actor,id)?id:null]));
+ }
+ return next;
+}
+export function equipmentBaseName(actor,slot){
+ if(actor==='shirotae'&&slot==='weapon')return '紙の形代';
+ return actor==='hizuki'?slots.find(s=>s.id===slot)?.original??'なし':'なし';
+}
+export const shirotaeAttackTint=state=>byId(equipmentActorSlots(state,'shirotae').weapon)?.attackTint;
 export function equipmentCopy(state){
  if(!equipmentValid(state))return equipmentEmpty();
  const copy={bag:{...state.bag},equipped:equipmentActorSlots(state)};
@@ -86,7 +109,7 @@ export function equipmentAction(money,state,id,mode){
 export function equipmentCandidates(state,slot,actor='hizuki'){
  const part=slots.find(x=>x.id===slot);if(!part||!ACTOR_IDS.includes(actor)||!equipmentValid(state))return [];
  const worn=equipmentActorSlots(state,actor)[slot];
- return [{id:null,name:actor==='hizuki'?part.original:'なし',slot,bonus:0},...GEAR_GOODS.filter(i=>i.slot===slot&&canEquipGear(actor,i.id)&&(i.id===worn||equipmentAvailable(state,i.id)>0))];
+ return [{id:null,name:equipmentBaseName(actor,part.id),slot,bonus:0},...GEAR_GOODS.filter(i=>i.slot===slot&&canEquipGear(actor,i.id)&&(i.id===worn||equipmentAvailable(state,i.id)>0))];
 }
 export function selectEquipment(state,slot,id,actor='hizuki'){
  if(!equipmentValid(state)||!equipmentCandidates(state,slot,actor).some(x=>x.id===id))return null;
@@ -111,5 +134,5 @@ export function previewGear(base,state,id,actor='hizuki',slot=byId(id)?.slot){
 }
 export function gearShopView(money,heart,state){
  const stats=equippedHero(heart,state);
- return {money,atk:stats.atk,def:stats.def,goods:GEAR_GOODS.filter(i=>i.price!==null).map(item=>({...item,owned:Boolean(state.bag[item.id]),worn:state.equipped[item.slot]===item.id}))};
+ return {money,atk:stats.atk,def:stats.def,goods:GEAR_GOODS.filter(i=>i.price!==null&&canEquipGear('hizuki',i.id)).map(item=>({...item,owned:Boolean(state.bag[item.id]),worn:state.equipped[item.slot]===item.id}))};
 }

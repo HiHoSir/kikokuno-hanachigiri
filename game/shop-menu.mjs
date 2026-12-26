@@ -1,4 +1,4 @@
-import {setRubyText} from './furigana.mjs?v=enemy3dFormation1';
+import {setRubyText} from './furigana.mjs?v=whiteGear1';
 import {PARAMETER_NAMES} from './parameter-labels.mjs?v=statNames1';
 export const STAT_LABELS=Object.freeze(Object.fromEntries(['atk','def','speed','spellPower'].map(key=>[key,PARAMETER_NAMES[key]])));
 const initial=()=>({screen:'root',mode:null,id:null,location:null,quantity:1,compareActor:null,result:''});
@@ -45,7 +45,7 @@ export function createShopFlow({read,commit,equip,rest,close}){
    if(action==='pick'){
     const item=state.mode==='buy'?view.goods.find(x=>x.id===value):view.sales.find(x=>x.id===value.id&&x.location===value.location);
     if(!item)return false;
-    update({id:item.id,...(state.mode==='sell'?{location:item.location}:{}),quantity:1});return true;
+    update({id:item.id,...(state.mode==='sell'?{location:item.location}:{}),...(state.mode==='buy'&&view.kind==='gear'&&item.comparisons?.[state.compareActor]===null?{compareActor:view.party.find(p=>item.comparisons[p.id])?.id??state.compareActor}:{}),quantity:1});return true;
    }
    if(action==='next'&&g){
     if(state.mode==='sell'){if(!g.limit)return false;update({screen:'quantity',quantity:1});return true;}

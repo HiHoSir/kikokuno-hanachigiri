@@ -1,5 +1,5 @@
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage} from './wind-village-scene.mjs?v=enemy3dFormation1';
+import {mountBridgeVillage} from './wind-village-scene.mjs?v=whiteGear1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=bridgeVillageSeparate1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=bridgeVillageSeparate1';

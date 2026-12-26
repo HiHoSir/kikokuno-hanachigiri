@@ -8,7 +8,7 @@ import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamle
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy} from './equipment.mjs?v=enemy3dFormation1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=whiteGear1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=enemy3dFormation1';
 import {MAX_MONEY} from './lake-economy.mjs?v=enemy3dFormation1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=enemy3dFormation1';
@@ -160,6 +160,7 @@ function read(storage,key,garden=false){
    const safe=restorePreservedField(raw,backup);if(!safe)return null;
    raw={...raw,...safe};delete raw.worldAtlas;
   }
+  if(raw?.equipment)raw={...raw,equipment:migrateLegacyEquipment(raw.equipment)};
   const value=validate(migrateBridgeVillageSave(raw,key===RECORD_KEY),true,garden);
   return value&&(key!==RECORD_KEY||canRecordAt(value.zone,value.interior?.id??null))?value:null;
  }catch{return null;}

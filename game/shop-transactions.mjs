@@ -1,15 +1,15 @@
 // One set of purchase/sale rules for all settlements. No DOM or mutable
 // shopping state here; the parent game owns money, inventory and equipment.
 import {ITEM_DEFS,ACTOR_IDS,BAG_LIMIT,CARRY_LIMIT,countItem,carriedTotal,grantItemTo,removeItemQuantity,itemDescription} from './inventory.mjs?v=classicShop1';
-import {GEAR_GOODS,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment} from './equipment.mjs?v=enemy3dFormation1';
+import {GEAR_GOODS,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment} from './equipment.mjs?v=whiteGear1';
 export const SHOP_MONEY_LIMIT=99999;
 const actors=s=>(Array.isArray(s.party)?s.party:[]).filter(p=>ACTOR_IDS.includes(p.id)&&p.base&&typeof p.name==='string');
 const places=s=>['bag',...actors(s).map(p=>p.id)];
 const validMoney=m=>Number.isSafeInteger(m)&&m>=0&&m<=SHOP_MONEY_LIMIT;
 const qty=q=>Number.isSafeInteger(q)&&q>0&&q<=BAG_LIMIT;
 const boughtItems=s=>Object.entries(ITEM_DEFS).filter(([id])=>s.roadTea?id==='dumpling':s.region==='earth'||id!=='medicine').map(([id,item])=>({id,...item,description:itemDescription(id)}));
-const gearItems=()=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price));
-const buyGoods=s=>s.kind==='gear'?gearItems():s.kind==='item'?boughtItems(s):[];
+const gearItems=s=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(s.region)));
+const buyGoods=s=>s.kind==='gear'?gearItems(s):s.kind==='item'?boughtItems(s):[];
 const itemSellPrice=id=>Object.hasOwn(ITEM_DEFS,id)?Math.max(1,Math.floor(ITEM_DEFS[id].price/2)):null;
 const active=(s,id)=>actors(s).some(p=>p.id===id);
 function validPlace(s,location){return places(s).includes(location);}
@@ -21,7 +21,7 @@ export function shopQuantityLimit(s,mode,id,location='bag'){
  if(s.kind==='gear'){
   if(!equipmentValid(s.equipment))return 0;
   if(mode==='buy'){
-   const g=gearItems().find(x=>x.id===id);
+   const g=gearItems(s).find(x=>x.id===id);
    return g&&(location==='bag'||canEquipGear(location,id))?Math.min(Math.floor(s.money/g.price),BAG_LIMIT-(s.equipment.bag[id]??0),1):0;
   }
   const price=gearSellPrice(id);

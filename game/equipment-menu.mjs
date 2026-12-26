@@ -1,7 +1,7 @@
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear} from './equipment.mjs?v=enemy3dFormation1';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=whiteGear1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=classicShop1';
-import {renderStatComparison} from './shop-menu.mjs?v=enemy3dFormation1';
-import {setRubyText} from './furigana.mjs?v=enemy3dFormation1';
+import {renderStatComparison} from './shop-menu.mjs?v=whiteGear1';
+import {setRubyText} from './furigana.mjs?v=whiteGear1';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
  const slot=EQUIPMENT_SLOTS.find(s=>s.id===selection.slot)??EQUIPMENT_SLOTS[0];
@@ -9,7 +9,7 @@ export function equipmentPageView(equipment,party,selection={}){
  const candidates=equipmentCandidates(equipment,slot.id,actor.id);
  const selected=candidates.find(c=>c.id===selection.id)??candidates.find(c=>c.id===worn[slot.id]);
  return {actor,slot,worn,candidates,selected,comparison:selected?previewGear(actor.base,equipment,selected.id,actor.id,slot.id):null,
-  parts:EQUIPMENT_SLOTS.map(s=>({id:s.id,label:s.label,name:GEAR_GOODS.find(g=>g.id===worn[s.id])?.name??(actor.id==='hizuki'?s.original:'なし')}))};
+  parts:EQUIPMENT_SLOTS.map(s=>({id:s.id,label:s.label,name:GEAR_GOODS.find(g=>g.id===worn[s.id])?.name??equipmentBaseName(actor.id,s.id)}))};
 }
 export function inventoryTransferTargets(vitals,party,source,id){
  if(!Object.hasOwn(ITEM_DEFS,id))return [];
@@ -41,6 +41,6 @@ export function renderEquipmentPage(container,{equipment,party,selection,onSelec
   else if(c.id!==null)node(b,'small','classic-price',equipmentAvailable(equipment,c.id)+' 個');
  }
  renderStatComparison(node(right,'div','equip-comparison'),v.comparison);
- const apply=btn(right,v.selected?.id===null?'外す':'装備する',()=>onEquip({actor:v.actor.id,slot:v.slot.id,id:v.selected.id,name:v.selected.name}),false,!v.selected||v.selected.id===v.worn[v.slot.id],'equip-confirm classic-primary');
+ const apply=btn(right,v.selected?.id===null&&v.actor.id==='shirotae'&&v.slot.id==='weapon'?'元に戻す':v.selected?.id===null?'外す':'装備する',()=>onEquip({actor:v.actor.id,slot:v.slot.id,id:v.selected.id,name:v.selected.name}),false,!v.selected||v.selected.id===v.worn[v.slot.id],'equip-confirm classic-primary');
  apply.dataset.equipConfirm='';
 }
