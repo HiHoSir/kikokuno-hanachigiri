@@ -14,9 +14,9 @@ test('steep intact bedrock is exposed in coherent patches, grassy slope stays ve
  for(const p of [sample({road:.6}),sample({shore:-1}),sample({protectedLand:1})])assert.equal(p.rock,0);
 });
 
-import {buildConnectedWind} from '../../game/wind-field-scene.mjs';
+import {buildConnectedWind} from '../../game/wind-field-scene.mjs?v=bridgeVillageSeparate1';
 import {overlandFloor,overlandGrid} from '../../game/overland.mjs';
-import {toContinuousWorld,WIND_STOPS,windTerrain} from '../../game/wind-field-model.mjs';
+import {toContinuousWorld,WIND_STOPS,windTerrain,windFieldTerrain} from '../../game/wind-field-model.mjs?v=bridgeVillageSeparate1';
 import {regionalGroundSample,finishRegionalGround} from '../../game/sawane-regional-art.mjs';
 import {groundFinishMaterial} from '../../game/sawane-ground-finish.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
@@ -30,7 +30,7 @@ test('rock paint belongs to the real shared world surfaces; a chunk edge is pain
   if(!r)return;
   assert.equal(r.count,ps.count);
   for(let i=0;i<r.count;i++){
-   const x=ps.getX(i),z=ps.getZ(i),v=r.getX(i),t=windTerrain(x+85,z+175);
+   const x=ps.getX(i),z=ps.getZ(i),v=r.getX(i),t=windFieldTerrain(x+85,z+175);
    assert.ok(Number.isFinite(v)&&v>=0&&v<=1);
    if(['wind','corridor'].includes(t.region)&&t.kind==='land'){
     if(t.road<1.05){assert.equal(v,0);road++;}
@@ -72,9 +72,9 @@ test('painted understory reuses one cutout material and keeps wind anchors at th
  assert.equal(o.material.userData.coastalWind,true);
 });
 
-import {buildTenyoSanctum} from '../../game/tenyo-sanctum-scene.mjs';
+import {buildTenyoSanctum} from '../../game/tenyo-sanctum-scene.mjs?v=bridgeVillageSeparate1';
 import {buildHanagasumino} from '../../game/hanagasumino-return-scene.mjs';
-import {shrineTerrain} from '../../game/tenyo-sanctum.mjs';
+import {shrineTerrain} from '../../game/tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 import {islandSample,ISLAND_SEA} from '../../game/hanagasumino-return.mjs';
 test('sacred shrine and Hanagasumino retain their real land and protected water and path surfaces',()=>{
  for(const [build,name,read,protectedAt] of [

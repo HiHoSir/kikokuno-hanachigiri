@@ -1,4 +1,4 @@
-import {WIND_STOPS} from './wind-road-stops.mjs?v=windRoadStops1';
+import {WIND_STOPS} from './wind-road-stops.mjs?v=bridgeVillageSeparate1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');
 // Stable identities: never recycle a collected id. The physical prop itself

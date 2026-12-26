@@ -1,4 +1,4 @@
-import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=natureAir1';
+import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=inspectReach1';
 import {deepLake,shore as coastEdge} from './overland.mjs?v=inspectReach1';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=inspectReach1';
@@ -38,7 +38,7 @@ export function acousticZoneMix(zone,p,yaw){
    const spring=near(Math.hypot(p.x-MIZUCHI_POOL.x+2.15,p.z-MIZUCHI_POOL.z),10);
    return {water:.048*edge**2+.093*stream**2+.036*spring**2,insects:.018*(1-.6*Math.max(stream,spring)),cut:820+680*stream+320*spring,waterPan:.12,forestPan:-.15};
   }
-  case 'windfield':{const t=windTerrain(p.x,p.z),sea=windBridgeAt(p)?1:near(Math.abs(t.shore),12);return {water:.055*sea**2,insects:.015*t.forest,cut:740+180*sea,waterPan:.20,forestPan:-.12};}
+  case 'bridge-village':case 'windfield':{const t=windTerrain(p.x,p.z),sea=windBridgeAt(p)?1:near(Math.abs(t.shore),12);return {water:.055*sea**2,insects:.015*t.forest,cut:740+180*sea,waterPan:.20,forestPan:-.12};}
   case 'earth':case 'earthland':return {water:0,insects:.018,cut:600,waterPan:0,forestPan:.14};
   case 'clay':{
    const spring=near(Math.hypot(p.x-CLAY_SPRING.x,p.z-CLAY_SPRING.z),8);
@@ -65,7 +65,7 @@ export const AMBIENCE_SOURCES=Object.freeze({
 // actual bridge deck and sheltered precincts determine the crossfade weights.
 const smooth=(a,b,x)=>{const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f);};
 const bridgeLength=Math.hypot(WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,WIND_BRIDGE.b.z-WIND_BRIDGE.a.z);
-const tea=WIND_STOPS.find(s=>s.id==='ridge-teahouse');
+
 export function windAmbienceProfile(p,t){
  const {along,side}=bridgeCoordinates(p);
  const deckDistance=Math.hypot(Math.max(0,-along-WIND_BRIDGE.extend,along-bridgeLength-WIND_BRIDGE.extend),Math.max(0,Math.abs(side)-WIND_BRIDGE.width));
@@ -73,7 +73,7 @@ export function windAmbienceProfile(p,t){
  // Ramp in at the restored-field connection; fade while taking shelter near
  // the teahouse and village. Indoor ambience is already silenced by app.mjs.
  const entry=t.region==='corridor'?smooth(WIND_ENTRY.x-3,WIND_ENTRY.x+12,p.x):t.region==='wind'?1:0;
- const teaCover=1-smooth(1,8,Math.hypot(p.x-tea.x,p.z-tea.z));
+ const teaCover=1-smooth(2,10,Math.hypot(p.x-186,p.z-118.1));
  const villageCover=1-smooth(2,10,Math.hypot(p.x-WIND_VILLAGE.x,p.z-WIND_VILLAGE.z));
  const shelter=Math.max(teaCover*.57,villageCover*.65);
  return {base:.28*(1-smooth(0,.6,entry))*smooth(10,13,deckDistance),ridge:.68*entry*(1-shelter)*(1-bridge),bridge:.89*bridge,forest:smooth(10,13,deckDistance)};
@@ -106,7 +106,7 @@ export function recordedAmbienceMix(zone,p,yaw){
    put('lake',.66*edge**2,.12);put('stream',.68*stream**2+.29*spring**2,.12);
    put('forest',.22*(1-.6*Math.max(stream,spring)),-.15);put('wind',.17);break;
   }
-  case 'windfield':{
+  case 'bridge-village':case 'windfield':{
    const t=windTerrain(p.x,p.z),w=windAmbienceProfile(p,t),sea=Math.max(w.bridge/.89,near(Math.abs(t.shore),12));
    // The wind direction matches the coastal tree motion. Mix a broad stereo
    // field with only a slight bias, never a hard left/right gust in headphones.

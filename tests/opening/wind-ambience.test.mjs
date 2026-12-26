@@ -4,13 +4,13 @@ import {AMBIENCE_SOURCES,recordedAmbienceMix} from '../../game/ambience.mjs';
 import {WIND_BRIDGE,WIND_START,WIND_VILLAGE,toContinuousWorld,toWindAtlas} from '../../game/wind-field-model.mjs';
 const mid={x:(WIND_BRIDGE.a.x+WIND_BRIDGE.b.x)/2,z:(WIND_BRIDGE.a.z+WIND_BRIDGE.b.z)/2};
 const mix=p=>recordedAmbienceMix('windfield',p,.245);
-const road={x:190,z:112},tea={x:192,z:138},cape={x:181,z:155};
+const road={x:184,z:146},village={x:186,z:118.1},cape={x:181,z:155};
 test('exposed bridge and wooded ridge have distinct audible layers',()=>{
  assert.equal(AMBIENCE_SOURCES.ridgeWind,'ridge-wind');
  assert.equal(AMBIENCE_SOURCES.bridgeWind,'bridge-wind');
  assert.ok(mix(road).ridgeWind.gain>.4);
  assert.ok(mix(cape).ridgeWind.gain>.4);
- assert.ok(mix(tea).ridgeWind.gain<mix(road).ridgeWind.gain);
+ assert.ok(mix(village).ridgeWind.gain<mix(road).ridgeWind.gain);
  assert.ok(mix(mid).bridgeWind.gain>.5);
  assert.equal(mix(mid).ridgeWind.gain,0);
  assert.ok(mix(mid).surf.gain>0);

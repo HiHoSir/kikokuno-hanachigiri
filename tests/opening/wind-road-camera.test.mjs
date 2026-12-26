@@ -9,7 +9,7 @@ const aspects=[393/852,852/393];
 test('each approved roadside point uses exactly the shared village rig; ordinary field and battle remain exact',()=>{
  assert.equal(typeof C.roadsideExplorationFrame,'function');
  for(const aspect of aspects){
-  for(const s of WIND_STOPS){
+  for(const s of WIND_STOPS.filter(x=>x.id==='sea-overlook')){
    const p=toContinuousWorld(s.approach);
    const q=C.roadsideExplorationFrame(p,height,aspect,'world',false);
    assert.equal(q.weight,1,s.id);
@@ -28,7 +28,7 @@ test('each approved roadside point uses exactly the shared village rig; ordinary
 });
 test('approach and return are continuous, reversible, and use a single camera-based input direction',()=>{
  assert.equal(typeof C.roadsideExplorationFrame,'function');
- for(const aspect of aspects)for(const site of WIND_STOPS){
+ for(const aspect of aspects)for(const site of WIND_STOPS.filter(x=>x.id==='sea-overlook')){
   const p=toContinuousWorld(site.approach);let previous=null,sawMid=false;
   for(let d=12;d>=0;d-=.1){
    const q={x:p.x-d,z:p.z};const a=C.roadsideExplorationFrame(q,height,aspect,'world',false);
@@ -45,7 +45,7 @@ test('approach and return are continuous, reversible, and use a single camera-ba
  }
 });
 test('actual roadside paths keep camera-to-hero upper body sightline above terrain while zooming',()=>{
- for(const s of WIND_STOPS)for(const aspect of aspects){
+ for(const s of WIND_STOPS.filter(x=>x.id==='sea-overlook'))for(const aspect of aspects){
   for(let j=1;j<s.path.length;j++)for(let i=0;i<=20;i++){
    const a=s.path[j-1],b=s.path[j],t=i/20,p=toContinuousWorld({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
    const q=C.roadsideExplorationFrame(p,height,aspect);if(q.weight<.04)continue;

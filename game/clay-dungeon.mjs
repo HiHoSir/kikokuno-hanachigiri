@@ -2,8 +2,8 @@ import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE
 import {createFoothillPace} from './random-foothill.mjs?v=enemyScale1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=enemyScale1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
-import {MAX_MONEY} from './lake-economy.mjs?v=earthChapter1';
-import {OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
+import {MAX_MONEY} from './lake-economy.mjs?v=bridgeVillageSeparate1';
+import {OPENING_ITEMS} from './field-commands.mjs?v=bridgeVillageSeparate1';
 export const createClayPace=random=>createFoothillPace(random,9,15);
 export const claySafe=p=>p.z<=-14.1&&Math.abs(p.x)<=7||[CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,...CLAY_CACHES].some(q=>Math.hypot(p.x-q.x,p.z-q.z)<(q===GUARDIAN_AT?5.1:1.85));
 export function clayEncounterSite(hero,heading,{height,obstacles,spawnObstacles,random=Math.random,handled=[],onlyRare=false}){

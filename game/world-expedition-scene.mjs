@@ -267,7 +267,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    o.wasNear=near;
   }
  }
- return {update,setStage,setRepairProgress,occlusion,chunkCount:()=>chunks.size};
+ return {update,setStage,setRepairProgress,occlusion,chunkCount:()=>chunks.size,releaseChunks(){for(const o of chunks.values())evict(o);chunks.clear();updateKey='';}};
 }
 // Japanese wooden transport: reusable narrow double ended hull and cloth sail.
 export function makeWorldBoat(){

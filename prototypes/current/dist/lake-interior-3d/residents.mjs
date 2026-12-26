@@ -16,8 +16,8 @@ const CAST=Object.freeze(Object.fromEntries(Object.entries({
 }).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,asset:WARDROBES[npc.id].asset,wardrobe:npc.id,approach:Object.freeze(npc.approach)})])])));
 const WIND_CAST=Object.freeze({
  'bridge-keeper-home':{id:'bridge-keeper-son',name:'橋守の息子',line:'父ちゃんは橋の具合を見に行ったよ。風が弱まるといいな。'},
- 'bridge-home-a':{id:'bridge-home-a-daughter',name:'里の娘',line:'風車の紙を折るのを手伝っているの。向こうの里にも届けたいな。'},
- 'bridge-home-b':{id:'bridge-home-b-weaver',name:'里の織り手',line:'風が強いから洗濯物は家の中で干しているんだ。'},
+ 'bridge-home-a':{id:'bridge-home-a-daughter',name:'村の娘',line:'風車の紙を折るのを手伝っているの。向こうの里にも届けたいな。'},
+ 'bridge-home-b':{id:'bridge-home-b-weaver',name:'村の織り手',line:'風が強いから洗濯物は家の中で干しているんだ。'},
  'bridge-tool-shop':{id:'bridge-shop-customer',name:'旅の客',line:'橋を渡る前に道具をそろえておかないとね。'},
  'bridge-inn':{id:'bridge-inn-guest',name:'旅人',line:'風が静まるまで、ここで待つことにしたよ。'}
 });

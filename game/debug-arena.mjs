@@ -1,8 +1,10 @@
-import {DEBUG_ZONES} from './debug-battle.mjs?v=enemyScale1';
+import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=bridgeVillageSeparate1';
+import {toContinuousWorld} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
+import {DEBUG_ZONES} from './debug-battle.mjs?v=bridgeVillageSeparate1';
 import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=enemyScale1';
 import {foothillEncounterSite} from './random-foothill.mjs?v=enemyScale1';
 import {overlandEncounterSite} from './overland-encounters.mjs?v=rockPaint1';
-import {clayEncounterSite} from './clay-dungeon.mjs?v=enemyScale1';
+import {clayEncounterSite} from './clay-dungeon.mjs?v=bridgeVillageSeparate1';
 import {FIELD_ROAD,fieldWalkable} from './northeast-field.mjs?v=inspectReach1';
 import {OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,overlandWalkable} from './overland.mjs?v=inspectReach1';
 import {CLAY_ROUTES} from './clay-layout.mjs?v=caveNetwork1';
@@ -11,6 +13,7 @@ import {MIZUCHI_POOL,MIZUCHI_LOOK} from './lakeside.mjs?v=inspectReach1';
 import {MIZUCHI_BOSS} from './mizuchi-story.mjs?v=mizuchiBoss1';
 export function debugBattleArena(id,stage){
  const zone=DEBUG_ZONES[id];
+ if(id==='tengu'){const at=toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)),foe=toContinuousWorld(windBridgePoint(WIND_BRIDGE_LENGTH*.62)),d=Math.hypot(foe.x-at.x,foe.z-at.z);return {at,face:[(foe.x-at.x)/d,(foe.z-at.z)/d],event:{id:WIND_TENGU,zone:'world',enemy:id,...foe,minGap:5.5,repeatable:false}};}
  if(id==='mizuchi')return {at:{x:MIZUCHI_LOOK.x,z:MIZUCHI_LOOK.z},face:[0,-1],event:{id:MIZUCHI_BOSS,zone,enemy:id,x:MIZUCHI_POOL.x-.2,z:MIZUCHI_POOL.z+1.85,center:MIZUCHI_POOL,minGap:6.25,repeatable:false}};
  if(id==='guardian')return {at:{x:GUARDIAN_LOOK.x,z:GUARDIAN_LOOK.z},face:[0,-1],event:{id:EARTH_BOSS,zone,enemy:id,x:GUARDIAN_AT.x,z:GUARDIAN_AT.z+1.1,center:GUARDIAN_AT,minGap:5.5,repeatable:false}};
  const seek=zone==='field'?foothillEncounterSite:zone==='world'?overlandEncounterSite:clayEncounterSite;

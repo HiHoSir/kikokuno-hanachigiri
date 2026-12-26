@@ -1,9 +1,9 @@
 import {ITEM_DEFS,grantItem,countItem,BAG_LIMIT} from './inventory.mjs?v=treasure1';
-import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=mizuchiBoss1';
+import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=bridgeVillageSeparate1';
 export const MAX_MONEY=99999;
 export const DUMPLING_PRICE=8;
 export const INN_PRICE=12;
-const rewards=Object.freeze({frog:8,mouse:6,crab:8,susuki:9,kodama:7,kawahime:10,tanuki:13,nurikabe:14,moguri:15,mirrorSpirit:24,stonePrincess:32,mizuchi:42,guardian:58});
+const rewards=Object.freeze({frog:8,mouse:6,crab:8,susuki:9,kodama:7,kawahime:10,tanuki:13,nurikabe:14,moguri:15,mirrorSpirit:24,stonePrincess:32,mizuchi:42,guardian:58,tengu:88});
 export function travelProceeds(money,enemy,outcome){
  const gain=outcome==='win'&&Object.hasOwn(rewards,enemy)?Math.min(MAX_MONEY-money,rewards[enemy]):0;
  return {money:money+gain,gain};
@@ -31,3 +31,4 @@ export function buyShopItem(money,vitals,id,region='lake'){
  const next=grantItem(vitals,id);
  return next?{money:money-item.price,vitals:next,notice:item.name+'をひとつ買い、ふくろに入れた。'}:{money,vitals,notice:'ふくろがいっぱいです。'};
 }
+

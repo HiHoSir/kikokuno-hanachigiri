@@ -4,14 +4,10 @@ import * as T from '../../game/assets/three.mjs';
 import {windEncounterSafe,windEncounterSite} from '../../game/wind-field.mjs';
 import {windWalkable,windFloor,WIND_STOPS} from '../../game/wind-field-model.mjs';
 import * as S from '../../game/wind-road-stops.mjs';
-test('off-road ground around the tea house is a single protected area, normal road still has encounters',()=>{
- assert.equal(typeof S.teaPrecinctSafe,'function');
- for(const p of [{x:196.7,z:133.0},{x:198,z:137.5},{x:194.5,z:143.3},{x:189.1,z:132.8},{x:184.8,z:137.0}]){
-  assert.ok(S.teaPrecinctSafe(p),JSON.stringify(p));assert.ok(windEncounterSafe(p),JSON.stringify(p));
-  if(windWalkable(p.x,p.z))assert.equal(windEncounterSite(p,[1,0],{height:(x,z)=>windFloor({x,z}),obstacles:{blocks:()=>false}}),null);
- }
- assert.equal(S.teaPrecinctSafe({x:175,z:156}),false);
- assert.equal(S.teaPrecinctSafe({x:191,z:111}),false);
+test('the abandoned tea precinct no longer suppresses field battles; south village approach remains safe',()=>{
+ assert.equal(S.teaPrecinctSafe({x:192,z:138}),false);
+ assert.ok(windWalkable(192,138));assert.equal(windEncounterSafe({x:192,z:138}),false);
+ assert.equal(windEncounterSafe({x:185.65,z:129.6}),true);
 });
 import * as W from '../../game/world-expedition-scene.mjs';
 test('wind keeps roots fixed, makes crowns sway spatially and shares one clock for solid and fade passes',()=>{
@@ -36,7 +32,7 @@ test('actual wind region has shared animated canopy, grass and shoreline meshes 
  const scene=new T.Scene(),original=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());scene.add(original);
  const west={height:(x,z)=>overlandFloor(x,z,overlandGrid(false),true),obstacles:{blocks:()=>false},spawnObstacles:{blocks:()=>false},update(){}};
  const atlas={middle:new T.Texture(),cedar:new T.Texture()},world=buildConnectedWind(scene,false,atlas,west),cam=new T.PerspectiveCamera(52,1,.1,160);
- const p=toContinuousWorld(WIND_STOPS[1].approach);cam.position.set(p.x,p.y??5,p.z+5);world.update(2,false,cam,p);
+ const p=toContinuousWorld(WIND_STOPS[0].approach);cam.position.set(p.x,p.y??5,p.z+5);world.update(2,false,cam,p);
  let trees=0,grass=0,foam=0;const clock=world.windTime;
  scene.traverse(o=>{
   if(o.name==='wind-shore-foam')foam++;

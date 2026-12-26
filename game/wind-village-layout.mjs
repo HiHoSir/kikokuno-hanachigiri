@@ -14,7 +14,7 @@ const plots=Object.freeze([
  plot('bridge-inn','橋守の宿','inn',192.1,122.6,3.6,2.6,1.98),
  plot('bridge-home-b','民家','fisher',182.6,125.9,2.85,2.2,1.75),
 ]);
-const main=[pt(186.0,126),pt(191,111)];
+const main=[pt(185.65,130.5),pt(186.0,126),pt(191,111),pt(190.8,106.9)];
 const trunk=[pt(186,126),pt(186.8,122.6),pt(186.6,118),pt(188.8,116.6),pt(189.7,114.7),pt(191,111)];
 const loop=[pt(186,126),pt(183.4,124),pt(181.9,121),pt(182.1,117.2),pt(184,111.2),pt(187.4,110.4),pt(191,111)];
 const access=[
@@ -25,7 +25,7 @@ const access=[
  [pt(186.0,126),pt(189.8,126.5),plots[4].door],
  [pt(186.0,126),pt(183.05,128.0),plots[5].door]
 ];
-export const BRIDGE_VILLAGE=Object.freeze({id:'bridge-village',name:'橋守の里',x:186,z:118.1,core:10,plots,paths:Object.freeze([main,trunk,loop,...access].map(Object.freeze)),plaza:pt(186.7,117.6),roadEntry:pt(186,126),bridgeExit:pt(191,111)});
+export const BRIDGE_VILLAGE=Object.freeze({id:'bridge-village',name:'橋守の村',x:186,z:118.1,core:10,plots,paths:Object.freeze([main,trunk,loop,...access].map(Object.freeze)),plaza:pt(186.7,117.6),roadEntry:pt(186,126),bridgeExit:pt(191,111)});
 function segment(p,a,b){const x=b.x-a.x,z=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)));return Math.hypot(p.x-a.x-t*x,p.z-a.z-t*z);}
 export function bridgeVillagePathDistance(p){
  if(Math.abs(p.x-BRIDGE_VILLAGE.x)>13||Math.abs(p.z-BRIDGE_VILLAGE.z)>16)return Infinity;
@@ -53,5 +53,6 @@ export function bridgeVillageGrade(p,y,mainRoad,shore){
 export const BRIDGE_VILLAGE_PEOPLE=Object.freeze([
  Object.freeze({id:'bridge-pinwheel-child',x:184.8,z:116.9,r:1.65,asset:'shore-boy',wardrobe:'bridge-pinwheel-child',yaw:.38,child:true}),
  Object.freeze({id:'bridge-cloth-woman',x:190.2,z:119.4,r:1.65,asset:'dyer-rust',wardrobe:'bridge-cloth-woman',yaw:-.8}),
+ Object.freeze({id:'wind-bridge-keeper',x:192.1,z:110.35,r:1.8,asset:'mill-keeper',geometryAsset:'fisher-indigo',yaw:-.65}),
  Object.freeze({id:'bridge-rope-worker',x:187.9,z:109.5,r:1.65,asset:'fisher-indigo',wardrobe:'bridge-rope-worker',yaw:.75})
 ]);

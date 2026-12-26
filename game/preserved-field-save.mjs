@@ -1,6 +1,6 @@
 // Recovery for saves made during the December 25 replacement-field trial.
 // The adopted original regional terrain remains the production field.
-import {GATES,ATLAS_VISTA,ATLAS_CRACK,atlasWalkable,migrateWorldPosition} from './world-atlas-connections.mjs?v=worldAtlasMain1';
+import {GATES,ATLAS_VISTA,ATLAS_CRACK,atlasWalkable,migrateWorldPosition} from './world-atlas-connections.mjs?v=bridgeVillageSeparate1';
 import {DOCKS} from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {OVERLAND_START,VILLAGE_RETURN,isFarRegion,overlandWalkable,restoreOverlandPosition} from './overland.mjs?v=fieldFocus2';
 import {FAR_WORLD_START} from './lake-voyage.mjs?v=contactLine1';
@@ -28,3 +28,4 @@ export function restorePreservedField(record,backup=null){
  }
  return null;
 }
+

@@ -9,6 +9,7 @@
 #wind-tea-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:flex-end}
 #story #wind-tea-options button{position:static;min-height:44px;min-width:96px;padding:6px 12px;border:1px solid #baaf87;border-radius:6px;background:#35483d;color:#f6efda;font:inherit;touch-action:manipulation}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
+#skirmish-vitals[data-party]{display:grid;gap:.15rem;width:100%;font-size:.76rem;line-height:1.25}.party-battle-vitals{display:block;white-space:nowrap}
 </style><link rel="stylesheet" href="./shop-menu.css?v=classicShop1"><link rel="stylesheet" href="./exploration-menu.css?v=classicShop1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=tapAction1"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
 <canvas id="view" aria-description="画面をタップして話す・調べる。縦持ちはドラッグで移動します" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
@@ -73,7 +74,7 @@
   <button type="button" data-move="items">道具</button><button type="button" data-move="guard">防御</button>
   <button type="button" data-move="flee">逃げる</button>
   <button type="button" data-move="heal" hidden>つむぎ</button><button type="button" data-move="flowerBlade" hidden>花刃</button><button type="button" data-move="flowerStorm" hidden>花嵐</button><button type="button" data-move="dumpling" hidden>回復団子</button><button type="button" data-move="herb" hidden>薬草</button><button type="button" data-move="medicine" hidden>上薬</button><button type="button" data-move="spiritWater" hidden>霊水</button><button type="button" data-move="guardCharm" hidden>守り札</button>
-  <button type="button" data-move="back" hidden>戻る</button><button type="button" data-move="close" hidden>探索に戻る</button>
+  <button type="button" data-move="back" hidden>戻る</button><button type="button" data-move="chooseBack" hidden>緋月に戻る</button><button type="button" data-move="targetHizuki" hidden>緋月</button><button type="button" data-move="targetShirotae" hidden>白妙</button><button type="button" data-move="targetBack" hidden>戻る</button><button type="button" data-move="close" hidden>探索に戻る</button>
  </div>
 </section>
 <section id="opening" hidden aria-label="オープニング">
@@ -98,6 +99,6 @@
 </aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=classicShop1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=bridgeVillageSeparate1"></script></body></html>
 
 

@@ -1,4 +1,4 @@
-import {setRubyText} from './furigana.mjs?v=classicShop1';
+import {setRubyText} from './furigana.mjs?v=bridgeVillageSeparate1';
 import {PARAMETER_NAMES} from './parameter-labels.mjs?v=statNames1';
 export const STAT_LABELS=Object.freeze(Object.fromEntries(['atk','def','speed','spellPower'].map(key=>[key,PARAMETER_NAMES[key]])));
 const initial=()=>({screen:'root',mode:null,id:null,location:null,quantity:1,compareActor:null,result:''});

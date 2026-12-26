@@ -8,8 +8,8 @@ import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=roadNpcFacing1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=natureAir1';
+import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=bridgeVillageSeparate1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const o=new T.Mesh(geometryFor(g),wood);o.name=name;return o;};
@@ -116,31 +116,8 @@ function pottery(g,x,z,w,h,bottom=floor(x,z),col=0x88725c){
  }
  box(g,x,bottom+h-.025,z,w*.89,.026,w*.89,0x51443a);
 }
-function teaHouse(root){
- const o=WIND_STOPS[1].solids[0],x=o.x,z=o.z,y=floor(x,z),g=meshData();
- let low=y;for(const a of [-1,1])for(const b of [-1,1])low=Math.min(low,floor(x+a*o.w/2,z+b*o.d/2));
- box(g,x,low-.09,z,o.w+.13,y-low+.14,o.d+.14,0x918776);
- lakeCarpentry(g,{x,y:y+.055,z,w:o.w,d:o.d,h:1.95,id:'tea',detailed:true,exterior:true});
- const shop=mesh(g,'wind-tea-house');root.add(shop);
- // Raised sill and open-air counter are beside the building, not on the
- // main street. The cloth is a real folded geometry in the same object.
- const a=meshData(),front=z+o.d/2+.12;
- for(let i=0;i<3;i++){const X=x+.72+i*.26-.26;
-  for(let k=0;k<3;k++){const u=k/3,v=(k+1)/3;quad(a,[X-.13,y+1.64-u*.43,front+.06*Math.sin(u*3+i)],[X+.13,y+1.64-u*.43,front+.06*Math.sin(u*3+i+.8)],[X+.13,y+1.64-v*.43,front+.06*Math.sin(v*3+i+.8)],[X-.13,y+1.64-v*.43,front+.06*Math.sin(v*3+i)],color(i%2?0x4d7489:0x3f637a));}}
- const attachments=mesh(a,'wind-tea-noren');root.add(attachments);
- const furniture=meshData(),bench=WIND_STOPS[1].solids[1],table=WIND_STOPS[1].solids[2];
- const by=floor(bench.x,bench.z),ty=floor(table.x,table.z);
- for(const xx of [-.49,.49])for(const zz of [-.14,.14])box(furniture,bench.x+xx,by-.03,bench.z+zz,.09,.43,.09,0x73583d);
- box(furniture,bench.x,by+.39,bench.z,bench.w,.12,bench.d,0x9d3e34);
- box(furniture,table.x,ty-.025,table.z,.15,.58,.15,0x77583b);box(furniture,table.x,ty+.54,table.z,table.w,.105,table.d,0x9a7750);
- pottery(furniture,table.x-.14,table.z,.105,.19,ty+.65,0x373735);
- pottery(furniture,table.x+.15,table.z+.12,.047,.075,ty+.65,0xb5b5a3);
- pottery(furniture,x-1.30,z+1.34,.17,.42,undefined,0x776655);
- root.add(mesh(furniture,'wind-tea-furniture'));
- return [shop,attachments];
-}
 function monument(root){
- const s=WIND_STOPS[2].solids[0],x=s.x,z=s.z,y=floor(x,z),g=meshData(),stoneGeo=meshData();
+ const s=WIND_STOPS.find(s=>s.id==='bridge-monument').solids[0],x=s.x,z=s.z,y=floor(x,z),g=meshData(),stoneGeo=meshData();
  box(g,x,y-.03,z,1.08,.13,.68,0x89847a);
  appendWeatheredStone(stoneGeo,{x,y:y+.075,z,rx:.43,height:1.40,rz:.25,angle:0,color:color(0x91928a)});
  const slab=new T.Mesh(geometryFor(stoneGeo),rockPaintMaterial());slab.name='wind-bridge-monument-stone';
@@ -160,23 +137,20 @@ function actorModel(n){
  const key=n.asset;if(!modelCache.has(key))modelCache.set(key,import('./lake-residents.mjs?v=npcShared1').then(m=>m.loadLakeResidentModel(n,true)).catch(e=>{console.warn('Roadside resident',n.id,e);return null;}));
  return modelCache.get(key);
 }
-export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null}={}){
+export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null,sites=WIND_STOPS.filter(s=>s.id==='sea-overlook')}={}){
  const parent=new T.Group();parent.name='wind-road-stops';parent.position.set(ox,0,oz);scene.add(parent);
- const rows=WIND_STOPS.map(s=>{
+ const rows=sites.map(s=>{
   const root=new T.Group();root.name='wind-stop-'+s.id;parent.add(root);
   let lid=null,fade=()=>{};
   if(s.id==='sea-overlook'){
    const g=meshData();
    rail(g,[183.1,154.05],[183.1,156.55]);rail(g,[180.45,156.55],[183.1,156.55]);
    const r=mesh(g,'wind-cape-railing');root.add(r);lid=chest(root);
-  }else if(s.id==='ridge-teahouse'){
-   const [house,noren]=teaHouse(root);
-   fade=createForegroundClearance([house],{soft,attachments:new Map([[house,noren]])});
   }else monument(root);
   landscaping(root,s,wind,scene.userData.regionalHerbAtlas);
   return {s,root,lid,fade,people:s.people.map(n=>({n,loaded:false,o:null}))};
  });
- const positions=new Map(WIND_STOPS.flatMap(s=>s.people.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}])));
+ const positions=new Map(sites.flatMap(s=>s.people.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}])));
  const setHandled=ids=>{for(const {lid} of rows)if(lid)lid.rotation.x=ids?.includes('wind-cape-chest')?-1.15:0;};
  function update(t,hero,cam,height){
   if(!hero)return;

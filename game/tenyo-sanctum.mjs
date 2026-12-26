@@ -75,21 +75,21 @@ export function shrineHeight(x,z){
  const A=shrineTerrain(a,b).y,C=shrineTerrain(a+s,b+s).y;
  return u>=v?A*(1-u)+shrineTerrain(a+s,b).y*(u-v)+C*v:A*(1-v)+shrineTerrain(a,b+s).y*(v-u)+C*u;
 }
-export function shrineWalkable(x,z,r=.16){
+export function shrineWalkable(x,z,r=.16,includeShirotae=true){
  if(![x,z,r].every(Number.isFinite)||z < -8.54+r||z>12.75-r)return false;
  const width=z<shrineShore(x)-.2?shrineShallowWidth(z):2.12;
  if(Math.abs(x)>width-r)return false;
- if(Math.hypot(x-SHIROTAE_POSITION.x,z-SHIROTAE_POSITION.z)<SHIROTAE_POSITION.r+r)return false;
+ if(includeShirotae&&Math.hypot(x-SHIROTAE_POSITION.x,z-SHIROTAE_POSITION.z)<SHIROTAE_POSITION.r+r)return false;
  for(const g of SHRINE_GATES)for(const side of [-1,1]){
   if(Math.hypot(x-side*g.post,z-g.z)<g.r+.14+r)return false;
  }
  for(const l of SHRINE_LIGHTS)if(Math.hypot(x-l.x,z-l.z)<.24*l.k+r)return false;
  return true;
 }
-export function stepShrine(p,dx,dz,len,obstacles){
+export function stepShrine(p,dx,dz,len,obstacles,includeShirotae=true){
  if(![p.x,p.z,dx,dz,len].every(Number.isFinite)||len<=0)return 0;
  const n=Math.max(1,Math.ceil(len/.065)),u=dx*len/n,v=dz*len/n;
- const ok=(x,z)=>shrineWalkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
+ const ok=(x,z)=>shrineWalkable(x,z,.16,includeShirotae)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
  let d=0;
  for(let i=0;i<n;i++){
   let x=p.x+u,z=p.z+v;
@@ -105,9 +105,9 @@ export function shrinePose(p,ground,aspect,fov=44){
  const x=p.x*.74-.24,z=p.z-d,y=ground+(narrow?3.45:3.12);
  return {eye:[x,y,z],focus:[x*.68,ground+.48,p.z+3.45],fov:narrow?Math.max(fov,49):fov};
 }
-export const shrineMarkers=p=>[...(markerNear(p,SHRINE_GATES[0],MARK_REACH.shrine)?['water-gate']:[]),...(markerNear(p,SHIROTAE_POSITION,SHIROTAE_POSITION.talkRadius)?['shirotae']:[])];
-export function shrineAction(p,face){
- if(Math.hypot(p.x-SHIROTAE_POSITION.x,p.z-SHIROTAE_POSITION.z)<=SHIROTAE_POSITION.talkRadius)return {id:'tenyo-shirotae',label:'白妙と話す',title:'白妙'};
+export const shrineMarkers=(p,includeShirotae=true)=>[...(markerNear(p,SHRINE_GATES[0],MARK_REACH.shrine)?['water-gate']:[]),...(includeShirotae&&markerNear(p,SHIROTAE_POSITION,SHIROTAE_POSITION.talkRadius)?['shirotae']:[])];
+export function shrineAction(p,face,includeShirotae=true){
+ if(includeShirotae&&Math.hypot(p.x-SHIROTAE_POSITION.x,p.z-SHIROTAE_POSITION.z)<=SHIROTAE_POSITION.talkRadius)return {id:'tenyo-shirotae',label:'白妙と話す',title:'白妙'};
  if(markedReach(p,SHRINE_GATES[0],MARK_REACH.shrine,face,1.65,{x:0,z:SHRINE_GATES[0].z+.12}))return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
  return null;
 }
@@ -125,3 +125,4 @@ export function islandShrineCrossing(a,b){
   return {map:'tenyo',position:SHRINE_ENTRY,forward:SHRINE_ENTRY.face,caption:'天妖の社'};
  return null;
 }
+

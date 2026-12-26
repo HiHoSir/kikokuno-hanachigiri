@@ -1,8 +1,8 @@
 // Production adapter for the same world renderer used by the approved trial.
 // No second camera, terrain mesh, or reflection is introduced.
-import {makeExpeditionScene} from './world-expedition-scene.mjs?v=waterPresence2';
+import {makeExpeditionScene} from './world-expedition-scene.mjs?v=bridgeVillageSeparate1';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {ATLAS_CRACK,ATLAS_VISTA,ATLAS_HOME,ATLAS_REPAIR_FOCUS,GATES,atlasWalkable,walkAtlas} from './world-atlas-connections.mjs?v=worldAtlasMain1';
+import {ATLAS_CRACK,ATLAS_VISTA,ATLAS_HOME,ATLAS_REPAIR_FOCUS,GATES,atlasWalkable,walkAtlas} from './world-atlas-connections.mjs?v=bridgeVillageSeparate1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=enemyScale1';
 import {repairShot} from './earth-repair.mjs?v=inspectReach1';

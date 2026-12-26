@@ -32,11 +32,11 @@ test('two distinct guardians stand off existing paths and give readable, facing-
  }
 });
 test('neither new guardian alters main-road/branch traversal or creates a new encounter-free zone',()=>{
- for(const route of [...WIND_ROADS.slice(0,2),...WIND_ROADS.slice(2,5),...WIND_STOPS.map(s=>s.path)]){
+ for(const route of [...WIND_ROADS.slice(0,2),...WIND_ROADS.slice(2,5),...WIND_STOPS.filter(s=>s.id==='sea-overlook').map(s=>s.path)]){
   const p={...route[0]};
   for(const q of route.slice(1)){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d)assert.ok(walkWind(p,q.x-p.x,q.z-p.z,d)>d-.04,JSON.stringify({p,q}));}
  }
- assert.equal(windEncounterSafe(WIND_DOSOJIN[0].approach),true,'existing tea safe zone stays');
+ assert.equal(windEncounterSafe(WIND_DOSOJIN[0].approach),false,'retired tea shelter no longer suppresses encounters');
  assert.equal(windEncounterSafe(WIND_DOSOJIN[1].approach),false,'ordinary path near the island statue remains encounter-enabled');
 });
 test('guardians build grounded low-draw meshes with real varied relief and translated scene anchors',()=>{

@@ -5,6 +5,7 @@ import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyScale1';
 import * as T from './assets/three.mjs';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
+import {createTenguModel} from './tengu-3d.mjs?v=bridgeVillageSeparate1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
@@ -35,7 +36,7 @@ function retireBank(){
 }
 export function prepareEncounterActor(kind){
  if(cachedKind!==kind)retireBank();
- if(kind==='mizuchi'||kind==='guardian')return Promise.resolve(null);
+ if(kind==='mizuchi'||kind==='guardian'||kind==='tengu')return Promise.resolve(null);
  if(cachedBank)return cachedBank;
  const {file,asset,views}=enemySpriteSpec(kind);
  loader??=new T.TextureLoader();
@@ -68,6 +69,7 @@ function selectView(fx,fz,dx,dz,previous){
  return directions[(Math.round(angle/(Math.PI/2))+4)%4];
 }
 export function createEncounterActor(kind,tex,soft=false){
+ if(kind==='tengu'){const model=createTenguModel({scale:.64,soft});const shadow=makeContactShadow(.62,.36,soft);model.root.add(shadow);return {...model,faceOpponent(target){const dx=target.x-model.root.position.x,dz=target.z-model.root.position.z;model.root.rotation.y=Math.atan2(dx,dz);},update(params){model.update(params);placeContactShadow(shadow,model.root.position.x,model.root.position.z,model.root.position.y,params.groundHeight,true);shadow.material.opacity=shadow.userData.contact.baseOpacity*.45*(params.reveal??1);},dispose(){shadow.geometry.dispose();shadow.material.dispose();model.dispose();}};}
  if(kind==='guardian')return createEarthGuardian({scale:.92,soft});
  if(kind==='mizuchi'){const model=createMizuchiModel({scale:.92,soft,formId:3});return {...model,framingBounds:new T.Box3().setFromObject(model.root),update:params=>model.update({...params,mode:'battle'})};}
  const {height,anchor,shadow:[sx,sz]}=enemySpriteSpec(kind);
@@ -104,3 +106,4 @@ export function createEncounterActor(kind,tex,soft=false){
   contact.material.opacity=contact.userData.contact.baseOpacity*reveal/(1+lift*3);
  },dispose(){material.dispose();contact.geometry.dispose();contact.material.dispose();}};
 }
+

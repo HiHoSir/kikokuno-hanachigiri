@@ -5,7 +5,7 @@
 // move. No new texture, shader, shadow, screen effect or terrain change.
 import * as T from './assets/three.mjs';
 import {COASTAL_WIND_DIR} from './coastal-wind.mjs?v=windWeather1';
-import {WIND_ROADS,WIND_STOPS,WIND_TREE_SPACING,windTerrain,windFloor,windWalkable,windBridgeAt,windPierAt,windTreeSite} from './wind-field-model.mjs?v=natureAir1';
+import {WIND_ROADS,WIND_STOPS,WIND_TREE_SPACING,windTerrain,windFloor,windWalkable,windBridgeAt,windPierAt,windTreeSite} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const lerp=(a,b,t)=>a+(b-a)*t;

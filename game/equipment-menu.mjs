@@ -1,7 +1,7 @@
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear} from './equipment.mjs?v=classicShop1';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear} from './equipment.mjs?v=bridgeVillageSeparate1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=classicShop1';
-import {renderStatComparison} from './shop-menu.mjs?v=classicShop1';
-import {setRubyText} from './furigana.mjs?v=classicShop1';
+import {renderStatComparison} from './shop-menu.mjs?v=bridgeVillageSeparate1';
+import {setRubyText} from './furigana.mjs?v=bridgeVillageSeparate1';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
  const slot=EQUIPMENT_SLOTS.find(s=>s.id===selection.slot)??EQUIPMENT_SLOTS[0];

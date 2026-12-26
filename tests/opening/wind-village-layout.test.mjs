@@ -28,18 +28,18 @@ test('plots do not overlap and existing road remains unblocked',()=>{
  for(let i=0;i<=100;i++){const t=i/100,p={x:186+5*t,z:126-15*t};assert.equal(bridgeVillageBlocks(p,.35),false,'road obstructed '+JSON.stringify(p));}
 });
 test('every outdoor door is reachable with small ground-to-sill step',async()=>{
- const {windFloor,windWalkable}=await import('../../game/wind-field-model.mjs');
+ const {windFloor,bridgeVillageWalkable}=await import('../../game/wind-field-model.mjs');
  for(const p of plots){
   let top=windFloor(p);
   for(const dx of [-p.w/2,p.w/2])for(const dz of [-p.d/2,p.d/2])top=Math.max(top,windFloor({x:p.x+dx,z:p.z+dz}));
   assert.ok(top-windFloor(p.door)<.50,p.id+' foundation too tall');
-  assert.ok(windWalkable(p.door.x,p.door.z,.16),p.id+' door approach not walkable');
+  assert.ok(bridgeVillageWalkable(p.door.x,p.door.z,.16),p.id+' door approach not walkable');
  }
 });
 test('villagers stand outside paths and doors without duplicate ids',async()=>{
  const {BRIDGE_VILLAGE_PEOPLE}=await import('../../game/wind-village-layout.mjs');
  const {windTerrain}=await import('../../game/wind-field-model.mjs');
- assert.equal(new Set(BRIDGE_VILLAGE_PEOPLE.map(n=>n.id)).size,3);
+ assert.equal(new Set(BRIDGE_VILLAGE_PEOPLE.map(n=>n.id)).size,4);
  for(const n of BRIDGE_VILLAGE_PEOPLE){
   assert.ok(windTerrain(n.x,n.z).shore>1);
   assert.ok(plots.every(p=>Math.abs(p.x-n.x)>p.w/2+.2||Math.abs(p.z-n.z)>p.d/2+.2),n.id);

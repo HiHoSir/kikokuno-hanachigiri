@@ -1,5 +1,5 @@
 import {useRecoveryItem,ITEM_DEFS} from './inventory.mjs?v=treasure1';
-import {tsumugiCost,tsumugiHeal} from '../prototypes/combat-lab/dist/state.mjs?v=treasure1';
+import {tsumugiCost,tsumugiHeal} from '../prototypes/combat-lab/dist/state.mjs?v=bridgeVillageSeparate1';
 
 // Both menus use the live encounter vitals. Never spend a resource for zero recovery.
 export function fieldRecovery(kind,hero,vitals,location='hizuki'){
@@ -10,3 +10,4 @@ export function fieldRecovery(kind,hero,vitals,location='hizuki'){
  if(kind==='magic'&&vitals.mp>=tsumugiCost)return {...vitals,hp:vitals.hp+Math.min(missing,tsumugiHeal(hero.spellPower)),mp:vitals.mp-tsumugiCost};
  return null;
 }
+

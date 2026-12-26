@@ -46,16 +46,16 @@ export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspe
 // 2026-12-26: approved roadside close view is not a new map/camera rig.
 // Only the physical site proximity blends the two existing shared poses.
 import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=fieldFocus2';
-import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=windVillage1';
-import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=windVillage1';
-import {WIND_STOPS} from './wind-road-stops.mjs?v=windVillage1';
+import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
+import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=bridgeVillageSeparate1';
+import {WIND_STOPS} from './wind-road-stops.mjs?v=bridgeVillageSeparate1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
 // Cape's compact viewing terrace and the larger tea forecourt have different
 // footprints, but never different camera angles. Start the same blend at their
 // actual edges, avoiding the cape's hillside outside the terrace.
-const roadsideBounds=Object.freeze(WIND_STOPS.map(s=>Object.freeze({
+const roadsideBounds=Object.freeze(WIND_STOPS.filter(s=>s.id==='sea-overlook').map(s=>Object.freeze({
  x:s.x,z:s.z,core:s.id==='sea-overlook'?1.35:s.id==='ridge-teahouse'?6.2:3.0
 })));
 export function roadsideCameraWeight(hero,zone='world'){
@@ -63,7 +63,7 @@ export function roadsideCameraWeight(hero,zone='world'){
  const offset=zone==='world'?WEST_REGION_OFFSET:{x:0,z:0};
  const x=hero.x+offset.x,z=hero.z+offset.z;
  const district=Math.hypot((x-BRIDGE_VILLAGE.x)/8.4,(z-BRIDGE_VILLAGE.z)/13.0);
- let weight=Math.max(1-smoothStep((district-1)/.32),1-smoothStep((bridgeVillagePathDistance({x,z})-2)/2.6));
+ let weight=0;
  for(const s of roadsideBounds){
   const d=Math.hypot(x-s.x,z-s.z);
   weight=Math.max(weight,1-smoothStep((d-s.core)/3.05));

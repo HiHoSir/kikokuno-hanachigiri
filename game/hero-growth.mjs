@@ -1,6 +1,6 @@
-import {OPENING_HERO} from './opening-encounters.mjs?v=doreiGuardian1';
+import {OPENING_HERO} from './opening-encounters.mjs?v=bridgeVillageSeparate1';
 const MAX_LEVEL=99;
-const rewards=Object.freeze({frog:8,mouse:6,crab:8,susuki:9,kodama:8,kawahime:10,tanuki:12,nurikabe:13,moguri:16,mirrorSpirit:18,stonePrincess:28,mizuchi:36,guardian:62});
+const rewards=Object.freeze({frog:8,mouse:6,crab:8,susuki:9,kodama:8,kawahime:10,tanuki:12,nurikabe:13,moguri:16,mirrorSpirit:18,stonePrincess:28,mizuchi:36,guardian:62,tengu:108});
 const increments={hp:6,mp:2,atk:2,def:1.5,speed:1.5,spellPower:2};
 export const heartToAdvance=level=>level*level+9*level+16;
 const thresholds=[0];

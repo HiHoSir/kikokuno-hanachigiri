@@ -1,5 +1,5 @@
 import {playRooster} from './inn-morning.mjs?v=innMorning1';
-import {BATTLE_SE} from './battle-impact.mjs?v=battleEvade1';
+import {BATTLE_SE} from './battle-impact.mjs?v=bridgeVillageSeparate1';
 
 // Scene music loops; the opening, encounter horn and result jingles play only once.
 const levels = {menu: .55, opening: .50, home: .50, field: .20, lake: .45, battle: .60, cave: .39, boss: .60, encounter: .74, victory: .85, promotion: .80};
@@ -20,7 +20,7 @@ export function sceneMusic(cinema, battling, zone, boss=false, promoted=false, e
   if (battling === 'leave') battling=false;
   if (battling) return boss?'boss':'battle';
   if (zone === 'clay') return 'cave';
-  if (zone === 'lake'||zone==='earth') return 'lake';
+  if (zone === 'lake'||zone==='earth'||zone==='bridge-village') return 'lake';
   return zone === 'valley' ? 'home' : 'field';
 }
 
