@@ -1,15 +1,15 @@
 import {bindPortraitSwipe} from '../../../../game/portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../../../game/dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../../../game/ink-style.mjs?v=inkScale1';
-import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=whiteGear1';
+import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=windShop2';
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=whiteGear1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=contactLine1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=whiteGear1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=windShop2';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=treasure1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=contactGrade1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=whiteGear1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=windShop2';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=bridgeVillageSeparate1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');

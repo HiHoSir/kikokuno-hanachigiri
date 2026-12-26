@@ -1,7 +1,7 @@
 import {PARAMETER_NAMES,parameterText} from './parameter-labels.mjs?v=statNames1';
 import {ENEMIES} from './opening-encounters.mjs?v=enemy3dFormation1';
 import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=enemy3dFormation1';
-import {setRubyText} from './furigana.mjs?v=whiteGear1';
+import {setRubyText} from './furigana.mjs?v=windShop2';
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
 p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');
 let config=readDebugConfig(p.toString());

@@ -1,5 +1,5 @@
-import {createArrivalCaption} from './arrival-caption.mjs?v=whiteGear1';
-import {installFurigana} from './furigana.mjs?v=whiteGear1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=windShop2';
+import {installFurigana} from './furigana.mjs?v=windShop2';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=bridgeVillageSeparate1';
@@ -83,7 +83,7 @@ export function createLakeRooms(host,{readShop,buyDumpling,buyItem,inspectLoot,r
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','whiteGear1');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
+  const url=new URL('../prototypes/current/dist/lake-interior-3d/',import.meta.url);url.searchParams.set('live','lake');url.searchParams.set('v','windShop2');if(new URLSearchParams(doc.defaultView.location.search).get('graphics')==='balanced')url.searchParams.set('graphics','balanced');if(new URLSearchParams(doc.defaultView.location.search).has('qa'))url.searchParams.set('qa','1');
   f.src=url.href;dlg.append(f);dlg.showModal();exit.focus({preventScroll:true});return true;
  }
  return {open,close,dismiss:finish,get active(){return id;}};

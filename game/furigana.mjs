@@ -1,5 +1,5 @@
 import {WIND_PARTY_RUBY} from './wind-party-ruby.mjs?v=enemy3dFormation1';
-import {SHOP_RUBY} from './shop-ruby.mjs?v=whiteGear1';
+import {SHOP_RUBY} from './shop-ruby.mjs?v=windShop2';
 import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=enemy3dFormation1';
 import {PARAMETER_RUBY} from './parameter-labels.mjs?v=statNames1';
 // Native ruby is shared by every text surface, including the live room iframe.

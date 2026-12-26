@@ -7,6 +7,11 @@ import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=treasure1';
 // for the early journey economy (6–9 ryo per ordinary encounter).
 const prices={steel:48,indigo:44,guard:24};
 const traditionalGear=Object.freeze(['steel','indigo','guard']);
+const windHizukiGear=[
+ {id:'windCutter',name:'風切の太刀',slot:'weapon',bonus:13,description:'攻撃力 +13',price:96,swatch:'steel'},
+ {id:'windArmor',name:'風渡りの胴',slot:'armor',bonus:10,description:'守備力 +10',price:82,swatch:'indigo'},
+ {id:'azureGauntlet',name:'蒼紐の籠手',slot:'hands',bonus:5,description:'守備力 +5',price:42,swatch:'guard'}
+].map(item=>({...item,allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['bridge-village'])}));
 const shirotaeGear=[
  {id:'windPinwheel',name:'風車の形代',slot:'weapon',bonus:7,description:'攻撃力 +7',price:58,swatch:'wind',attackTint:'#c6efab'},
  {id:'shrineSilk',name:'白絹の巫女衣',slot:'armor',bonus:5,description:'守備力 +5',price:44,swatch:'indigo'},
@@ -17,7 +22,8 @@ const treasureGear=[
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
  {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5・素早さ -2',price:null}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki'])})),...shirotaeGear,...treasureGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),excludeShopRegions:Object.freeze(['bridge-village'])})),...windHizukiGear,...shirotaeGear,...treasureGear].map(Object.freeze));
+export const gearGoodsForRegion=region=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(region))&&!g.excludeShopRegions?.includes(region));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
 // bag keeps the total owned quantity, including worn copies. This is the
@@ -132,7 +138,7 @@ export function previewGear(base,state,id,actor='hizuki',slot=byId(id)?.slot){
  else copy.partyEquipped={...copy.partyEquipped,[actor]:row};
  return {current,next:equippedActor(base,copy,actor)};
 }
-export function gearShopView(money,heart,state){
+export function gearShopView(money,heart,state,region='lake'){
  const stats=equippedHero(heart,state);
- return {money,atk:stats.atk,def:stats.def,goods:GEAR_GOODS.filter(i=>i.price!==null&&canEquipGear('hizuki',i.id)).map(item=>({...item,owned:Boolean(state.bag[item.id]),worn:state.equipped[item.slot]===item.id}))};
+ return {money,atk:stats.atk,def:stats.def,goods:gearGoodsForRegion(region).filter(i=>canEquipGear('hizuki',i.id)).map(item=>({...item,owned:Boolean(state.bag[item.id]),worn:state.equipped[item.slot]===item.id}))};
 }

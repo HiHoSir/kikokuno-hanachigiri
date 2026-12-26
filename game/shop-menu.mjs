@@ -1,4 +1,4 @@
-import {setRubyText} from './furigana.mjs?v=whiteGear1';
+import {setRubyText} from './furigana.mjs?v=windShop2';
 import {PARAMETER_NAMES} from './parameter-labels.mjs?v=statNames1';
 export const STAT_LABELS=Object.freeze(Object.fromEntries(['atk','def','speed','spellPower'].map(key=>[key,PARAMETER_NAMES[key]])));
 const initial=()=>({screen:'root',mode:null,id:null,location:null,quantity:1,compareActor:null,result:''});
@@ -119,6 +119,10 @@ export function bindClassicShop(dialog,options,beforeOpen){
  function paint(){
   const view=flow.view();if(!view)return;
   const s=flow.state,screen=s.screen;
+  // The selected item and comparison repaint the shared renderer. Retain
+  // each scroll region between updates on the same list, not on navigation.
+  const scrollSelectors=['.classic-content','.classic-list','.classic-detail'];
+  const previousScroll=root.dataset.screen==='list'&&screen==='list'?scrollSelectors.map(k=>root.querySelector(k)?.scrollTop??0):null;
   root.replaceChildren();root.dataset.screen=screen;
   const head=add(root,'header','classic-header');
   add(head,'h2','classic-title',screen==='root'?options.title:screen==='rest'?'お茶で休む':s.mode==='sell'?'売る':'買う').id='classic-shop-title';
@@ -155,7 +159,7 @@ export function bindClassicShop(dialog,options,beforeOpen){
    footer.hidden=true;
   }else if(screen==='list'){
    content.classList.add('classic-columns');
-   const list=panel(content,s.mode==='buy'?'品物':'売る品');
+   const list=panel(content,s.mode==='buy'?'品物':'売る品');list.classList.add('classic-stock');
    if(s.mode==='sell'&&view.kind==='item'){
     const tabs=add(list,'div','classic-tabs');
     for(const loc of ['bag',...view.party.map(p=>p.id)])buttons(tabs,locationName(view,loc),'sell-location',loc,'',s.location===loc);
@@ -171,13 +175,14 @@ export function bindClassicShop(dialog,options,beforeOpen){
     const right=item.price===null?'売却不可':item.price+' 両';
     row(items,item.name,desc,right,'pick',value,selected,false);
    }
-   const detail=panel(content,current?.name??'');
+   const detail=panel(content,current?.name??'');detail.classList.add('classic-detail');
    if(current){
     if(view.kind==='gear'&&s.mode==='buy'){
      const tabs=add(detail,'div','classic-tabs');
      for(const m of view.party)buttons(tabs,m.name+' '+m.level+' 段','compare',m.id,'',m.id===s.compareActor);
      renderStatComparison(add(detail,'div','classic-comparison'),current.comparisons?.[s.compareActor]);
-     for(const m of view.party)add(detail,'p','classic-note',m.name+'：'+(current.comparisons?.[m.id]?'装備できる':'装備できない'));
+     const compatibility=add(detail,'div','classic-compatibility');
+     for(const m of view.party)add(compatibility,'p','classic-note',m.name+'：'+(current.comparisons?.[m.id]?'装備できる':'装備できない'));
     }else{
      add(detail,'p','classic-note',current.description??'');
      add(detail,'p','classic-note',(s.mode==='sell'?'所持 ':'ふくろ ')+current.owned+' 個');
@@ -219,6 +224,7 @@ export function bindClassicShop(dialog,options,beforeOpen){
   }else{
    note(s.result);buttons(footer,'やめる','close');buttons(footer,'続ける','continue',undefined,'classic-primary');
   }
+  if(previousScroll)scrollSelectors.forEach((k,i)=>{const region=root.querySelector(k);if(region)region.scrollTop=previousScroll[i];});
  }
  dialog.addEventListener('close',()=>{if(!opening)return;opening=false;root.hidden=true;delete dialog.dataset.classicShop;if(priorLabel!==null)dialog.setAttribute('aria-labelledby',priorLabel);else dialog.removeAttribute('aria-labelledby');for(const el of old)el.hidden=el.dataset.classicWasHidden==='true';});
  dialog.addEventListener('cancel',e=>{if(!opening)return;e.preventDefault();if(flow.dispatch('back'))paint();});

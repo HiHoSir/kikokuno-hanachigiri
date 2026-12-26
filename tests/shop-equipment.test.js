@@ -109,10 +109,10 @@ test('selling from one member pays half price and preserves legacy dumpling mirr
 
 test('trade menu view exposes active party, regional stock and per-person replacement comparisons',()=>{
  const s={...state(),kind:'gear',region:'bridge-village'};
- const v=S.shopTradeView(s),g=v.goods.find(x=>x.id==='steel'),pin=v.goods.find(x=>x.id==='windPinwheel');
- assert.equal(g.price,48);
+ const v=S.shopTradeView(s),g=v.goods.find(x=>x.id==='windCutter'),pin=v.goods.find(x=>x.id==='windPinwheel');
+ assert.equal(g.price,96);
  assert.equal(v.party.length,2);
- assert.equal(g.comparisons.hizuki.next.atk,22);
+ assert.equal(g.comparisons.hizuki.next.atk,27);
  assert.equal(g.comparisons.shirotae,null);
  assert.equal(pin.comparisons.shirotae.next.atk,15);
  const bought=S.commitTrade(s,{mode:'buy',id:'windPinwheel',quantity:1,location:'shirotae'});
