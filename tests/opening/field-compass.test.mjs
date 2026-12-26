@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {fieldCompassDegrees,createFieldCompass,showFieldCompass} from '../../game/field-compass.mjs';
 import {lookOverland,OVERLAND_YAW} from '../../game/overland.mjs';
 import {localExplorationPose,roadsideExplorationFrame} from '../../game/walking-camera.mjs';
@@ -51,4 +52,14 @@ test('field compass is limited to active broad field exploration and updates onl
  compass('world',true,eye,{x:1,z:1});assert.equal(transform,'rotate(-90.00 32 32)');
  compass('world',false);assert.equal(node.hasAttribute('hidden'),true);
  compass('lake',true,eye,focus);assert.equal(node.hasAttribute('hidden'),true);
+});
+
+test('compass cardinal labels are Japanese and remain correctly positioned',()=>{
+ const html=readFileSync(new URL('../../game/index.html',import.meta.url),'utf8');
+ const compass=html.match(/<svg id="field-compass"[\s\S]*?<\/svg>/)?.[0]??'';
+ assert.match(compass,/<text x="32" y="11\.8"[^>]*>北<\/text>/);
+ assert.match(compass,/<text x="52" y="32">東<\/text>/);
+ assert.match(compass,/<text x="32" y="52">南<\/text>/);
+ assert.match(compass,/<text x="12" y="32">西<\/text>/);
+ assert.doesNotMatch(compass,/>[NESW]<\/text>/);
 });

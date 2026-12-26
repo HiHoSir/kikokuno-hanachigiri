@@ -11,13 +11,13 @@ export async function checkWindTeaRoom(page,name,game){
  const roomReady=()=>page.locator('dialog.lake-room[data-transition=ready][data-in-room]').waitFor({timeout:120000});
  const readOuter=()=>game.evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z,yaw:+e.dataset.yaw}));
  const readInner=()=>roomFrame().locator('#view').evaluate(e=>({x:+e.dataset.x,z:+e.dataset.z,yaw:.245}));
- async function steer(read,target,tolerance,stop=async()=>false,max=85000){
+ async function steer(read,target,tolerance,stop=async()=>false,max=85000,allowRetry=false){
   const held=new Set();let last=null;const until=Date.now()+max;
   try{
    while(Date.now()<until){
-    if(await stop())return;
+    if(await stop())return true;
     const q=await read(),dx=target.x-q.x,dz=target.z-q.z,d=Math.hypot(dx,dz);last=q;
-    if(d<tolerance)return;
+    if(d<tolerance)return true;
     const side=(dx*Math.cos(q.yaw)+dz*Math.sin(q.yaw))/d,down=(-dx*Math.sin(q.yaw)+dz*Math.cos(q.yaw))/d;
     const next=new Set();
     if(Math.abs(side)>.29)next.add(side>0?'ArrowRight':'ArrowLeft');
@@ -28,12 +28,24 @@ export async function checkWindTeaRoom(page,name,game){
     for(const k of next){await page.keyboard.down(k);held.add(k);}
     await page.waitForTimeout(100);
    }
+   if(allowRetry)return false;
    assert.fail('tea doorway steering did not reach '+JSON.stringify({target,last}));
   }finally{for(const k of held)await page.keyboard.up(k);}
  }
  const loadCount=await game.getAttribute('data-scene-loads');
- for(const p of [{x:193.4,z:139.5},{x:193.72,z:138.4}])await steer(readOuter,toContinuousWorld(p),.20);
- await steer(readOuter,{x:door.x,z:door.front+.34},.04,()=>outer.isVisible());
+ // With keyboard steps and a slow software GPU, a .20 m staging target can
+ // oscillate forever (observed Chromium position 109.01,-36.65, just .29 m away).
+ // Approach from the actual outside of the line, then walk across it. If we
+ // overshoot beside the doorway, step back and try again; opening the real room
+ // remains mandatory. No coordinate writes or widened gameplay hitbox.
+ await steer(readOuter,toContinuousWorld({x:193.4,z:139.5}),.40,()=>outer.isVisible());
+ for(let attempt=0;attempt<4&&!await outer.isVisible();attempt++){
+  const staged=await steer(readOuter,{x:door.x,z:door.front+1.18},.34,()=>outer.isVisible(),20000,true);
+  if(await outer.isVisible())break;
+  if(!staged)continue;
+  await steer(readOuter,{x:door.x,z:door.front+.12},.08,()=>outer.isVisible(),15000,true);
+ }
+ assert.ok(await outer.isVisible(),'tea door must open by walking across the actual entrance line');
  await roomReady();
  await roomFrame().locator('#view[data-ready=true][data-place=tea]').waitFor({timeout:120000});
  await page.locator('#field-compass').waitFor({state:'hidden',timeout:30000});
