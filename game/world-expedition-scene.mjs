@@ -1,3 +1,4 @@
+import {VESSELS} from './sea-vessel-stage.mjs?v=offshoreKaisen1';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
@@ -271,13 +272,24 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
 }
 // Japanese wooden transport: reusable narrow double ended hull and cloth sail.
 export function makeWorldBoat(){
- const g=meshData(),L=3.8,W=1.5,rows=[[-.5,.06],[-.35,.68],[-.15,.96],[.15,1],[.35,.65],[.5,.03]];
+ const vessel=VESSELS.inner,{length:L,width:W,seats}=vessel,g=meshData(),rows=[[-.5,.06],[-.35,.68],[-.15,.96],[.15,1],[.35,.65],[.5,.03]];
  for(let i=0;i<rows.length-1;i++){const [a,r]=rows[i],[b,s]=rows[i+1];for(const sign of [-1,1]){
-  const A=[r*W*.5*sign,.40,a*L],B=[s*W*.5*sign,.40,b*L],C0=[s*W*.32*sign,.02,b*L*.84],D=[r*W*.32*sign,.02,a*L*.84];quad(g,A,B,C0,D,C(0x945d38+(i%2)*0x0f0804));quad(g,A,B,[B[0]*.85,B[1]-.035,B[2]],[A[0]*.85,A[1]-.035,A[2]],C(0xc2a274));}
-  quad(g,[-r*W*.36,.13,a*L],[r*W*.36,.13,a*L],[s*W*.36,.13,b*L],[-s*W*.36,.13,b*L],C(0x997047));}
- cube(g,0,.2,0,.10,2.85,.10,0x7d583c);cube(g,0,2.77,0,2.1,.11,.09,0x8e6844);
- for(let i=0;i<7;i++){const a=-1+i*2/7,b=-1+(i+1)*2/7;quad(g,[a,2.66,.02],[b,2.66,.02],[b*.9,1.25,.25+Math.cos(b)*.22],[a*.9,1.25,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
- return mesh(g);
+  const A=[r*W*.5*sign,.47,a*L],B=[s*W*.5*sign,.47,b*L],C0=[s*W*.32*sign,.03,b*L*.84],D=[r*W*.32*sign,.03,a*L*.84];
+  const M=[r*W*.42*sign,.22,a*L*.95],N=[s*W*.42*sign,.22,b*L*.95];
+  quad(g,A,B,N,M,C(0xa8754c+(i%2)*0x070402));quad(g,M,N,C0,D,C(0x875a3a+(i%2)*0x0a0502));
+  quad(g,A,B,[B[0]*.85,B[1]-.035,B[2]],[A[0]*.85,A[1]-.035,A[2]],C(0xc2a274));}
+  quad(g,[-r*W*.36,.16,a*L],[r*W*.36,.16,a*L],[s*W*.36,.16,b*L],[-s*W*.36,.16,b*L],C(0x997047));}
+ // Two native, spaced benches on the larger deck: their surfaces and future
+ // seat anchors are shared data. No third seat can be added by simply stacking a passenger.
+ for(const q of seats){
+  for(const side of [-1,1])cube(g,q.x+side*.36,.16,q.z,.11,.19,.27,0x8c6240);
+  cube(g,q.x,q.y-.11,q.z,.94,.11,.37,0xbc925e);
+ }
+ cube(g,0,.16,0,.12,3.10,.12,0x7d583c);cube(g,0,3.08,0,2.40,.11,.09,0x8e6844);
+ for(let i=0;i<8;i++){const a=-1.14+i*2.28/8,b=-1.14+(i+1)*2.28/8;quad(g,[a,2.98,.02],[b,2.98,.02],[b*.92,1.42,.25+Math.cos(b)*.22],[a*.92,1.42,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
+ // Steering tiller on the stern instead of using an undersized lake oar.
+ cube(g,0,.035,-L*.49,.12,.57,.26,0x805435);cube(g,0,.52,-L*.43,.12,.12,.60,0x9e7249);
+ const o=mesh(g);o.userData.vessel=vessel.id;o.userData.seatAnchors=seats;return o;
 }
 // Provisional spirit-bird silhouette (not a final character design). Hinged
 // wing geometry moves while the route and landing rules are tested.
