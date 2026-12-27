@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
+import {katanaDisplayDimensions, renderInteriorProp, interiorPropProfile} from '../../game/interior-props.mjs';
+const homes=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+const plans=makePlans(homes.fish,homes);
+function draw(type,W,D,plan,profile={}){
+ const parts=[];
+ const add=(shape)=>(x,y,z,w,h,d,m,a=0)=>parts.push({shape,x,y,z,w,h,d,m,a});
+ const handled=renderInteriorProp({type,X:0,Y:0,Z:0,W,D,plan,box:add('box'),round:add('round'),oval:add('oval'),surface:(kind,color)=>({kind,color}),...profile});
+ return {handled,parts};
+}
+test('katana and scabbard scale cap independent of furniture width',()=>{
+ for(const width of [1.1,2.31,4]){
+  const q=katanaDisplayDimensions(width);
+  assert.ok(q.overall<=1.05 && q.overall<=width*.9);
+  assert.ok(q.sheath/q.overall>.65 && q.hilt/q.overall<.3);
+  assert.ok(q.thickness<=.05);
+ }
+ const {parts}=draw('armory-swords',2.31,.53,plans.gear);
+ assert.equal(parts.filter(p=>p.shape==='box' && p.m.kind==='wood' && Math.abs(p.w-katanaDisplayDimensions(2.31).sheath)<.0001).length,3);
+});
+test('recognizable props stay within their actual fixture collision footprints',()=>{
+ const expected=new Set(['armory-swords','armory-armor','armory-fitting','grill','stove','pot','washTub','storageJar','net','gearRack','oars','floatbox','shoe','harvest','woodpile','basket','alcove','thread','cloth','spools','meal','table','tea-table','roundMeal','bench','counter','shelf','display','lantern','chest','plainChest','kitchen','hearth']);
+ for(const plan of Object.values(plans))for(const [type,,,w,d] of plan.props){
+  const W=w*plan.scale,D=d*plan.scale;
+  for(const variant of [{},{zone:'earth'},{zone:'bridge-village'},{zone:'east-port',instanceId:'east-port-boatwright'},...(plan.id==='tea'?[{zone:'bridge-village',instanceId:'bridge-tool-shop'},{zone:'east-port',instanceId:'east-port-shop'}]:[])]){
+   const {handled,parts}=draw(type,W,D,plan,variant);
+   if(expected.has(type))assert.equal(handled,true,type);
+   if(!handled)continue;
+   assert.ok(parts.length>=2,type);
+   for(const p of parts){
+    const x=p.shape==='box'?(Math.abs(Math.cos(p.a))*p.w+Math.abs(Math.sin(p.a))*p.d)/2:p.w;
+    const z=p.shape==='box'?(Math.abs(Math.sin(p.a))*p.w+Math.abs(Math.cos(p.a))*p.d)/2:p.d;
+    assert.ok(Math.abs(p.x)+x<=W/2+.001,type+' x '+JSON.stringify(p));
+    assert.ok(Math.abs(p.z)+z<=D/2+.001,type+' z '+JSON.stringify(p));
+    assert.ok(p.w>0&&p.h>0&&p.d>0,type);
+   }
+  }
+ }
+});
+test('regional room occupations select distinct meaningful fixture profiles',()=>{
+ assert.equal(interiorPropProfile('lake'),'lake');
+ assert.equal(interiorPropProfile('earth'),'pottery');
+ assert.equal(interiorPropProfile('bridge-village'),'wind');
+ assert.equal(interiorPropProfile('east-port','east-port-boatwright'),'shipwright');
+ const p=plans.home;
+ assert.notDeepEqual(draw('gearRack',.46,1.11,p,{zone:'east-port',instanceId:'east-port-boatwright'}).parts,draw('gearRack',.46,1.11,p).parts);
+});
+
+test('tool shops use travel supplies and repair stock instead of their reused tea-house food props',()=>{
+ const p=plans.tea;
+ for(const [type,,,w,d] of p.props.filter(([type])=>['counter','shelf','grill','stove','pot','tea-table'].includes(type))){
+  const normal=draw(type,w*p.scale,d*p.scale,p).parts;
+  const shop=draw(type,w*p.scale,d*p.scale,p,{zone:'bridge-village',instanceId:'bridge-tool-shop'}).parts;
+  assert.notDeepEqual(normal,shop,type);
+ }
+});

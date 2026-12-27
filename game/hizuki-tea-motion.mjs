@@ -15,3 +15,14 @@ export function sampleTeaMotion(m,t,position,cup){
  for(let i=0;i<5;i++)cup[i]=at(position.length+i);
  return cup;
 }
+
+
+// Existing approved animation: at 4.58 s the cup has been returned to the
+// tray, both knees still seated. Do not advance into the rise during speech.
+export const TEA_DIALOGUE_HOLD=4.58;
+export function teaDialogueFrame(time,dt,state){
+ if(state==='conversing')return {time:TEA_DIALOGUE_HOLD,state};
+ const t=Math.min(TEA_TIMING.duration,time+Math.max(0,dt));
+ if(state==='approach'&&t>=TEA_DIALOGUE_HOLD)return {time:TEA_DIALOGUE_HOLD,state:'conversing'};
+ return {time:t,state:t>=TEA_TIMING.duration?'done':state};
+}

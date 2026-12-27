@@ -7,17 +7,21 @@ import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=partyPolish1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=partyPolish1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=partyPolish1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=interiorFinish1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorFinish1';
-import {loadValleyTreeAtlas} from '../../../../game/sawane-valley-style.mjs?v=sawaneStyle1';
+import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=interiorStructure1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorStructure1';
+import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=interiorStructure1';
+import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw} from '../../../../game/interior-view.mjs?v=interiorStructure1';
+import {portraitCenterShift,applyWalkingLens} from '../../../../game/walking-camera.mjs?v=frontageFix1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=eastPort1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
-import {mountInteriorParty} from './party.mjs?v=shikigamiRide1';
+import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
 if(live)document.documentElement.dataset.live=live.room;
-const seed=new URL('../home-study/plans.json?v=interiorFinish1',import.meta.url);
+// A QA-only comparison of the existing village camera: approval precedes production adoption.
+const sharedView=Boolean(live&&qa&&params.get('roomView')==='shared');
+const seed=new URL('../home-study/plans.json?v=interiorStructure1',import.meta.url);
 async function boot(){
  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
@@ -28,9 +32,9 @@ async function boot(){
  if(outside)outside.background=new T.Color(0x55664c);
  const stage=outside?buildLakeside(outside,true,true,true):null;
  const player=await loadHizuki3D(false,false),shadow=contactShadow();shadow.scale.set(.86,.65,1);
- const cam=new T.OrthographicCamera(-1,1,1,-1,.05,85),ray=new T.Raycaster();
+ const cam=sharedView?new T.PerspectiveCamera(52,1,.05,85):new T.OrthographicCamera(-1,1,1,-1,.05,85),ray=new T.Raycaster();
  const mouse=new T.Vector2(),ground=new T.Plane(new T.Vector3(0,1,0),0),hit=new T.Vector3();
- const yaw=.245,horizon=18,rise=16,elevation=Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
+ const yaw=sharedView?-interiorWalkingYaw:.245,horizon=18,rise=16,elevation=sharedView?Math.atan2(2.46,9.5):Math.atan2(rise,horizon),sin=Math.sin(yaw),cos=Math.cos(yaw);
  let current='outside',wide=false,p={x:-1.65,z:-28.1},heading=Math.PI,phase=0;
  let portraitSwipe=null;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],talk=null,talkSubject=null,speechClosedAt=-Infinity,usesTap=false;
@@ -158,6 +162,14 @@ async function boot(){
  }
  function camera(X,Z,Y,dt){
   const ar=Math.max(.25,canvas.clientWidth/canvas.clientHeight),P=plans[current],inRoom=!!P;
+  if(sharedView&&P){
+   const pose=interiorWalkingPose({x:X,z:Z},()=>Y,ar),ease=snap?1:1-Math.exp(-dt*8);
+   cam.position.lerp(new T.Vector3(...pose.eye),ease);focus.lerp(new T.Vector3(...pose.focus),ease);
+   cam.aspect=ar;cam.fov=pose.fov;cam.updateProjectionMatrix();cam.lookAt(focus);
+   applyWalkingLens(cam,portraitCenterShift(cam,pose,{x:X,z:Z},Y+.7,true));
+   snap=false;view.dataset.roomCamera='shared-local';return;
+  }
+  view.dataset.roomCamera='legacy';
   const [a,b,w,d]=P?.bounds??[-11,-38,11,17],cx=inRoom?(a+w/2-P.origin[0])*P.scale:-4.25,cz=inRoom?(b+d/2-P.origin[1])*P.scale:-29.9;
   const reference=plans.inn,[,,rW,rD]=reference.bounds;
   const baseW=inRoom?(rW*cos+rD*sin)*reference.scale:10.9,baseH=inRoom?(rD*cos+rW*sin)*reference.scale*.68+1.68:12.2;
@@ -172,7 +184,7 @@ async function boot(){
   const P=plans[current],input=talk||morning||menuPaused||serviceDialog.open?null:movementIntent(stick,pressed),from={...p};
   if(exitPending){requestAnimationFrame(tick);return;}
   if(input){
-   route=[];const dx=cos*input.x+sin*input.z,dz=-sin*input.x+cos*input.z,distance=dt*input.speed;
+   route=[];const [dx,dz]=sharedView?interiorWalkingInput(input.x,input.z):[cos*input.x+sin*input.z,-sin*input.x+cos*input.z],distance=dt*input.speed;
    if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
   }else if(P&&route.length&&!talk&&!morning&&!menuPaused&&!serviceDialog.open){
    const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz),d=Math.min(len,dt*1.35/P.scale);
@@ -196,10 +208,11 @@ async function boot(){
   const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&!t.lootId&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
   let staffPose=null,partyPose=[];
   if(P){
-   const {room,staff,residents,party}=rooms.get(current);room.update(now/1000,player.root.position,cam);
+   const {room,staff,residents,party}=rooms.get(current);
    partyPose=party.update(p,heading,dt,now/1000,qa);
    residents.update(p,dt,talk?talkSubject:null,reducedMotion.matches);
    staffPose=staff.update(p,now/1000,dt,atService(t));
+   room.update(now/1000,player.root.position,cam,party.occlusionTargets());
   }else stage.update(now/1000,false,cam,p);
   if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose),partyPose:JSON.stringify(partyPose)});
   r.render(state,cam);
@@ -210,8 +223,8 @@ async function boot(){
  await Promise.all((live?[plans[live.room]]:Object.values(plans)).map(async plan=>{
   plan.pickLevels=[...new Set(plan.floors.map(row=>Math.floor(row[5])))].sort((a,b)=>b-a);
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
-  const treeAtlas=plan.tree?await loadValleyTreeAtlas().catch(()=>null):null;
-  const room=buildInterior(scene,plan,treeAtlas);
+  const treeAtlas=plan.tree?await loadInteriorPineTexture().catch(()=>null):null;
+  const room=buildInterior(scene,plan,treeAtlas,{zone:live?.bridge?.zone??'lake',instanceId:live?.bridge?.instanceId??null});
   const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted),live?.bridge?.zone,live?.bridge?.instanceId)]);
   const party=mountInteriorParty(scene,plan,residents.cast,live?.bridge.readParty?.()??[],contactShadow);
   rooms.set(plan.id,{scene,room,staff,residents,party});

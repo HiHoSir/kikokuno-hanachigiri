@@ -68,7 +68,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=frontageFix1';
-import {createLakeRooms} from './lake-rooms.mjs?v=interiorFinish1';
+import {createLakeRooms} from './lake-rooms.mjs?v=interiorStructure1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=frontageFix1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=frontageFix1';
@@ -102,7 +102,7 @@ import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
 import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=frontageFix1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=frontageFix1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=frontageFix1';
-import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
+import {TEA_TIMING,teaDialogueFrame} from './hizuki-tea-motion.mjs?v=teaSeated1';
 import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
 import {sluiceBeat,SLUICE} from './sluice.mjs?v=valley17';
@@ -1278,7 +1278,7 @@ function finishTea(beat){teaState=beat.next;game.dataset.teaStory=teaState;dialo
 function action(){
  if(graphicsContext.lost||debugConfig)return;
  if(lakeRooms.active||battleLoading||windEntrance&&!talk||statusPanel.open||earthMovie||earthEmergence||earthSceneFade)return;
- if(teaAction||connection||skirmish||shrineRetreat||voyage)return;
+ if((teaAction&&teaAction.teaPhase!=='conversing')||connection||skirmish||shrineRetreat||voyage)return;
  if(talk){if(isWindTeaChoice())return;if(earthCutaway?.ringAge!=null)return;if(talk.pages[talk.i]?.[2]==='flower-bond'&&performance.now()-bondSince<(reduce?650:BOND_SECONDS*1000))return;if(lookMizuchi&&!mizuchiSeen&&talk.i===0){mizuchiSeen=true;mizuchiSince=performance.now();}if(advanceDialogue(talk))show();else closeDialog();return;}
  if(performance.now()-dialogueClosedAt<180)return;
  if(innerSail){const port=innerArrival();if(port)landInnerSail(port);return;}
@@ -1679,16 +1679,24 @@ function frame(now){
    const {x,z}=teaApproachPoint(shot.route,a);
    const dx=x-hero.x,dz=z-hero.z;speed=Math.hypot(dx,dz);
    if(speed>.002){step(hero,dx/speed,dz/speed,speed,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[dx/speed,dz/speed];}
-  }else if(shot.t<approach+TEA_TIMING.duration){
-   // The interaction is reachable from the open stair side; keep the narrow
-   // planks and the tray out of the approach path.
+  }else{
+   // Sit beside the tray, drink, then hold the seated pose until every page
+   // of the conversation is advanced. Only then play the existing rise.
    if(Math.hypot(hero.x-TEA_SEAT.x,hero.z-TEA_SEAT.z)<.20){hero.x=TEA_SEAT.x;hero.z=TEA_SEAT.z;}
    else{teaAction=null;modeButton.disabled=false;game.dataset.teaMotion='blocked';dialog('緋月',['縁側の方から近づいてみよう。']);}
-   if(teaAction){teaPose=shot.t-approach;face=[0,1];game.dataset.teaMotion=teaPose.toFixed(2);}
-  }else{
-   teaAction=null;game.dataset.teaMotion='done';modeButton.disabled=false;
-   if(!shot.was3D)void useDisplay(false);
-   finishTea(shot.beat);
+   if(teaAction){
+    const previous=shot.teaPhase??'approach',frame=teaDialogueFrame(shot.teaTime??0,document.hidden?0:dt,previous);
+    shot.teaTime=frame.time;shot.teaPhase=frame.state;teaPose=frame.time;face=[0,1];game.dataset.teaMotion=teaPose.toFixed(2);
+    if(frame.state==='conversing'&&previous!=='conversing'){
+     teaState=shot.beat.next;game.dataset.teaStory=teaState;
+     dialogue(shot.beat.dialogue,()=>{if(teaAction===shot)shot.teaPhase='rise';},true);
+     talk.npcId='host';
+    }
+    if(frame.state==='done'){
+     teaAction=null;game.dataset.teaMotion='done';modeButton.disabled=false;
+     if(!shot.was3D)void useDisplay(false);
+    }
+   }
   }
  }
  let boatFrame=null;

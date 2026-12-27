@@ -59,12 +59,12 @@ test('ordinary fisherman home can be placed inland: no scenic water or sea windo
  const scene=new T.Scene();lightRoom(scene);buildInterior(scene,plan);
  let waters=0;scene.traverse(o=>{if(o.material?.userData?.waterFamily==='sawane')waters++;});assert.equal(waters,0);
 });
-test('the inn pond fills its previous oval footprint with the shared water surface',()=>{
+test('the inn pond stays inside its authored movement guard and below walking grade',()=>{
  const d=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8')),plan=makePlans(d.fish,d).inn;
  const scene=new T.Scene();lightRoom(scene);buildInterior(scene,plan);
  let water;scene.traverse(o=>{if(o.material?.userData?.waterFamily==='sawane')water=o;});
  const size=new T.Box3().setFromObject(water).getSize(new T.Vector3());
- assert.ok(Math.abs(size.x-2*plan.pond[2]*plan.scale)<.01);assert.ok(Math.abs(size.z-2*plan.pond[3]*plan.scale)<.01);
+ assert.ok(size.x<2*plan.pond[2]*plan.scale&&size.x>plan.pond[2]*plan.scale);assert.ok(size.z<2*plan.pond[3]*plan.scale&&size.z>plan.pond[3]*plan.scale);assert.ok(new T.Box3().setFromObject(water).max.y<-.08);assert.ok(scene.getObjectByName('room-garden-ground-cutout'));
 });
 test('fisher veranda and all rough or boarded floors use the same actual plank joinery',async()=>{
  const {interiorFloorSurface}=await import('../../game/interior-materials.mjs');

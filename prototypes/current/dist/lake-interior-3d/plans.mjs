@@ -44,7 +44,7 @@ export function makePlans(fish,homes={}){
    floors:[...inn.gardens.map(r=>stamp('garden',r)),stamp('stone',inn.entry),stamp('base',inn.lobby,slab),...inn.halls.map(r=>stamp('base',r,slab)),...inn.rooms.flatMap(r=>[stamp('base',[r.x,r.y,r.w,r.h],slab),stamp('tatami',[r.x+12,r.y+10,r.w-24,r.h-26],slab+1)]),...treads.map(t=>stamp('wood',[t.x,t.y,t.w,t.h],t.z))],
    walls:inn.walls.map(([a,b,c,d,,kind])=>[a,b,c,d,kind]),
    props:[stamp('counter',inn.desk,slab),stamp('shelf',inn.rack,slab),stamp('display',inn.displayStand,slab),...inn.beds.map(r=>stamp('futon',r,slab)),...inn.extraBeds.map(r=>stamp('futon',r,slab)),...inn.tables.map(r=>stamp('table',r,slab)),stamp('screen',inn.screenFootprint,slab),...inn.lanterns.map(l=>['lantern',l.x-4,l.y-4,8,8,l.pedestal?0:slab])],
-   stones:inn.pathStones,pond:inn.pond,tree:inn.tree,staff:[{x:inn.staffSpot.x,z:inn.staffSpot.y,atlas:'../inn-study/assets/nakai-c2-reception',name:'宿の仲居'}],
+   stones:inn.pathStones,pond:inn.pond,pondOutline:inn.pondOutline,tree:inn.tree,staff:[{x:inn.staffSpot.x,z:inn.staffSpot.y,atlas:'../inn-study/assets/nakai-c2-reception',name:'宿の仲居'}],
    targets:[['受付',156,342],['桐の間',392,347],['梅の間',541,343],['楓の間',684,359]]},
   tea:{id:'tea',exit:exitLine(tea.entry,.022),title:'湖畔の茶店',scale:.022,origin:[208,170],spawn:[tea.spawn.x,tea.spawn.y],bounds:[24,24,368,292],clear:tea.clear,move:tea.move,path:tea.path,level:tea.elevation,
    floors:[stamp('base',tea.room),stamp('stone',tea.entry),stamp('tatami',tea.platform,tea.riser),

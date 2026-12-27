@@ -93,20 +93,23 @@ export function createForegroundClearance(meshes,{opacity=FOREGROUND_OPACITY,sof
  return trackForeground(entries,opacity,samples);
 }
 function trackForeground(entries,opacity=FOREGROUND_OPACITY,samples=null){
- const ray=new T.Raycaster(),aim=new T.Vector3(),hit=new T.Vector3(),dir=new T.Vector3();
+ const ray=new T.Raycaster(),aim=new T.Vector3(),hit=new T.Vector3(),dir=new T.Vector3(),origin=new T.Vector3(),forward=new T.Vector3();
  let last=-Infinity;
  return function update(t,camera,targets,height){
   if(!camera)return;
   if(t!==last&&t-last<.045&&t>=last)return;last=t;
   const eye=camera.position;
+  if(camera.isOrthographicCamera)camera.getWorldDirection(forward);
   for(const e of entries){
    const hides=targets?.some(p=>{
      if(!p)return false;
      for(const y of samples??[.23,.78,1.33]){
       aim.set(p.x,height(p.x,p.z)+y,p.z);
-      dir.subVectors(aim,eye);const dist=dir.length();if(dist<.10)continue;
-      ray.set(eye,dir.multiplyScalar(1/dist));ray.near=.08;ray.far=dist-.04;
-      if(!ray.ray.intersectBox(e.box,hit)||hit.distanceTo(eye)>dist+.01)continue;
+      dir.subVectors(aim,eye);const dist=camera.isOrthographicCamera?dir.dot(forward):dir.length();if(dist<.10)continue;
+      if(camera.isOrthographicCamera){origin.copy(aim).addScaledVector(forward,-dist);ray.set(origin,forward);}
+      else {origin.copy(eye);ray.set(origin,dir.multiplyScalar(1/dist));}
+      ray.near=.08;ray.far=dist-.04;
+      if(!ray.ray.intersectBox(e.box,hit)||hit.distanceTo(origin)>dist+.01)continue;
       if(ray.intersectObjects(e.parts.filter(visiblePart),false).length)return true;
      }
      return false;

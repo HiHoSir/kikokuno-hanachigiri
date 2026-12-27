@@ -64,3 +64,21 @@ test('the cup stays on the tray until contact and rolls against the lower lip, n
   }
  }
 });
+
+test('tea conversation holds a seated frame after the cup has been set down and resumes standing only after the dialogue',async()=>{
+ const {teaDialogueFrame}=await import('../../game/hizuki-tea-motion.mjs');
+ const n=new DataView(bytes('mesh')).getUint32(4,true),m=decodeTeaMotion(bytes('tea'),n);
+ const pos=new Float32Array(n*3),cup=new Float32Array(5);
+ const first=teaDialogueFrame(4.5,.1,'approach');
+ assert.equal(first.state,'conversing');
+ sampleTeaMotion(m,first.time,pos,cup);
+ assert.equal(cup[3],0,'cup is on the tray');
+ const top=pos.reduce((hi,v,i)=>i%3===1?Math.max(hi,v):hi,-Infinity);
+ assert.ok(top<1.15,'body is still seated');
+ assert.deepEqual(teaDialogueFrame(first.time,100,'conversing'),first);
+ const standing=teaDialogueFrame(first.time,2,'rise');
+ assert.equal(standing.time,TEA_TIMING.duration);
+ assert.equal(standing.state,'done');
+ sampleTeaMotion(m,standing.time,pos,cup);
+ assert.ok(pos.reduce((hi,v,i)=>i%3===1?Math.max(hi,v):hi,-Infinity)>1.5);
+});

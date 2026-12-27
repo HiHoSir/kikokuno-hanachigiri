@@ -38,5 +38,5 @@ export function mountInteriorParty(scene,plan,residents,roster,contactShadow){
   }
   return debug;
  }
- return {reset,update};
+ return {reset,update,occlusionTargets:()=>parts.filter(p=>p.rig.root.visible).map(p=>p.rig.root.position)};
 }

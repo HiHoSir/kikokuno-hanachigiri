@@ -1,0 +1,331 @@
+// Reusable furniture-scale still lifes. Dimensions are world metres, not
+// fractions of rack width: fixtures are collision envelopes, not object scales.
+// Only static primitives and the room's shared material families are used.
+export function interiorPropProfile(zone='lake',instanceId=''){
+ if(instanceId==='east-port-boatwright'||zone==='east-port')return 'shipwright';
+ if(zone==='earth'||zone==='earthland')return 'pottery';
+ if(zone==='bridge-village'||zone==='windfield'||String(instanceId).startsWith('bridge-'))return 'wind';
+ if(zone==='shizukumori'||zone==='forest'||String(instanceId).includes('woodwork'))return 'woodcraft';
+ return 'lake';
+}
+export function katanaDisplayDimensions(width){
+ const overall=Math.min(1.02,width*.86);
+ return {overall,sheath:overall*.74,hilt:overall*.22,guard:overall*.04,thickness:.037};
+}
+const profiles={
+ lake:{wood:0x8e694b,cloth:0x597583,clay:0x9e7951,rope:0xc2a17b},
+ pottery:{wood:0x986749,cloth:0x8d6654,clay:0xb4815a,rope:0xb79a72},
+ wind:{wood:0x957e5b,cloth:0x677a93,clay:0xb09b70,rope:0xcdb382},
+ shipwright:{wood:0x996b43,cloth:0xd2c9a8,clay:0x8a846c,rope:0xc59c68},
+ woodcraft:{wood:0xa47c4d,cloth:0x76846b,clay:0x8e795f,rope:0xbda27c}
+};
+export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,surface,zone='lake',instanceId}){
+ const profile=interiorPropProfile(zone,instanceId),p=profiles[profile];
+ const isTool=String(instanceId).includes('tool-shop')||instanceId==='east-port-shop';
+ const m=(kind,color)=>surface(kind,color);
+ const wood=m('wood',p.wood),dark=m('wood',0x594535),edge=m('wood',0xb3946a);
+ const rope=m('fabric',p.rope),fabric=m('fabric',p.cloth),metal=m('metal',0x6e716d);
+ const clay=m('clay',p.clay),rim=m('clay',0x544436),ink=m('wood',0x352f2b);
+ // Positions are local to exact pre-authored plan fixture bounds.
+ const B=(x,y,z,w,h,d,c,a=0)=>box(X+x,Y+y,Z+z,w,h,d,c,a);
+ const R=(x,y,z,rx,h,rz,c)=>round(X+x,Y+y,Z+z,rx,h,rz,c);
+ const O=(x,y,z,rx,ry,rz,c)=>oval(X+x,Y+y,Z+z,rx,ry,rz,c);
+ const stand=(h=.38)=>{for(const a of [-1,1])for(const b of [-1,1])B(a*W*.39,h/2,b*D*.35,.055,h,.055,dark);B(0,h+.035,0,W,.07,D,wood);};
+ const chest=(height=.32)=>{B(0,height*.5,0,W*.94,height,D*.91,wood);B(0,height,0,W,.06,D,edge);for(const a of [-1,1])B(a*W*.38,height*.52,D*.457,.036,height*.82,.025,dark);B(0,height*.72,D*.463,.08,.044,.025,metal);};
+ const jar=(x,z,r,h,body=clay,y=0)=>{
+  O(x,y+h*.43,z,r,h*.40,r,body);R(x,y+h*.79,z,r*.59,h*.23,r*.59,body);
+  R(x,y+h*.93,z,r*.69,.038,r*.69,rim);R(x,y+h*.951,z,r*.52,.012,r*.52,ink);
+ };
+ const coil=(x,y,z,r,c=rope)=>{
+  for(let i=0;i<3;i++)R(x,y+i*.028,z,r*(1-i*.08),.035,r*(1-i*.08),c);
+  R(x,y+.09,z,r*.43,.012,r*.43,dark);
+ };
+ const bowl=(x,y,z,r,c=clay)=>{
+  R(x,y+.025,z,r*.60,.044,r*.60,c);O(x,y+.06,z,r,.042,r,c);R(x,y+.092,z,r*.77,.012,r*.77,rim);
+ };
+ const shelf=(h)=>{B(0,h*.46,-D*.40,W*.96,h*.90,D*.15,dark);B(0,.10,0,W,.20,D,dark);for(const a of [-1,1])B(a*W*.46,h/2,0,.075,h,D,wood);B(0,h,0,W,.065,D,edge);};
+ switch(type){
+ case 'counter': case 'shelf': case 'display':{
+  const h=type==='counter'?.88:type==='shelf'?1.40:.65;
+  // Regionally appropriate, visibly stocked shelves, and open frontage.
+  const mode=isTool?'tools':plan?.id==='tea'?'food':plan?.id==='gear'?'gear':profile==='pottery'?'pottery':'inn';
+  if(type==='shelf'){
+   for(const a of [-1,1])B(a*W*.46,h*.5,0,.06,h,D*.94,dark);
+   B(0,h*.48,-D*.42,W*.92,h*.91,.045,wood);
+   for(let i=0;i<3;i++){
+    const y=.12+i*.48;B(0,y,0,W*.94,.052,D*.96,edge);
+    const n=Math.max(2,Math.min(7,Math.floor(W/.19))),r=Math.min(D*.24,W/(n*2.7),.095);
+    for(let j=0;j<n;j++){
+     const x=(j+.5-n/2)*W*.88/n;
+     if(mode==='tools'&&i===1)coil(x,y+.045,0,r);
+     else if((mode==='tools'||mode==='inn')&&i===2){B(x,y+.12,0,r*1.8,.14,r*1.5,m('fabric',[p.cloth,0xb2a38a,0x978375][j%3]));B(x,y+.196,0,.022,.012,r*1.5,rope);}
+     else jar(x,0,r,.22+(j%3)*.025,m('clay',[p.clay,0xb8a47d,0x657d77][j%3]),y+.034);
+    }
+   }
+   B(0,h,0,W,.055,D,edge);return true;
+  }
+  B(0,h*.49,0,W*.92,h*.88,D*.89,wood);
+  B(0,.064,0,W*.96,.13,D*.96,dark);
+  B(0,h,0,W,.075,D,edge);
+  const panelCount=Math.max(2,Math.round(W/.42));
+  for(let i=0;i<panelCount;i++){
+   const x=(i+.5-panelCount/2)*W*.88/panelCount;
+   B(x,h*.48,D*.44,W*.82/panelCount,h*.68,.032,dark);
+   B(x,h*.47,D*.468,W*.72/panelCount,h*.53,.012,wood);
+  }
+  if(type==='counter'&&mode==='food'){
+   const n=Math.max(2,Math.min(5,Math.floor(W/.46))),r=Math.min(.12,D*.25);
+   for(let i=0;i<n;i++){
+    const x=(i+.5-n/2)*W*.84/n;
+    bowl(x,h+.045,0,r,m('clay',0xd6c6a0));
+    for(let j=0;j<3;j++)O(x+(j-1)*r*.50,h+.16,0,r*.30,.033,r*.30,m('clay',[0xc9a775,0xdac7aa,0x9ea47a][i%3]));
+   }
+  } else if(mode==='tools'){
+   const r=Math.min(D*.24,W*.10,.09);coil(-W*.27,h+.045,0,r);jar(W*.24,0,r,.24,clay,h+.04);
+   B(0,h+.09,0,W*.16,.08,D*.56,fabric);
+  } else if(mode==='pottery'||type==='display'){
+   const r=Math.min(W*.15,D*.27,.09);jar(-W*.21,0,r,.30,clay,h+.045);bowl(W*.21,h+.045,0,r,m('clay',0xc7ae8c));
+  } else {
+   B(W*.23,h+.07,0,Math.min(W*.23,.29),.06,D*.60,m('paper',0xcbb58d));
+   R(-W*.23,h+.12,0,Math.min(W*.08,D*.20),.14,Math.min(W*.08,D*.20),clay);
+  }
+  return true;
+ }
+ case 'armory-swords':{
+  shelf(1.45);
+  const q=katanaDisplayDimensions(W),start=-q.overall/2;
+  for(let i=0;i<3;i++){
+   const h=.36+i*.38,body=m('wood',[0x34363b,0x7f4e37,0x51575c][i]),gold=m('metal',0xae9564);
+   B(0,h,0,W*.92,.06,D*.84,edge);
+   for(const a of [-1,1])B(a*q.overall*.27,h+.07,.005,.058,.095,.12,dark);
+   B(start+q.sheath/2,h+.14,.01,q.sheath,.054,q.thickness,body);
+   B(start+.025,h+.14,.01,.043,.057,.040,gold);
+   B(start+q.sheath+q.guard/2,h+.14,.01,q.guard,.085,.078,gold);
+   B(start+q.sheath+q.guard+q.hilt/2,h+.14,.01,q.hilt,.042,.033,ink);
+   for(let j=0;j<5;j++)B(start+q.sheath+q.guard+q.hilt*(j+.5)/5,h+.14,.027,.015,.039,.011,rope);
+  }
+  return true;
+ }
+ case 'armory-armor':{
+  shelf(1.56);
+  for(let i=0;i<3;i++){
+   const x=(i-1)*W*.30,k=m('metal',[0x694b39,0x43586b,0x49584a][i]),l=m('fabric',[0xab8c55,0xb0c0c3,0xa6aa80][i]);
+   B(x,.26,0,.44,.11,.40,wood);B(x,.67,-.02,.28,.51,.23,k);
+   for(let j=0;j<5;j++){B(x,.47+j*.087,.105,.33,.074,.035,k);for(let a of [-1,1])B(x+a*.1,.47+j*.087,.128,.021,.06,.015,l);}
+   for(const a of [-1,1]){for(let j=0;j<3;j++)B(x+a*(.203+j*.015),.87-j*.09,0,.14,.076,.23,k,a*.04);
+    B(x+a*.096,.375,.104,.17,.19,.15,k);}
+   O(x,1.12,0,.158,.14,.145,k);B(x,1.025,.12,.27,.058,.09,l);
+   for(const a of [-1,1]){B(x+a*.15,1.0,0,.04,.14,.22,k);B(x+a*.096,1.245,.09,.07,.035,.055,l);}
+  }
+  return true;
+ }
+ case 'armory-fitting':{
+  stand(.37);
+  for(let j=0;j<3;j++)for(let k=0;k<2;k++){
+   const a=(j-1)*W*.29+(k-.5)*.13,tint=m('fabric',[0x79533c,0x526b82,0x687569][j]);
+   B(a,.47,.015,.115,.055,.24,tint);
+   for(let n=0;n<3;n++)B(a,.515,-.055+n*.07,.10,.04,.063,metal);
+   for(const side of [-1,1])B(a+side*.047,.52,.0,.014,.04,.22,rope);
+  }return true;
+ }
+ case 'shoe':{
+  // Two straw sandals with distinct toe and heel, plus cloth thong.
+  const r=Math.min(W*.19,.081),L=Math.min(D*.37,.145);
+  for(const a of [-1,1]){
+   const x=a*W*.25;
+   O(x,.032,0,r,.025,L,rope);
+   for(let n=0;n<4;n++)B(x,.054,(-.6+n*.36)*L,r*1.5,.014,.012,edge);
+   for(const b of [-1,1])B(x+b*r*.32,.082,-L*.06,.035,.026,L*.99,fabric,b*.46);
+   O(x,.088,-L*.52,.022,.018,.027,fabric);
+  }return true;
+ }
+ case 'floatbox':{
+  B(0,.045,0,W*.96,.09,D*.96,wood);
+  for(const side of [-1,1]){B(side*W*.46,.15,0,.035,.30,D*.92,wood);B(0,.15,side*D*.46,W*.96,.30,.035,wood);}
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+   const x=(i-1)*W*.27,z=(j-.5)*D*.42,r=Math.min(W*.09,D*.16);
+   if(profile==='shipwright')coil(x,.14,z,r,rope);
+   else{O(x,.17,z,r,r*.8,r,clay);R(x,.17+r*.77,z,r*.29,.024,r*.29,rope);}
+  }return true;
+ }
+ case 'gearRack': case 'oars':{
+  B(0,.10,0,W*.96,.15,D*.95,wood);
+  for(const a of [-1,1])B(a*W*.42,.78,-D*.33,.045,1.47,.055,dark);
+  B(0,.60,-D*.33,W*.90,.07,.065,wood);B(0,1.25,-D*.33,W*.90,.065,.06,wood);
+  for(let i=0;i<3;i++){
+   const x=(i-1)*W*.28,z=D*.06;
+   B(x,.78,z,.044,1.36,.043,wood);
+   if(profile==='shipwright'&&type==='gearRack'){
+    B(x,.32,z,.11,.36,.055,edge);B(x,.97,z,.11,.045,.06,metal);
+   }else{B(x,.27,z,.095,.37,.055,edge);O(x,.095,z,.048,.065,.026,wood);}
+  }
+  if(type==='gearRack')coil(0,.22,D*.27,Math.min(W*.19,D*.14));
+  return true;
+ }
+ case 'net':{
+  stand(.69);
+  // A spread and knotted fishing net on a table, or sails under repair.
+  if(profile==='shipwright'){
+   B(0,.78,0,W*.84,.045,D*.73,fabric);
+   for(let i=0;i<5;i++)B((i/4-.5)*W*.68,.81,0,.012,.012,D*.68,rope);
+   coil(-W*.33,.82,-D*.22,Math.min(W*.10,D*.14));
+  }else{
+   B(0,.775,0,W*.86,.018,D*.83,dark);
+   for(let i=0;i<11;i++)B((i/10-.5)*W*.81,.793,0,.012,.014,D*.81,rope);
+   for(let j=0;j<8;j++)B(0,.805,(j/7-.5)*D*.8,W*.83,.014,.012,rope);
+   for(let i=0;i<6;i++)O((i/5-.5)*W*.78,.835,-D*.36,.041,.038,.034,clay);
+   for(let i=0;i<4;i++)O((i/3-.5)*W*.73,.83,D*.36,.025,.023,.023,metal);
+  }return true;
+ }
+ case 'harvest': case 'basket':{
+  const w=W*.9,d=D*.9;
+  B(0,.035,0,w,.07,d,rope);
+  for(const a of [-1,1]){B(a*w*.47,.13,0,.038,.26,d,rope);B(0,.13,a*d*.47,w,.26,.038,rope);}
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+   const x=(i-1)*w*.27,z=(j-.5)*d*.45,r=Math.min(w*.115,d*.13);
+   if(profile==='pottery')jar(x,z,r,.23,clay,.045);
+   else if(profile==='wind'||profile==='shipwright'){B(x,.15,z,r*1.6,.10,r*1.75,m('paper',[0xa96b55,0xb6a25e,0xc8c1a5][i]));}
+   else {O(x,.15,z,r,.11,r,m('clay',[0xbfae79,0x888551,0xb87a49][i]));O(x,.25,z,r*.41,.05,r*.4,m('fabric',0x668051));}
+  }return true;
+ }
+ case 'woodpile':{
+  const n=3,w=Math.min(W*.255,.18),d=D*.82;
+  for(let row=0;row<3;row++)for(let i=0;i<n-row;i++){
+   const x=(i-(n-row-1)/2)*w;
+   B(x,.08+row*.12,0,w*.91,.115,d,wood);
+   B(x,.08+row*.12,d*.46,w*.87,.094,.03,edge);
+  }return true;
+ }
+ case 'storageJar':{
+  jar(0,0,Math.min(W,D)*.44,.59);return true;
+ }
+ case 'washTub':{
+  const r=Math.min(W,D)*.45;
+  R(0,.14,0,r,.28,r,wood);R(0,.283,0,r*.89,.018,r*.89,ink);
+  for(const y of [.06,.24])R(0,y,0,r*1.025,.025,r*1.025,metal);
+  for(let i=0;i<10;i++){const a=i*Math.PI/5;B(Math.cos(a)*r*.92,.18,Math.sin(a)*r*.92,.014,.18,.014,dark);}
+  return true;
+ }
+ case 'table': case 'tea-table': case 'roundMeal': case 'bench':{
+  if(type==='bench'){
+   const h=.38;
+   for(const a of [-1,1])B(W*.33*a,h*.5,0,.07,h,D*.70,dark);
+   B(0,h,0,W,.07,D,wood);return true;
+  }
+  const h=.37;
+  if(type==='roundMeal'){
+   for(const a of [-1,1])for(const b of [-1,1])B(a*W*.22,.18,b*D*.23,.048,.36,.048,dark);
+   R(0,h,0,W*.49,.065,D*.49,wood);
+  }else stand(h);
+  const r=Math.min(.10,D*.16,W*.13);
+  if(isTool){
+   for(let i=0;i<3;i++){
+    const x=(i-1)*W*.27;
+    O(x,h+.107,0,r,.052,r,m('fabric',[p.cloth,0xc2ad8a,0xa08b70][i]));
+    B(x,h+.153,0,r*.88,.016,.024,rope);
+    B(x,h+.17,0,.025,.025,.045,rope);
+   }
+   if(D>.45)coil(0,h+.075,-D*.27,r*.8);
+  }else{
+   bowl(-W*.22,h+.07,0,r,m('clay',0xd4c1a2));
+   if(plan?.id==='tea')for(let j=0;j<3;j++)O(-W*.22+(j-1)*r*.5,h+.169,0,r*.29,.028,r*.28,m('clay',0xd2ae7b));
+   const x=W*.23;R(x,h+.12,0,r*.7,.11,r*.7,clay);R(x,h+.18,0,r*.59,.012,r*.59,rim);
+   if(type==='roundMeal')for(let j=0;j<2;j++)B(0,h+.075,D*(.25+j*.065),W*.28,.015,.015,wood);
+  }
+  return true;
+ }
+ case 'lantern':{
+  const q=Math.min(W,D),r=q*.38;
+  B(0,.045,0,q*.94,.09,q*.94,dark);B(0,.14,0,q*.80,.10,q*.80,rim);
+  B(0,.26,0,q*.70,.19,q*.70,m('paper',0xe3c58d));
+  for(const a of [-1,1])for(const b of [-1,1])B(a*r,.26,b*r,.014,.21,.014,dark);
+  B(0,.375,0,q*.94,.045,q*.94,wood);R(0,.413,0,q*.22,.04,q*.22,metal);
+  return true;
+ }
+ case 'chest': case 'plainChest':{
+  chest(.34);return true;
+ }
+ case 'kitchen': case 'hearth':{
+  const high=type==='kitchen'?.42:.15;
+  B(0,high*.5,0,W,high,D,m('stone',0x827367));
+  B(0,high+.022,0,W*.76,.044,D*.78,ink);
+  for(const a of [-1,1])B(a*W*.16,high+.06,0,W*.27,.06,.055,wood,a*.28);
+  const r=Math.min(W*.19,D*.27,.19);
+  O(0,high+.16,0,r,.115,r,metal);R(0,high+.257,0,r*.91,.05,r*.91,ink);
+  O(0,high+.31,0,r*.92,.035,r*.92,metal);O(0,high+.37,0,.031,.03,.031,ink);
+  for(const a of [-1,1])B(a*r*1.02,high+.15,0,.055,.04,.065,metal);
+  return true;
+ }
+ case 'grill':{
+  if(isTool){
+   // The same collision envelope houses a tool-shop stock bench, not a food grill.
+   stand(.54);
+   for(let i=0;i<3;i++){const x=(i-1)*W*.27,r=Math.min(W*.09,D*.16);coil(x,.62,-D*.20,r);B(x,.66,D*.10,r*1.7,.11,r*1.8,m('fabric',[p.cloth,0xbba585,0x9d8968][i]));B(x,.726,D*.10,.02,.012,r*1.76,rope);}
+   return true;
+  }
+  B(0,.26,0,W,.52,D,m('stone',0x786252));
+  B(0,.53,0,W*.89,.041,D*.84,ink);
+  for(let i=0;i<7;i++)B((i-3)*W*.12,.57,0,.023,.024,D*.79,metal);
+  for(let i=0;i<3;i++){
+   const x=(i-1)*W*.24; B(x,.62,0,.018,.02,D*.7,edge);
+   for(let j=0;j<3;j++)O(x,.647,(j-1)*D*.18,.054,.046,.054,m('clay',j===1?0xc6a175:0xe0c9a1));
+  }return true;
+ }
+ case 'stove': case 'pot':{
+  const r=Math.min(W,D)*.44;
+  if(isTool){
+   if(type==='pot')jar(0,0,r,.50);
+   else{chest(.30);coil(0,.36,0,r*.80);}
+   return true;
+  }
+  if(type==='stove'){R(0,.16,0,r,.32,r,m('stone',0x827260));B(0,.12,r*.87,r*.91,.13,.035,ink);}
+  const h=type==='stove'?.36:.04;
+  O(0,h+.14,0,r*.85,.14,r*.85,metal);R(0,h+.25,0,r*.8,.05,r*.8,ink);
+  O(0,h+.28,0,r*.83,.055,r*.83,metal);O(0,h+.35,0,.035,.035,.035,ink);
+  for(const a of [-1,1])B(a*r*.9,h+.17,0,r*.19,.04,.08,ink);
+  return true;
+ }
+ case 'alcove':{
+  B(0,.055,0,W,.11,D,wood);B(0,.72,-D*.37,W*.92,1.25,.04,m('plaster',0xc0b498));
+  // Scroll and flower vase; no decorative objects outside the tokonoma.
+  B(0,.82,-D*.31,W*.25,.82,.025,m('paper',0xd4c5a0));B(0,.42,-D*.28,W*.27,.035,.045,dark);
+  for(let j=0;j<3;j++)B(-W*.06,.65+j*.11,-D*.279,.06,.07,.015,ink);
+  const r=Math.min(D*.21,.085);jar(W*.25,0,r,.34);
+  for(let i=0;i<3;i++){B(W*.25+(i-1)*r*.39,.51,0,.015,.33,.015,wood);O(W*.25+(i-1)*r*.58,.68+(i%2)*.055,0,.04,.032,.04,m('fabric',[0xa66067,0xd9c2be,0x8e9669][i]));}
+  return true;
+ }
+ case 'thread': case 'cloth': case 'spools':{
+  if(type==='thread'){
+   B(0,.05,0,W*.9,.10,D*.92,wood);
+   for(const a of [-1,1])B(a*W*.39,.54,0,.05,1.08,D*.88,dark);
+   for(let i=0;i<3;i++){
+    let y=.25+i*.36;
+    B(0,y,0,W*.85,.045,D*.88,edge);
+    for(let j=0;j<4;j++){let z=(j-1.5)*D*.21,r=Math.min(W*.20,D*.085);R(0,y+.11,z,r,.16,r,m('fabric',[p.cloth,0xbfae91,0x8e6e61][(i+j)%3]));R(0,y+.03,z,r*1.1,.025,r*1.1,wood);R(0,y+.20,z,r*1.1,.025,r*1.1,wood);}
+   }
+  }else{
+   stand(.36);
+   if(type==='spools')for(let j=0;j<3;j++){
+    const x=(j-1)*W*.25,r=Math.min(W*.09,D*.14);
+    R(x,.46,0,r,.105,r,m('fabric',[p.cloth,0xa78a76,0xcdc19f][j]));
+    for(const y of [.405,.52])R(x,y,0,r*1.12,.024,r*1.12,wood);
+   }
+   else for(let i=0;i<3;i++){
+    const x=(i-1)*W*.30,ww=W*.24;
+    B(x,.47,0,ww,.115,D*.69,m('fabric',[p.cloth,0xbda989,0x8d716a][i]));
+    for(let j=0;j<3;j++)B(x,.429+j*.035,D*.35,ww*.91,.009,.012,rope);
+    B(x,.532,0,.045,.012,D*.71,rope);
+   }
+  }return true;
+ }
+ case 'meal':{
+  stand(.30);
+  const r=Math.min(D*.17,.10);
+  bowl(-W*.23,.38,0,r);bowl(W*.18,.38,-D*.14,r,m('clay',0xc9b28a));
+  B(W*.10,.40,D*.26,.22,.018,.015,wood);B(W*.10,.40,D*.30,.22,.018,.015,wood);
+  O(W*.18,.49,-D*.14,r*.74,.044,r*.74,m('clay',0xe0ceb0));
+  return true;
+ }
+ default:return false;
+ }
+}
