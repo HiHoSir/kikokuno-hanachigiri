@@ -1,4 +1,4 @@
-import {windTravelOptions,bridgeVillageRoutes,eastPortRoutes} from './wind-field-model.mjs?v=eastPortShrine1';
+import {windTravelOptions,bridgeVillageRoutes,eastPortRoutes} from './wind-field-model.mjs?v=pinwheelBreeze1';
 import {crossedRoute} from './contact-line.mjs?v=contactLine1';
 import {earthTravelOptions} from './earth-journey.mjs?v=seamlessWorld1';
 import {farTravelOptions} from './lake-voyage.mjs?v=partyPolish1';

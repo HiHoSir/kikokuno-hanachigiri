@@ -1,4 +1,5 @@
-import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastPortShrine1';
+import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels} from './wind-pinwheels.mjs?v=pinwheelBreeze1';
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=pinwheelBreeze1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
@@ -9,12 +10,12 @@ import {lakeCarpentry} from './architecture.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=eastPortShrine1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=pinwheelBreeze1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=eastPortShrine1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=pinwheelBreeze1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=eastPortShrine1';
+import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=pinwheelBreeze1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
@@ -42,20 +43,8 @@ function house(parent,b){
 }
 // Small reusable settlement dressing: rope bundles and baskets against
 // buildings; living paper pinwheels stand beside the child in the plaza.
-function pinwheel(parent,x,z,h,paint) {
- const y=floor(x,z),g=meshData();box(g,x,y-.015,z,.065,h,.065,0x7d5a3d);
- const pole=new T.Mesh(geometryFor(g),wood);pole.name='pinwheel-pole';parent.add(pole);
- const rotor=new T.Group(),blades=meshData();
- for(let i=0;i<4;i++){
-  const a=i*Math.PI/2,R=.18;
-  const v=(r,angle,k=.0)=>[Math.cos(a+angle)*r,Math.sin(a+angle)*r,k];
-  face(blades,v(.015,0),v(R,.1),v(R*.84,.86),color(paint).multiplyScalar(.86));
-  face(blades,v(.015,0),v(R*.84,.86),v(.085,1.38,.042),color(paint).multiplyScalar(1.06));
- }
- const m=new T.Mesh(geometryFor(blades),wood);rotor.add(m);rotor.position.set(x,y+h,z+.05);rotor.rotation.y=.25;parent.add(rotor);return rotor;
-}
-function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridgeVillagePathDistance,blocks=bridgeVillageBlocks){
- const g=meshData(),patches=[],rotors=[];
+function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridgeVillagePathDistance,blocks=bridgeVillageBlocks,soft=false){
+ const g=meshData(),patches=[];
  for(const [i,b] of layout.plots.entries()){
   const left=b.x-b.w/2+.36,front=b.z+b.d/2+.05,y=floor(left,front);
   // Low, walkable stone borders mark the residential plots, not walls.
@@ -81,17 +70,15 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
    patches.push({x:X,z:Z,y:floor(X,Z)-.018,h:.25+.28*Math.sin(a*.7)**2,kind:['fern','sorrel','susuki','shrub'][k%4],seed:a});
   }
  }
- // A wooden rack with spinning paper samples, close to the child but
- // outside the walked road. The bases share the pole collision footprint.
- for(const [x,z,h,c] of (layout===EAST_PORT?[[220.0,54.1,.84,0xbc484b],[220.2,54.1,.77,0xdeb14b],[220.4,54.1,.94,0x688eb5]]:[[184.0,116.5,.84,0xbc484b],[184.18,116.49,.77,0xdeb14b],[184.33,116.56,.94,0x688eb5]]))rotors.push(pinwheel(parent,x,z,h,c));
+ const wheels=mountWindPinwheels(parent,layout===EAST_PORT?EAST_PORT_PINWHEELS:WEST_PORT_PINWHEELS,{height:floor,wind,soft});
  const o=new T.Mesh(geometryFor(g),wood);o.name='bridge-village-domestic-props';parent.add(o);
  const plants=windPaintedPlants(patches,scene.userData.regionalHerbAtlas,wind,'bridge-village-ground-plants',80);if(plants)parent.add(plants);
- return t=>rotors.forEach((o,i)=>{o.rotation.z=t*(9.8+i*.6)+i*.9+.25*Math.sin(t*2.1+i)});
+ return wheels.update;
 }
 export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null,layout=BRIDGE_VILLAGE,residents=BRIDGE_VILLAGE_PEOPLE}={}){
  const east=layout===EAST_PORT;
  const root=new T.Group();root.name=layout.id;root.position.set(ox,0,oz);scene.add(root);
- const rows=layout.plots.map(p=>house(root,p)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks);root.updateMatrixWorld(true);
+ const rows=layout.plots.map(p=>house(root,p)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks,soft);root.updateMatrixWorld(true);
  const people=residents.map(n=>({n,requested:false,actor:null}));
  const positions=new Map(residents.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}]));
  const load=member=>{
