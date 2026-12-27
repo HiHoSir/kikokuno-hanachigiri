@@ -29,7 +29,7 @@ function barkGrain(){
  const texture=new T.DataTexture(pix,W,H,T.RGBAFormat);
  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true;return texture;
 }
-const barkTexture=typeof document==='undefined'?barkGrain():new T.TextureLoader().load(new URL('./assets/sacred-cedar-bark.webp?v=villageScale1',import.meta.url).href);
+const barkTexture=typeof document==='undefined'?barkGrain():new T.TextureLoader().load(new URL('./assets/sacred-cedar-bark.webp?v=compactVillage2',import.meta.url).href);
 barkTexture.wrapS=barkTexture.wrapT=T.RepeatWrapping;barkTexture.colorSpace=T.SRGBColorSpace;barkTexture.anisotropy=4;
 const barkMat=celMaterial({vertexColors:true,side:T.DoubleSide,map:barkTexture});
 // Moss is embedded in the existing wood draw; its patch mask follows the
@@ -45,7 +45,7 @@ barkMat.onBeforeCompile=shader=>{
  diffuseColor.rgb=mix(diffuseColor.rgb,mossColor,smoothstep(.32,.86,mossEdge)*.86);
  `);
 };
-const cedarTexture=typeof document==='undefined'?null:new T.TextureLoader().load(new URL('./assets/sacred-cedar-sprig.webp?v=villageScale1',import.meta.url).href);
+const cedarTexture=typeof document==='undefined'?null:new T.TextureLoader().load(new URL('./assets/sacred-cedar-sprig.webp?v=compactVillage2',import.meta.url).href);
 if(cedarTexture){cedarTexture.colorSpace=T.SRGBColorSpace;cedarTexture.anisotropy=4;}
 const frondMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,alphaTest:.36,map:cedarTexture});
 const fiberMat=celMaterial({vertexColors:true,side:T.DoubleSide});

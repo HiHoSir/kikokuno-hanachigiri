@@ -5,18 +5,19 @@ import * as W from '../../game/wind-field-model.mjs';
 import {walkingTransition} from '../../game/map-transitions.mjs';
 import {roomExteriorPoint,crossedRoomEntrance,roomTemplateFor} from '../../game/room-entrances.mjs';
 const progress={lakeCrossed:true,earthResolved:true,windStoryFlags:31};
-test('expanded port occupies actual island, uses independent directed entrance and keeps the sea shore',()=>{
+test('port is a compact field symbol with independent directed entrance and real coastline',()=>{
  const {field,inside,exit,back}=L.EAST_PORT_GATE;
  assert.ok(L.EAST_PORT.plots.length>=9);
  assert.ok(W.windWalkable(field.x+.20,field.z));
- assert.ok(!W.windWalkable(L.EAST_PORT.x,L.EAST_PORT.z));
+ assert.ok(W.windWalkable(L.EAST_PORT.x,L.EAST_PORT.z));
+ assert.ok(!W.windWalkable(218,57.8));
  const from={x:field.x-.35,z:field.z},to={x:field.x+.20,z:field.z};
  assert.equal(walkingTransition('world',W.toContinuousWorld(from),W.toContinuousWorld(to),progress)?.map,'east-port');
  assert.equal(walkingTransition('world',W.toContinuousWorld(to),W.toContinuousWorld(from),progress),undefined);
  assert.ok(W.eastPortWalkable(inside.x,inside.z));
  assert.equal(walkingTransition('east-port',{x:exit.x+.25,z:exit.z},{x:exit.x-.25,z:exit.z},progress)?.map,'world');
  assert.ok(W.windWalkable(back.x,back.z));
- for(const offset of [-1.35,0,1.35]){const a={x:field.x-.35,z:field.z+offset},b={x:field.x+.20,z:field.z+offset};assert.ok(W.windWalkable(b.x,b.z));assert.equal(walkingTransition('world',W.toContinuousWorld(a),W.toContinuousWorld(b),progress)?.map,'east-port');}
+ for(const offset of [-.75,0,.75]){const a={x:field.x-.35,z:field.z+offset},b={x:field.x+.20,z:field.z+offset};assert.ok(W.windWalkable(b.x,b.z));assert.equal(walkingTransition('world',W.toContinuousWorld(a),W.toContinuousWorld(b),progress)?.map,'east-port');}
 });
 test('all distinct building doors are walkable and grounded, harbor is walkable only inside',()=>{
  for(const p of L.EAST_PORT.plots){

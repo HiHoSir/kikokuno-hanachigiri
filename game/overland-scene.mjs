@@ -1,4 +1,5 @@
-import {marineCoastPaint,marinePlantAllowed,marineReefSurface,marineReefRocks,marineShoreStoneSite,MARINE_STONE_SPACING} from './marine-coast.mjs?v=villageScale1';
+import {hamletHouse,littleGate} from './field-settlement-art.mjs?v=compactVillage2';
+import {marineCoastPaint,marinePlantAllowed,marineReefSurface,marineReefRocks,marineShoreStoneSite,MARINE_STONE_SPACING} from './marine-coast.mjs?v=compactVillage2';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
@@ -16,14 +17,14 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=partyPolish1';
-import {buildOverlandNature} from './overland-nature.mjs?v=villageScale1';
+import {buildOverlandNature} from './overland-nature.mjs?v=compactVillage2';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
-import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=villageScale1';
+import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=compactVillage2';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const marineAt=(x,z,s)=>marinePlantAllowed(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z,s);
 const reefAt=(x,z)=>marineReefSurface(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z);
@@ -62,36 +63,6 @@ function box(g,x,y,z,w,h,d,k){
  const [l,r,a,b,H]=[x-w*.5,x+w*.5,z-d*.5,z+d*.5,y+h],c=col(k);
  const p=[ [l,y,a],[r,y,a],[r,y,b],[l,y,b],[l,H,a],[r,H,a],[r,H,b],[l,H,b] ];
  for(const [u,v,s,t,m] of [[4,7,6,5,1.1],[0,1,5,4,.7],[1,2,6,5,.83],[2,3,7,6,1],[3,0,4,7,.92]])Q(g,p[u],p[v],p[s],p[t],c.clone().multiplyScalar(m));
-}
-function hamletHouse(g,x,y,z,w,d,h,k,t,foot=.36,regional=false){
- box(g,x,y-foot,z,w+.09,foot+.01,d+.10,0x888272);
- box(g,x,y,z,w,h,d,k);
- box(g,x+w*.19,y,z+d*.5+.014,w*.21,h*.65,.047,0x6d4b39);
- for(const f of [-1,1])box(g,x+f*(w*.5-.026),y,z+d*.5+.031,.071,h+.03,.054,0x695241);
- const r=y+h+w*.35,F=z+d*.5+.16,B=z-d*.5-.16,e=y+h,l=x-w*.5-.2,rr=x+w*.5+.2;
- Q(g,[l,e,F],[l,e,B],[x,r,B],[x,r,F],col(t));
- Q(g,[x,r,F],[x,r,B],[rr,e,B],[rr,e,F],col(t).multiplyScalar(.82));
- face(g,[x-w*.5,e,z+d*.5],[x+w*.5,e,z+d*.5],[x,r,z+d*.5],col(k).multiplyScalar(.84));
- face(g,[x+w*.5,e,z-d*.5],[x-w*.5,e,z-d*.5],[x,r,z-d*.5],col(k).multiplyScalar(.76));
- box(g,x,r-.035,z,.090,.074,d+.39,0x65564a);
- if(regional){
-  const trim=col(0x584834);
-  for(const s of [-1,1]){
-   const X=s<0?l:rr;
-   Q(g,[X,e+.026,F],[X,e+.026,B],[X,e-.039,B],[X,e-.039,F],trim);
-   Q(g,[x,r+.011,F+.014],[X,e+.017,F+.014],[X,e-.054,F+.014],[x,r-.052,F+.014],trim);
-  }
-  for(const shift of [-.17,.17]){
-   const X=x+shift*w,Y=r+(e-r)*Math.abs(X-x)/(rr-x);
-   box(g,X,Y-.007,z,.026,.015,d+.28,0x73624a);
-  }
-  box(g,x-w*.16,y+h*.33,z+d*.5+.027,w*.13,h*.25,.035,0x5d5442);
- }
-}
-function littleGate(g,x,y,z,w,k){
- for(const s of [-1,1]){box(g,x+s*w*.50,y-.29,z,.15,1.34,.12,k);box(g,x+s*w*.50,y-.28,z,.25,.33,.23,0x898570);}
- box(g,x,y+.84,z,w+.35,.13,.13,k);
- box(g,x,y+1.02,z,w+.49,.15,.26,0x685a4d);
 }
 export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connected=false){
  let restored=false;

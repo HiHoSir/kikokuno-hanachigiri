@@ -1,17 +1,17 @@
-import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES} from './field-settlement.mjs?v=villageScale1';
-import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=villageScale1';
-import {forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=villageScale1';
-import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=villageScale1';
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=villageScale1';
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=villageScale1';
+import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
+import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=compactVillage2';
+import {forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=compactVillage2';
+import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=compactVillage2';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=compactVillage2';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=compactVillage2';
 import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
-import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=villageScale1';
+import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=compactVillage2';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
-import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=villageScale1';
+import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=compactVillage2';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -50,13 +50,22 @@ const TERRAIN_ROADS=Object.freeze([
  [WIND_VILLAGE,ap(634,135),ap(645,140),ap(650,128),WIND_DOCK],
  [WIND_DOCK,pt(WIND_DOCK.x+4.8,WIND_DOCK.z)],
  ].map(Object.freeze));
-export const WIND_ROADS=Object.freeze([
+const ORIGINAL_GRADE_ROADS=Object.freeze([
  TERRAIN_ROADS[0],
  Object.freeze([WIND_START,pt(168,164),pt(175,156),pt(184,146),pt(185.65,129.5)]),
  Object.freeze([pt(195.55,93.4),a,b,pt(211.1,59),EAST_PORT_GATE.back,EAST_PORT_GATE.field]),
  Object.freeze([pt(211.1,59),pt(207.7,57.8),WIND_LOOKOUT])]);
 const allRoads=TERRAIN_ROADS;
-const segments=[...allRoads, ...WIND_ROADS].flatMap(row=>row.slice(1).map((p,i)=>[row[i],p]));
+export const WIND_ROADS=Object.freeze([
+ WIND_JOIN_ROAD,
+ Object.freeze([WIND_START,pt(168,164),pt(175,156),pt(184,146),pt(186,126),pt(191,111),pt(195,101),BRIDGE_FIELD_SITE.south]),
+ Object.freeze([pt(198.65,85.5),b,pt(211.1,59),EAST_PORT_GATE.back,EAST_PORT_GATE.field]),
+ Object.freeze([pt(211.1,59),pt(207.7,57.8),WIND_LOOKOUT])
+]);
+const fieldRoads=WIND_ROADS;
+const fieldSegments=fieldRoads.flatMap(row=>row.slice(1).map((p,i)=>[row[i],p]));
+const fieldRoadDistance=p=>Math.min(...fieldSegments.map(([a,b])=>segment(p,a,b)));
+const segments=[...allRoads, ...ORIGINAL_GRADE_ROADS].flatMap(row=>row.slice(1).map((p,i)=>[row[i],p]));
 function roadDistance(p){let d=Infinity;for(const [a,b] of segments)d=Math.min(d,segment(p,a,b));return d;}
 const [bu,bv]=unit(a,b),length=dist(a,b);
 export function bridgeCoordinates(p){const x=p.x-a.x,z=p.z-a.z;return {along:x*bu+z*bv,side:-x*bv+z*bu};}
@@ -68,7 +77,7 @@ const oldBounds=p=>p.x>=27&&p.x<=175&&p.z>=109&&p.z<=214;
 const oldSample=p=>{if(!oldBounds(p))return null;return oldGeography(p.x-WEST_REGION_OFFSET.x,p.z-WEST_REGION_OFFSET.z,false,true);};
 function rawWindTerrain(x,z){
  const p={x,z},near=p.x>=140&&p.x<=245&&p.z>=28&&p.z<=185;
- const mainRoad=near&&!eastPortFieldOccupied(p)?roadDistance(p):Infinity,road=Math.min(mainRoad,near?stopPathDistance(p):Infinity,near?bridgeVillagePathDistance(p):Infinity,near?eastPortPathDistance(p):Infinity),bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
+ const mainRoad=near&&!(p.x>214.9&&p.x<242&&p.z>33&&p.z<71)?roadDistance(p):Infinity,road=Math.min(mainRoad,near?stopPathDistance(p):Infinity,near?bridgeVillagePathDistance(p):Infinity,near?eastPortPathDistance(p):Infinity),bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
  const joining=join<4.0&&x>=WIND_JOIN_GATE.x-1&&x<=WIND_START.x;
  const c=near?polyDistance(p,corridor):-40,i=near?polyDistance(p,island):-40;
  const detail=.38*Math.sin(.69*x+.53*z)+.18*Math.cos(1.12*z-.36*x);
@@ -137,22 +146,22 @@ export const WIND_LANDMARKS=Object.freeze([
 ].map(Object.freeze));
 export const WIND_STRUCTURES=Object.freeze([...BRIDGE_FIELD_HOUSES,...EAST_PORT_FIELD_HOUSES].filter(q=>windTerrain(q.x,q.z).shore>1.2));
 export const WIND_TREE_SPACING=3.4;
-export function windTreeSite(i,j){
- const fixed=[...WIND_STOP_TREES,...EAST_PORT_TREES].find(q=>Math.floor(q.x/WIND_TREE_SPACING)===i&&Math.floor(q.z/WIND_TREE_SPACING)===j);
+export function windTreeSite(i,j,local=false){
+ const fixed=[...WIND_STOP_TREES,...(local?EAST_PORT_TREES:[])].find(q=>Math.floor(q.x/WIND_TREE_SPACING)===i&&Math.floor(q.z/WIND_TREE_SPACING)===j);
  if(fixed)return {...fixed,y:windFloor(fixed)};
  const x=(i+.18+.64*hash(i,j))*WIND_TREE_SPACING,z=(j+.18+.64*hash(j,i+37))*WIND_TREE_SPACING;
  if(x<25||x>370||z<10||z>230)return null;
- const t=windTerrain(x,z);
- if(bridgeVillageClearance({x,z})||eastPortClearance({x,z})||stopClearance({x,z})||t.region==='preserved'||t.kind!=='land'||t.shore<1.55||t.road<(t.region==='forest'?2.05:2.55)||t.forest<.25||hash(i+17,j)>t.forest*(t.region==='forest'?1.15:.94))return null;
+ const t=local?windTerrain(x,z):windFieldTerrain(x,z);
+ if((local?(bridgeVillageClearance({x,z})||eastPortClearance({x,z})):fieldSettlementClearance({x,z},1.1))||stopClearance({x,z})||t.region==='preserved'||t.kind!=='land'||t.shore<1.55||t.road<(t.region==='forest'?2.05:2.55)||t.forest<.25||hash(i+17,j)>t.forest*(t.region==='forest'?1.15:.94))return null;
  if(!marinePlantAllowed(x,z,t.shore)||t.region==='forest'&&forestScenicClearance({x,z}))return null;
  if(WIND_LANDMARKS.some(q=>dist(q,{x,z})<3.5)||WIND_STRUCTURES.some(q=>dist(q,{x,z})<Math.max(q.w,q.d)*.65+1.1)||dist({x,z},WIND_ENTRY)<3.0||windBridgeAt({x,z},-1.0))return null;
  const k=hash(i+13,j+9),h=t.region==='forest'?4.85+2.35*k:2.85+1.65*k,coast=t.shore<6.2;
  return {x,z,y:windFloor({x,z}),kind:t.region==='forest'?(k<.80?'maple':k<.94?'cedar':'pine'):(coast||k<.42?'pine':k<.78?'cedar':'maple'),sx:h*(t.region==='forest'?1.14:.86),sy:h,sz:h*.81,angle:k*6.28};
 }
 export const WIND_ROCK_SPACING=5.2;
-export function windRockSite(i,j){
- const x=(i+.2+.6*hash(i,85+j))*WIND_ROCK_SPACING,z=(j+.2+.6*hash(j,83+i))*WIND_ROCK_SPACING,t=windTerrain(x,z);
- if(bridgeVillageClearance({x,z})||eastPortClearance({x,z})||stopClearance({x,z})||!['corridor','wind','forest'].includes(t.region)||t.kind!=='land'||t.road<3.35||t.shore<.90||hash(i+77,j)>.55)return null;
+export function windRockSite(i,j,local=false){
+ const x=(i+.2+.6*hash(i,85+j))*WIND_ROCK_SPACING,z=(j+.2+.6*hash(j,83+i))*WIND_ROCK_SPACING,t=local?windTerrain(x,z):windFieldTerrain(x,z);
+ if((local?(bridgeVillageClearance({x,z})||eastPortClearance({x,z})):fieldSettlementClearance({x,z},1.0))||stopClearance({x,z})||!['corridor','wind','forest'].includes(t.region)||t.kind!=='land'||t.road<3.35||t.shore<.90||hash(i+77,j)>.55)return null;
  if(t.region==='forest'&&forestLandmarkBlocks({x,z},.68))return null;
  if(WIND_LANDMARKS.some(q=>dist(q,{x,z})<3.2)||WIND_STRUCTURES.some(q=>dist(q,{x,z})<2.5)||dist(WIND_ENTRY,{x,z})<4||windBridgeAt({x,z},-.8))return null;
  const k=hash(i+51,j),r=.32+.71*k;return {x,z,y:windFloor({x,z})-.06,r,kind:t.shore<3.3?'bank':'moss',sx:r,sy:r*(.65+.22*k),sz:r*.80,angle:k*6.28,tone:.87+.13*k};
@@ -162,23 +171,23 @@ function propsBlock(p,r,field=true){
  const ri=Math.floor(p.x/WIND_ROCK_SPACING),rj=Math.floor(p.z/WIND_ROCK_SPACING);
  for(let a=ri-1;a<=ri+1;a++)for(let b=rj-1;b<=rj+1;b++){
   const x=(a+.2+.6*hash(a,85+b))*WIND_ROCK_SPACING,z=(b+.2+.6*hash(b,83+a))*WIND_ROCK_SPACING;
-  if(dist(p,{x,z})<1.15+r){const rock=windRockSite(a,b);if(rock&&dist(p,rock)<rock.r+r)return true;}
+  if(dist(p,{x,z})<1.15+r){const rock=windRockSite(a,b,!field);if(rock&&dist(p,rock)<rock.r+r)return true;}
  }
 
  if(field&&WIND_STRUCTURES.some(q=>Math.abs(p.x-q.x)<q.w*.56+r&&Math.abs(p.z-q.z)<q.d*.56+r))return true;
  const i=Math.floor(p.x/WIND_TREE_SPACING),j=Math.floor(p.z/WIND_TREE_SPACING);
  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
   const x=(a+.18+.64*hash(a,b))*WIND_TREE_SPACING,z=(b+.18+.64*hash(b,a+37))*WIND_TREE_SPACING;
-  if(dist(p,{x,z})<.34+r){const tree=windTreeSite(a,b);if(tree&&dist(p,tree)<.34+r)return true;}
+  if(dist(p,{x,z})<.34+r){const tree=windTreeSite(a,b,!field);if(tree&&dist(p,tree)<.34+r)return true;}
  }
  return false;
 }
 export function windWalkable(x,z,r=.16){
  const p={x,z};
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<WIND_JOIN_GATE.x-.75||x>249||z<28||z>181)return false;
+ if(windPierAt(p,-r)||eastPortFieldOccupied(p,r)||fieldSettlementFence(EAST_PORT_FIELD_SITE,p,r))return false;
+ if(bridgeVillageFieldOccupied(p,r)||fieldSettlementFence(BRIDGE_FIELD_SITE,p,r))return false;
  if(windBridgeAt(p,r))return true;
- if(windPierAt(p,-r)||eastPortFieldOccupied(p,r)||eastPortGateFence(p,r))return false;
- if(bridgeVillageFieldOccupied(p,r)||villageGateFence(p,VILLAGE_GATES.southField,r)||villageGateFence(p,VILLAGE_GATES.northField,r))return false;
  if(propsBlock(p,r))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{
   const X=x+dx,Z=z+dz,t=windTerrain(X,Z);if(windBridgeAt({x:X,z:Z})||windPierAt({x:X,z:Z}))return true;
@@ -196,14 +205,22 @@ export function walkWind(p,u,v,len,obstacles){
 }
 
 export const VILLAGE_GATES=Object.freeze({
- southField:pt(185.65,129.5),southInside:pt(185.65,127.8),southExit:pt(185.65,130),
- northField:pt(195.15,94.5),northInside:pt(190.8,109.2),northExit:pt(190.8,108),
- southReturn:pt(185.65,130.5),northReturn:pt(195.55,93.4)
+ southField:BRIDGE_FIELD_SITE.south,southInside:pt(185.65,127.8),southExit:pt(185.65,130),
+ northField:BRIDGE_FIELD_SITE.north,northInside:pt(190.8,109.2),northExit:pt(190.8,108),
+ southReturn:pt(195,97.0),northReturn:pt(198.65,85.5)
 });
 const villageGateFence=(p,g,r)=>Math.abs(p.z-g.z)<.12+r&&Math.abs(p.x-g.x)>1.85-r&&Math.abs(p.x-g.x)<19+r;
-export const bridgeVillageFieldOccupied=(p,r=0)=>p.x>174-r&&p.x<206+r&&p.z>96-r&&p.z<128.8+r;
+export const bridgeVillageFieldOccupied=(p,r=0)=>fieldSettlementOccupied(BRIDGE_FIELD_SITE,p,r);
 // Field proxy mutes internal village paths only; actual height, coast and walking terrain are unchanged.
-export function windFieldTerrain(x,z){const terrain=windTerrain(x,z);return (bridgeVillageFieldOccupied({x,z})||eastPortFieldOccupied({x,z}))?{...terrain,road:Math.max(4,terrain.road)}:terrain;}
+export function windFieldTerrain(x,z){
+ const t=windTerrain(x,z),p={x,z};
+ if(!['wind','corridor'].includes(t.region))return t;
+ const formerVillage=x>173&&x<207&&z>85&&z<131,formerPort=x>213&&x<242&&z>33&&z<72;
+ if(!formerVillage&&!formerPort)return t;
+ if(fieldSettlementClearance(p))return {...t,road:0,forest:0};
+ const road=Math.min(fieldRoadDistance(p),stopPathDistance(p));
+ return {...t,road,forest:Math.max(t.forest,.34*smooth(1.6,3.6,road)*smooth(1,4,t.shore))};
+}
 export function bridgeVillageWalkable(x,z,r=.16){
  const p={x,z};if(!Number.isFinite(x)||!Number.isFinite(z)||x<177+r||x>198-r||z<106.8+r||z>131+r||villageGateFence(p,VILLAGE_GATES.southExit,r)||villageGateFence(p,VILLAGE_GATES.northExit,r)||bridgeVillageBlocks(p,r)||propsBlock(p,r,false))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{const t=windTerrain(x+dx,z+dz);return t.kind==='land'&&!t.tidePool&&t.shore>.32&&(t.y<8.2||t.road<2.2)});
@@ -224,7 +241,7 @@ export function eastPortRoutes(zone,{lakeCrossed=false,earthResolved=false}={}){
  if(!lakeCrossed||!earthResolved)return [];
  const g=EAST_PORT_GATE,field=zone==='world'||zone==='windfield';
  const caption=field?'橋守の村・東側':'空鏡島';
- if(field)return [{id:'east-port-enter',at:zone==='world'?toContinuousWorld(g.field):g.field,through:[1,0],halfWidth:g.halfWidth,map:'east-port',position:g.inside,forward:[1,0],caption,label:caption}];
+ if(field)return [{id:'east-port-enter',at:zone==='world'?toContinuousWorld(g.field):g.field,through:[1,0],halfWidth:EAST_PORT_FIELD_SITE.west.halfWidth,map:'east-port',position:g.inside,forward:[1,0],caption,label:caption}];
  return zone==='east-port'?[{id:'east-port-exit',at:g.exit,through:[-1,0],halfWidth:g.halfWidth,map:'world',position:toContinuousWorld(g.back),forward:[-1,0],caption,label:caption}]:[];
 }
 export function walkBridgeVillage(p,u,v,len,obstacles,permit=false){
@@ -238,8 +255,8 @@ export function bridgeVillageRoutes(zone,{lakeCrossed=false,earthResolved=false,
  const G=VILLAGE_GATES,world=zone==='world',convert=world?toContinuousWorld:p=>p;
  const route=(id,at,through,halfWidth,map,position,forward,caption)=>({id,at,through,halfWidth,map,position,forward,caption,label:caption});
  if(world||zone==='windfield')return [
- route('bridge-village-enter-south',convert(G.southField),[0,-1],1.85,'bridge-village',G.southInside,[0,-1],'橋守の村'),
- route('bridge-village-enter-north',convert(G.northField),[0,1],1.85,'bridge-village',G.northInside,[0,1],'橋守の村')];
+ route('bridge-village-enter-south',convert(G.southField),[0,-1],BRIDGE_FIELD_SITE.south.halfWidth,'bridge-village',G.southInside,[0,-1],'橋守の村'),
+ route('bridge-village-enter-north',convert(G.northField),[0,1],BRIDGE_FIELD_SITE.north.halfWidth,'bridge-village',G.northInside,[0,1],'橋守の村')];
  if(zone!=='bridge-village')return [];
  return [
  route('bridge-village-exit-south',G.southExit,[0,1],1.85,'world',toContinuousWorld(G.southReturn),[0,1],'風鳴き橋への道'),

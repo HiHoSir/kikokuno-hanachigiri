@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {windEncounterSafe,windEncounterSite} from '../../game/wind-field.mjs';
-import {windWalkable,windFloor,WIND_STOPS} from '../../game/wind-field-model.mjs';
+import {windWalkable,windFloor,WIND_STOPS,VILLAGE_GATES} from '../../game/wind-field-model.mjs';
 import * as S from '../../game/wind-road-stops.mjs';
 test('the abandoned tea precinct no longer suppresses field battles; south village approach remains safe',()=>{
  assert.equal(S.teaPrecinctSafe({x:192,z:138}),false);
  assert.ok(windWalkable(192,138));assert.equal(windEncounterSafe({x:192,z:138}),false);
- assert.equal(windEncounterSafe({x:185.65,z:129.6}),true);
+ assert.equal(windEncounterSafe(VILLAGE_GATES.southReturn),true);
 });
 import * as W from '../../game/world-expedition-scene.mjs';
 test('wind keeps roots fixed, makes crowns sway spatially and shares one clock for solid and fade passes',()=>{

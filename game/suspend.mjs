@@ -1,9 +1,9 @@
-import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=villageScale1';
-import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=villageScale1';
+import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=compactVillage2';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=villageScale1';
-import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=villageScale1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=compactVillage2';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=compactVillage2';
 import {restorePreservedField} from './preserved-field-save.mjs?v=partyPolish1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
 import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
@@ -16,11 +16,11 @@ import {MAX_MONEY} from './lake-economy.mjs?v=enemy3dFormation1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=enemy3dFormation1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=partyPolish1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=villageScale1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=compactVillage2';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=partyPolish1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=villageScale1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=compactVillage2';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -165,17 +165,23 @@ export function migrateBridgeVillageSave(record,journey=false){
   const {interior,...rest}=record;return {...rest,...VILLAGE_GATES.southInside,zone:'bridge-village'};
  }
  if(record.rescueLoss!==undefined&&record.lastInn==='bridge-inn')return {...record,...roomExteriorPoint('bridge-village','bridge-inn'),zone:'bridge-village'};
- if(eastPortFieldOccupied(p)){
+ // Old saves used the local village's atlas coordinates inside giant field
+ // precincts. New saves use the compact field footprint; a version marker
+ // prevents newly opened exploratory ground from being mistaken for old villages.
+ const oldLayout=record.settlementLayout!==2;
+ const legacyEast=oldLayout&&p.x>214.9&&p.x<242&&p.z>33&&p.z<71;
+ const legacyBridge=oldLayout&&p.x>174&&p.x<206&&p.z>96&&p.z<128.8;
+ if(eastPortFieldOccupied(p)||legacyEast){
   if(journey)return {...record,...toContinuousWorld(EAST_PORT_GATE.back),zone:'world'};
   let safe=eastPortWalkable(p.x,p.z)?p:null;
   for(let d=.1;!safe&&d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)};if(eastPortWalkable(q.x,q.z)){safe=q;break;}}
   return {...record,...(safe??EAST_PORT_GATE.inside),zone:'east-port'};
  }
- if(!bridgeVillageFieldOccupied(p))return record;
- if(journey)return {...record,...toContinuousWorld(VILLAGE_GATES.southReturn),zone:'world'};
+ if(!bridgeVillageFieldOccupied(p)&&!legacyBridge)return record;
+ if(journey)return {...record,...toContinuousWorld((record.windFlags&4)&&p.z<94?VILLAGE_GATES.northReturn:VILLAGE_GATES.southReturn),zone:'world'};
  let safe=bridgeVillageWalkable(p.x,p.z)?p:null;
  for(let d=.1;!safe&&d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)};if(bridgeVillageWalkable(q.x,q.z)){safe=q;break;}}
- safe??=p.z<117?VILLAGE_GATES.northInside:VILLAGE_GATES.southInside;
+ safe??=(record.windFlags&4)&&p.z<96?VILLAGE_GATES.northInside:VILLAGE_GATES.southInside;
  return {...record,x:safe.x,z:safe.z,zone:'bridge-village'};
 }
 function read(storage,key,garden=false){
@@ -197,7 +203,7 @@ function write(storage,key,state,garden=false){
   if(!value||(key===RECORD_KEY&&!canRecordAt(value.zone,value.interior?.id??null)))return false;
   // Never erase the user's newest atlas save while restoring the adopted field.
   if(!storage.getItem(key+':atlas-before-restore')){const before=storage.getItem(key);try{const old=JSON.parse(before);if(old?.worldAtlas===1)storage.setItem(key+':atlas-before-restore',before);}catch{}}
-  storage.setItem(key,JSON.stringify({...value,version:1}));return true;
+  storage.setItem(key,JSON.stringify({...value,version:1,settlementLayout:2}));return true;
  }catch{return false;}
 }
 export const loadSuspend=(storage,garden)=>read(storage,SUSPEND_KEY,garden);

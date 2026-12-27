@@ -1,5 +1,6 @@
-import {marineCoastPaint} from './marine-coast.mjs?v=villageScale1';
-import {VESSELS} from './sea-vessel-stage.mjs?v=villageScale1';
+import {hamletHouse} from './field-settlement-art.mjs?v=compactVillage2';
+import {marineCoastPaint} from './marine-coast.mjs?v=compactVillage2';
+import {VESSELS} from './sea-vessel-stage.mjs?v=compactVillage2';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
@@ -210,6 +211,11 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
     else if(q.kind==='stone'){for(const side of [-1,1])appendWeatheredStone(g,{x:q.x+side*.9,y,z:q.z,rx:.60,height:1.8,rz:.35,color:side<0?0x88867a:0x9a8474});}
     else if(q.kind==='tree'){const tree=regionalWoodland([{x:q.x,y,z:q.z,kind:'maple',sx:6,sy:7.4,sz:6,angle:0}],atlas,'ancient-tree',{height:(x,z)=>floor({x,z},stage)});if(tree){tree.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});group.add(tree);}}
     else if(q.kind==='castle'){for(let l=0;l<3;l++){const w=5.4-l*1.15,d=4.5-l*.9;miniHouse(g,q.x,y+l*2.15,q.z,w,d,1.75,'inn');}cube(g,q.x,low-.24,q.z,6.3,y-low+.3,5.7,0x706e69);}
+    else if(q.id.includes('-proxy-')){
+     const corners=[-1,1].flatMap(a=>[-1,1].map(b=>floor({x:q.x+a*q.w*.51,z:q.z+b*q.d*.51},stage)));
+     const base=Math.max(y,...corners)+.02,foot=Math.max(.36,base-Math.min(...corners)+.08);
+     hamletHouse(g,q.x,base,q.z,q.w,q.d,q.h,0xd3bb94,0x785747,foot,true);
+    }
     else{
      cube(g,q.x,low-.15,q.z,q.w+.1,Math.max(.15,y-low+.15),q.d+.08,0x8e8874);
      miniHouse(g,q.x,y,q.z,q.w,q.d,q.h,q.kind==='port'?'inn':q.kind==='kiln'?'gear':'fisher');

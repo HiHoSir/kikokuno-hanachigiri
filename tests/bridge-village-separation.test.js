@@ -7,10 +7,12 @@ import {innCheckpoint} from '../game/inn-checkpoint.mjs?v=bridgeVillageSeparate1
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE} from '../game/wind-village-layout.mjs?v=bridgeVillageSeparate1';
 import {WIND_STOPS,WIND_STOP_MARKERS} from '../game/wind-road-stops.mjs?v=bridgeVillageSeparate1';
 const progress={lakeCrossed:true,earthResolved:true,windStoryFlags:0};
-test('village is required; field cannot walk across its coast-to-coast occupied band',()=>{
+test('village is required; the bridgehead is a compact actual field settlement',()=>{
  assert.equal(BRIDGE_VILLAGE.name,'橋守の村');
- for(let x=165;x<=213;x+=.5)assert.equal(model.windWalkable(x,120,.16),false,`at ${x}`);
- assert.ok(model.windWalkable(185.65,130,.16));
+ assert.ok(model.windWalkable(186,131,.16));
+ assert.ok(model.windWalkable(189,112,.16));
+ assert.ok(model.windWalkable(model.VILLAGE_GATES.southReturn.x,model.VILLAGE_GATES.southReturn.z,.16));
+ assert.ok(model.windWalkable(model.VILLAGE_GATES.northReturn.x,model.VILLAGE_GATES.northReturn.z,.16));
 });
 test('directed contact lines enter village and require permit only for north departure',()=>{
  const routes=walkingRoutes('world',progress);
@@ -74,8 +76,8 @@ test('physical walk crosses both gates only after permit on north; no field bypa
  // authored road. No alternative connection to the north shore may exist.
  const queue=[[186,131]],seen=new Set();
  while(queue.length){const [x,z]=queue.pop(),key=x+','+z;if(seen.has(key))continue;seen.add(key);
-  if(x<145||x>245||z<90||z>176||!model.windWalkable(x,z,.16))continue;
-  assert.ok(z>=96,`field bypass ${x},${z}`);
+  if(x<145||x>245||z<60||z>176||!model.windWalkable(x,z,.16))continue;
+  assert.ok(!(model.windBridgeAt({x,z},.16)&&model.bridgeCoordinates({x,z}).along>6),`field bypass ${x},${z}`);
   for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]])queue.push([x+dx,z+dz]);
  }
 });

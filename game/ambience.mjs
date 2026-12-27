@@ -1,6 +1,6 @@
-import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=villageScale1';
+import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=compactVillage2';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=partyPolish1';
-import {deepLake,shore as coastEdge} from './overland.mjs?v=villageScale1';
+import {deepLake,shore as coastEdge} from './overland.mjs?v=compactVillage2';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=partyPolish1';
 import {streamX,bands,paddyGauge} from './world.mjs';
 import {CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';

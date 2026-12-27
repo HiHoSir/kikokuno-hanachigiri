@@ -1,5 +1,5 @@
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=partyPolish1';
-import {toContinuousWorld} from './wind-field-model.mjs?v=villageScale1';
+import {toContinuousWorld} from './wind-field-model.mjs?v=compactVillage2';
 import {DEBUG_ZONES} from './debug-battle.mjs?v=enemy3dFormation1';
 import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=partyPolish1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=enemy3dFormation1';
@@ -8,7 +8,7 @@ import {foothillEncounterSite} from './random-foothill.mjs?v=partyPolish1';
 import {overlandEncounterSite} from './overland-encounters.mjs?v=partyPolish1';
 import {clayEncounterSite} from './clay-dungeon.mjs?v=partyPolish1';
 import {FIELD_ROAD,fieldWalkable} from './northeast-field.mjs?v=partyPolish1';
-import {OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,overlandWalkable} from './overland.mjs?v=villageScale1';
+import {OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,overlandWalkable} from './overland.mjs?v=compactVillage2';
 import {CLAY_ROUTES} from './clay-layout.mjs?v=caveNetwork1';
 import {earthWalkable,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS} from './earth-journey.mjs?v=encounterRoster1';
 import {MIZUCHI_POOL,MIZUCHI_LOOK} from './lakeside.mjs?v=partyPolish1';

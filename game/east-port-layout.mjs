@@ -1,3 +1,4 @@
+import {EAST_PORT_FIELD_SITE,fieldSettlementOccupied} from './field-settlement.mjs?v=compactVillage2';
 // Eastern half of Hashimori: existing island metres, not another world map.
 const pt=(x,z)=>Object.freeze({x,z});
 const plot=(id,title,kind,x,z,w,d,h,template='home')=>{
@@ -72,7 +73,7 @@ export function eastPortPathDistance(p){
 export const EAST_PORT_TREES=Object.freeze([[215.1,65.1,3.9],[215.1,54.1,3.5],[226.5,41.8,4.2],[229.9,45.5,3.4]].map(([x,z,h],i)=>Object.freeze({x,z,kind:'pine',sx:h*.86,sy:h,sz:h*.81,angle:i*1.33})));
 export const eastPortBlocks=(p,r=0)=>eastPortShrineBlocks(p,r)||EAST_PORT_TREES.some(t=>Math.hypot(t.x-p.x,t.z-p.z)<.34+r)||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<(n.child?.16:.23)+r);
 export const eastPortClearance=p=>p.x>=214.4&&((Math.abs(p.x-S.x)<3.1&&p.z>39&&p.z<46.6)||eastPortPathDistance(p)<1.5||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+1.25&&Math.abs(p.z-b.z)<b.d/2+1.25)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<.9));
-export const eastPortFieldOccupied=(p,r=0)=>p.x>214.9-r&&p.x<242+r&&p.z>33-r&&p.z<71+r;
+export const eastPortFieldOccupied=(p,r=0)=>fieldSettlementOccupied(EAST_PORT_FIELD_SITE,p,r);
 export const eastPortGateFence=(p,r=0)=>Math.abs(p.x-EAST_PORT_GATE.field.x)<.13+r&&Math.abs(p.z-EAST_PORT_GATE.field.z)>EAST_PORT_GATE.halfWidth-r&&p.z>32&&p.z<72;
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function eastPortGrade(p,y,shore){
