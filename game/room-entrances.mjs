@@ -1,4 +1,4 @@
-import {SAWANE_HOUSE_PLOT} from './sawane-house-layout.mjs?v=sawaneQuality1';
+import {SAWANE_HOUSE_PLOT} from './sawane-house-layout.mjs?v=sawaneEngawa1';
 import {EAST_PORT} from './east-port-layout.mjs?v=compactVillage2';
 // One room registry for outdoor door contacts, leaving, and indoor saves.
 // Existing village poses are data, not new camera or interaction modes.

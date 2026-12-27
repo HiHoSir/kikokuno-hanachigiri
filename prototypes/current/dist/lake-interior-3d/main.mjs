@@ -7,12 +7,12 @@ import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=partyPolish1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=partyPolish1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=sawaneQuality1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=sawaneQuality1';
+import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=sawaneEngawa1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=sawaneQuality1';
 import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=sawaneQuality1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw} from '../../../../game/interior-view.mjs?v=interiorStructure1';
 import {portraitCenterShift,applyWalkingLens} from '../../../../game/walking-camera.mjs?v=frontageFix1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=partyPreflight1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=sawaneEngawa1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
 import {installFurigana,setRubyText} from '../../../../game/furigana.mjs?v=sawaneQuality1';
@@ -43,7 +43,7 @@ async function boot(){
  let portraitSwipe=null;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],talk=null,talkSubject=null,speechClosedAt=-Infinity,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
- const compareTitle={'sawane-home':'土間・居間・寝室・縁側',gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
+ const compareTitle={'sawane-home':'土間・居間・寝室',gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
   tea:'注文台と茶席。店員は茶店試作と同じです。',

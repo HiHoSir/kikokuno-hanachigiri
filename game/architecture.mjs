@@ -1,4 +1,4 @@
-import {SAWANE_LEFT,SAWANE_PARTITION,SAWANE_PORCH,SAWANE_OPENINGS,SAWANE_PRIMARY_APRON,SAWANE_SIDE_WINDOWS,SAWANE_REAR} from './sawane-house-layout.mjs?v=sawaneQuality1';
+import {SAWANE_LEFT,SAWANE_PARTITION,SAWANE_PORCH,SAWANE_OPENINGS,SAWANE_PRIMARY_APRON,SAWANE_SIDE_WINDOWS,SAWANE_REAR} from './sawane-house-layout.mjs?v=sawaneEngawa1';
 import * as T from './assets/three.mjs';
 import {celMaterial} from './toon.mjs';
 const C=s=>new T.Color(s);
@@ -196,12 +196,33 @@ export function buildFarmhouse(f){
  frontPanel(shojiR,left+4.84,y);frontPanel(left+4.84,left+6.08,y,'shoji');
  frontPanel(left+6.08,left+6.18,y);frontPanel(left+6.18,left+7.48,y,'shoji');frontPanel(left+7.48,right,y);
  for(const xx of [left,doorL,doorR,SAWANE_PARTITION,shojiL,shojiR,left+4.84,left+6.08,left+6.18,left+7.48,right])post(xx,xx<SAWANE_PARTITION?ground:y);
- // The recess is genuine, and the open half of each sliding doorway is
- // not blocked by decorative timber or the foundation slab.
- cube(joinery,(doorL+doorR)/2,ground+1.02,fz-.68,doorR-doorL,2.04,.06,0x483a2d);
- cube(joinery,(doorL+doorR)/2,ground+2.04,fz-.02,doorR-doorL,.15,.22,wood.deep);
- cube(joinery,(doorL+doorR)/2,ground+.025,fz+.05,doorR-doorL,.05,.25,wood.lit);
- pane(joinery,'board',left+.39,ground+.98,fz+.025,.62,1.90);
+ // A timber sliding-door track extends over the stowed wooden leaf.
+ // The doorway itself remains the full 118 cm; the compact-earth floor
+ // continues into a recessed, lit-by-the-doorway section of the doma.
+ const doorHeight=2.04;
+ const railL=left+.06,railR=doorR+.065,railMid=(railL+railR)/2,railSpan=railR-railL;
+ cube(joinery,railMid,ground+doorHeight+.035,fz+.006,railSpan,.125,.22,wood.deep);
+ cube(joinery,railMid,ground+doorHeight-.018,fz+.084,railSpan,.046,.045,wood.lit);
+ cube(joinery,railMid,ground+.019,fz+.054,railSpan,.038,.20,wood.mid);
+ for(const offset of [.016,.095])cube(joinery,railMid,ground+.039,fz+offset,railSpan,.014,.024,wood.deep);
+ pane(joinery,'board',left+.39,ground+1.01,fz+.082,.56,1.92);
+ // The visible recess follows the actual width and depth of the doma,
+ // rather than introducing a narrow tunnel or a flat false backing.
+ const earthL=left+.12,earthR=SAWANE_PARTITION,back=SAWANE_REAR+.12,depth=fz-back,earthMid=(earthL+earthR)/2,earthW=earthR-earthL;
+ cube(frame,earthMid,ground-.029,(fz+back)/2,earthW,.058,depth,0x92836b);
+ // The exterior side/rear timber already forms two walls. Fill the
+ // remaining inner partition on its real plan spans, leaving the opening
+ // between the kitchen and living room at 278–396cm from the rear.
+ for(const [a,b] of [[SAWANE_REAR+.12,SAWANE_REAR+2.78],[SAWANE_REAR+3.96,fz-.12]]){
+  cube(frame,earthR,ground+1.12,(a+b)/2,.10,2.24,b-a,0xb4a184);
+  cube(joinery,earthR-.06,ground+.42,(a+b)/2,.075,.78,b-a,0x896c4e);
+  for(const zz of [a+.07,b-.07])cube(joinery,earthR-.07,ground+1.1,zz,.12,2.20,.12,wood.rail);
+ }
+ // Inside-facing lower rear timber is aligned with the real rear wall.
+ for(let i=0;i<5;i++)cube(joinery,earthMid,ground+.10+i*.161,back+.035,earthW,.153,.055,[wood.old,wood.mid,wood.old][i%3]);
+ cube(joinery,earthMid,ground+.83,back+.06,earthW,.07,.09,wood.mid);
+ // A dark ceiling under the lintel gives depth without a black facade.
+ cube(frame,earthMid,ground+doorHeight+.18,(fz+back)/2,earthW,.12,depth,0x726048);
  cube(joinery,(shojiL+shojiR)/2,upper+1.90,fz-.06,shojiR-shojiL,.12,.22,wood.deep);
  cube(joinery,(shojiL+shojiR)/2,upper+.02,fz-.012,shojiR-shojiL,.04,.16,wood.lit);
  // Independent veranda only on the raised living-room side.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SAWANE_HOUSE,SAWANE_PORCH,SAWANE_PRIMARY,SAWANE_VERANDA,SAWANE_SIDE_WINDOWS,makeSawanePlan,sawaneExitKey} from '../../game/sawane-house-layout.mjs';
+import {SAWANE_HOUSE,SAWANE_FRONT,SAWANE_PORCH,SAWANE_PRIMARY,SAWANE_VERANDA,SAWANE_SIDE_WINDOWS,makeSawanePlan,sawaneExitKey,SAWANE_OPENINGS} from '../../game/sawane-house-layout.mjs';
 import {foundations,surfaceHeight} from '../../game/foundation.mjs';
 import {canWalk,step,terrain} from '../../game/world.mjs';
 import {TEA,TEA_SEAT} from '../../game/valley-tea.mjs';
@@ -9,50 +9,55 @@ const p=makeSawanePlan(),f=foundations.house;
 const rear=SAWANE_HOUSE.z-SAWANE_HOUSE.d/2,left=SAWANE_HOUSE.x-SAWANE_HOUSE.w/2;
 const worldX=x=>left+x*.01,worldZ=z=>rear+z*.01;
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
-test('interior veranda actual deck footprint and height match the exterior (threshold throat is separate)',()=>{
- const deck=p.floors.find(([kind,x,z,w,d])=>kind==='wood'&&Math.abs(worldZ(z)-SAWANE_PORCH.far)<1e-8&&Math.abs(worldX(x)-SAWANE_PORCH.left)<1e-8);
- assert.ok(deck,'77cm deck starts at the exterior plank edge, not the inside wall');
- const [,x,z,w,d,y]=deck;
- near(worldX(x+w),SAWANE_PORCH.right);near(worldZ(z+d),SAWANE_PORCH.near);
- near(y*.01,f.porch-f.doma);
+test('the veranda and stairs are walkable and rendered only in the exterior',()=>{
+ assert.ok(p.floors.every(([kind,x,z,w,d])=>worldZ(z+d)<=SAWANE_FRONT+1e-8||kind==='stone'&&x===SAWANE_OPENINGS.primary.left));
+ for(const z of [488,515,535,570,610,650])for(const x of [320,377,390,600])assert.equal(p.clear(x,z),false,JSON.stringify({x,z}));
+ for(const x of [7.4,8.05,8.56,9.5,10.8])assert.ok(canWalk(x,SAWANE_FRONT+.65));
  near(surfaceHeight(TEA_SEAT.x,TEA_SEAT.z),f.porch-.001);
  near(surfaceHeight(TEA.x,TEA.z),f.porch-.001);
-});
-test('four exposed stone treads share exact positions and relative elevations, with no tread under the deck',()=>{
- const steps=p.floors.filter(([kind,x,z])=>kind==='stone'&&worldZ(z)>=SAWANE_PORCH.near-1e-8).sort((a,b)=>b[2]-a[2]);
- assert.equal(steps.length,4,'the inner and outer renderers both use four treads');
- assert.equal(steps.length,f.treads.length);
- for(const [i,t] of f.treads.entries()){
-  const [,x,z,w,d,y]=steps[i];
-  near(worldX(x),SAWANE_PORCH.stairX-SAWANE_PORCH.stairHalf);
-  near(worldX(x+w),SAWANE_PORCH.stairX+SAWANE_PORCH.stairHalf);
-  near(worldZ(z),t.far);near(worldZ(z+d),t.near);
-  near(y*.01,t.y-f.doma);near(p.level(x+w/2,z+d/2),y);
-  near(surfaceHeight(SAWANE_PORCH.stairX,(t.far+t.near)/2),t.y);
-  assert.ok(t.far>=SAWANE_PORCH.near-1e-8);
- }
+ assert.equal(f.treads.length,4);
+ for(const t of f.treads)near(surfaceHeight(SAWANE_PORCH.stairX,(t.far+t.near)/2),t.y);
  near(f.treads.at(-1).far,SAWANE_PORCH.near);
- assert.ok(SAWANE_VERANDA.returnPoint.z>f.treads[0].near&&canWalk(SAWANE_VERANDA.returnPoint.x,SAWANE_VERANDA.returnPoint.z));
 });
-test('both directed exits use their physical support and the indoor primary gate aligns with the outdoor doorway plane',()=>{
+test('the shoji contact leads directly between living room and exterior veranda, with no stair duplication',()=>{
  const [{line:primary},{line:veranda}]=p.exits;
  near(worldZ(primary[2]),SAWANE_PRIMARY.line);
- near(worldX((primary[0]+primary[1])/2),SAWANE_PRIMARY.x);
- near((primary[1]-primary[0])*.005,SAWANE_PRIMARY.halfWidth);
- near(worldX((veranda[0]+veranda[1])/2),SAWANE_PORCH.stairX);
- near((veranda[1]-veranda[0])*.005,SAWANE_PORCH.stairHalf-.16);
+ near(worldX((veranda[0]+veranda[1])/2),SAWANE_VERANDA.x);
+ near((veranda[1]-veranda[0])*.005,SAWANE_VERANDA.halfWidth);
+ assert.ok(worldZ(veranda[2])<=SAWANE_FRONT);
  for(const {key,line} of p.exits){
-  const x=(line[0]+line[1])/2,z=line[2];
-  assert.ok(p.path(...p.spawn,x,z+1).length,key);
-  assert.equal(sawaneExitKey({x,z:z-2},{x,z:z+2}),key);
-  assert.equal(sawaneExitKey({x,z:z+2},{x,z:z-2}),null);
+  for(const x of [line[0]+3,(line[0]+line[1])/2,line[1]-3]){
+   const z=line[2];assert.ok(p.path(...p.spawn,x,z+1).length,key);
+   assert.equal(sawaneExitKey({x,z:z-2},{x,z:z+2}),key);
+   assert.equal(sawaneExitKey({x,z:z+2},{x,z:z-2}),null);
+  }
  }
- assert.ok(p.clear(377,535),'prior veranda save still resumes on deck');
- assert.ok(p.clear(390,610),'prior stair save still resumes on matching flight');
  const outside={...SAWANE_VERANDA.returnPoint};
- for(let i=0;i<90;i++)step(outside,0,-1,.024,'ink',null,[]);
- assert.ok(outside.z<SAWANE_PORCH.near&&outside.z>f.front-.01);
+ assert.ok(outside.z>SAWANE_VERANDA.line&&outside.z<SAWANE_PORCH.near);
+ assert.ok(canWalk(outside.x,outside.z));
+ near(surfaceHeight(outside.x,outside.z),f.porch-.001);
+ for(let i=0;i<25;i++)step(outside,0,-1,.024,'ink',null,[]);
+ assert.ok(outside.z<SAWANE_VERANDA.line);
  assert.ok(planTeaApproach({...SAWANE_VERANDA.returnPoint}));
+});
+test('old indoor deck and stair saves recover to the living room, not an invalid exterior duplicate',async()=>{
+ const {roomArrival}=await import('../../prototypes/current/dist/lake-interior-3d/live-room.mjs');
+ for(const [x,z] of [[377,535],[390,610],[600,520]]){
+  const arrived=roomArrival(p,{bridge:{interior:{id:p.id,x,z,heading:0}}});
+  assert.deepEqual(arrived,p.arrivals.veranda);
+  assert.equal(p.level(...arrived),35);
+  assert.ok(p.clear(...arrived));
+ }
+});
+test('the open entrance has a real deep recess, not a flat board behind the aperture',async()=>{
+ const T=await import('../../game/assets/three.mjs');
+ const {buildFarmhouse}=await import('../../game/architecture.mjs');
+ const group=buildFarmhouse(f);group.updateMatrixWorld(true);
+ const ray=new T.Raycaster(new T.Vector3(SAWANE_PRIMARY.x,f.doma+1,SAWANE_FRONT+.5),new T.Vector3(0,0,-1));
+ const hit=ray.intersectObjects(group.children,false)[0];
+ assert.ok(hit&&hit.distance>1.6,'the view at torso level reaches into the dirt-floor room');
+ const down=new T.Raycaster(new T.Vector3(SAWANE_PRIMARY.x,f.doma+.35,SAWANE_FRONT-.55),new T.Vector3(0,-1,0));
+ assert.ok(down.intersectObjects(group.children,false).some(h=>Math.abs(h.point.y-f.doma)<.04),'recess has a floor on the dirt-floor datum');
 });
 test('outdoor support includes the actual dirt-door apron and does not let a player climb raised stair sides',()=>{
  const z=SAWANE_PRIMARY.line;

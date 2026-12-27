@@ -95,13 +95,11 @@ test('actual bedroom lintel fades only while it obscures the head and then retur
  assert.ok(body.every(m=>!m.material.transparent&&m.material.opacity===1),'restores away from player');
 });
 
-test('raised veranda stone treads are solid to the ground datum without floating side cavities',()=>{
- const plan=plans['sawane-home'],scene=new T.Scene();buildInterior(scene,plan);
- const top=plan.floors.find(r=>r[0]==='stone'&&r[2]>550&&r[5]>0);
- assert.ok(top);
- const [,x,z,w,d]=top,[X,Z]=toWorld(plan,x,z+d/2);
- scene.updateMatrixWorld(true);
- const ray=new T.Raycaster(new T.Vector3(X-.20,-.21,Z),new T.Vector3(1,0,0),.01,.40);
- const hits=ray.intersectObjects(scene.children,true);
- assert.ok(hits.some(v=>Math.abs(v.point.x-X)<.02),'the tread extends to its lower support');
+test('Sawane interior renders no duplicate veranda or stairs beyond the shoji threshold',()=>{
+ const plan=plans['sawane-home'],scene=new T.Scene();buildInterior(scene,plan);scene.updateMatrixWorld(true);
+ for(const [x,z] of [[377,530],[390,585],[390,610],[600,530]]){
+  const [X,Z]=toWorld(plan,x,z);
+  const ray=new T.Raycaster(new T.Vector3(X,1,Z),new T.Vector3(0,-1,0),.01,2);
+  assert.equal(ray.intersectObjects(scene.children,true).length,0,'no rendered outside support '+x+','+z);
+ }
 });

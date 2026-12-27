@@ -16,17 +16,17 @@ test('approved house retains the front and expands only its rear, with separate 
  }
  assert.equal(roomPlotFor('valley',SAWANE_ROOM).id,SAWANE_ROOM);
 });
-test('the true dirt-floor entry reaches the stove, raised living, bedroom, and veranda without crossing furniture or walls',()=>{
+test('the true dirt-floor entry reaches the stove, raised living, bedroom, and shoji threshold without crossing furniture or walls',()=>{
  const p=makeSawanePlan();
  assert.ok(p.clear(...p.spawn));assert.equal(p.level(...p.spawn),0);
  assert.equal(p.level(355,330),35);assert.equal(p.level(385,135),35);
- for(const [a,b] of [[p.spawn,[130,145]],[[130,337],[380,337]],[[380,337],[380,155]],[[380,337],[380,535]],[[380,535],[390,585]]]){
+ for(const [a,b] of [[p.spawn,[130,145]],[[130,337],[380,337]],[[380,337],[380,155]],[[380,337],[380,470]]]){
   assert.ok(p.path(...a,...b).length,JSON.stringify({a,b}));
  }
  assert.equal(p.clear(130,62),false,'kamado');
  assert.equal(p.clear(265,165),false,'doma / bedroom wall');
  assert.equal(p.clear(530,225),false,'bedroom partition');
- assert.equal(p.clear(100,530),false,'no veranda on dirt side');
+ assert.equal(p.clear(100,530),false,'no veranda on dirt side');assert.equal(p.clear(377,535),false,'veranda belongs to exterior');
 });
 
 test('old outdoor coordinates near the enlarged rear can be recovered; new indoor saves preserve the room and pose', async()=>{

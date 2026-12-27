@@ -21,7 +21,7 @@ export const SAWANE_TREADS=Object.freeze(Array.from({length:stairCount},(_,i)=>O
  far:stairEdges[stairCount-1-i],near:stairEdges[stairCount-i],heightCM:SAWANE_RAISED-(stairCount-i)*riseCM,rise:riseCM*.01
 })));
 const stairLeft=SAWANE_PORCH.stairX-SAWANE_PORCH.stairHalf,stairRight=SAWANE_PORCH.stairX+SAWANE_PORCH.stairHalf;
-const stairEnd=cmZ(SAWANE_TREADS[0].near),deckLeft=cmX(SAWANE_PORCH.left),deckRight=cmX(SAWANE_PORCH.right),deckFar=cmZ(SAWANE_PORCH.far),deckNear=cmZ(SAWANE_PORCH.near);
+const stairEnd=cmZ(SAWANE_TREADS[0].near),deckLeft=cmX(SAWANE_PORCH.left),deckRight=cmX(SAWANE_PORCH.right);
 const frontCM=cmZ(SAWANE_FRONT),insideFront=frontCM-12;
 const entryApronEnd=frontCM+46,primaryLineCM=frontCM+30;
 export const SAWANE_PRIMARY_APRON=Object.freeze({left:SAWANE_LEFT+SAWANE_OPENINGS.primary.left*.01,right:SAWANE_LEFT+SAWANE_OPENINGS.primary.right*.01,far:SAWANE_FRONT,near:SAWANE_REAR+entryApronEnd*.01});
@@ -31,7 +31,8 @@ const portal=(key,line,returnPoint)=>{
  return Object.freeze({key,x,line,halfWidth,returnPoint:Object.freeze(returnPoint??{x,z:SAWANE_FRONT+.61})});
 };
 export const SAWANE_PRIMARY=portal('primary',SAWANE_REAR+primaryLineCM*.01);
-export const SAWANE_VERANDA=portal('veranda',SAWANE_FRONT+.43,{x:SAWANE_PORCH.stairX,z:SAWANE_TREADS[0].near+.18});
+// Cross the shoji from the exterior deck, not from its staircase.
+export const SAWANE_VERANDA=portal('veranda',SAWANE_FRONT+.24,{x:SAWANE_LEFT+(SAWANE_OPENINGS.veranda.left+SAWANE_OPENINGS.veranda.right)*.005,z:SAWANE_FRONT+.56});
 export const SAWANE_PORTALS=Object.freeze([SAWANE_PRIMARY,SAWANE_VERANDA]);
 export const SAWANE_HOUSE_PLOT=Object.freeze({...SAWANE_HOUSE,id:SAWANE_ROOM,title:'沢音の家',door:{x:SAWANE_PRIMARY.x,z:SAWANE_PRIMARY.returnPoint.z-.075,front:SAWANE_FRONT},portals:SAWANE_PORTALS});
 export const sawaneDomaDatum=terrain=>terrain(SAWANE_PRIMARY.x,SAWANE_FRONT+.40).y+.025;
@@ -70,16 +71,14 @@ const props=[
  ['sawane-table',504,298,143,83,35],['sawane-cushion',548,255,50,32,35],['sawane-cushion',654,323,50,32,35],['sawane-cushion',548,385,50,32,35],['sawane-vase',696,236,46,46,35]
 ];
 const inside=(x,z,a,b,c,d)=>x>=a&&x<=c&&z>=b&&z<=d;
-// Positive walking spaces: upper room, ground floor, and the two actual
-// access aprons. A 12cm contact strip separates each wall/entry footprint.
+// The exterior owns the veranda and its steps. Inside, only the narrow
+// door threshold connects the living floor to the exterior scene.
 function clear(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  const room=inside(x,z,12+R,12+R,758-R,468-R);
  const entry=inside(x,z,SAWANE_OPENINGS.primary.left+R,436,SAWANE_OPENINGS.primary.right-R,entryApronEnd);
- const shoji=inside(x,z,SAWANE_OPENINGS.veranda.left+R,436,SAWANE_OPENINGS.veranda.right-R,deckFar+R);
- const porch=inside(x,z,deckLeft+R,frontCM,deckRight-R,deckNear);
- const stairs=inside(x,z,cmX(stairLeft)+R,deckNear-R,cmX(stairRight)-R,stairEnd);
- if(!room&&!entry&&!shoji&&!porch&&!stairs)return false;
+ const shoji=inside(x,z,SAWANE_OPENINGS.veranda.left+R,436,SAWANE_OPENINGS.veranda.right-R,frontCM);
+ if(!room&&!entry&&!shoji)return false;
  if(z<468&&Math.abs(x-265)<R+5&&!(z>=278+R&&z<=396-R))return false;
  if(x>=265&&Math.abs(z-225)<R+5&&!(x>=326+R&&x<=442-R))return false;
  if(z>=insideFront&&z<frontCM&&!entry&&!shoji)return false;
@@ -91,10 +90,6 @@ function clear(x,z){
  return true;
 }
 const level=(x,z)=>{
- if(z>deckNear&&x>=cmX(stairLeft)&&x<=cmX(stairRight)){
-  const tread=SAWANE_TREADS.find(t=>z>cmZ(t.far)&&z<=cmZ(t.near));
-  if(tread)return tread.heightCM;
- }
  if(x>=deckLeft)return SAWANE_RAISED;
  if(x>=246&&z>=278&&z<=396)return 17;
  return 0;
@@ -129,20 +124,21 @@ const floors=[
  ['stone',SAWANE_OPENINGS.primary.left,insideFront,SAWANE_OPENINGS.primary.right-SAWANE_OPENINGS.primary.left,entryApronEnd-insideFront,0],
  ['base',265,12,493,456,SAWANE_RAISED-1],['tatami',277,13,480,211,SAWANE_RAISED],['tatami',277,227,480,191,SAWANE_RAISED],
  ['wood',265,418,493,50,SAWANE_RAISED],['wood',246,278,19,118,17],
- // The wall/threshold throat is not part of the actual 77cm veranda boards.
- ['wood',deckLeft,insideFront,deckRight-deckLeft,deckFar-insideFront,SAWANE_RAISED],
- ['wood',deckLeft,deckFar,deckRight-deckLeft,deckNear-deckFar,SAWANE_RAISED],
- ...SAWANE_TREADS.map(t=>['stone',cmX(stairLeft),cmZ(t.far),cmX(stairRight)-cmX(stairLeft),cmZ(t.near)-cmZ(t.far),t.heightCM])
+ // Only the living-room threshold, ending at the actual outer wall.
+ ['wood',SAWANE_OPENINGS.veranda.left,insideFront,SAWANE_OPENINGS.veranda.right-SAWANE_OPENINGS.veranda.left,frontCM-insideFront,SAWANE_RAISED]
 ];
 export const SAWANE_EXITS=Object.freeze([
  {key:'primary',line:[SAWANE_OPENINGS.primary.left+R,SAWANE_OPENINGS.primary.right-R,primaryLineCM]},
- {key:'veranda',line:[cmX(stairLeft)+R,cmX(stairRight)-R,stairEnd-10]}
+ {key:'veranda',line:[SAWANE_OPENINGS.veranda.left+R,SAWANE_OPENINGS.veranda.right-R,insideFront]}
 ]);
 export function sawaneExitKey(from,to){return SAWANE_EXITS.find(({line:[left,right,z]})=>crossesLine(from,to,{x:(left+right)/2,z},[0,1],(right-left)/2))?.key??null;}
 export function makeSawanePlan(){
- return {id:SAWANE_ROOM,title:'沢音の家',scale:.01,origin:[385,240],bounds:[0,0,770,stairEnd],
+ return {id:SAWANE_ROOM,title:'沢音の家',scale:.01,origin:[385,240],bounds:[0,0,770,entryApronEnd],
   spawn:[129,433],entry:[SAWANE_OPENINGS.primary.left,insideFront,SAWANE_OPENINGS.primary.right-SAWANE_OPENINGS.primary.left,entryApronEnd-insideFront],door:[SAWANE_OPENINGS.primary.left,SAWANE_OPENINGS.primary.right],arrivals:{primary:[129,433],veranda:[377,440]},exit:SAWANE_EXITS[0].line,exits:SAWANE_EXITS,
-  clear,move,path,level,floors,walls:wallLines,props,windows:[],sideWindows:SAWANE_SIDE_WINDOWS,stairFloorStart:deckNear,staff:[],targets:[
+  // Legacy saves made on the former duplicate veranda recover to the
+  // living room beside its exit; the saved story and inventory are untouched.
+  recoverArrival:(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&x>=deckLeft&&x<=deckRight&&z>frontCM&&z<=stairEnd?[377,440]:null,
+  clear,move,path,level,floors,walls:wallLines,props,windows:[],sideWindows:SAWANE_SIDE_WINDOWS,staff:[],targets:[
    ['かまど',89,128,'鍋を掛けるかまど。薪で炊事をしていたようだ。'],
    ['水甕',200,112,'沢から汲んだ水を蓄えている。'],
    ['薪',108,215,'薪と、畑で使う鍬や箒が整えてある。'],

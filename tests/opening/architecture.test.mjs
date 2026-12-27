@@ -2,6 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {Vector3,Raycaster,Box3} from '../../game/assets/three.mjs';
 import {buildFarmhouse,buildMirrorShrine} from '../../game/architecture.mjs';
 import {foundations} from '../../game/foundation.mjs';
+import {SAWANE_PRIMARY,SAWANE_OPENINGS,SAWANE_LEFT} from '../../game/sawane-house-layout.mjs';
 const stock=[['house',buildFarmhouse],['shrine',buildMirrorShrine]];
 test('the buildings are untextured meshes with full depth on both sides',()=>{
  for(const [key,maker] of stock){
@@ -16,7 +17,7 @@ test('farmhouse has roof layers, recessed entry, framed joinery and independent 
  const k=foundations.house,g=buildFarmhouse(k);
  for(const name of ['thatch-body','thatch-courses','rafters-and-joinery','shoji-and-boards','porch-and-timber','farm-implements'])assert.ok(g.getObjectByName(name),name);
  g.updateMatrixWorld(true);const ray=(x,y)=>new Raycaster(new Vector3(x,y,k.front+3),new Vector3(0,0,-1)).intersectObject(g,true)[0]?.point.z;
- const opening=ray(k.b.x+.52,k.top+.98), bay=ray(k.b.x-2.45,k.top+.98);
+ const opening=ray(SAWANE_PRIMARY.x,k.doma+1), bay=ray(SAWANE_LEFT+(SAWANE_OPENINGS.primary.right+20)*.01,k.doma+1);
  assert.ok(opening<k.front-.13,`${opening} ${k.front}`);assert.ok(bay>opening+.24);
 });
 test('mirror stands inside an open shrine with roof eaves and shimenawa',()=>{

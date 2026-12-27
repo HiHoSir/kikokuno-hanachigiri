@@ -16,8 +16,8 @@ export function sampleRake(t,state){
  const p=((t%2.8)+2.8)%2.8/2.8;
  // Reach out, drag a little more slowly, lift clear to reset.
  const reach=p<.25?ease(p/.25):1-ease((p-.25)/.53);
- const back=p>.76?Math.sin(Math.PI*(p-.76)/.24):0;
- const active=state==='unmet',pull=active?reach:state==='asked'?.73:.20;
+ const active=state==='unmet',back=active&&p>.76?Math.sin(Math.PI*(p-.76)/.24):0;
+ const pull=active?reach:state==='asked'?.73:.20;
  const pose={arm:-.76-.58*pull,lean:state==='helped'?.09:.18+.12*pull};
  const grip=workPosePoint(GRIP,pose,1);
  const tip=state==='helped'?[.04,-.22,.66]:

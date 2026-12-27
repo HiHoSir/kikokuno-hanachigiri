@@ -119,3 +119,29 @@ test('standing nearby can watch a farmer at work; starting conversation pauses t
  stepElderRoutine(s,.05,hero,context,()=>true);assert.equal(s.workTime,1.05);
  stepElderRoutine(s,.05,hero,{...context,paused:true},()=>true);assert.equal(s.workTime,1.05);
 });
+
+test('while harvesting, the shared conversation turn owns the elder yaw without alternating with the routine',async()=>{
+ const T=await import('../../game/assets/three.mjs'),{build}=await import('../../game/scene.mjs');
+ const {decodeElder}=await import('../../game/valley-cast.mjs'),{valleyAssetFor}=await import('./valley-audit-assets.mjs');
+ const {updateNpcFacing}=await import('../../game/npc-conversation.mjs');
+ const load=T.TextureLoader.prototype.load;T.TextureLoader.prototype.load=()=>new T.Texture();
+ try{
+  const elders=Object.fromEntries(['farmer','host'].map(id=>[id,decodeElder(valleyAssetFor(id))]));
+  const scene=new T.Scene();scene.userData.sawaneGarden=true;scene.userData.sawaneFarm=true;scene.userData.sawaneBunds=true;
+  const stage=build(scene,true,true,elders,true,true);
+  const cam=new T.PerspectiveCamera();cam.position.set(10,6,5);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+  const context={thanked:true,teaState:'examined',paused:false,reduce:false};
+  const actor=scene.userData.npcFacing.get('farmer').actor;let t=0;
+  const tick=(hero,ctx)=>{t+=.05;stage.update(t,true,cam,hero,'helped',t,null,null,ctx.paused,false,null,ctx);updateNpcFacing(scene,hero,ctx.npcPartner,.05,false);};
+  const distant={x:100,z:100};
+  for(let i=0;i<3600&&stage.elderRoutineStatus()[0].action!=='harvest';i++)tick(distant,context);
+  assert.equal(stage.elderRoutineStatus()[0].action,'harvest');
+  const from={x:actor.position.x,z:actor.position.z},hero={x:from.x+.8,z:from.z};
+  const target=Math.atan2(hero.x-from.x,hero.z-from.z);
+  const err=()=>Math.abs(Math.atan2(Math.sin(target-actor.rotation.y),Math.cos(target-actor.rotation.y)));
+  let last=err();
+  for(let i=0;i<35;i++){tick(hero,{...context,paused:true,npcPartner:'farmer'});const next=err();assert.ok(next<=last+1e-6,'must not turn back and shake during talk');last=next;}
+  assert.ok(last<.015,'smoothly faces the speaker: '+last);
+  assert.deepEqual({x:actor.position.x,z:actor.position.z},from);
+ }finally{T.TextureLoader.prototype.load=load;}
+});

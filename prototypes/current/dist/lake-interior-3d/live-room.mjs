@@ -13,7 +13,11 @@ export function roomSession(search,bridge){
 export function roomArrival(plan,session){
  if(session?.rescued&&plan.id==='inn')return plan.targets.find(([name])=>name==='桐の間').slice(1);
  const position=session?.bridge?.interior;
- if(position?.id===(session?.bridge?.instanceId??plan.id)&&plan.clear(position.x,position.z))return [position.x,position.z];
+ if(position?.id===(session?.bridge?.instanceId??plan.id)){
+  if(plan.clear(position.x,position.z))return [position.x,position.z];
+  const recovered=plan.recoverArrival?.(position.x,position.z);
+  if(recovered&&plan.clear(...recovered))return recovered;
+ }
  return [...(plan.arrivals?.[session?.bridge?.entryPortal]??plan.spawn)];
 }
 

@@ -52,6 +52,7 @@ test('rake stroke is grounded, repeats, and the tool keeps contact with the movi
  assert.deepEqual(workPosePoint(foot,b,0),foot);
  for(const state of ['asked','helped']){
   assert.deepEqual(sampleRake(.4,state),sampleRake(1.6,state));
+  assert.deepEqual(sampleRake(.4,state),sampleRake(2.45,state),'the rake must not flick upward after the farmer stops working');
  }
 });
 

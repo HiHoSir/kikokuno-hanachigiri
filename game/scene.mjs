@@ -1,4 +1,4 @@
-import {SAWANE_PRIMARY,SAWANE_PARTITION,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneQuality1';
+import {SAWANE_PRIMARY,SAWANE_PARTITION,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneEngawa1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
@@ -34,13 +34,13 @@ import {inkRockLibrary,paletteMesh,placeLibrary,appendWeatheredStone,geometryFor
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompare2';
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
-import {buildWaterwork} from './valley-work.mjs?v=valley17';
+import {buildWaterwork} from './valley-work.mjs?v=sawaneEngawa1';
 import {createElderRoutine,stepElderRoutine,elderRoutineEnabled} from './valley-elder-routine.mjs?v=sawaneLife1';
-import {createElderLifeMotion,planElderWalk,sampleElderWalk,sampleElderInspect,sampleElderSettle,sampleElderLook,sampleElderGround,ELDER_SETTLE_SECONDS} from './valley-elder-life-motion.mjs?v=sawaneLife1';
+import {createElderLifeMotion,planElderWalk,sampleElderWalk,sampleElderInspect,sampleElderSettle,sampleElderGround,ELDER_SETTLE_SECONDS} from './valley-elder-life-motion.mjs?v=sawaneLife1';
 import {mountSawaneHarvest,SAWANE_BASKET} from './sawane-harvest.mjs?v=sawaneLife1';
 import {elderGaze} from './elders.mjs?v=rockPaint1';
 import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
-import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=sawaneQuality1';
+import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=sawaneEngawa1';
 import {celMaterial,inkTexture} from './toon.mjs';
 import {surface,tone} from './materials.mjs?v=naturalForest1';
 let seed=818, rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -554,7 +554,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   const original=model.root.children.slice(),life=openingStory&&scene.userData.sawaneGarden?createElderLifeMotion(elderGeometry[kind],kind):null;
   const lifeModel=life?placeValleyElder(life.geometry,kind==='farmer'?3:4,soft):null;
   if(lifeModel){lifeModel.root.visible=false;model.root.add(lifeModel.root);}
-  const result={...model,work,original,life,lifeModel,home:[x,z,angle],routine:life?createElderRoutine(kind,[x,z,angle]):null,active:false,settle:0,lookYaw:0,restKey:null,walk:null,walkPose:null,lifeClock:0,shadow:shadow(scene,x,z,.32,.22,cell,soft)};
+  const result={...model,work,original,life,lifeModel,home:[x,z,angle],routine:life?createElderRoutine(kind,[x,z,angle]):null,active:false,settle:0,restKey:null,walk:null,walkPose:null,lifeClock:0,shadow:shadow(scene,x,z,.32,.22,cell,soft)};
   registerNpcFacing(scene,kind,model.root,()=>result.active?result.routine.yaw:angle,{enabled:()=>!result.active||result.settle>=ELDER_SETTLE_SECONDS||!result.walkPose});
   return result;
  });
@@ -568,7 +568,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   scene.add(snag);
  }
  function resetDaily(model,i){
-  model.active=false;model.settle=0;model.lookYaw=0;model.restKey=null;model.walk=null;model.walkPose=null;model.lifeClock=0;
+  model.active=false;model.settle=0;model.restKey=null;model.walk=null;model.walkPose=null;model.lifeClock=0;
   const [x,z,yaw]=model.home;model.routine=createElderRoutine(castPositions[i][3],model.home);
   model.life.reset();model.lifeModel.root.visible=false;for(const child of model.original)child.visible=true;if(i===0)harvest?.reset();
   model.root.position.set(x,surfaceHeight(x,z,cell)+.013,z);model.root.rotation.y=yaw;
@@ -589,8 +589,6 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   };
   const near=hero&&Math.hypot(s.x-hero.x,s.z-hero.z)<.95;
   const blocked=context.paused||near;
-  const turnToHero=context.npcPartner===s.id&&hero?Math.atan2(Math.sin(Math.atan2(hero.x-s.x,hero.z-s.z)-s.yaw),Math.cos(Math.atan2(hero.x-s.x,hero.z-s.z)-s.yaw)):0;
-  const wantedLook=Math.max(-.96,Math.min(.96,turnToHero));model.lookYaw+=(wantedLook-model.lookYaw)*(1-Math.exp(-tick*8));if(Math.abs(model.lookYaw)<.015)model.lookYaw=0;
   const fitGround=(pose,heading=s.yaw)=>sampleElderGround(pose,s.id,(lx,lz)=>{
    const c=Math.cos(heading),sn=Math.sin(heading),base=surfaceHeight(s.x,s.z,cell)+.013;
    return surfaceHeight(s.x+lx*c+lz*sn,s.z-lx*sn+lz*c,cell)-base;
@@ -600,14 +598,16 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    if(key!==model.restKey){model.life.update(fitGround(sampleElderWalk(null,0),model.root.rotation.y));model.restKey=key;}
   };
   const facing=Math.abs(Math.atan2(Math.sin(model.root.rotation.y-s.yaw),Math.cos(model.root.rotation.y-s.yaw)))>.10;
-  if(model.walkPose&&(blocked||facing||model.settle>0||model.lookYaw!==0)){
-   if(blocked||facing||model.lookYaw!==0)model.settle=Math.min(ELDER_SETTLE_SECONDS,model.settle+tick);
+  if(model.walkPose&&(blocked||facing||model.settle>0)){
+   if(blocked||facing)model.settle=Math.min(ELDER_SETTLE_SECONDS,model.settle+tick);
    else model.settle=Math.max(0,model.settle-tick);
-   model.life.update(fitGround(sampleElderLook(sampleElderSettle(model.walkPose,model.settle),model.lookYaw)));
+   model.life.update(fitGround(sampleElderSettle(model.walkPose,model.settle),model.root.rotation.y));
    return true;
   }
   const start={x:s.x,z:s.z,goal:s.goal};
-  stepElderRoutine(s,tick,hero,context,canStep);
+  // A conversation owns the root angle through updateNpcFacing. Pause the
+  // work clock while returning to the authored heading, then resume the task.
+  stepElderRoutine(s,tick,hero,{...context,paused:context.paused||facing},canStep);
   if(s.travel>0){
    model.restKey=null;
    if(!model.walk||model.walk.goal!==start.goal){model.walk={goal:start.goal,plan:planElderWalk(Math.hypot(goal.x-start.x,goal.z-start.z),s.id),distance:0};}
@@ -618,17 +618,19 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   }else if(s.goal!==start.goal){
    model.walk=null;model.walkPose=null;model.restKey=null;groundRest();
   }else if(s.action==='inspect'||s.action==='harvest'){
-   model.root.rotation.y=s.yaw;model.restKey=null;
-   const time=s.workTime%4.35,pose=sampleElderLook(sampleElderInspect(time,s.id),model.lookYaw);
+   // Do not write the root yaw here: this used to fight the shared NPC
+   // conversation facing every geometry tick and prevent it from settling.
+   model.restKey=null;
+   const time=s.workTime%4.35,pose=sampleElderInspect(time,s.id);
    const result=model.life.update(pose);
    if(s.id==='farmer'&&s.action==='harvest'&&harvest){
     model.root.updateMatrixWorld(true);
     const hand=model.root.localToWorld(new T.Vector3(...result.hand));
-    harvest.update(hand,result.contact&&!context.paused,time);
+    harvest.update(hand,result.contact&&!context.paused&&!facing,time);
    }
   }else if(model.walkPose){
    model.settle=Math.min(ELDER_SETTLE_SECONDS,model.settle+tick);
-   model.life.update(fitGround(sampleElderLook(sampleElderSettle(model.walkPose,model.settle),model.lookYaw)));
+   model.life.update(fitGround(sampleElderSettle(model.walkPose,model.settle),model.root.rotation.y));
   }else groundRest();
   model.root.position.set(s.x,surfaceHeight(s.x,s.z,cell)+.013,s.z);
   Object.assign(castPositions[i],{0:s.x,1:s.z,2:s.yaw});
