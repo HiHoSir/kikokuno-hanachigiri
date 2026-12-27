@@ -8,7 +8,7 @@ import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakesid
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=partyPolish1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=sawaneHouse1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=sawaneHouse1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=roomFrontCut1';
 import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=interiorStructure1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw} from '../../../../game/interior-view.mjs?v=interiorStructure1';
 import {portraitCenterShift,applyWalkingLens} from '../../../../game/walking-camera.mjs?v=frontageFix1';

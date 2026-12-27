@@ -14,7 +14,7 @@ test('actual side walls and interior partitions have human-height surfaces, not 
   const groups=[];scene.traverse(o=>{if(o.userData.interiorWall)groups.push(o);});
   assert.equal(groups.length,plan.walls.length,plan.id);
   for(const g of groups){const {kind}=g.userData.interiorWall,box=new T.Box3().setFromObject(g),h=box.max.y-box.min.y;
-   if(['side','window-wall','shoji','plaster','front'].includes(kind))assert.ok(h>=2,JSON.stringify({room:plan.id,kind,h}));
+   if(!g.userData.interiorWall.cutaway&&['side','window-wall','shoji','plaster','front'].includes(kind))assert.ok(h>=2,JSON.stringify({room:plan.id,kind,h}));
    if(kind==='fusuma')assert.ok(h>=1.7&&h<2.2,JSON.stringify({kind,h}));
    if(kind==='rail')assert.ok(h<1.1&&h>.5,kind);
   }
@@ -48,4 +48,31 @@ test('hosted rooms bind the exact shared local walking pose and orientation-rela
  const source=readFileSync(new URL('../../prototypes/current/dist/lake-interior-3d/main.mjs',import.meta.url),'utf8');
  assert.match(source,/interiorWalkingPose\(\{x:X,z:Z\}/);
  assert.match(source,/interiorWalkingInput\(input.x,input.z\)/);
+});
+
+test('fixed-view rooms cut away only the outer camera-side wall, retaining the actual boundary and interior partitions',()=>{
+ for(const plan of Object.values(plans)){
+  const applicable=plan.walls.filter(([x,z,X,Z,k])=>z===Z&&k!=='rail');
+  const front=Math.max(...applicable.map(w=>w[1]));
+  const scene=new T.Scene();lightRoom(scene);buildInterior(scene,plan);
+  let removed=0;
+  for(const [i,w] of plan.walls.entries()){
+   const g=scene.getObjectByName(plan.id+'-interior-wall-'+i);
+   const outer=w[1]===front&&w[3]===front&&w[4]!=='rail';
+   assert.equal(Boolean(g.userData.interiorWall.cutaway),outer,plan.id+' wall '+i);
+   if(outer){
+    const box=new T.Box3().setFromObject(g);
+    assert.ok(box.max.y-box.min.y<=.09,'only ground level edging remains: '+plan.id);
+    removed++;
+   }
+  }
+  assert.ok(removed>0,plan.id);
+  const doorway=plan.exit;
+  assert.ok(plan.path(...plan.spawn,(doorway[0]+doorway[1])/2,doorway[2]+1).length,plan.id+' exit remains accessible');
+ }
+ const p=plans['sawane-home'];
+ // Both absent front-wall spans remain solid while the actual openings
+ // can be crossed from the dirt floor or living room.
+ for(const x of [215,550]){const q={x,y:442};p.move(q,0,70);assert.ok(q.y<468);}
+ for(const x of [125,380]){const q={x,y:442};p.move(q,0,48);assert.ok(q.y>468);}
 });

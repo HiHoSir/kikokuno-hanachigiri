@@ -1,6 +1,14 @@
 export const INTERIOR_OCCLUSION_HEIGHTS=Object.freeze([.16,.42,.70,.98,1.25,1.49,1.65]);
 // The inn study's actual full-height structure is 122 plan units,
 // sliding doors 102. Convert to world dimensions, not visual cutaway sizes.
+// Cut away the nearest exterior wall for the shared fixed-angle room view.
+ // Railings and inner partitions keep their authored geometry; collision is
+ // exclusively owned by the original plan, not by the visual cut.
+export function isInteriorFrontCutaway(plan,[x,z,X,Z,kind]){
+ if(z!==Z||kind==='rail')return false;
+ const front=Math.max(...plan.walls.filter(w=>w[1]===w[3]&&w[4]!=='rail').map(w=>w[1]));
+ return z===front;
+}
 export function interiorWallMetrics(plan,kind){
  if(plan.id==='sawane-home'){const tall=kind==='fusuma'||kind==='sawane-shoji';return {height:tall?1.83:2.55,base:tall?.35:.02,openBoundary:false,foreground:true};}
  const courtyard=plan.id==='inn'&&['rail','low','cutside'].includes(kind);

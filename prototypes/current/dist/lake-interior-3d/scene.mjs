@@ -6,7 +6,7 @@ import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} 
 import {updateRegionalWater} from '../../../../game/sawane-water-surface.mjs?v=waterPresence2';
 import {mountExcavatedInteriorPond,mountInteriorPine} from '../../../../game/interior-garden.mjs?v=interiorStructure1';
 import {renderInteriorProp} from '../../../../game/interior-props.mjs?v=sawaneHouse1';
-import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS} from '../../../../game/interior-structure.mjs?v=sawaneHouse1';
+import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../../../game/interior-structure.mjs?v=roomFrontCut1';
 import {createForegroundClearance} from '../../../../game/foreground-clearance.mjs?v=interiorStructure1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
@@ -122,7 +122,15 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   const axis=Math.abs(d-b)<.03;
   const {height:h,base,openBoundary:low,foreground}=interiorWallMetrics(plan,kind);
   const wallGroup=new T.Group();wallGroup.name=plan.id+'-interior-wall-'+index;
-  wallGroup.userData.interiorWall={kind,base,height:h,posts:[]};g.add(wallGroup);mount=wallGroup;
+  const cutaway=isInteriorFrontCutaway(plan,wall);
+  wallGroup.userData.interiorWall={kind,base,height:h,posts:[],cutaway};g.add(wallGroup);mount=wallGroup;
+  if(cutaway){
+   // A fine floor-level sill marks the impassable boundary without creating
+   // a waist-high foreground wall or casting an artificial wall shadow.
+   const level=plan.level((x+X)/2,z-4)*f;
+   box(A,level+.034,B,len,.060,.115,beam,angle);
+   wallStats.push(finishInteriorBatch(wallGroup));mount=g;continue;
+  }
   const done=()=>{wallStats.push(finishInteriorBatch(wallGroup));if(foreground){
    // The foreground cutaway is a full physical wall. Keep the existing
    // diffuse, camera-side illumination (it is not a literal outdoor wall).
@@ -329,20 +337,25 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
  if(plan.id==='sawane-home'){
   // Actual door frames, full height and open widths from the approved plan.
   for(const [a,b,z,y] of [[70,188,468,0],[292,462,468,.35],[326,442,225,.35]]){
-   const [X,Z]=toWorld(plan,(a+b)/2,z),w=(b-a)*f;box(X,y+1.88,Z,w+.12,.13,.16,beam);
-   for(const x of [a,b]){const [u]=toWorld(plan,x,z);box(u,y+.91,Z,.09,1.82,.12,beam);}
+   const [X,Z]=toWorld(plan,(a+b)/2,z),w=(b-a)*f;
+   // The real passage remains open. At the cutaway facade only its sill is
+   // drawn; the internal bedroom frame still has full physical height.
+   if(!isInteriorFrontCutaway(plan,[a,z,b,z,'front'])){
+    box(X,y+1.88,Z,w+.12,.13,.16,beam);
+    for(const x of [a,b]){const [u]=toWorld(plan,x,z);box(u,y+.91,Z,.09,1.82,.12,beam);}
+   }
    box(X,y+.015,Z,w,.035,.15,join);
   }
   const [X,Z]=toWorld(plan,265,337);box(X,2.25,Z,.13,.13,1.18,beam);
   for(const z of [278,396]){const [u,v]=toWorld(plan,265,z);box(u,1.13,v,.10,2.25,.10,beam);}
-  // The left-slid wooden entry leaf and the bedroom's parked fusuma.
-  const [P,Q]=toWorld(plan,40,468);box(P,.92,Q,.60,1.84,.085,surface('wood',0x896844));
+  // The left-slid entrance leaf belongs to the cutaway facade and is not drawn.
  }else{
   const [x0,x1,z0]=thresholds[plan.id]??[...plan.door,plan.entry[1]];
   for(const x of [x0,x1]){
-   const [X,Z]=toWorld(plan,x,z0);box(X,.43,Z,.146,.86,.163,beam);
-   box(X,.068,Z,.195,.136,.207,stone);
-   box(X,.835,Z,.185,.060,.193,join);
+   const [X,Z]=toWorld(plan,x,z0);
+   const y=plan.level(x,z0-4)*f;
+   // Retain original entry endpoints as ground-level stones.
+   box(X,y+.032,Z,.195,.062,.207,stone);
   }
  }
  const stats=finishInteriorBatch(g);for(const q of wallStats){stats.source+=q.source;stats.batches+=q.batches;stats.triangles+=q.triangles;}
