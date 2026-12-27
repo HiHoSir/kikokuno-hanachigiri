@@ -1,43 +1,75 @@
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../../../game/assets/three.mjs';
-import {toWorld} from './plans.mjs?v=partyPolish1';
+import {toWorld} from './plans.mjs?v=interiorFinish1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
+import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../../../game/interior-materials.mjs?v=interiorFinish1';
+import {createRegionalWater,updateRegionalWater} from '../../../../game/sawane-water-surface.mjs?v=waterPresence2';
+import {waterTint} from '../../../../game/nature-polish.mjs?v=waterSky1';
+import {regionalWoodland} from '../../../../game/sawane-regional-tree.mjs?v=frontageFix1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
 const colors={base:0x937657,wood:0x746049,rough:0x827059,slats:0x9e8a6e,wharf:0x777b70,earth:0x827762,stone:0x9c9988,garden:0x939588,tatami:0x9ea17a,mat:0xa39d74};
 const beam=0x514739,wall=0xb8ab88,paper=0xd8cbb0;
 const ink=0x39362c,water=0x68857b,stone=0x7c7c70,rim=0x97836a,join=0x76604b,lacquer=0x624c40;
 const cube=new T.BoxGeometry(), cylinder=new T.CylinderGeometry(1,1,1,20), ball=new T.SphereGeometry(1,16,10);
-const mats=new Map(),patterns=new Map();
 const rnd=n=>{const x=Math.sin(n*37.21+31.23)*48363.85;return x-Math.floor(x);};
-function tint(color){if(!mats.has(color))mats.set(color,new T.MeshLambertMaterial({color}));return mats.get(color);}
-function texture(kind){
- if(patterns.has(kind))return patterns.get(kind);
- const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
- g.fillStyle='#f8f4e8';g.fillRect(0,0,128,128);
- const grain=kind==='tatami'||kind==='mat', solid=['earth','garden','stone'].includes(kind);
- if(solid){for(let n=0;n<1400;n++){g.fillStyle=n%4?'#3b30261c':'#ffffff65';g.fillRect(rnd(n)*128,rnd(n+837)*128,1+rnd(n+1280)*2,1);}}
- else if(grain){for(let y=0;y<128;y+=3){g.strokeStyle=y%2?'#4f54262a':'#fffae9';g.beginPath();g.moveTo(0,y);g.lineTo(128,y+1);g.stroke();}
-  g.fillStyle='#5c583c9e';g.fillRect(0,0,128,5);g.fillRect(0,123,128,5);
- }else{
-  for(let j=0;j<8;j++){const y=j*16;g.fillStyle=['#0000000d','#32170e19','#bd81592b','#ffffff30'][j%4];g.fillRect(0,y,128,16);g.fillStyle='#332d2539';g.fillRect(0,y,128,1);g.fillRect(12+(j*43)%100,y,1,16);g.fillStyle='#fdf8d529';g.fillRect(0,y+1,128,1);}
-  for(let i=0;i<210;i++){g.strokeStyle=i%2?'#48342810':'#fff9de28';const x=rnd(i)*128,y=rnd(i+800)*128;g.beginPath();g.moveTo(x,y);g.lineTo(Math.min(128,x+4+rnd(i+400)*28),y+.35);g.stroke();}
- }
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=3;patterns.set(kind,tex);return tex;
+const surface=(kind,color)=>interiorMaterial(kind,color);
+const wallFinish=surface('plaster',wall),paperFinish=surface('paper',paper);
+const stoneColors=new Set([stone,0x777a6c,0x6e6555,0x756958,0x6c6558,0x665043,0x9c9988]);
+const metalColors=new Set([ink,0x383332,0xa49073,0x56636b,0x5c676b,0xa18b64,0xa48956,0xa88a68,0xc2ad83]);
+const textileColors=new Set([0xc4b9a0,0x827c70,0x99917e,0xd6c8aa,0x686256,0x526776,0x6d7770,0x515f51,0x455e72,0x80583c]);
+function tint(color,geo){
+ const kind=color===wall?'plaster':color===paper||color===0xe4d2a4||color===0xe6c594?'paper':stoneColors.has(color)?'stone':metalColors.has(color)?'metal':textileColors.has(color)?'fabric':geo===ball||geo===cylinder?'clay':'wood';
+ return surface(kind,color);
 }
-const floorMats=new Map();
-function groundMat(kind,w,d){
- const u=Math.max(.5,Math.round(w*2)/2),v=Math.max(.5,Math.round(d*3)/2),key=[kind,u,v].join('|');
- if(!floorMats.has(key)){const map=texture(kind).clone();map.repeat.set(u,v);map.needsUpdate=true;floorMats.set(key,new T.MeshLambertMaterial({color:colors[kind]??colors.wood,map}));}return floorMats.get(key);
+// Bevel only substantial trim and furniture pieces, not wall apertures,
+// tiny fittings or collision shapes. The bounding box stays exactly w/h/d.
+function beveledBox(w,h,d){
+ const b=Math.min(.013,Math.min(w,h,d)*.095),shape=new T.Shape();
+ shape.moveTo(-w/2+b,-d/2+b);shape.lineTo(w/2-b,-d/2+b);shape.lineTo(w/2-b,d/2-b);shape.lineTo(-w/2+b,d/2-b);shape.closePath();
+ const geo=new T.ExtrudeGeometry(shape,{depth:h-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1,steps:1,curveSegments:1});
+ geo.rotateX(-Math.PI/2);geo.center();geo.scale(1/w,1/h,1/d);return geo;
 }
 function mesh(group,geo,mat,x,y,z,w,h,d,angle=0){
  if(w<=0||h<=0||d<=0)return;
- const m=new T.Mesh(geo,typeof mat==='number'?tint(mat):mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=angle;m.castShadow=h>=.24&&w>=.13&&d>=.08;m.receiveShadow=true;group.add(m);return m;
+ const material=typeof mat==='number'?tint(mat,geo):mat,kind=material.userData.interiorSurface;
+ const bevel=geo===cube&&(kind==='wood'||kind==='fabric')&&w>=.18&&d>=.18&&h>=.06&&h<=1.6;
+ const shape=bevel?beveledBox(w,h,d):geo;
+ const m=new T.Mesh(shape,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=angle;m.castShadow=h>=.24&&w>=.13&&d>=.08;m.receiveShadow=true;
+ m.userData.roomStatic=true;m.userData.roomOwnedGeometry=bevel;group.add(m);return m;
+}
+function windowSources(plan){
+ const sources=[];
+ for(const [x,z,X,Z,kind] of plan.walls){
+  if(kind==='window-wall')for(const w of plan.windows??[]){const [a,b]=toWorld(plan,w.x+w.w/2,z);sources.push({x:a,z:b,width:w.w*plan.scale,cols:w.cols,rows:w.rows,bright:w.kind==='paper'?1:.85});}
+  // Inn screens also receive diffuse daylight, without adding light objects.
+  if(kind==='shoji'&&Math.abs(z-Z)<1&&z<plan.origin[1]){const [a,b]=toWorld(plan,(x+X)/2,z);sources.push({x:a,z:b,width:Math.abs(X-x)*plan.scale,cols:5,rows:3,bright:.66});}
+ }
+ return sources;
+}
+function litFloor(geometry,x,z,sources){
+ const p=geometry.attributes.position,uv=geometry.attributes.uv,rgb=[];
+ for(let i=0;i<p.count;i++){
+  const X=x+p.getX(i),Z=z-p.getY(i);let light=0;
+  for(const source of sources){
+   const dz=Z-source.z;if(dz<=.05||dz>4.0)continue;
+   const dx=Math.abs(X-source.x-dz*.18),span=source.width*.5+.32*dz;
+   const radial=Math.max(0,1-dx/(span+.32))*Math.max(0,1-dz/4);
+   // Soft reflected daylight from the existing paper lattice is built into
+   // floor vertex colors. No additive screen overlay or lighting pass.
+   const u=(X-source.x-dz*.18)/(span*2+.01)+.5;
+   const lattice=.80+.20*Math.sin(Math.PI*(u*(source.cols??3)))**2;
+   light=Math.max(light,radial*source.bright*lattice);
+  }
+  const shade=1+light*.64;
+  rgb.push(shade,1+light*.46,1+light*.20);
+ }
+ geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return geometry;
 }
 export function lightRoom(s){
  s.userData.actorEnvironment='interior';
- const fill=new T.HemisphereLight(0xe7e7dc,0x847663,1.87);s.add(fill);
- const sun=new T.DirectionalLight(0xffeace,1.42);sun.position.set(-5,8,6);
+ const fill=new T.HemisphereLight(0xe7e7dc,0x847663,1.55);s.add(fill);
+ const sun=new T.DirectionalLight(0xffeace,1.75);sun.position.set(-5,8,6);
  sun.castShadow=true;sun.shadow.mapSize.set(768,768);
  Object.assign(sun.shadow.camera,{left:-7.3,right:7.3,top:6.4,bottom:-6.4,near:.9,far:21});
  sun.shadow.bias=-.00024;sun.shadow.normalBias=.037;sun.shadow.radius=2;
@@ -47,17 +79,34 @@ export function lightRoom(s){
 let shadowMat;
 export function contactShadow(){
  if(!shadowMat){
-  const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),r=g.createRadialGradient(16,16,2,16,16,16);r.addColorStop(0,'#32261d79');r.addColorStop(1,'#32261d00');g.fillStyle=r;g.fillRect(0,0,32,32);
-  shadowMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  const pixels=new Uint8Array(32*32*4);
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4,t=Math.min(1,Math.hypot(x-15.5,y-15.5)/15.5);pixels[i]=50;pixels[i+1]=38;pixels[i+2]=29;pixels[i+3]=Math.round(116*(1-t)**1.4);}
+  const map=new T.DataTexture(pixels,32,32,T.RGBAFormat);map.needsUpdate=true;map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;
+  shadowMat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
  }
  const m=new T.Mesh(new T.PlaneGeometry(1,1),shadowMat);m.rotation.x=-Math.PI/2;return m;
 }
-export function buildInterior(s,plan){
- const g=new T.Group();s.add(g);const f=plan.scale,ripples=[];
+export function buildInterior(s,plan,treeAtlas=null){
+ const g=new T.Group();g.name='interior-room-finishes';s.add(g);const f=plan.scale,waters=[],windows=windowSources(plan),canopies=[];
  const box=(x,y,z,w,h,d,c,a)=>mesh(g,cube,c,x,y,z,w,h,d,a);
  const round=(x,y,z,rx,h,rz,c)=>mesh(g,cylinder,c,x,y,z,rx,h,rz);
  const oval=(x,y,z,rx,ry,rz,c)=>mesh(g,ball,c,x,y,z,rx,ry,rz);
- const ground=(kind,x,y,z,w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),groundMat(kind,w,d));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;g.add(m);};
+ const ground=(kind,x,y,z,w,d)=>{
+  const finish=interiorFloorSurface(kind),geometry=litFloor(new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w/.23)),Math.max(1,Math.ceil(d/.23))),x,z,windows);
+  const m=new T.Mesh(geometry,surface(finish,colors[kind]??colors.wood));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;
+  m.userData.roomStatic=true;m.userData.roomOwnedGeometry=true;
+  m.userData.roomRepeat=finish==='tatami'?tatamiRepeat(w,d):finish==='plank'?[w/2.65,d/.96]:[w/1.1,d/1.1];g.add(m);
+ };
+ const waterSurface=(kind,x,y,z,w,d,ellipse=false)=>{
+  const geo=ellipse?new T.CircleGeometry(.5,40):new T.PlaneGeometry(1,1,10,12);
+  geo.rotateX(-Math.PI/2);geo.scale(w,1,d);const pos=geo.attributes.position,depth=[],rgb=[];
+  for(let i=0;i<pos.count;i++){const u=pos.getX(i),v=pos.getZ(i),edge=ellipse?1-Math.hypot(u/(w/2),v/(d/2)):Math.min(1,(w*.5-Math.abs(u))/.65,(d*.5-Math.abs(v))/.65);
+   const value=.48+.60*Math.max(0,edge);depth.push(value);const c=waterTint(kind,value,x+u,z+v);rgb.push(c.r,c.g,c.b);
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setAttribute('waterDepth',new T.Float32BufferAttribute(depth,1));
+  const m=new T.Mesh(geo,createRegionalWater(kind,new T.Vector3(-5,8,6),{clearShallows:true}));m.position.set(x,y,z);m.name='room-shared-'+kind;m.renderOrder=1;g.add(m);waters.push(m.material);
+ };
+
  plan.floors.forEach(([kind,x,z,w,d,y],i)=>{
   const [X,Z]=toWorld(plan,x+w/2,z+d/2),h=y*f;
   if(['base','garden','stone','wharf','wood','boards'].includes(kind)){
@@ -82,12 +131,12 @@ export function buildInterior(s,plan){
   const wallFoot=contactShadow();wallFoot.rotation.z=angle;wallFoot.position.set(A,base+.019,B);wallFoot.scale.set(len,.43,1);g.add(wallFoot);
   if(kind==='window-wall'){
    let cursor=x;
-   const fill=(L,R,U,H)=>{const [X]=toWorld(plan,(L+R)/2,z);box(X,U+H/2,B,(R-L)*f,H,.12,wall);};
+   const fill=(L,R,U,H)=>{const [X]=toWorld(plan,(L+R)/2,z);box(X,U+H/2,B,(R-L)*f,H,.12,wallFinish);};
    for(const aperture of plan.windows){
     const {x:L,w,y:lo,h:height,cols,rows,kind}=aperture,R=L+w,lowY=lo*f,highY=(lo+height)*f;
     fill(cursor,L,0,h);fill(L,R,0,lowY);fill(L,R,highY,h-highY);
     const [X]=toWorld(plan,(L+R)/2,z),W=w*f,H=highY-lowY,Y=(highY+lowY)/2;
-    box(X,Y,B-.115,W,H,.021,{paper:0xe4d2a4,water:0x728e81,garden:0xa8ac79}[kind]);
+    box(X,Y,B-.115,W,H,.021,surface(kind==='paper'?'paper':'plaster',{paper:0xeadcb9,water:0x728e81,garden:0xa8ac79}[kind]));
     if(kind==='garden')for(let n=0;n<5;n++)oval(X+(rnd(n)-.5)*W*.72,lowY+H*.47,B-.072,.18,.20,.018,[0x839465,0x9dac76,0x687c4b][n%3]);
     if(kind==='water')for(let n=0;n<5;n++)box(X+(rnd(n)-.5)*W*.51,lowY+H*(n+1)/7,B-.071,W*.27,.012,.013,0xadba9e);
     for(let i=0;i<=cols;i++)box(X+W*(i/cols-.5),Y,B+.015,.044,H,.09,beam);
@@ -110,7 +159,7 @@ export function buildInterior(s,plan){
    }
    continue;
   }
-  box(A,base+h/2,B,len,h,.095,kind==='shoji'||kind==='fusuma'?paper:wall,angle);
+  box(A,base+h/2,B,len,h,.095,kind==='shoji'||kind==='fusuma'?paperFinish:wallFinish,angle);
   line(.025,.116,.20);line(h,.108,low?.19:.26);
   if(!low)line(h-.18,.037,.18,join);
   if(kind==='rail'||kind==='front'||kind==='cutside')line(.22,.043,.125,join);
@@ -127,7 +176,7 @@ export function buildInterior(s,plan){
    if(kind==='shoji'&&axis)line(.10,.203,.115,0x83765e);
   }
  }
- const dish=(x,y,z,s=1)=>{round(x,y+.032*s,z,.19*s,.048*s,.145*s,0x534a3e);round(x,y+.068*s,z,.145*s,.021*s,.127*s,0xc9c2a0);};
+ const dish=(x,y,z,s=1)=>{round(x,y+.032*s,z,.19*s,.048*s,.145*s,surface('clay',0x534a3e));round(x,y+.068*s,z,.145*s,.021*s,.127*s,surface('clay',0xe1d1ae));};
  const apron=(x,y,z,w,d,h)=>{box(x,y+h-.09,z+d*.39,w*.88,.115,.048,join);box(x+w*.405,y+h-.09,z,.047,.115,d*.86,join);};
  const cup=(x,y,z,s=1)=>{round(x,y+.067*s,z,.077*s,.13*s,.077*s,0x9b9873);round(x,y+.133*s,z,.059*s,.011*s,.059*s,0x4b4a2b);};
  for(const [type,x,z,w,d,y] of plan.props){
@@ -144,11 +193,12 @@ export function buildInterior(s,plan){
    box(X,Y+h*.47,Z-.018,W*.94,h*.86,D*.82,lacquer);
    box(X,Y+.073,Z,W*.98,.14,D*.92,beam);
    for(let i=0;i<cut;i++)box(X,Y+h*(i+1)/cut,Z,W,.062,D,join);
-   box(X,Y+h+.043,Z,W*1.04,.072,D*1.09,rim);
+   box(X,Y+h+.043,Z,W*1.04,.072,D*1.09,0xb3946e);
    const n=Math.max(2,Math.round(W/.42));
    for(let k=0;k<n;k++){
     const a=X+W*(k+.5-n/2)/n;
-    box(a,Y+h*.45,Z+D*.43,W/n-.028,h*.65,.033,k%3===0?0x705b49:0x675241);
+    box(a,Y+h*.45,Z+D*.43,W/n-.028,h*.65,.033,k%3===0?0x856849:0x745941);
+    if(type==='counter'||type==='display')box(a,Y+h*.68,Z+D*.451,W/n*.62,.027,.022,join);
     if(type==='shelf'&&k%2)round(a,Y+h*.49,Z+D*.47,.027,.033,.027,0xa18b64);
    }
    for(const u of [-1,1])box(X+u*W*.46,Y+h*.48,Z+D*.445,.074,h*.93,.10,beam);
@@ -194,12 +244,18 @@ export function buildInterior(s,plan){
   }else if(type==='armory-fitting'){
    for(const a of [-1,1])for(const b of [-1,1])box(X+a*W*.38,Y+.18,Z+b*D*.34,.073,.36,.071,beam);
    box(X,Y+.40,Z,W,.073,D,rim);
-   for(let j=0;j<3;j++)for(let k=0;k<2;k++)box(X+(j-1)*W*.29+(k-.5)*.10,Y+.49,Z+.02,.11,.12,.25,[0x6a4e36,0x526776,0x6d7770][j]);
+   for(let j=0;j<3;j++)for(let k=0;k<2;k++){
+    const a=X+(j-1)*W*.29+(k-.5)*.10,tint=[0x6a4e36,0x526776,0x6d7770][j];
+    box(a,Y+.47,Z+.02,.11,.078,.25,surface('fabric',tint));
+    for(let n=0;n<3;n++)box(a,Y+.53,Z-.065+n*.068,.10,.041,.054,surface('metal',0x9c967f));
+    box(a,Y+.55,Z+.104,.108,.033,.028,surface('wood',0x594831));
+   }
   }else if(type==='futon'){
-   box(X,Y+.052,Z,W,.104,D,0xc4b9a0);
-   box(X,Y+.113,Z+D*.055,W*.98,.069,D*.78,0x827c70);
-   box(X,Y+.151,Z-D*.27,W*.95,.053,D*.12,0x99917e);
-   oval(X,Y+.175,Z-D*.37,W*.32,.063,D*.087,0xd6c8aa);
+   box(X,Y+.052,Z,W,.104,D,surface('fabric',0xc4b9a0));
+   box(X,Y+.113,Z+D*.055,W*.98,.069,D*.78,surface('fabric',0x827c70));
+   box(X,Y+.151,Z-D*.27,W*.95,.053,D*.12,surface('fabric',0x99917e));
+   oval(X,Y+.175,Z-D*.37,W*.32,.063,D*.087,surface('fabric',0xe4d4b5));
+   for(let i=1;i<=3;i++)box(X,Y+.15,Z+D*(i*.15-.20),W*.83,.013,.016,surface('fabric',0x9e9584));
    for(const side of [-1,1])box(X+side*W*.43,Y+.154,Z+D*.076,.026,.015,D*.66,0x686256);
   }else if(type==='storageJar'){
    oval(X,Y+.25,Z,W*.46,.25,D*.46,0x92704e);round(X,Y+.47,Z,W*.24,.16,D*.24,0x826148);round(X,Y+.558,Z,W*.28,.04,D*.28,0xb18a61);round(X,Y+.58,Z,W*.20,.018,D*.20,0x4c3a2a);
@@ -249,15 +305,18 @@ export function buildInterior(s,plan){
    box(X,Y+.2,Z,W,.4,D,lacquer);box(X,Y+.41,Z,W*1.04,.06,D*1.04,rim);
    for(const a of [-1,1])box(X+a*W*.385,Y+.21,Z+D*.51,.043,.37,.025,join);
    box(X,Y+.267,Z+D*.53,.10,.057,.042,ink);
+   for(const side of [-1,1])box(X+side*W*.31,Y+.325,Z+D*.525,.036,.027,.024,surface('metal',0xb59961));
    if(type==='floatbox')for(let i=0;i<4;i++)oval(X+W*(i*.23-.34),Y+.47,Z,.09,.085,.08,0xc8a87d);
   }
  }
  if(plan.stones)for(const [x,z] of plan.stones){const [X,Z]=toWorld(plan,x,z);oval(X,.025,Z,.28,.066,.16,stone);}
- if(plan.pond){const [x,z,w,d]=plan.pond,[X,Z]=toWorld(plan,x,z);round(X,.009,Z,w*f+.17,.07,d*f+.1,0x777a6c);round(X,.051,Z,w*f,.035,d*f,water);
-  for(let i=0;i<10;i++){const m=box(X+(.5-rnd(i))*.9,.078,Z+(.5-rnd(i+71))*.35,.13+rnd(i+90)*.15,.004,.012,0xa5bba1);ripples.push([m,m.position.x,m.position.z,i]);}}
- if(plan.tree){const [X,Z]=toWorld(plan,...plan.tree.slice(0,2));round(X,.6,Z,.083,1.2,.077,0x6b5040);for(let i=0;i<8;i++)oval(X+(.5-rnd(i))*.9,1.2+rnd(i+3)*.68,Z+(.5-rnd(i+9))*.84,.48,.29,.43,[0x737c54,0x8f9567,0x59674c][i%3]);}
- if(plan.edgeWater){const [X,Z]=toWorld(plan,386,150);box(X,-.09,Z,3.7,.089,5.05,water);
-  for(let i=0;i<22;i++){const m=box(X+(.5-rnd(i))*.57,-.032,Z+(.5-rnd(i+71))*4.12,.13+rnd(i+90)*.15,.004,.012,0xa1b3a2);ripples.push([m,m.position.x,m.position.z,i]);}}
+ if(plan.pond){const [x,z,w,d]=plan.pond,[X,Z]=toWorld(plan,x,z);round(X,.009,Z,w*f+.17,.07,d*f+.1,surface('stone',0x777a6c));waterSurface('pool',X,.069,Z,w*f*2,d*f*2,true);}
+ if(plan.tree){
+  const [X,Z]=toWorld(plan,...plan.tree.slice(0,2));
+  if(treeAtlas){const tree=regionalWoodland([{kind:'maple',x:X,y:.01,z:Z,sx:2.15,sy:2.12,sz:1.50,angle:0}],{middle:treeAtlas,cedar:treeAtlas},'room-garden-tree');
+   if(tree){g.add(tree);tree.traverse(o=>{if(o.userData.updateOccludingCanopy)canopies.push(o);});}
+  }else{round(X,.6,Z,.083,1.2,.077,0x6b5040);for(let i=0;i<8;i++)oval(X+(.5-rnd(i))*.9,1.2+rnd(i+3)*.68,Z+(.5-rnd(i+9))*.84,.48,.29,.43,[0x737c54,0x8f9567,0x59674c][i%3]);}
+ }
  const thresholds={inn:[119,194,566],tea:[72,172,268],gear:[157,260,264],home:[plan.door?.[0],plan.door?.[1],244]};
  const [x0,x1,z0]=thresholds[plan.id]??[...plan.door,plan.entry[1]];
  for(const x of [x0,x1]){
@@ -265,7 +324,7 @@ export function buildInterior(s,plan){
   box(X,.068,Z,.195,.136,.207,stone);
   box(X,.835,Z,.185,.060,.193,join);
  }
- return {update(t){for(const [m,x,z,i] of ripples){m.position.x=x+.06*Math.sin(t*.9+i);m.position.z=z+.018*Math.cos(t*1.25+i);m.scale.x=.17+.08*Math.sin(t*1.7+i);}}};
+ const stats=finishInteriorBatch(g);return {stats,update(t,hero=null,cam=null){for(const water of waters)updateRegionalWater(water,t,true);if(cam)for(const canopy of canopies)canopy.userData.updateOccludingCanopy(hero,cam);}};
 }
 async function staffArt(ref,approachBow){
  const png=ref.counterAtlas??ref.single??ref.atlas+'.png';

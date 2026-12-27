@@ -18,7 +18,12 @@ export const toPlan=(p,x,z)=>[x/p.scale+p.origin[0],z/p.scale+p.origin[1]];
 export const relativeArea=p=>p.floors.filter(([k])=>k==='base'||k==='garden').reduce((area,[,,,w,d])=>area+w*d*p.scale**2,0);
 const shoreWalls=({room:[x,z,w,d],door:[a,b],porch})=>[
  [x,z,x+w,z,'window-wall'],[x,z,x,z+d,'side'],[x,z+d,a,z+d,'low'],[b,z+d,x+w,z+d,'low'],
- ...(porch?[[x+w,z,x+w,porch[1],'side'],[x+w,porch[1]+porch[3],x+w,z+d,'cutside']]:[[x+w,z,x+w,z+d,'side']]),
+ ...(porch?[[x+w,z,x+w,porch[1],'side'],[x+w,porch[1]+porch[3],x+w,z+d,'cutside'],
+  // A normal dry veranda: the existing three outer guard footprints are
+  // represented by real wooden rails rather than invisible boundaries.
+  [porch[0]+porch[2]-3,porch[1]+3.5,porch[0]+porch[2]-3,porch[1]+porch[3]-3.5,'rail'],
+  [porch[0],porch[1]+3.5,porch[0]+porch[2]-3,porch[1]+3.5,'rail'],
+  [porch[0],porch[1]+porch[3]-3.5,porch[0]+porch[2]-3,porch[1]+porch[3]-3.5,'rail']]:[[x+w,z,x+w,z+d,'side']]),
 ];
 function cottagePlan(id,layout,scale){
  const f=compile(id,layout),[x,z,w,d]=f.room;
@@ -60,7 +65,7 @@ export function makePlans(fish,homes={}){
   ...(homes.weave?{'plaster-home':cottagePlan('plaster-home',homes.weave,.018)}:{}),
   home:{...f,id:'home',exit:exitLine(f.entry,.021),title:'漁師の家',scale:.021,origin:[218,148],bounds:[28,28,384,259],walls:shoreWalls(f),
    floors:[stamp('base',f.room),stamp('stone',f.entry),...f.floors.map(([k,...r])=>[k,...r]),...f.treads.map(r=>stamp('wood',r.slice(0,4),r[4]))],
-   windows:[{x:f.window[0],w:f.window[1],y:43,h:29,cols:4,rows:2,kind:'water'}],
-   props:f.fixtures,staff:[],edgeWater:true,targets:f.stops.map(([name,x,z])=>[name,x,z])}
+   windows:[{x:f.window[0],w:f.window[1],y:43,h:29,cols:4,rows:2,kind:'paper'}],
+   props:f.fixtures,staff:[],targets:f.stops.map(([name,x,z])=>[name,x,z])}
  };
 }

@@ -85,7 +85,7 @@ function water(c){
  for(let j=0;j<4;j++)line(c,[[x+42+j*3,y+134+j*4,z+.2],[x+83+j*3,y+133+j*4,z+.2]],'#d4dfc272',.7);
 }
 export function base(c,p){
- if(p.porch){
+ if(p.porch&&p.light==='sea'){
   water(c);
   gradientPlane(c,[419,73,31,158],-11.8,[450,72],[420,72],.84,'42,61,56');
   gradientPlane(c,[350,215,100,16],-11.7,[350,231],[350,215],.75,'42,61,56');
@@ -195,5 +195,5 @@ export function scenery(p){
 export function motion(c,p,t){
  if(p.id==='farm'){
   for(let j=0;j<3;j++){const q=(t*.42+j/3)%1,[x,y]=xy(276,141,41+q*29);ell(c,x+Math.sin(q*6)*2,y,1.2+q*4.5,1.8+q*3.7,`rgba(208,198,173,${Math.sin(q*Math.PI)*.17})`,-.25);}
- }else if(p.porch)for(let j=0;j<7;j++){const q=(t*.15+j/7)%1,x=428+j%3*6,y=80+q*145;line(c,[[x,y,-11.6],[x+6,y-.3,-11.6]],`rgba(222,234,201,${.4*Math.sin(q*Math.PI)})`,.74);}
+ }else if(p.porch&&p.light==='sea')for(let j=0;j<7;j++){const q=(t*.15+j/7)%1,x=428+j%3*6,y=80+q*145;line(c,[[x,y,-11.6],[x+6,y-.3,-11.6]],`rgba(222,234,201,${.4*Math.sin(q*Math.PI)})`,.74);}
 }

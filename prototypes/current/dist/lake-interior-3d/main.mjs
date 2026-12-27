@@ -7,8 +7,9 @@ import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=partyPolish1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=partyPolish1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=partyPolish1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=partyPolish1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=partyPolish1';
+import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=interiorFinish1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorFinish1';
+import {loadValleyTreeAtlas} from '../../../../game/sawane-valley-style.mjs?v=sawaneStyle1';
 import {roomSession,roomArrival,roomService} from './live-room.mjs?v=eastPort1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=shikigamiRide1';
@@ -16,7 +17,7 @@ const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
 if(live)document.documentElement.dataset.live=live.room;
-const seed=new URL('../home-study/plans.json?v=treasure1',import.meta.url);
+const seed=new URL('../home-study/plans.json?v=interiorFinish1',import.meta.url);
 async function boot(){
  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
@@ -34,7 +35,7 @@ async function boot(){
  let portraitSwipe=null;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],talk=null,talkSubject=null,speechClosedAt=-Infinity,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
- const compareTitle={gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・水辺の縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
+ const compareTitle={gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
   tea:'注文台と茶席。店員は茶店試作と同じです。',
@@ -195,7 +196,7 @@ async function boot(){
   const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&!t.lootId&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
   let staffPose=null,partyPose=[];
   if(P){
-   const {room,staff,residents,party}=rooms.get(current);room.update(now/1000);
+   const {room,staff,residents,party}=rooms.get(current);room.update(now/1000,player.root.position,cam);
    partyPose=party.update(p,heading,dt,now/1000,qa);
    residents.update(p,dt,talk?talkSubject:null,reducedMotion.matches);
    staffPose=staff.update(p,now/1000,dt,atService(t));
@@ -203,12 +204,14 @@ async function boot(){
   if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose),partyPose:JSON.stringify(partyPose)});
   r.render(state,cam);
   if(!presented){presented=true;live?.bridge.presented?.();}
+  if(qa)view.dataset.roomRender=JSON.stringify({calls:r.info.render.calls,triangles:r.info.render.triangles,textures:r.info.memory.textures,finish:P?rooms.get(current).room.stats:null});
   requestAnimationFrame(tick);
  }
  await Promise.all((live?[plans[live.room]]:Object.values(plans)).map(async plan=>{
   plan.pickLevels=[...new Set(plan.floors.map(row=>Math.floor(row[5])))].sort((a,b)=>b-a);
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
-  const room=buildInterior(scene,plan);
+  const treeAtlas=plan.tree?await loadValleyTreeAtlas().catch(()=>null):null;
+  const room=buildInterior(scene,plan,treeAtlas);
   const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted),live?.bridge?.zone,live?.bridge?.instanceId)]);
   const party=mountInteriorParty(scene,plan,residents.cast,live?.bridge.readParty?.()??[],contactShadow);
   rooms.set(plan.id,{scene,room,staff,residents,party});
