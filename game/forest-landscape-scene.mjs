@@ -3,11 +3,11 @@ import {createForegroundClearance} from './foreground-clearance.mjs?v=foreground
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=windWeather1';
+import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=yakusugi1';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
-import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,forestBridgeHeight,forestRoadAt,forestStreamAt} from './forest-region.mjs?v=forestTerrain1';
+import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,forestBridgeHeight,forestRoadAt,forestStreamAt} from './forest-region.mjs?v=yakusugi1';
 const C=x=>new T.Color(x),quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),wood);m.name=name;return m;};
@@ -63,23 +63,8 @@ export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,uncon
   if(i<4)for(let k=0;k<7;k++){const a=x+k*(b.halfLength*2-.28)/28,dy=b.slope*a;box(g,a+.10,dy+.47,side*(b.halfWidth-.09),.22,.11,.11,0x8e6c47);}
  }
  const bridge=mesh(g,'forest-stream-footbridge');bridge.position.set(b.at.x,b.at.y,b.at.z);bridge.rotation.y=-Math.atan2(b.uz,b.ux);group.add(bridge);
- // Sacred tree is a real regional canopy plus a thick weathered root
- // system. The dedicated small shrine is not a reused private house.
- const S=FOREST_SACRED.tree,sy=ground(S),actual=convert(S);
- const tree=atlas&&regionalWoodland([{x:actual.x,y:sy,z:actual.z,kind:'maple',sx:10.4,sy:10.2,sz:10.4,angle:.7}],atlas,'forest-sacred-canopy',{height:(x,z)=>ground(unconvert({x,z}))});
- if(tree){tree.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});scene.add(tree);}
- const roots=meshData();for(let i=0;i<8;i++){
-  const a=i*Math.PI/4+.11+.19*Math.sin(i*2.7),r=i%2?1.76:2.04,dx=Math.cos(a),dz=Math.sin(a);
-  const x=S.x+dx*r,z=S.z+dz*r,Y=ground({x,z});
-  rootBranch(roots,[[S.x+dx*.22,sy+.47,S.z+dz*.22],[S.x+dx*.65,ground({x:S.x+dx*.65,z:S.z+dz*.65})+.30,S.z+dz*.65],[S.x+dx*1.28,ground({x:S.x+dx*1.28,z:S.z+dz*1.28})+.16,S.z+dz*1.28],[x,Y+.015,z]],[.28,.25,.16,.018],i%3===0?0x6f6b41:0x71563a);
- }
- if(!tree){
-  rootBranch(roots,[[S.x,sy-.1,S.z],[S.x+.12,sy+1.5,S.z-.06],[S.x-.16,sy+3.8,S.z+.08],[S.x+.22,sy+6.1,S.z]],[.75,.63,.48,.28],0x73543b);
-  for(const [dx,dz,h] of [[0,0,7.9],[-1.7,0,7.0],[1.7,.5,7.2],[0,-1.75,7.1]]){
-   const canopy=new T.Mesh(new T.IcosahedronGeometry(2.2,1),new T.MeshLambertMaterial({color:0x617a43,flatShading:false}));canopy.position.set(S.x+dx,sy+h,S.z+dz);canopy.scale.y=.68;group.add(canopy);
-  }
- }
- const rootMesh=mesh(roots,'forest-sacred-tree-roots');group.add(rootMesh);
+ // Dedicated aged cedar sculpture, grounded root system and true three-dimensional rope.
+ const tree=buildSacredYakusugi(FOREST_SACRED,ground);group.add(tree);
  const q=FOREST_SACRED.shrine,y=ground(q),h=meshData();
  box(h,q.x,y-.15,q.z,1.88,.45,1.38,0x7e8070);box(h,q.x,y+.29,q.z,1.32,.72,.96,0x7d5438);
  for(const side of [-1,1]){box(h,q.x+side*.54,y+.31,q.z+.54,.12,.89,.13,0x9b714d);box(h,q.x+side*.28,y+.38,q.z+.55,.51,.55,.055,0x46382e);}
@@ -114,10 +99,10 @@ export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,uncon
   m.rotation.x=-Math.PI/2;m.position.set(impact.x+(i-1)*.29,impact.y+.035,impact.z+.20);m.renderOrder=4;sprayPool.add(m);rings.push(m);
  }
 
- const clearance=createForegroundClearance([rootMesh,shrine,bridge],{soft});
+ const clearance=createForegroundClearance([tree,shrine,bridge],{soft});
  bindDaylightWater(scene);
  return {group,update(t,hero,cam,height){updateRegionalWater(brookMat,t,true);updateRegionalWater(fallMat,t,true);
   for(let i=0;i<rings.length;i++){const p=(t*.84+i/3)%1;rings[i].scale.setScalar(.65+p*2.35);rings[i].material.opacity=(1-p)*.43;}
-  if(hero&&cam){const focus=new T.Vector3(hero.x,height(hero.x,hero.z)+.72,hero.z);tree?.traverse(n=>n.userData.updateOccludingCanopy?.(focus,cam.position,null));clearance(t,cam,[hero],height);}
+  if(hero&&cam){clearance(t,cam,[hero],height);}
  }};
 }

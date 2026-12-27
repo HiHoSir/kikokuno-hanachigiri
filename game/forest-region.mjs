@@ -1,7 +1,7 @@
 // Shizukumori — approved geography and route sheet, atlas metres only.
 // Keep the original coast. Interior relief, road grades, stream and footbridge
 // are sampled by rendering and walking, not painted onto a different island.
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=forestTerrain1';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=yakusugi1';
 const pt=(x,z,y)=>Object.freeze({x,z,y}),route=rows=>Object.freeze(rows.map(q=>pt(...q)));
 export const FOREST_ROUTES=Object.freeze([
  route([[261.36,55.03,1.02],[267,57,1.35],[270,64,1.70],[276,71,2.4],[283,80,2.8],[292,84,2.1],[298,82,1.8],[306.80,82.98,1.3]]),
@@ -33,13 +33,19 @@ const gauss=(x,z,[a,b,h,u,v])=>h*Math.exp(-((x-a)**2/u**2+(z-b)**2/v**2));
 // Clear the actual line of sight at the two authored inspection points
 // from the existing fixed world camera; do not adjust its pose or FOV.
 export function forestScenicClearance(p){
+ if(dist(p,FOREST_SACRED.tree)<5.6||dist(p,FOREST_SACRED.shrine)<1.8)return true;
  return [FOREST_SITES.falls,FOREST_SITES.clearing,FOREST_SITES.junction,FOREST_SITES.village,FOREST_SITES.eastPort].some(a=>{
   const dx=p.x-a.x,dz=p.z-a.z,along=dx*.38+dz*.924,side=-dx*.924+dz*.38;
   const sacred=a===FOREST_SITES.clearing;return along>-.5&&along<(sacred?9.2:6.6)&&Math.abs(side)<(sacred?3.3:1.35)+along*.23;
  });
 }
-export const FOREST_SACRED=Object.freeze({tree:pt(292.3,79.8,0),shrine:pt(294.3,80.2,0),trunkRadius:2.15,shrineWidth:1.05,shrineDepth:.80});
-export function forestLandmarkBlocks(p,r=0){const q=FOREST_SACRED;return dist(p,q.tree)<q.trunkRadius+r||Math.abs(p.x-q.shrine.x)<q.shrineWidth+r&&Math.abs(p.z-q.shrine.z)<q.shrineDepth+r;}
+export const FOREST_SACRED=Object.freeze({tree:pt(292.3,79.8,0),shrine:pt(296.85,79.9,0),trunkRadius:2.65,shrineWidth:1.05,shrineDepth:.80,
+ roots:Object.freeze(Array.from({length:10},(_,i)=>{const angle=i*Math.PI/5+.12+.08*Math.sin(i*2.7),south=Math.sin(angle)>.4;return Object.freeze({angle,length:south?2.72:3.38+.32*Math.sin(i*1.8)**2,width:.44+.12*Math.sin(i*2.8)**2});}))
+});
+export function forestLandmarkBlocks(p,r=0){
+ const q=FOREST_SACRED;if(dist(p,q.tree)<q.trunkRadius+r||Math.abs(p.x-q.shrine.x)<q.shrineWidth+r&&Math.abs(p.z-q.shrine.z)<q.shrineDepth+r)return true;
+ return q.roots.some(k=>{const a={x:q.tree.x+Math.cos(k.angle)*1.9,z:q.tree.z+Math.sin(k.angle)*1.9},b={x:q.tree.x+Math.cos(k.angle)*k.length,z:q.tree.z+Math.sin(k.angle)*k.length};const hit=closest(p,{...a,y:0},{...b,y:0});return hit.d<k.width*(.79-.42*hit.t)+r;});
+}
 export function forestRegionTerrain(x,z,o=futureIslandTerrain(x,z)){
  if(o?.outlineIsland!=='forest')return null;
  if(o.kind==='sea')return {...o,region:'forest'};

@@ -3,7 +3,7 @@
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {EAST_PORT_SHRINE as S,EAST_PORT_SHRINE_STEPS as STEPS} from './east-port-layout.mjs?v=forestTerrain1';
+import {EAST_PORT_SHRINE as S,EAST_PORT_SHRINE_STEPS as STEPS} from './east-port-layout.mjs?v=yakusugi1';
 const C=v=>new T.Color(v),quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const mat=celMaterial({vertexColors:true,side:T.DoubleSide});
 const tone=(col,f)=>C(col).multiplyScalar(f);

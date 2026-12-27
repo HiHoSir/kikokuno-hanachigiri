@@ -1,5 +1,5 @@
-import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=forestTerrain1';
-import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=forestTerrain1';
+import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=yakusugi1';
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=yakusugi1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
@@ -10,12 +10,12 @@ import {lakeCarpentry} from './architecture.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=forestTerrain1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=yakusugi1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=forestTerrain1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=yakusugi1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=forestTerrain1';
+import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=yakusugi1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
