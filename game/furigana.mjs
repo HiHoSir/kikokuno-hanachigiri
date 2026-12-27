@@ -1,10 +1,10 @@
 import {WIND_PARTY_RUBY} from './wind-party-ruby.mjs?v=tenguBond1';
 import {SHOP_RUBY} from './shop-ruby.mjs?v=windShop2';
-import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=pinwheelBreeze1';
+import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=roofWheelBreeze1';
 import {PARAMETER_RUBY} from './parameter-labels.mjs?v=statNames1';
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
-import {PHRASES,WORDS} from './furigana-data.mjs?v=pinwheelBreeze1';
+import {PHRASES,WORDS} from './furigana-data.mjs?v=roofWheelBreeze1';
 import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=treasure1';
 const HAN=/[\p{Script=Han}々〆]/u;
 const trie={children:new Map()};

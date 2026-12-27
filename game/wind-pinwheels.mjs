@@ -22,6 +22,17 @@ export const EAST_PORT_PINWHEELS=Object.freeze(east);
 const west=[];
 for(const z of [115.94,116.36])for(const x of [183.7,184.13,184.56,184.99])west.push(site(x,z,west.length,.81,.17));
 export const WEST_PORT_PINWHEELS=Object.freeze(west);
+// Pick the exposed ridge on the actual constructed roof, then raycast the
+// carpentry once at scene creation. No guessed house elevation, no floating
+// prop when the roof pitch or footprint is revised.
+export function roofPinwheelSite(plot,body,base,i){
+ const transverse=['tea','inn','gear'].includes(plot.kind);
+ const x=transverse?plot.x-plot.w*.28:plot.x-.36;
+ const z=transverse?plot.z:plot.z+plot.d*.32;
+ const ray=new T.Raycaster(new T.Vector3(x,base+plot.h+3,z),new T.Vector3(0,-1,0));
+ const hit=ray.intersectObject(body,false)[0];if(!hit)return null;
+ return Object.freeze({...site(x,z,i+11,.63,.228),baseY:hit.point.y-.012,roofId:plot.id});
+}
 const color=n=>new T.Color(n);
 const shaftMat=celMaterial({color:0x9e8051});
 const socketMat=celMaterial({color:0x74654d});
@@ -53,14 +64,14 @@ export function mountWindPinwheels(parent,sites,{height,wind=null,soft=false}={}
  const sockets=new T.InstancedMesh(new T.CylinderGeometry(.045,.05,.055,6),socketMat,sites.length);
  sockets.name='pinwheel-ground-sockets';
  const rotors=new T.InstancedMesh(rotorGeometry(),paperMat,sites.length);rotors.name='pinwheel-folded-paper';rotors.instanceMatrix.setUsage(T.DynamicDrawUsage);
- const stub=new T.Object3D(),tint=new T.Color(),bases=sites.map(s=>height(s.x,s.z));
+ const stub=new T.Object3D(),tint=new T.Color(),bases=sites.map(s=>s.baseY??height(s.x,s.z));
  const set=(o,i,x,y,z,sx,sy,sz,yaw=0,roll=0)=>{
   stub.position.set(x,y,z);stub.rotation.set(0,yaw,roll,'YXZ');stub.scale.set(sx,sy,sz);stub.updateMatrix();o.setMatrixAt(i,stub.matrix);
  };
  sites.forEach((s,i)=>{
   const y=bases[i];
   set(poles,i,s.x,y+s.h/2-.012,s.z,1,s.h,1);poles.setColorAt(i,tint.setScalar(.89+.11*Math.sin(i*1.82)**2));
-  set(sockets,i,s.x,y+.014,s.z,1,1,1);
+  set(sockets,i,s.x,y+.014,s.z,1,1,1);if(s.roofId)sockets.setColorAt(i,tint.setHex(0xc6b6a1));else sockets.setColorAt(i,tint.setScalar(1));
   rotors.setColorAt(i,tint.setHex(s.color));
  });
  const update=t=>{

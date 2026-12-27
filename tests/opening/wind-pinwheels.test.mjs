@@ -37,3 +37,23 @@ test('spinning paper shares a single instanced batch with individually phased ro
  const p=EAST_PORT_PINWHEELS[0],position=new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(stem));
  assert.ok(Math.abs(position.y-p.h/2+.012-windFloor(p))<.001);
 });
+
+test('each actual village roof supports a small pinwheel on its ridge without floating or extra draw batches',()=>{
+ for(const [layout,sites,mount] of [[EAST_PORT,EAST_PORT_PINWHEELS,mountEastPort],[BRIDGE_VILLAGE,WEST_PORT_PINWHEELS,mountBridgeVillage]]){
+  const scene=new T.Scene();mount(scene,false);scene.updateMatrixWorld(true);
+  const poles=scene.getObjectByName('pinwheel-pole'),sockets=scene.getObjectByName('pinwheel-ground-sockets'),rotors=scene.getObjectByName('pinwheel-folded-paper');
+  assert.equal(poles.count,sites.length+layout.plots.length,'one extra windwheel per roof');
+  assert.equal(rotors.count,poles.count);
+  assert.equal(sockets.count,poles.count);
+  const ray=new T.Raycaster(),m=new T.Matrix4(),p=new T.Vector3();
+  for(const [i,plot] of layout.plots.entries()){
+   sockets.getMatrixAt(sites.length+i,m);p.setFromMatrixPosition(m);
+   const body=scene.getObjectByName(plot.id+'-carpentry');
+   ray.set(new T.Vector3(p.x,p.y+3,p.z),new T.Vector3(0,-1,0));
+   const hit=ray.intersectObject(body,false)[0];
+   assert.ok(hit,plot.id+' roof exists under fastener');
+   assert.ok(Math.abs(hit.point.y-(p.y-.014))<.045,plot.id+' roof mount does not float');
+   assert.ok(p.y>windFloor(p)+2,plot.id+' above roof');
+  }
+ }
+});
