@@ -1,4 +1,4 @@
-import {EAST_PORT_GATE,EAST_PORT} from './east-port-layout.mjs?v=eastPortSight1';
+import {EAST_PORT_GATE,EAST_PORT,EAST_PORT_SHRINE} from './east-port-layout.mjs?v=eastPortShrine1';
 import {hizukiBattlePose} from './hizuki-battle-pose.mjs?v=hizukiPose1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,windTenguAftermathEvent,windTenguSurvivesVictory,windTenguAftermathPose,windChildrenAt,windKitePose,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER,WIND_TENGU_CRANE,WIND_TENGU_CHILDREN,WIND_TENGU_RECONCILE} from './wind-tengu-event.mjs?v=tenguBond1';
 import {mountWindBondScene} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
@@ -8,15 +8,15 @@ import {mountShirotae} from './tenyo-shirotae.mjs?v=shikigamiRide1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=partyPolish1';
-import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=eastPortSight1';
+import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=eastPortShrine1';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
-import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=eastPortSight1';
+import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=eastPortShrine1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=localCastShadow1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=eastPortSight1';
-import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=eastPortSight1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=eastPortSight1';
-import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=eastPortSight1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=eastPortShrine1';
+import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=eastPortShrine1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=eastPortShrine1';
+import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=eastPortShrine1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
@@ -34,10 +34,10 @@ import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.m
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemy3dFormation1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=eastPortSight1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=eastPortShrine1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=tenguBond1';
-import {walkingTransition} from './map-transitions.mjs?v=eastPortSight1';
+import {walkingTransition} from './map-transitions.mjs?v=eastPortShrine1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=partyPolish1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=partyPolish1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=seamlessWorld1';
@@ -64,7 +64,7 @@ import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
-import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=eastPortSight1';
+import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=eastPortShrine1';
 import {createLakeRooms} from './lake-rooms.mjs?v=shikigamiRide1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=partyPolish1';
@@ -83,7 +83,7 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView} from './party-exploration-menu.mjs?v=partyMenu1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=eastPortSight1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=eastPortShrine1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=partyPolish1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=partyPolish1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=partyPolish1';
@@ -91,7 +91,7 @@ import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
 import {buildLakeside} from './lakeside-scene.mjs?v=partyPolish1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=partyPolish1';
-import {residentTalk} from './lake-residents.mjs?v=eastPortSight1';
+import {residentTalk} from './lake-residents.mjs?v=eastPortShrine1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake} from './lakeside.mjs?v=partyPolish1';
 import {buildOverland} from './overland-scene.mjs?v=partyPolish1';
@@ -119,9 +119,9 @@ import {loadRockPaint} from './rock-paint.mjs?v=rockPaint1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
-import {createMusic,sceneMusic} from './bgm.mjs?v=eastPortSight1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=eastPortShrine1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=eastPortSight1';
+import {ambience} from './ambience.mjs?v=eastPortShrine1';
 import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=boatMotion1';
@@ -1489,14 +1489,14 @@ if(exploreDebug){
   applyCheckpoint({zone:'world',...OVERLAND_START,face:[-.36,-.933],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true});endOpening();
  }
  const windDebug=new URLSearchParams(location.search).get('exploreStart');
- if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&['westwind','windseam','earthland','windfield','windbridge','windisland','windcape','windtea','windmonument','winddosojin','winddosojinisland','bridgevillage','bridgehorizon','bridgevillage-south','bridgevillage-north','eastport','eastport-gate','eastport-dock','eastport-plaza'].includes(windDebug)){
-  const roadPreview={'eastport':EAST_PORT_GATE.inside,'eastport-gate':EAST_PORT_GATE.back,'eastport-dock':{x:230.5,z:53.44},'eastport-plaza':EAST_PORT.plaza,'bridgehorizon':{x:(WIND_BRIDGE.a.x+WIND_BRIDGE.b.x)/2,z:(WIND_BRIDGE.a.z+WIND_BRIDGE.b.z)/2},'bridgevillage':{x:186.6,z:118.2},'bridgevillage-south':VILLAGE_GATES.southReturn,'bridgevillage-north':VILLAGE_GATES.northInside,'windcape':{x:181.1,z:154.7},'windtea':VILLAGE_GATES.southReturn,'windmonument':{x:189.5,z:109.1},'winddosojin':WIND_DOSOJIN[0].approach,'winddosojinisland':WIND_DOSOJIN[1].approach}[windDebug];
+ if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&['westwind','windseam','earthland','windfield','windbridge','windisland','windcape','windtea','windmonument','winddosojin','winddosojinisland','bridgevillage','bridgehorizon','bridgevillage-south','bridgevillage-north','eastport','eastport-gate','eastport-dock','eastport-plaza','eastport-shrine','eastport-shrine-top'].includes(windDebug)){
+  const roadPreview={'eastport':EAST_PORT_GATE.inside,'eastport-gate':EAST_PORT_GATE.back,'eastport-dock':{x:230.5,z:53.44},'eastport-plaza':EAST_PORT.plaza,'eastport-shrine':{x:223.35,z:47.25},'eastport-shrine-top':EAST_PORT_SHRINE.approach,'bridgehorizon':{x:(WIND_BRIDGE.a.x+WIND_BRIDGE.b.x)/2,z:(WIND_BRIDGE.a.z+WIND_BRIDGE.b.z)/2},'bridgevillage':{x:186.6,z:118.2},'bridgevillage-south':VILLAGE_GATES.southReturn,'bridgevillage-north':VILLAGE_GATES.northInside,'windcape':{x:181.1,z:154.7},'windtea':VILLAGE_GATES.southReturn,'windmonument':{x:189.5,z:109.1},'winddosojin':WIND_DOSOJIN[0].approach,'winddosojinisland':WIND_DOSOJIN[1].approach}[windDebug];
   const qaDoor=frameProbe&&['bridgevillage','eastport'].includes(windDebug)?roomExteriorPoint(windDebug==='eastport'?'east-port':'bridge-village',new URLSearchParams(location.search).get('roomDoor')):null;
   const qaWindFlags=frameProbe&&Number(new URLSearchParams(location.search).get('windStory'))||0;
   const qaNpc=frameProbe&&windDebug==='bridgevillage'?new URLSearchParams(location.search).get('npc'):null;
   const qaNear=qaNpc==='cloth'?{x:190.2,z:120.35}:qaNpc==='keeper'?{x:192.1,z:111.25}:null;
   const p=qaDoor??qaNear??roadPreview??(windDebug==='westwind'?EARTH_NEXT_RETURN:windDebug==='windseam'?WIND_JOIN_START:windDebug==='earthland'?WIND_LOCAL_BACK:windDebug==='windbridge'?WIND_BRIDGE.a:windDebug==='windisland'?EAST_PORT_GATE.back:WIND_START);
-  applyCheckpoint({zone:['eastport','eastport-dock','eastport-plaza'].includes(windDebug)?'east-port':windDebug==='bridgevillage'||windDebug==='bridgevillage-north'||windDebug==='windmonument'?'bridge-village':windDebug==='westwind'?'world':windDebug==='earthland'?'earthland':'windfield',...p,face:qaNear?[0,-1]:(windDebug==='earthland'||windDebug.startsWith('winddosojin'))?[0,-1]:windDebug==='windcape'?[0,-1]:windDebug==='windmonument'?[-1,0]:windDebug==='windtea'?[.8,-.6]:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100,...([1,3,7,15,31].includes(qaWindFlags)?{windFlags:qaWindFlags,...(qaWindFlags&2?{shirotaeProgress:createShirotaeProgress()}: {}),...(qaWindFlags&8?{handled:['mizuchi-boss','earth-guardian','wind-tengu']}: {})}:{})});endOpening();
+  applyCheckpoint({zone:['eastport','eastport-dock','eastport-plaza','eastport-shrine','eastport-shrine-top'].includes(windDebug)?'east-port':windDebug==='bridgevillage'||windDebug==='bridgevillage-north'||windDebug==='windmonument'?'bridge-village':windDebug==='westwind'?'world':windDebug==='earthland'?'earthland':'windfield',...p,face:qaNear?[0,-1]:(windDebug==='earthland'||windDebug.startsWith('winddosojin'))?[0,-1]:windDebug==='windcape'?[0,-1]:windDebug==='windmonument'?[-1,0]:windDebug==='windtea'?[.8,-.6]:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100,...([1,3,7,15,31].includes(qaWindFlags)?{windFlags:qaWindFlags,...(qaWindFlags&2?{shirotaeProgress:createShirotaeProgress()}: {}),...(qaWindFlags&8?{handled:['mizuchi-boss','earth-guardian','wind-tengu']}: {})}:{})});endOpening();
  }
 }
 if(debugConfig)prepareDebugBattle();

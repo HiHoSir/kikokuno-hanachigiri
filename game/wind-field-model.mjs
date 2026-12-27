@@ -1,4 +1,4 @@
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=eastPortSight1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=eastPortShrine1';
 import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
@@ -6,7 +6,7 @@ import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=partyPolish1';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
-import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=eastPortSight1';
+import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=eastPortShrine1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -34,7 +34,7 @@ export const WIND_JOIN_ROAD=Object.freeze([WIND_JOIN_GATE,WIND_JOIN_START,pt(152
 const joinSegments=WIND_JOIN_ROAD.slice(1).map((q,i)=>[WIND_JOIN_ROAD[i],q]);
 const joinDistance=p=>Math.min(...joinSegments.map(([a,b])=>segment(p,a,b)));
 export const WIND_LOCAL_GATE=pt(6,-10.8),WIND_LOCAL_BACK=pt(5.65,-9.25);
-export const WIND_VILLAGE=ap(638,115),WIND_SHRINE=ap(643,88),WIND_LOOKOUT=ap(579,135),WIND_DOCK=A.DOCKS.wind;
+export const WIND_VILLAGE=ap(638,115),WIND_SHRINE=EAST_PORT_SHRINE.approach,WIND_LOOKOUT=ap(579,135),WIND_DOCK=A.DOCKS.wind;
 export const WIND_PIER=Object.freeze({a:pt(WIND_DOCK.x+.4,WIND_DOCK.z),b:pt(WIND_DOCK.x+5.5,WIND_DOCK.z),width:.86,y:1.02});
 export function windPierAt(p,r=0){return p.x>=WIND_PIER.a.x+r&&p.x<=WIND_PIER.b.x-r&&Math.abs(p.z-WIND_PIER.a.z)<=WIND_PIER.width-r;}
 const TERRAIN_ROADS=Object.freeze([
@@ -102,17 +102,20 @@ export function windTerrain(x,z){
  }
  // The joins have real hill shoulders; no invisible movement rails.
  y=stopGrade(p,y,mainRoad,shore);
- if(region==='wind')y=eastPortGrade(p,y,shore);
+ if(region==='wind')y=eastPortShrineGrade(p,eastPortGrade(p,y,shore),shore);
  const forest=clamp((.33+.46*smooth(1.3,5,hill)+.13*Math.sin(.18*x-.15*z))*(1-path)*smooth(.75,4,shore));
  return {x,z,shore,region,kind:'land',y,road,forest,crack:0,ridge:0,ravine:0,bridge};
 }
 export const WIND_GRID_CHUNK=25,WIND_GRID_SEGMENTS=25;
-export function windFloor(p){
- if(windBridgeAt(p))return WIND_BRIDGE.y;
- if(windPierAt(p))return WIND_PIER.y;
+export function windGroundFloor(p){
  const x=Math.floor(p.x),z=Math.floor(p.z),u=p.x-x,v=p.z-z;
  const h00=windTerrain(x,z).y,h10=windTerrain(x+1,z).y,h01=windTerrain(x,z+1).y,h11=windTerrain(x+1,z+1).y;
  return u+v<=1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);
+}
+export function windFloor(p){
+ if(windBridgeAt(p))return WIND_BRIDGE.y;
+ if(windPierAt(p))return WIND_PIER.y;
+ return eastPortShrineSurface(p,windGroundFloor(p));
 }
 export const WIND_LANDMARKS=Object.freeze([
  {id:'wind-village',kind:'village',name:'橋守の村・東側',...EAST_PORT_GATE.field},
@@ -199,7 +202,6 @@ export function bridgeVillageWalkable(x,z,r=.16){
 export function eastPortWalkable(x,z,r=.16){
  const p={x,z};if(!Number.isFinite(x)||!Number.isFinite(z)||x<212.7+r||x>236||z<34||z>70||eastPortGateFence(p,r)||eastPortBlocks(p,r))return false;
  if(windPierAt(p,r))return true;
- if(Math.abs(x-WIND_SHRINE.x)<1.85+r&&Math.abs(z-(WIND_SHRINE.z-4.6))<1.5+r)return false;
  if(propsBlock(p,r)&&!WIND_STRUCTURES.some(q=>q.id.startsWith('east-port-proxy')&&Math.abs(p.x-q.x)<q.w*.56+r&&Math.abs(p.z-q.z)<q.d*.56+r))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{const q={x:x+dx,z:z+dz},t=windTerrain(q.x,q.z);return windPierAt(q)||t.region==='wind'&&t.kind==='land'&&t.shore>.32&&t.y<8.2;});
 }
