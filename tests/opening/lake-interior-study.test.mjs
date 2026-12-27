@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const plans=makePlans(JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8')).fish);
 test('indoor floor area follows the same rank as the village exteriors',()=>{
  const outdoor=[...LAKE_PLOTS].sort((a,b)=>b.w*b.d-a.w*a.d).map(p=>p.id);
- const inside=Object.keys(plans).sort((a,b)=>relativeArea(plans[b])-relativeArea(plans[a]));
+ const inside=Object.keys(plans).filter(id=>outdoor.includes(id)).sort((a,b)=>relativeArea(plans[b])-relativeArea(plans[a]));
  assert.deepEqual(outdoor,['inn','tea','gear','home']);assert.deepEqual(inside,outdoor);
 });
 test('every original room function remains reachable from its portal',()=>{

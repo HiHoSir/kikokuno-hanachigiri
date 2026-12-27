@@ -2,7 +2,7 @@ import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVill
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=compactVillage2';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=frontageFix1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=frontageFix1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=sawaneHouse1';
 import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=frontageFix1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=frontageFix1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
@@ -14,7 +14,7 @@ import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.m
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=frontageFix1';
 import {MAX_MONEY} from './lake-economy.mjs?v=enemy3dFormation1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=frontageFix1';
-import {canWalk} from './world.mjs?v=sawaneGarden1';
+import {canWalk} from './world.mjs?v=sawaneHouse1';
 import {fieldWalkable} from './northeast-field.mjs?v=frontageFix1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=frontageFix1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=frontageFix1';
@@ -73,6 +73,9 @@ function validate(record,restore=false,garden=false){
     if(walkable(xx,zz)&&!changedHouses.some(p=>Math.abs(xx-p.x)<p.w*.58+.17&&Math.abs(zz-p.z)<p.d*.60+.17)){x=xx;z=zz;break;}
    }
   }
+ }
+ if(restore&&zone==='valley'&&!walkable(x,z)&&x>=4.0&&x<=12.0&&z>=-13.55&&z<=-12.35){
+  const ox=x,oz=z;for(let d=.12;d<=2&&!walkable(x,z);d+=.12)for(let i=0;i<24;i++){const a=i*Math.PI/12,xx=ox+d*Math.cos(a),zz=oz+d*Math.sin(a);if(walkable(xx,zz)){x=xx;z=zz;break;}}
  }
  if(restore&&zone==='valley'&&!garden&&!walkable(x,z)&&canWalk(x,z,.16,true)){z=-8.42;if(!walkable(x,z)){x=1;z=-8.10;}}
  if(restore&&zone==='tenyo'&&!walkable(x,z)&&Math.hypot(x-SHIROTAE_POSITION.x,z-SHIROTAE_POSITION.z)<SHIROTAE_POSITION.r+.17){

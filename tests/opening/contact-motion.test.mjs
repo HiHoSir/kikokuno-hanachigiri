@@ -7,7 +7,7 @@ test('both foundation skirts penetrate the actual slope without globally lifting
   assert.ok(f.ring.length>16);
   for(const p of f.ring){
    assert.ok(p.low<terrain(p.x,p.z).y-.13);
-   assert.ok(p.high===f.top);
+   assert.ok(p.high===f.top || (f.id==='house' && p.x<6.8 && p.high===f.doma));
    assert.ok(p.high>=seatedTerrain(p.x,p.z).y+.03);
   }
  }

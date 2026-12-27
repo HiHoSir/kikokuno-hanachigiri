@@ -11,7 +11,7 @@ import {mountShirotae} from './tenyo-shirotae.mjs?v=shikigamiRide1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=partyPolish1';
-import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=frontageFix1';
+import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=sawaneHouse1';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=frontageFix1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
@@ -68,7 +68,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=frontageFix1';
-import {createLakeRooms} from './lake-rooms.mjs?v=interiorStructure1';
+import {createLakeRooms} from './lake-rooms.mjs?v=sawaneHouse1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=frontageFix1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=frontageFix1';
@@ -86,7 +86,7 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView} from './party-exploration-menu.mjs?v=frontageFix1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=frontageFix1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=sawaneHouse1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=frontageFix1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=frontageFix1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=frontageFix1';
@@ -106,11 +106,11 @@ import {TEA_TIMING,teaDialogueFrame} from './hizuki-tea-motion.mjs?v=teaSeated1'
 import {sampleOpening} from './opening.mjs?v=valley16';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
 import {sluiceBeat,SLUICE} from './sluice.mjs?v=valley17';
-import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaApproachPoint} from './valley-interaction.mjs?v=inspectReach1';
-import {interactionFlags} from './valley-marker-visual.mjs?v=bridgeMarker1';
-import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
+import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaApproachPoint} from './valley-interaction.mjs?v=sawaneHouse1';
+import {interactionFlags} from './valley-marker-visual.mjs?v=sawaneHouse1';
+import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=sawaneHouse1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=sawaneLife1';
+import {build} from './scene.mjs?v=sawaneHouse1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=rockPaint1';
 import {makePaint3D} from './paint3d.mjs?v=rockPaint1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -119,14 +119,14 @@ import {renderPixelRatio} from './ink-style.mjs?v=inkScale1';
 import {fixedPose,compass as initialYaw} from './fixed-view.mjs';
 import {loadMaterials} from './materials.mjs?v=naturalForest1';
 import {loadRockPaint} from './rock-paint.mjs?v=rockPaint1';
-import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
+import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=sawaneHouse1';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
 import {createMusic,sceneMusic} from './bgm.mjs?v=compactVillage2';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=frontageFix1';
 import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
-import {spawn,step} from './world.mjs?v=sawaneGarden1';
+import {spawn,step} from './world.mjs?v=sawaneHouse1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=boatMotion1';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
@@ -919,8 +919,8 @@ const lakeRooms=createLakeRooms(game,{
   }
   return {stayed:rested.stayed,notice:rested.notice};
  },
- onClose:id=>{
-  const point=roomExteriorPoint(zone,id);
+ onClose:(id,portal)=>{
+  const point=roomExteriorPoint(zone,id,portal);
   if(point){Object.assign(hero,point);face=[0,1];}
   delete game.dataset.lakeRoom;showAreaArrival();clear();game.focus({preventScroll:true});
  }
@@ -1597,7 +1597,7 @@ function frame(now){
    const length=dt*intent.speed,prevX=hero.x,prevZ=hero.z;
    speed=isEarthZone(zone)?walkEarth(zone,hero,wx,wz,length,stage.obstacles,earthResolved):zone==='tenyo'?stepShrine(hero,wx,wz,length,stage.obstacles,!hasShirotae()):zone==='island'?stepIsland(hero,wx,wz,length,stage.obstacles):zone==='world'?walkContinuous(hero,wx,wz,length,stage.obstacles,lakeCrossed,earthResolved,Boolean(windStoryFlags&WIND_FLAGS.bond)):zone==='east-port'?walkEastPort(hero,wx,wz,length,stage.obstacles):zone==='bridge-village'?walkBridgeVillage(hero,wx,wz,length,stage.obstacles,Boolean(windStoryFlags&4)):zone==='windfield'?walkWind(hero,wx,wz,length,stage.obstacles):zone==='lake'?stepLake(hero,wx,wz,length,stage.obstacles,mizuchiResolved):zone==='field'?stepField(hero,wx,wz,length,stage.obstacles):step(hero,wx,wz,length,variant,stage.obstacles,stage.castPositions,gardenOpen);face=[wx,wz];
    const crossed=speed>0?crossedRoomEntrance(zone,{x:prevX,z:prevZ},hero):null;
-   if(crossed&&lakeRooms.open(crossed.id,{zone,travellerDeparted:lakeCrossed})){
+   if(crossed&&lakeRooms.open(crossed.id,{zone,travellerDeparted:lakeCrossed,entryPortal:crossed.portal??'primary'})){
     arrivalCaption.hide();game.dataset.lakeRoom=crossed.id;clear();requestAnimationFrame(frame);return;
    }
    if((zone==='lake'||zone==='world'||zone==='windfield')&&speed>0&&areaCaptionName(zone,hero).replace('北東の大陸','西の大地')!==lastAreaCaption)showAreaArrival();

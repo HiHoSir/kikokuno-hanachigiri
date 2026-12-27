@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {celMaterial} from './toon.mjs';
-import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
+import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=sawaneHouse1';
 const clay=color=>celMaterial({color});
 const point=(x,y,z)=>new T.Vector3(x,y,z);
 function part(root,geometry,material,x,y,z){

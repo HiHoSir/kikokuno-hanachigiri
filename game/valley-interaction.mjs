@@ -1,8 +1,8 @@
 import {markedReach,markerNear} from './interaction-range.mjs?v=inspectReach1';
-import {foundations} from './foundation.mjs?v=valley14';
+import {foundations} from './foundation.mjs?v=sawaneHouse1';
 import {SLUICE} from './sluice.mjs?v=valley17';
-import {TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=valley20';
-import {sites,canWalk,terrain,step} from './world.mjs?v=sawaneGarden1';
+import {TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=sawaneHouse1';
+import {sites,canWalk,terrain,step} from './world.mjs?v=sawaneHouse1';
 import {gardenInspection} from './sawane-garden.mjs?v=sawaneGarden1';
 
 // Horizontal world-space distance from the NPC's actual feet, shared by every NPC.
@@ -89,7 +89,7 @@ export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',te
    const route=teaPath?teaPath(p):planTeaApproach(p,{cast,garden});
    if(route)return {...teaTray,route};
   }
-  if(!face&&!person&&p.x<=8.35&&p.z< -7.81&&distance2(p,TEA.x,TEA.z)<=TEA.r**2)return teaTray;
+  if(!face&&!person&&p.x<=8.35&&p.z<TEA_SEAT.z+.33&&distance2(p,TEA.x,TEA.z)<=TEA.r**2)return teaTray;
  }
  if(person)return person;
  if(story&&state==='helped'&&(tea==='heard'||tea==='examined')&&distance2(p,TRAIL_STONE.x,TRAIL_STONE.z)<=TRAIL_STONE.r**2)return trailStone;

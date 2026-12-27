@@ -1,6 +1,8 @@
+export const INTERIOR_OCCLUSION_HEIGHTS=Object.freeze([.16,.42,.70,.98,1.25,1.49,1.65]);
 // The inn study's actual full-height structure is 122 plan units,
 // sliding doors 102. Convert to world dimensions, not visual cutaway sizes.
 export function interiorWallMetrics(plan,kind){
+ if(plan.id==='sawane-home'){const tall=kind==='fusuma'||kind==='sawane-shoji';return {height:tall?1.83:2.55,base:tall?.35:.02,openBoundary:false,foreground:true};}
  const courtyard=plan.id==='inn'&&['rail','low','cutside'].includes(kind);
  const openBoundary=kind==='rail'||courtyard;
  const height=openBoundary?(kind==='rail'?.78:.68):kind==='fusuma'?(plan.id==='inn'?102*plan.scale:1.82):plan.id==='inn'?122*plan.scale:2.14;

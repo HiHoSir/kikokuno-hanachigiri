@@ -4,7 +4,7 @@ import {furiganaPrompt} from '../../../../game/furigana.mjs?v=windShop2';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=eastPort1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=partyPolish1';
 
-const known=new Set(LAKE_ROOM_PLOTS.map(({id})=>id));
+const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home']);
 export function roomSession(search,bridge){
  if(new URLSearchParams(search).get('live')!=='lake'||!known.has(bridge?.room))return null;
  const rescued=bridge.room==='inn'&&Number.isSafeInteger(bridge.rescueLoss)&&bridge.rescueLoss>=0;
@@ -14,7 +14,7 @@ export function roomArrival(plan,session){
  if(session?.rescued&&plan.id==='inn')return plan.targets.find(([name])=>name==='桐の間').slice(1);
  const position=session?.bridge?.interior;
  if(position?.id===(session?.bridge?.instanceId??plan.id)&&plan.clear(position.x,position.z))return [position.x,position.z];
- return [...plan.spawn];
+ return [...(plan.arrivals?.[session?.bridge?.entryPortal]??plan.spawn)];
 }
 
 export function roomService(dialog,session,beforeOpen,snapshot,showMorning){

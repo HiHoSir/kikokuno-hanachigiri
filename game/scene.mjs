@@ -1,3 +1,4 @@
+import {SAWANE_PRIMARY,SAWANE_PARTITION,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneHouse1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
@@ -16,15 +17,15 @@ import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawa
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=treeUnity1';
 import {VALLEY_EXIT} from './valley-trail.mjs?v=valley20';
-import {buildTeaProps} from './valley-tea-props.mjs?v=valley21';
-import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=valley20';
+import {buildTeaProps} from './valley-tea-props.mjs?v=sawaneHouse1';
+import {TEA,TRAIL_STONE} from './valley-tea.mjs?v=sawaneHouse1';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {SLUICE,onSluiceDeck,deckWest,deckEast,gateFarmer} from './sluice.mjs?v=valley17';
 import * as T from './assets/three.mjs';
-import {canWalk,base,pathDistance,streamX,streamWidth,house,shrine,inside,route,bands,paddyLip} from './world.mjs?v=valley20';
+import {canWalk,base,pathDistance,streamX,streamWidth,house,shrine,inside,route,bands,paddyLip} from './world.mjs?v=sawaneHouse1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {addUnderstory,addForestDepth} from './nature-craft.mjs?v=rockPaint1';
-import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=valley14';
+import {foundations,seatedTerrain as terrain,meshGroundHeight,terrainGrid,surfaceHeight} from './foundation.mjs?v=sawaneHouse1';
 import {fringe,FRINGE_SIZE,FRINGE_EDGES} from './fringe.mjs';
 import {buildInkWoodland,inkArchitecture,woodlandNearHouse} from './ink-world.mjs?v=rockPaint1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
@@ -39,7 +40,7 @@ import {createElderLifeMotion,planElderWalk,sampleElderWalk,sampleElderInspect,s
 import {mountSawaneHarvest,SAWANE_BASKET} from './sawane-harvest.mjs?v=sawaneLife1';
 import {elderGaze} from './elders.mjs?v=rockPaint1';
 import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
-import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=settlementPolish1';
+import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=sawaneHouse1';
 import {celMaterial,inkTexture} from './toon.mjs';
 import {surface,tone} from './materials.mjs?v=naturalForest1';
 let seed=818, rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -67,10 +68,10 @@ function rock(s,x,y,z,a,b,c,col){
 }
 function box(s,x,y,z,w,h,d,col){const m=new T.Mesh(new T.BoxGeometry(w,h,d),celMaterial({color:col}));m.position.set(x,y,z);s.add(m);return m;}
 function seatedStone(s,f){
- const b=pts(), detail=pts(), moss=pts(), ao=pts(), {ring,top}=f;
+ const b=pts(), detail=pts(), moss=pts(), ao=pts(), {ring,top:raisedTop}=f;
  const grey=[0x797c69,0x858477,0x707566,0x8b8471,0x726f5e], r=new T.IcosahedronGeometry(1,0).attributes.position;
  for(let i=0;i<ring.length;i++){
-  const a=ring[i],q=ring[(i+1)%ring.length],dx=q.x-a.x,dz=q.z-a.z,dl=Math.hypot(dx,dz),nx=dz/dl,nz=-dx/dl;
+  const a=ring[i],q=ring[(i+1)%ring.length],top=f.id==='house'&&(a.x+q.x)/2<SAWANE_PARTITION?f.doma:raisedTop,dx=q.x-a.x,dz=q.z-a.z,dl=Math.hypot(dx,dz),nx=dz/dl,nz=-dx/dl;
   const c=C(grey[i%grey.length]), col=C(0x555b43);
   quad(b,[a.x,a.low,a.z],[q.x,q.low,q.z],[q.x,top,q.z],[a.x,top,a.z],col);
   for(const [inner,outer,amount] of [[-.009,.095,.35],[.095,.25,.19],[.25,.42,.08]]){
@@ -93,10 +94,10 @@ function seatedStone(s,f){
  }
  s.add(mesh(b,flat),mesh(detail,surface('stonemat',1.31,.47)),mesh(moss,flat));
  const dark=mesh(ao,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.17,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));s.add(dark);
- box(s,f.b.x,top-.045,f.b.z,f.ex*2+.04,.09,f.ez*2+.04,0x736e5e);
+ if(f.id==='house'){const left=f.b.x-f.ex,right=f.b.x+f.ex;box(s,(left+SAWANE_PARTITION)/2,f.doma-.045,f.b.z,SAWANE_PARTITION-left,.09,f.ez*2+.04,0x736e5e);box(s,(right+SAWANE_PARTITION)/2,raisedTop-.045,f.b.z,right-SAWANE_PARTITION,.09,f.ez*2+.04,0x736e5e);}else box(s,f.b.x,raisedTop-.045,f.b.z,f.ex*2+.04,.09,f.ez*2+.04,0x736e5e);
 }
 function entryStone(s,f){
- const {x}=f.b;
+ const x=SAWANE_PORCH.stairX;
  for(const [i,p] of f.treads.entries()){
    const lo=Math.min(terrain(x-.69,p.near).y,terrain(x+.69,p.near).y,terrain(x-.69,p.far).y,terrain(x+.69,p.far).y)-.10;
    const extent=Math.max(.22,p.y-lo);
@@ -119,7 +120,7 @@ function building(s,_,isHouse,ink){
 export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=true,openingStory=false){
  seed=818;scene.userData.ink=ink;
  const solid=[],cell=terrainGrid(soft),home=foundations.house;
- for(const [dx,dz,rx,rz] of [[-2.86,.308,.18,.18],[2.12,.294,.24,.21],[3.19,.49,.16,.11]])
+ for(const [dx,dz,rx,rz] of [[-3.54,.308,.18,.18],[2.12,.64,.24,.21],[3.19,.70,.16,.11]])
   solid.push({x:house.x+dx,z:home.front+dz,rx,rz});
  const updateTea=openingStory?buildTeaProps(scene,home.porch,surfaceHeight(TRAIL_STONE.x,TRAIL_STONE.z,cell)):null;
  if(openingStory)solid.push({x:TEA.x,z:TEA.z,rx:.25,rz:.14},{x:TRAIL_STONE.x,z:TRAIL_STONE.z,rx:.23,rz:.14});

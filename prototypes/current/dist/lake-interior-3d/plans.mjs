@@ -1,3 +1,4 @@
+import {makeSawanePlan,sawaneExitKey,SAWANE_ROOM} from '../../../../game/sawane-house-layout.mjs?v=sawaneHouse1';
 import {crossesLine} from '../../../../game/contact-line.mjs?v=contactLine1';
 import * as inn from '../inn-study/layout.mjs';
 import {heightAt,slab,treads} from '../inn-study/space.mjs';
@@ -8,14 +9,16 @@ import {LAKE_COTTAGES} from '../../../../game/lakeside.mjs?v=partyPolish1';
 
 // The last 19 cm of each actual entrance slab are the outward threshold.
 const exitLine=([x,z,w,depth],scale)=>[x+.13/scale,x+w-.13/scale,z+depth-.19/scale];
-export function crossedRoomExit(plan,from,to){
+export function roomExitKey(plan,from,to){
+ if(plan.id===SAWANE_ROOM)return sawaneExitKey(from,to);
  const [left,right,line]=plan.exit;
- return crossesLine(from,to,{x:(left+right)/2,z:line},[0,1],(right-left)/2);
+ return crossesLine(from,to,{x:(left+right)/2,z:line},[0,1],(right-left)/2)?'primary':null;
 }
+export const crossedRoomExit=(plan,from,to)=>Boolean(roomExitKey(plan,from,to));
 const stamp=(id,r,up=0)=>[id,...r,up];
 export const toWorld=(p,x,z)=>[(x-p.origin[0])*p.scale,(z-p.origin[1])*p.scale];
 export const toPlan=(p,x,z)=>[x/p.scale+p.origin[0],z/p.scale+p.origin[1]];
-export const relativeArea=p=>p.floors.filter(([k])=>k==='base'||k==='garden').reduce((area,[,,,w,d])=>area+w*d*p.scale**2,0);
+export const relativeArea=p=>p.id===SAWANE_ROOM?7.7*4.8:p.floors.filter(([k])=>k==='base'||k==='garden').reduce((area,[,,,w,d])=>area+w*d*p.scale**2,0);
 const shoreWalls=({room:[x,z,w,d],door:[a,b],porch})=>[
  [x,z,x+w,z,'window-wall'],[x,z,x,z+d,'side'],[x,z+d,a,z+d,'low'],[b,z+d,x+w,z+d,'low'],
  ...(porch?[[x+w,z,x+w,porch[1],'side'],[x+w,porch[1]+porch[3],x+w,z+d,'cutside'],
@@ -40,6 +43,7 @@ function cottagePlan(id,layout,scale){
 export function makePlans(fish,homes={}){
  const f=compile('fish',fish);
  return {
+  [SAWANE_ROOM]:makeSawanePlan(),
   inn:{id:'inn',exit:exitLine(inn.entry,.017),title:'湖畔の宿',scale:.017,origin:[419,411],spawn:[inn.spawn.x,inn.spawn.y],bounds:[95,232,648,361],clear:inn.clear,move:inn.move,path:inn.route,level:heightAt,
    floors:[...inn.gardens.map(r=>stamp('garden',r)),stamp('stone',inn.entry),stamp('base',inn.lobby,slab),...inn.halls.map(r=>stamp('base',r,slab)),...inn.rooms.flatMap(r=>[stamp('base',[r.x,r.y,r.w,r.h],slab),stamp('tatami',[r.x+12,r.y+10,r.w-24,r.h-26],slab+1)]),...treads.map(t=>stamp('wood',[t.x,t.y,t.w,t.h],t.z))],
    walls:inn.walls.map(([a,b,c,d,,kind])=>[a,b,c,d,kind]),

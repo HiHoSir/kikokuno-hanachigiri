@@ -1,3 +1,4 @@
+import {SAWANE_LEFT,SAWANE_PARTITION,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneHouse1';
 import * as T from './assets/three.mjs';
 import {celMaterial} from './toon.mjs';
 const C=s=>new T.Color(s);
@@ -128,8 +129,8 @@ export function buildFarmhouse(f){
  cottageRoof(roof,join,courses,x,y+H,z,w,d,1.96);
  // Timbers are structural: the eave passes through posts, and outer fascia projects beyond the opening.
  for(const sg of [-1,1]){
-  cube(frame,x,y+.13,z+sg*(d*.5),w+.06,.20,.16,wood.deep);cube(frame,x,y+H-.08,z+sg*(d*.5),w+.28,.21,.2,wood.rail);
-  for(const u of [-.485,-.282,-.117,.117,.315,.485])cube(frame,x+w*u,y+H*.5,z+sg*d*.5,.14,H,.145,wood.rail);
+  if(sg<0)cube(frame,x,y+.13,z+sg*(d*.5),w+.06,.20,.16,wood.deep);cube(frame,x,y+H-.08,z+sg*(d*.5),w+.28,.21,.2,wood.rail);
+  if(sg<0)for(const u of [-.485,-.282,-.117,.117,.315,.485])cube(frame,x+w*u,y+H*.5,z+sg*d*.5,.14,H,.145,wood.rail);
   cube(frame,x+sg*X,y+H-.105,z,.154,.18,d+.12,wood.rail);
   cube(frame,x+sg*X,y+.95,z,.10,.08,d,wood.rail);
   // Side walls: alternating honest plaster infill and overlapping weatherboards.
@@ -149,52 +150,65 @@ export function buildFarmhouse(f){
  }
  // Rear wall and a smaller shutter that remains legible if the player looks around the house.
  for(let j=0;j<9;j++)cube(frame,x,y+.22+j*.206,z-d*.5+.058,w-.09,.212,.084,[wood.old,wood.mid,wood.old,wood.rail][j%4]);
- // Under the eave, the house structure recedes. The opening exposes a dark recessed vestibule, not a printed doorway.
- const bays=[[-.469,-.295],[-.267,-.126],[.130,.307],[.327,.469]];
- for(const [a,b0] of bays){
-  const xx=x+w*(a+b0)*.5,size=w*(b0-a);
-  cube(frame,xx,y+.40,fz-.046,size,.65,.145,wood.rail);
-  cube(frame,xx,y+1.82,fz-.064,size,.70,.107,wood.plaster);
-  if(a<-.45){
-   pane(joinery,'board',xx,y+1.07,fz-.041,size,.99);
-   cube(frame,xx,y+.66,fz+.04,size+.09,.085,.133,wood.old);
+ // Approved plan: left entrance is a ground-level wooden sliding doorway;
+ // right living room opens directly through shoji onto the veranda.
+ const left=SAWANE_LEFT, right=x+X, ground=f.doma, upper=porch, frontTop=y+H;
+ if(y>ground){cube(frame,left,(y+ground)/2,z,.13,y-ground,d,wood.old);cube(frame,(left+SAWANE_PARTITION)/2,(y+ground)/2,z-d*.5,SAWANE_PARTITION-left,y-ground,.13,wood.old);}
+ const frontPanel=(a,b,bottom,style='plaster')=>{
+  const mid=(a+b)/2,width=b-a;if(width<=0)return;
+  if(style==='shoji'){
+   const h=1.83;
+   pane(joinery,'shoji',mid,upper+h*.5,fz-.035,width,h);
+   cube(frame,mid,(frontTop+upper+h)/2,fz-.06,width,Math.max(.04,frontTop-upper-h),.13,wood.plaster);
   }else{
-   const p=size*.48;
-   pane(joinery,'shoji',xx-p*.52,y+1.105,fz-.048,p,1.10);
-   pane(joinery,'shoji',xx+p*.52,y+1.105,fz-.075,p,1.10);
-   cube(frame,xx,y+.54,fz+.07,size+.08,.083,.18,wood.old);
+   const h=frontTop-bottom;
+   cube(frame,mid,bottom+.38,fz-.04,width,.76,.145,wood.rail);
+   cube(frame,mid,bottom+.76+(h-.76)/2,fz-.045,width,h-.76,.13,wood.plaster);
+   cube(frame,mid,bottom+.76,fz+.02,width,.078,.13,wood.old);
   }
+ };
+ const post=(xx,bottom)=>cube(frame,xx,(bottom+frontTop)/2,fz,.135,frontTop-bottom,.15,wood.rail);
+ const doorL=left+.70,doorR=left+1.88,shojiL=left+2.92,shojiR=left+4.62;
+ frontPanel(left,doorL,ground);frontPanel(doorR,SAWANE_PARTITION,ground);frontPanel(SAWANE_PARTITION,shojiL,y);
+ frontPanel(shojiR,left+4.84,y);frontPanel(left+4.84,left+6.08,y,'shoji');
+ frontPanel(left+6.08,left+6.18,y);frontPanel(left+6.18,left+7.48,y,'shoji');frontPanel(left+7.48,right,y);
+ for(const xx of [left,doorL,doorR,SAWANE_PARTITION,shojiL,shojiR,left+4.84,left+6.08,left+6.18,left+7.48,right])post(xx,xx<SAWANE_PARTITION?ground:y);
+ // The recess is genuine, and the open half of each sliding doorway is
+ // not blocked by decorative timber or the foundation slab.
+ cube(joinery,(doorL+doorR)/2,ground+1.02,fz-.68,doorR-doorL,2.04,.06,0x483a2d);
+ cube(joinery,(doorL+doorR)/2,ground+2.04,fz-.02,doorR-doorL,.15,.22,wood.deep);
+ cube(joinery,(doorL+doorR)/2,ground+.025,fz+.05,doorR-doorL,.05,.25,wood.lit);
+ pane(joinery,'board',left+.39,ground+.98,fz+.025,.62,1.90);
+ cube(joinery,(shojiL+shojiR)/2,upper+1.90,fz-.06,shojiR-shojiL,.12,.22,wood.deep);
+ cube(joinery,(shojiL+shojiR)/2,upper+.02,fz-.012,shojiR-shojiL,.04,.16,wood.lit);
+ // Independent veranda only on the raised living-room side.
+ const vx=(SAWANE_PORCH.left+SAWANE_PORCH.right)/2,vw=SAWANE_PORCH.right-SAWANE_PORCH.left;
+ for(let i=0;i<13;i++)cube(frame,vx,porch-.053,fz+.10+i*.058,vw,.104,.059,[wood.mid,wood.lit,wood.old,wood.mid][i%4]);
+ cube(frame,vx,porch-.093,SAWANE_PORCH.near,vw+.04,.165,.11,wood.rail);
+ for(const xx of [SAWANE_PARTITION+.09,8.99,10.45,right-.12]){
+  cube(frame,xx,porch-.241,fz+.73,.139,.31,.145,wood.deep);
+  cube(frame,xx,porch-.375,fz+.73,.248,.115,.239,0x7c7c68);
  }
- cube(joinery,x+.055,y+1.18,fz-.68,1.61,2.00,.08,0x483a2d);
- for(const k of [-1,1])cube(joinery,x+k*.82,y+1.12,fz-.34,.065,2.03,.60,0x654e39);
- cube(joinery,x,y+2.0,fz-.1,1.64,.155,.24,wood.deep);cube(joinery,x,y+.17,fz-.018,1.66,.078,.35,wood.lit);
- pane(joinery,'board',x-.36,y+1.04,fz-.03,.762,1.76);
- for(let i=0;i<7;i++)cube(frame,x,porch-.053,fz+.10+i*.060,w+.08,.104,.059,[wood.mid,wood.lit,wood.old,wood.mid][i%4]);
- cube(frame,x,porch-.093,fz+.505,w+.15,.165,.11,wood.rail);
- for(const u of [-.47,-.29,-.105,.105,.28,.47]){
-  const xx=x+w*u;
-  cube(frame,xx,porch-.241,fz+.44,.139,.31,.145,wood.deep);
-  cube(frame,xx,porch-.375,fz+.439,.248,.115,.239,0x7c7c68);
+ // Continuous overhang across the facade, with the extended veranda
+ // under its own deeper timber awning. No new background geometry.
+ for(let i=0;i<6;i++){
+  const a=fz-.05+i*.165,b0=a+.175,yA=y+1.945-i*.054,yB=yA-.061;
+  quad(join,[SAWANE_PARTITION-.10,yA,a],[right+.14,yA,a],[right+.14,yB,b0],[SAWANE_PARTITION-.10,yB,b0],[0x7b694b,0x6b5b42,0x7e6849,0x6c5b42][i%4]);
+  quad(join,[SAWANE_PARTITION-.10,yB-.055,b0],[right+.14,yB-.055,b0],[right+.14,yB,b0],[SAWANE_PARTITION-.10,yB,b0],wood.deep);
  }
- // A small secondary eave gives the porch a real drop shadow and adds a readable silhouette.
- for(let i=0;i<5;i++){
-  const a=fz-.05+i*.154,b0=a+.166, yA=y+1.945-i*.059,yB=yA-.066;
-  quad(join,[x-X-.14,yA,a],[x+X+.14,yA,a],[x+X+.14,yB,b0],[x-X-.14,yB,b0],[0x7b694b,0x8b7653,0x7e6849,0x6c5b42,0x6c573b][i]);
-  quad(join,[x-X-.14,yB-.065,b0],[x+X+.14,yB-.065,b0],[x+X+.14,yB,b0],[x-X-.14,yB,b0],wood.deep);
- }
- for(const u of [-.46,-.283,.022,.317,.46]){
-  const xx=x+w*u;beam(join,[xx,y+1.93,fz-.048],[xx,y+1.68,fz+.77],.092,.14,wood.rail);
- }
+ for(const xx of [SAWANE_PARTITION+.02,8.90,10.45,right-.04])beam(join,[xx,y+1.93,fz-.048],[xx,y+1.68,fz+.92],.09,.13,wood.rail);
+ // Modest stone doorstep at the lower dirt-floor entrance.
+ cube(frame,(doorL+doorR)/2,ground-.025,fz+.12,doorR-doorL,.07,.27,0x867d66);
  // Three-dimensional bucket, woven harvest bowl, a few leaves, and a rake leaning against the post.
- const potX=x-2.86,potZ=fz+.308;
- drum(props,[potX,porch,potZ],[[0,.142,0x7f592f],[.052,.17,0xb18d56],[.25,.185,0xb38a50],[.27,.18,0xd0aa69],[.27,.14,0x8d682e],[.05,.125,0x67512f]],12,false);
- for(const h of [.077,.213])drum(props,[potX,porch+h,potZ],[[0,.185,0x8a734e],[.023,.186,0x977e56]],12,false);
+ const potX=x-3.54,potZ=fz+.308,potY=ground;
+ drum(props,[potX,potY,potZ],[[0,.142,0x7f592f],[.052,.17,0xb18d56],[.25,.185,0xb38a50],[.27,.18,0xd0aa69],[.27,.14,0x8d682e],[.05,.125,0x67512f]],12,false);
+ for(const h of [.077,.213])drum(props,[potX,potY+h,potZ],[[0,.185,0x8a734e],[.023,.186,0x977e56]],12,false);
  const bowlX=x+2.12;
- drum(props,[bowlX,porch,fz+.294],[[0,.15,0x8c693e],[.10,.196,0xac8951],[.18,.253,0xb89455],[.219,.260,0xccab64],[.219,.217,0x8f743d],[.05,.14,0x7f693c]],15,false);
- for(let j=0;j<12;j++){const a=j*2.399,r=.056+.142*(j%5)/4,xx=bowlX+r*Math.cos(a),zz=fz+.294+r*Math.sin(a),yy=porch+.202+.024*(j%4);face(props,[xx-.051,yy,zz],[xx+.046,yy+.024,zz+.027],[xx+.012,yy+.083,zz-.028],[0x728042,0x8a9b53,0x9ba963][j%3]);}
- beam(props,[x+3.18,porch+.01,fz+.48],[x+3.40,y+1.540,fz-.018],.040,.040,0xb2905b);
- beam(props,[x+3.01,porch+.127,fz+.52],[x+3.36,porch+.127,fz+.52],.067,.095,0x957748);
- for(let j=0;j<7;j++)beam(props,[x+3.02+j*.051,porch+.12,fz+.54],[x+3.02+j*.051,porch+.025,fz+.605],.022,.025,0x785d3a);
+ drum(props,[bowlX,porch,fz+.64],[[0,.15,0x8c693e],[.10,.196,0xac8951],[.18,.253,0xb89455],[.219,.260,0xccab64],[.219,.217,0x8f743d],[.05,.14,0x7f693c]],15,false);
+ for(let j=0;j<12;j++){const a=j*2.399,r=.056+.142*(j%5)/4,xx=bowlX+r*Math.cos(a),zz=fz+.64+r*Math.sin(a),yy=porch+.202+.024*(j%4);face(props,[xx-.051,yy,zz],[xx+.046,yy+.024,zz+.027],[xx+.012,yy+.083,zz-.028],[0x728042,0x8a9b53,0x9ba963][j%3]);}
+ beam(props,[x+3.18,porch+.01,fz+.70],[x+3.40,y+1.540,fz-.018],.040,.040,0xb2905b);
+ beam(props,[x+3.01,porch+.127,fz+.74],[x+3.36,porch+.127,fz+.74],.067,.095,0x957748);
+ for(let j=0;j<7;j++)beam(props,[x+3.02+j*.051,porch+.12,fz+.76],[x+3.02+j*.051,porch+.025,fz+.83],.022,.025,0x785d3a);
  return group([roof,courses,join,joinery,frame,props]);
 }
 export function buildMirrorShrine(f){

@@ -1,8 +1,8 @@
 import * as T from './assets/three.mjs';
 import {base} from './world.mjs?v=valley20';
-import {foundations,surfaceHeight} from './foundation.mjs?v=valley14';
+import {foundations,surfaceHeight} from './foundation.mjs?v=sawaneHouse1';
 import {SLUICE} from './sluice.mjs?v=valley17';
-import {TEA} from './valley-tea.mjs?v=valley20';
+import {TEA} from './valley-tea.mjs?v=sawaneHouse1';
 
 function markerMaterial(color){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=48;

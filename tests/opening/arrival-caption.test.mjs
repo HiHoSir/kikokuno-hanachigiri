@@ -35,7 +35,7 @@ test('outdoor and indoor screens keep only the menu controls and trigger shared 
  assert.doesNotMatch(app,/\$\('region-name'\)|c\.route\.caption/);
  assert.match(app,/function endOpening\(\)[\s\S]*?showAreaArrival\(\)/);
  assert.match(app,/if\(t>=duration\)\{[^}]*showAreaArrival\(\)/);
- assert.match(app,/onClose:id=>\{[\s\S]*?showAreaArrival\(\)/);
+ assert.match(app,/onClose:\(id,portal\)=>\{[\s\S]*?showAreaArrival\(\)/);
  assert.match(app,/if\(boatFrame\.done\)\{[^}]*showAreaArrival\(\)/);
  assert.match(rooms,/presented:\(failed=false\)=>\{[\s\S]*?arrivalCaption\.show\(label\)/);
  assert.match(rooms,/arrivalCaption\.hide\(\)/);

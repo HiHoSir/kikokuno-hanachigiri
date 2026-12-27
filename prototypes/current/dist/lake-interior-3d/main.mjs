@@ -7,12 +7,12 @@ import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=partyPolish1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=partyPolish1';
 import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=partyPolish1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,crossedRoomExit} from './plans.mjs?v=interiorStructure1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=interiorStructure1';
+import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=sawaneHouse1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=sawaneHouse1';
 import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=interiorStructure1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw} from '../../../../game/interior-view.mjs?v=interiorStructure1';
 import {portraitCenterShift,applyWalkingLens} from '../../../../game/walking-camera.mjs?v=frontageFix1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=eastPort1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=sawaneHouse1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
@@ -39,7 +39,7 @@ async function boot(){
  let portraitSwipe=null;
  let pressed=new Set(),stick=NEUTRAL_STICK,pid=null,last=performance.now(),route=[],talk=null,talkSubject=null,speechClosedAt=-Infinity,usesTap=false;
  let focus=new T.Vector3(),snap=true,state=outside,ready=false,captionId='',presented=false,exitPending=false;
- const compareTitle={gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
+ const compareTitle={'sawane-home':'土間・居間・寝室・縁側',gear:'鉄灯の兵具屋',inn:'客間と庭を廊下でつなぐ宿',tea:'注文台と小上がりのある一間',home:'土間・板の間・縁側','cedar-home':'土間とかまど、板の間の囲炉裏','plaster-home':'畳の居間と窓辺の機場'};
  const helpers={
   inn:'受付に近づくと話せます。右の廊下から三つの客間へ。',
   tea:'注文台と茶席。店員は茶店試作と同じです。',
@@ -145,10 +145,10 @@ async function boot(){
   }
   if(dest){route=plan.path(p.x,p.z,...dest);usesTap=true;}
  }
- function leaveRoom(){
+ function leaveRoom(portal='primary'){
   if(exitPending)return;
   exitPending=true;pressed.clear();resetPad();route=[];
-  if(live){live.bridge.leave();}else go('outside');
+  if(live){live.bridge.leave(portal);}else go('outside');
  }
  function walkRoom(plan,dx,dz){
   const cast=rooms.get(current).residents.cast,from={...p};
@@ -193,7 +193,7 @@ async function boot(){
   }
   const entry=!P&&crossedLakeRoom(from,p);
   if(entry){go(entry.id);requestAnimationFrame(tick);return;}
-  if(P&&crossedRoomExit(P,from,p)){leaveRoom();requestAnimationFrame(tick);return;}
+  const portal=P?roomExitKey(P,from,p):null;if(portal){leaveRoom(portal);requestAnimationFrame(tick);return;}
   const dx=p.x-from.x,dz=p.z-from.z,moved=Math.hypot(dx,dz)*(P?.scale??1);
   if(moved>.0005)heading=Math.atan2(dx,dz);
   phase+=moved/(input?.fast?1.04:.55);

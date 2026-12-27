@@ -1,5 +1,5 @@
 // Shared anchors: the visible props and interaction use the same world positions.
-export const TEA=Object.freeze({x:8.56,z:-8.27,r:.79});
+export const TEA=Object.freeze({x:8.56,z:-7.92,r:.79});
 export const TRAIL_STONE=Object.freeze({x:4.93,z:-4.90,r:.91});
 const beat=(next,...dialogue)=>({next,dialogue});
 const roadWarning=['おばあさん','山道の水たまりには、いたずらな蛙がおるよ。山裾まで下りたら、草むらと沢べりにも気をつけてね。'];
@@ -22,4 +22,4 @@ export function teaBeat(id,state){
   ['緋月','同じ印が、山の向こうにも残ってるかもしれない。']);
 }
 
-export const TEA_SEAT=Object.freeze({x:8.05,z:-8.14,angle:0,duration:5.8});
+export const TEA_SEAT=Object.freeze({x:8.05,z:-7.79,angle:0,duration:5.8});

@@ -45,6 +45,59 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,surface,z
  };
  const shelf=(h)=>{B(0,h*.46,-D*.40,W*.96,h*.90,D*.15,dark);B(0,.10,0,W,.20,D,dark);for(const a of [-1,1])B(a*W*.46,h/2,0,.075,h,D,wood);B(0,h,0,W,.065,D,edge);};
  switch(type){
+ case 'sawane-kamado':{
+  // Clay hearth has a true recessed stoke opening, stone footing and two
+  // black iron pots, not a box with a flat black mark.
+  const earth=m('plaster',0x92785c),darkEarth=m('plaster',0x695544),coal=m('clay',0x343332),iron=m('metal',0x43443e);
+  B(0,.085,0,W,.17,D,m('stone',0x777161));
+  B(0,.36,-D*.19,W,.47,D*.62,earth);
+  for(const a of [-1,1])B(a*W*.37,.29,D*.24,W*.26,.44,D*.50,darkEarth);
+  B(0,.51,D*.24,W*.55,.13,D*.50,earth);
+  B(0,.62,0,W,.14,D,earth);
+  B(0,.28,D*.055,W*.43,.32,.035,coal);
+  for(let i=0;i<4;i++){B((i-1.5)*W*.09,.14+i*.011,D*.23,W*.12,.04,D*.24,m('wood',[0x5f4831,0x7a5a3f,0x463b31][i%3]),(i-.5)*.09);}
+  for(const a of [-1,1]){
+   const r=Math.min(W*.20,D*.32),x=a*W*.245;
+   R(x,.697,0,r*1.13,.055,r*1.13,darkEarth);
+   O(x,.81,0,r,.151,r,iron);R(x,.89,0,r*.94,.04,r*.94,iron);
+   O(x,.928,0,r*.92,.048,r*.92,a<0?iron:wood);
+   B(x,.987,0,.115,.045,.05,a<0?iron:dark);
+   for(const b of [-1,1])B(x+b*r*.98,.82,0,.07,.033,.065,iron);
+  }return true;
+ }
+ case 'sawane-jar':{
+  const r=Math.min(W,D)*.44;jar(0,0,r,.61,m('clay',0x876746));
+  R(0,.585,0,r*.49,.012,r*.49,m('clay',0x55736d));B(-r*.13,.64,0,r*1.35,.023,.028,wood,-.4);O(r*.51,.64,-.07,r*.25,.04,r*.23,m('wood',0xc4a479));return true;
+ }
+ case 'sawane-logs':{
+  B(0,.045,0,W,.09,D,wood);for(const a of [-1,1])B(a*W*.44,.45,0,.048,.82,D*.91,dark);
+  for(let j=0;j<4;j++)for(let i=0;i<3;i++){
+   const x=(i-1)*W*.27,y=.14+j*.13,rr=Math.min(W*.14,.075);
+   O(x,y,0,rr,.062,D*.43,m('wood',[0x806247,0xa67b52,0x6f533a][(i+j)%3]));O(x,y,D*.40,rr*.84,.052,.022,m('wood',0xc3a477));
+  }B(0,.80,-D*.43,W,.05,.065,dark);return true;
+ }
+ case 'sawane-veg':{
+  const r=Math.min(W,D)*.46;R(0,.058,0,r*.79,.09,r*.79,rope);O(0,.14,0,r,.08,r,rope);for(let j=0;j<3;j++)R(0,.10+j*.043,0,r*(.90+j*.035),.019,r*(.90+j*.035),dark);
+  for(let i=0;i<4;i++){const x=(i-1.5)*W*.15;O(x,.23,0,.049,.045,D*.25,m('clay',0xe1d7a0));for(let j=0;j<3;j++)O(x+(j-1)*.035,.27,-D*.22,.028,.027,.075,m('fabric',[0x61814e,0x91a66c,0x4f7042][j]));}return true;
+ }
+ case 'sawane-futon':{
+  const fabricBase=m('fabric',0xddd0b4),quilt=m('fabric',0xada49b);
+  B(0,.048,0,W,.096,D,fabricBase);B(W*.08,.112,0,W*.77,.064,D*.92,quilt);B(W*.10,.15,0,W*.72,.025,D*.86,m('fabric',0xc9bda4));
+  B(-W*.34,.12,0,W*.23,.095,D*.78,m('fabric',0xe8dcc6));for(let i=0;i<4;i++)B(W*(.12+i*.10),.168,0,.013,.012,D*.81,m('fabric',0xa89a82));
+  return true;
+ }
+ case 'sawane-cushion':{
+  B(0,.038,0,W,.076,D,m('fabric',0x90756c));B(0,.079,0,W*.90,.015,D*.86,m('fabric',0xa58a7a));
+  return true;
+ }
+ case 'sawane-table':{
+  stand(.30);for(const a of [-1,1]){const x=a*W*.24;R(x,.368,-D*.04,.075,.09,.075,m('clay',0xcabb9b));R(x,.419,-D*.04,.057,.012,.057,m('clay',0x5b6847));}
+  R(0,.375,D*.09,.13,.035,.13,dark);O(0,.48,D*.09,.11,.102,.10,m('metal',0x56534a));R(0,.59,D*.09,.075,.024,.075,metal);B(0,.622,D*.09,.07,.035,.04,dark);return true;
+ }
+ case 'sawane-chest':{chest(.43);return true;}
+ case 'sawane-vase':{
+  B(0,.24,0,W,.48,D,wood);jar(0,0,Math.min(W,D)*.27,.28,clay,.48);return true;
+ }
  case 'counter': case 'shelf': case 'display':{
   const h=type==='counter'?.88:type==='shelf'?1.40:.65;
   // Regionally appropriate, visibly stocked shelves, and open frontage.

@@ -41,7 +41,8 @@ export function paddyLip(b,u,scale=.982){
  const x=b.x+u*b.w*scale;
  return [x,b.z+paddyOffset(b,x)+Math.min(1,1.74-Math.abs(u))*b.h*scale];
 }
-export const house={x:8,z:-10.55,w:7.7,d:4.0};
+export {SAWANE_HOUSE as house} from './sawane-house-layout.mjs?v=sawaneHouse1';
+import {SAWANE_HOUSE as house,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneHouse1';
 export const shrine={x:-10.55,z:15.6,w:2.45,d:1.35};
 export const inside=(x,z,b,p=0)=>Math.abs(x-b.x)<b.w*.5+p&&Math.abs(z-b.z)<b.d*.5+p;
 const noise=(x,z)=>.5*Math.sin(x*.26+z*.35)+.5*Math.sin(z*.53-x*.33);
@@ -82,6 +83,11 @@ export function canWalk(x,z,r=.16,garden=false){
 export function step(p,dx,dz,length,variant='ink',obstacles=null,humans=variant==='toon'?toonCast:inkCast,garden=false){
  const walk=(a,b,x,z)=>{
   if(!canWalk(x,z,.16,garden)||obstacles?.blocks(a,b,x,z))return false;
+  const onPorch=(x,z)=>x>=SAWANE_PORCH.left&&x<=SAWANE_PORCH.right&&z>=SAWANE_PORCH.far&&z<=SAWANE_PORCH.near;
+  if(onPorch(a,b)!==onPorch(x,z)){
+   // Only the actual stone treads lead to the raised deck.
+   if(Math.abs(x-SAWANE_PORCH.stairX)>.72||Math.max(b,z)<SAWANE_PORCH.near-.05)return false;
+  }
   const fromDeck=onSluiceDeck(a,b),toDeck=onSluiceDeck(x,z);
   if(fromDeck!==toDeck){
    const bank=toDeck?terrain(a,b).y:terrain(x,z).y;
