@@ -110,7 +110,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaAp
 import {interactionFlags} from './valley-marker-visual.mjs?v=bridgeMarker1';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=ford1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=frontageFix1';
+import {build} from './scene.mjs?v=sawaneLife1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=rockPaint1';
 import {makePaint3D} from './paint3d.mjs?v=rockPaint1';
 import {relativeMotion,compassDir} from './view.mjs';
@@ -1979,7 +1979,8 @@ function frame(now){
  stage.updateGuardian?.(sceneClock,display,Boolean(skirmish?.stoneBoss),bondSince?(now-bondSince)/1000:Infinity,reduce,skirmish?.stoneBoss&&['enemy','guard'].includes(skirmish.state.mode)&&enemyArtAttacks(skirmish.state.enemyAction)?(skirmish.t-skirmish.state.phaseAt-campaignBattleTiming[skirmish.state.mode].impact)/1000:-Infinity,earthEmergence?.age??-Infinity,earthAwake);
  stage.updateMizuchi?.(sceneClock,display,skirmish?.boss?0:mizuchiReveal(mizuchiSeen,mizuchiSince?now-mizuchiSince:Infinity,reduce),reduce,bondSince?(now-bondSince)/1000:Infinity);
  stage.setInnerVessel?.(innerSail,innerVesselDock,Boolean(windStoryFlags&WIND_FLAGS.bond));
- stage.update(reduce?0:sceneClock,opened,cam,storyFocus,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||voyage||showIsland||millShot),mizuchiResolved,boatFrame?.boat);
+ stage.update(reduce?0:sceneClock,opened,cam,storyFocus,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||voyage||showIsland||millShot),mizuchiResolved,boatFrame?.boat,zone==='valley'?{thanked,teaState,paused:Boolean(talk||teaAction||statusPanel.open||cinema!=='off'||connection||skirmish),npcPartner:talk?.npcId,reduce}:undefined);
+ if(frameProbe&&zone==='valley'&&stage.elderRoutineStatus)game.dataset.elderLife=JSON.stringify(stage.elderRoutineStatus());
  updateNpcFacing(scene,display,talk?.npcId,dt,reduce);
  if(frameProbe&&stage.roadFacingSnapshot)game.dataset.roadFacing=JSON.stringify(stage.roadFacingSnapshot());else if(frameProbe)delete game.dataset.roadFacing;
  stage.localCastShadow?.(hero,String(earthResolved));

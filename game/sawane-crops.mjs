@@ -127,7 +127,16 @@ function blade(g,root,angle,length,width,lift,colors,shape){
   tri(g,a,b,c,palette);tri(g,c,b,d,i<3&&k>0?colors[2]:palette);
  }
 }
-function gardenCropPrototype(kind){
+function eggplantFruit(g,x,y,z,k=1){
+ fruit(g,x,y,z,.058,.126,.058,cropColors.eggplant,-k*.022);
+ for(let i=0;i<6;i++){
+  const a=i*TAU/6,b=(i+1)*TAU/6;
+  const at=(t,r,h)=>[x+Math.cos(t)*r,y+h,z+Math.sin(t)*r];
+  tri(g,[x,y+.129,z],at(a,.04,.097),at(b,.04,.097),cropColors.calyx[i%2]);
+  tri(g,at(a,.04,.097),at(a+.23,.053,.071),at(b,.04,.097),cropColors.calyx[i%2]);
+ }
+}
+function gardenCropPrototype(kind,omitFruit=-1){
  const g=mesh();
  if(kind==='daikon'){
   fruit(g,.004,.018,0,.065,.104,.065,cropColors.root,-.010);
@@ -145,15 +154,9 @@ function gardenCropPrototype(kind){
    stalk(g,[.012,h-.105,0],p,.013);
    blade(g,p,a,.149,.108,i%2===0?.070:-.046,cropColors.leaf,'oval');
   }
-  for(const [x,z,y,k] of [[.092,.039,.266,1],[-.088,.072,.34,-1]]){
+  for(const [index,[x,z,y,k]] of [[.092,.039,.266,1],[-.088,.072,.34,-1]].entries()){
    stalk(g,[.007,y+.11,.004],[x,y+.135,z],.014,cropColors.calyx);
-   fruit(g,x,y,z,.058,.126,.058,cropColors.eggplant,-k*.022);
-   for(let i=0;i<6;i++){
-    const a=i*TAU/6,b=(i+1)*TAU/6;
-    const at=(t,r,h)=>[x+Math.cos(t)*r,y+h,z+Math.sin(t)*r];
-    tri(g,[x,y+.129,z],at(a,.04,.097),at(b,.04,.097),cropColors.calyx[i%2]);
-    tri(g,at(a,.04,.097),at(a+.23,.053,.071),at(b,.04,.097),cropColors.calyx[i%2]);
-   }
+   if(index!==omitFruit)eggplantFruit(g,x,y,z,k);
   }
  }else{
   for(let i=0;i<4;i++){
@@ -292,7 +295,7 @@ function instance(g,plants,name,wind=null){
  }
  obj.instanceMatrix.needsUpdate=true;obj.computeBoundingSphere();obj.name=name;return obj;
 }
-export function sawaneFarmScene(scene,{ground,height,allow,bunds=false,garden=false}){
+export function sawaneFarmScene(scene,{ground,height,allow,bunds=false,garden=false,harvest=false}){
  const rice=farmPaddyRows(ground,allow),beds=leafyBedPositions(ground,height,bunds);
  const riceClock={value:0};
  if(rice.length){
@@ -306,7 +309,20 @@ export function sawaneFarmScene(scene,{ground,height,allow,bunds=false,garden=fa
   if(garden){
    for(const k of ['daikon','eggplant','taro']){
     const plants=beds.filter(b=>b.crop===k).flatMap(b=>b.items);
-    if(plants.length)scene.add(instance(gardenCropPrototype(k),plants,'sawane-crop-'+k));
+    if(plants.length){
+     // Separate one real fruit (not the whole plant) from the regular garden
+     // instance batch. The stem remains when the grandfather picks it.
+     const target=harvest&&k==='eggplant'?beds.find(b=>b.crop===k&&Math.abs(b.x+1.76)<.02)?.items.at(-1):null;
+     if(target){
+      scene.add(instance(gardenCropPrototype(k),plants.filter(p=>p!==target),'sawane-crop-'+k));
+      scene.add(instance(gardenCropPrototype(k,0),[target],'sawane-harvest-plant'));
+      const piece=mesh();eggplantFruit(piece,0,0,0);const fruitMesh=instance(piece,[{x:0,y:0,z:0,scale:1,angle:0,color:target.color}],'sawane-pickable-eggplant');
+      const angle=target.angle,c=Math.cos(angle),s=Math.sin(angle);
+      fruitMesh.position.set(target.x+(.092*c+.039*s)*target.scale,target.y+.266*target.scale,target.z+(-.092*s+.039*c)*target.scale);
+      fruitMesh.rotation.y=angle;fruitMesh.scale.setScalar(target.scale);scene.add(fruitMesh);
+      scene.userData.sawaneHarvestFruit=fruitMesh;
+     }else scene.add(instance(gardenCropPrototype(k),plants,'sawane-crop-'+k));
+    }
    }
   }else scene.add(instance(bokChoy(),beds.flatMap(b=>b.items),'sawane-leafy-vegetables'));
  }

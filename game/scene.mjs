@@ -10,7 +10,7 @@ import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=inspectReach1';
 import {spawn} from './world.mjs';
 import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=springClarity1';
-import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=paddyClarity1';
+import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=sawaneLife1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=rockPaint1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=sawaneHarmony1';
@@ -34,6 +34,9 @@ import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {buildInkBrook,BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=inkcompare2';
 import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
 import {buildWaterwork} from './valley-work.mjs?v=valley17';
+import {createElderRoutine,stepElderRoutine,elderRoutineEnabled} from './valley-elder-routine.mjs?v=sawaneLife1';
+import {createElderLifeMotion,planElderWalk,sampleElderWalk,sampleElderInspect,sampleElderSettle,sampleElderLook,sampleElderGround,ELDER_SETTLE_SECONDS} from './valley-elder-life-motion.mjs?v=sawaneLife1';
+import {mountSawaneHarvest,SAWANE_BASKET} from './sawane-harvest.mjs?v=sawaneLife1';
 import {elderGaze} from './elders.mjs?v=rockPaint1';
 import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
 import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=settlementPolish1';
@@ -49,7 +52,7 @@ const flat=celMaterial({vertexColors:true,side:T.DoubleSide});
 const basic=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 const basePalette={path:0xc4a578,bank:0x857350,paddy:0x78674b,stream:0x4b7069,berm:0x7b8651,garden:0x846049,grass:0x839655,hillside:0x667e57};
 function shadow(s,x,z,sx,sz,cell,soft){
- const m=makeContactShadow(sx,sz,soft);const h=(x,z)=>surfaceHeight(x,z,cell);placeContactShadow(m,x,z,h(x,z),h);s.add(m);
+ const m=makeContactShadow(sx,sz,soft);const h=(x,z)=>surfaceHeight(x,z,cell);placeContactShadow(m,x,z,h(x,z),h);s.add(m);return m;
 }
 const loader=new T.TextureLoader();
 function texture(file){const t=loader.load('./assets/'+file);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
@@ -306,9 +309,11 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  }
  if(tufts.p.length)scene.add(mesh(tufts,flat));
  const farmWind=scene.userData.sawaneFarm?sawaneFarmScene(scene,{
-  ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell),bunds:Boolean(scene.userData.sawaneBunds),garden:Boolean(scene.userData.sawaneGarden),
+  ground:terrain,height:(x,z)=>meshGroundHeight(x,z,cell),bunds:Boolean(scene.userData.sawaneBunds),garden:Boolean(scene.userData.sawaneGarden),harvest:openingStory,
   allow:(x,z)=>pathDistance(x,z)>.99&&!onSluiceDeck(x,z)
  }):null;
+ const harvest=openingStory?mountSawaneHarvest(scene,(x,z)=>surfaceHeight(x,z,cell)):null;
+ if(harvest)solid.push({x:SAWANE_BASKET.x,z:SAWANE_BASKET.z,rx:SAWANE_BASKET.r,rz:SAWANE_BASKET.r});
  const rocks=pts(), stonePlacement=[], rr=new T.IcosahedronGeometry(1,0).attributes.position;
  for(let i=0;i<(soft?390:710);i++){
    const z=-18+rnd()*40,sign=rnd()<.5?-1:1;
@@ -539,13 +544,18 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  const leaf=box(sluice,sx+.57,sy+.13,sz,.12,.49,.83,0x57432e);
  const gateFoam=pts(); for(let i=0;i<38;i++){const x=sx+.75+rnd()*.52,z=sz-.39+rnd()*.78,y=base(x,z)-.235;tri(gateFoam,[x,y,z],[x+.12+rnd()*.12,y,z+.025],[x+.05,y+.017,z-.025],C(0xdde8d1));}
  const originalCast=ink?cast:toonCast;
- const castPositions=openingStory?[gateFarmer,originalCast[1]]:originalCast;
+ const castPositions=(openingStory?[gateFarmer,originalCast[1]]:originalCast).map(a=>[...a]);
  const people=castPositions.map(([x,z,angle,kind])=>{
   const work=openingStory&&kind==='farmer'?buildWaterwork(elderGeometry[kind],soft):null;
   const model=placeValleyElder(work?.geometry??elderGeometry[kind],kind==='farmer'?3:4,soft);
   if(work)model.root.add(work.rake);
-  model.root.position.set(x,surfaceHeight(x,z,cell)+.013,z);model.root.rotation.y=angle;scene.add(model.root);registerNpcFacing(scene,kind,model.root,angle);
-  shadow(scene,x,z,.32,.22,cell,soft); return {...model,work};
+  model.root.position.set(x,surfaceHeight(x,z,cell)+.013,z);model.root.rotation.y=angle;scene.add(model.root);
+  const original=model.root.children.slice(),life=openingStory&&scene.userData.sawaneGarden?createElderLifeMotion(elderGeometry[kind],kind):null;
+  const lifeModel=life?placeValleyElder(life.geometry,kind==='farmer'?3:4,soft):null;
+  if(lifeModel){lifeModel.root.visible=false;model.root.add(lifeModel.root);}
+  const result={...model,work,original,life,lifeModel,home:[x,z,angle],routine:life?createElderRoutine(kind,[x,z,angle]):null,active:false,settle:0,lookYaw:0,restKey:null,walk:null,walkPose:null,lifeClock:0,shadow:shadow(scene,x,z,.32,.22,cell,soft)};
+  registerNpcFacing(scene,kind,model.root,()=>result.active?result.routine.yaw:angle,{enabled:()=>!result.active||result.settle>=ELDER_SETTLE_SECONDS||!result.walkPose});
+  return result;
  });
  let glance=[0,0],lastWork=-Infinity,lastWorkState=null;
  const snag=new T.Group(),snagX=10.02,snagZ=-3.93;
@@ -556,8 +566,77 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   }
   scene.add(snag);
  }
- function updatePeople(t,hero,gateStory,workClock,lift){
+ function resetDaily(model,i){
+  model.active=false;model.settle=0;model.lookYaw=0;model.restKey=null;model.walk=null;model.walkPose=null;model.lifeClock=0;
+  const [x,z,yaw]=model.home;model.routine=createElderRoutine(castPositions[i][3],model.home);
+  model.life.reset();model.lifeModel.root.visible=false;for(const child of model.original)child.visible=true;if(i===0)harvest?.reset();
+  model.root.position.set(x,surfaceHeight(x,z,cell)+.013,z);model.root.rotation.y=yaw;
+  Object.assign(castPositions[i],{0:x,1:z,2:yaw});placeContactShadow(model.shadow,x,z,surfaceHeight(x,z,cell),(u,v)=>surfaceHeight(u,v,cell));
+ }
+ function dailyMotion(model,i,context,dt,hero){
+  if(!model.life)return false;
+  if(!elderRoutineEnabled(model.routine,context)){if(model.active)resetDaily(model,i);return false;}
+  if(context.reduce)return model.active;
+  if(!model.active){model.active=true;for(const child of model.original)child.visible=false;model.lifeModel.root.visible=true;if(i===0)snag.visible=false;}
+  // Limit CPU geometry updates and advance root and feet on the same clock.
+  model.lifeClock+=dt;if(model.lifeClock<.044)return true;
+  const tick=Math.min(.085,model.lifeClock);model.lifeClock=0;
+  const s=model.routine,goal=s.config.route[s.goal];
+  const other=castPositions[1-i],canStep=(a,b)=>{
+   const reason=!canWalk(b.x,b.z,.23,true)?'terrain':obstacles.blocks(a.x,a.z,b.x,b.z,.23)?'solid':Math.hypot(b.x-other[0],b.z-other[1])<=.66?'resident':null;
+   model.blockReason=reason;return !reason;
+  };
+  const near=hero&&Math.hypot(s.x-hero.x,s.z-hero.z)<.95;
+  const blocked=context.paused||near;
+  const turnToHero=context.npcPartner===s.id&&hero?Math.atan2(Math.sin(Math.atan2(hero.x-s.x,hero.z-s.z)-s.yaw),Math.cos(Math.atan2(hero.x-s.x,hero.z-s.z)-s.yaw)):0;
+  const wantedLook=Math.max(-.96,Math.min(.96,turnToHero));model.lookYaw+=(wantedLook-model.lookYaw)*(1-Math.exp(-tick*8));if(Math.abs(model.lookYaw)<.015)model.lookYaw=0;
+  const fitGround=(pose,heading=s.yaw)=>sampleElderGround(pose,s.id,(lx,lz)=>{
+   const c=Math.cos(heading),sn=Math.sin(heading),base=surfaceHeight(s.x,s.z,cell)+.013;
+   return surfaceHeight(s.x+lx*c+lz*sn,s.z-lx*sn+lz*c,cell)-base;
+  });
+  const groundRest=()=>{
+   const key=[s.x,s.z,model.root.rotation.y.toFixed(2)].join(':');
+   if(key!==model.restKey){model.life.update(fitGround(sampleElderWalk(null,0),model.root.rotation.y));model.restKey=key;}
+  };
+  const facing=Math.abs(Math.atan2(Math.sin(model.root.rotation.y-s.yaw),Math.cos(model.root.rotation.y-s.yaw)))>.10;
+  if(model.walkPose&&(blocked||facing||model.settle>0||model.lookYaw!==0)){
+   if(blocked||facing||model.lookYaw!==0)model.settle=Math.min(ELDER_SETTLE_SECONDS,model.settle+tick);
+   else model.settle=Math.max(0,model.settle-tick);
+   model.life.update(fitGround(sampleElderLook(sampleElderSettle(model.walkPose,model.settle),model.lookYaw)));
+   return true;
+  }
+  const start={x:s.x,z:s.z,goal:s.goal};
+  stepElderRoutine(s,tick,hero,context,canStep);
+  if(s.travel>0){
+   model.restKey=null;
+   if(!model.walk||model.walk.goal!==start.goal){model.walk={goal:start.goal,plan:planElderWalk(Math.hypot(goal.x-start.x,goal.z-start.z),s.id),distance:0};}
+   model.walk.distance+=s.travel;
+   const pose=sampleElderWalk(model.walk.plan,model.walk.distance);
+   model.walkPose=pose.mode==='walk'?pose:null;model.life.update(fitGround(pose));
+   model.root.rotation.y=s.yaw;
+  }else if(s.goal!==start.goal){
+   model.walk=null;model.walkPose=null;model.restKey=null;groundRest();
+  }else if(s.action==='inspect'||s.action==='harvest'){
+   model.root.rotation.y=s.yaw;model.restKey=null;
+   const time=s.workTime%4.35,pose=sampleElderLook(sampleElderInspect(time,s.id),model.lookYaw);
+   const result=model.life.update(pose);
+   if(s.id==='farmer'&&s.action==='harvest'&&harvest){
+    model.root.updateMatrixWorld(true);
+    const hand=model.root.localToWorld(new T.Vector3(...result.hand));
+    harvest.update(hand,result.contact&&!context.paused,time);
+   }
+  }else if(model.walkPose){
+   model.settle=Math.min(ELDER_SETTLE_SECONDS,model.settle+tick);
+   model.life.update(fitGround(sampleElderLook(sampleElderSettle(model.walkPose,model.settle),model.lookYaw)));
+  }else groundRest();
+  model.root.position.set(s.x,surfaceHeight(s.x,s.z,cell)+.013,s.z);
+  Object.assign(castPositions[i],{0:s.x,1:s.z,2:s.yaw});
+  placeContactShadow(model.shadow,s.x,s.z,surfaceHeight(s.x,s.z,cell),(u,v)=>surfaceHeight(u,v,cell));
+  return true;
+ }
+ function updatePeople(t,hero,gateStory,workClock,lift,context={},delta=0){
   people.forEach((model,i)=>{
+   if(dailyMotion(model,i,{...context,gateStory},delta,hero))return;
    const [x,z,angle]=castPositions[i], target=elderGaze(x,z,angle,hero);
    glance[i]+=(target-glance[i])*.15;
    if(model.work){
@@ -585,6 +664,6 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   return surfaceHeight(x,z,cell);
  },soft);
  const foamMat=basic.clone();foamMat.transparent=true;foamMat.depthWrite=false;const foam=mesh(gateFoam,foamMat);foam.visible=false;scene.add(foam);
- let gateLift=0,lastUpdate=null;
- return {castPositions,architectureBounds:clearance,obstacles:buildObstacleIndex(solid),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null){buildingFade(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),(x,z)=>surfaceHeight(x,z,cell));const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift);}};
+ let gateLift=0,lastUpdate=null;const obstacles=buildObstacleIndex(solid);
+ return {castPositions,architectureBounds:clearance,obstacles,elderRoutineStatus:()=>people.map(m=>({role:m.routine?.id,active:m.active,action:m.routine?.action,x:m.root.position.x,z:m.root.position.z,harvest:harvest?.state,goal:m.routine?.goal,blocked:m.blockReason??null,settle:m.settle})),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null,_lakeClock=null,_paused=false,_mizuchi=false,_boat=null,context={}){buildingFade(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),(x,z)=>surfaceHeight(x,z,cell));const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift,context,delta);}};
 }
