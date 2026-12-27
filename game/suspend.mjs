@@ -1,9 +1,9 @@
-import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=marineCoast1';
-import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=marineCoast1';
+import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=villageScale1';
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=villageScale1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=marineCoast1';
-import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=marineCoast1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=villageScale1';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=villageScale1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=partyPolish1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
 import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
@@ -16,11 +16,11 @@ import {MAX_MONEY} from './lake-economy.mjs?v=enemy3dFormation1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=enemy3dFormation1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
 import {fieldWalkable} from './northeast-field.mjs?v=partyPolish1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=marineCoast1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=villageScale1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=partyPolish1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=marineCoast1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=villageScale1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';

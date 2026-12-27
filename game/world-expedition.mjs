@@ -8,13 +8,13 @@ import {loadValleyTreeAtlas} from './sawane-valley-style.mjs';
 import {loadComposedCrowns} from './sawane-composed.mjs';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=partyPolish1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=marineCoast1';
+import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=villageScale1';
 import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=partyPolish1';
 import {relativeMotion} from './view.mjs';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=worldAtlasPace1';
+import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=villageScale1';
 const $=id=>document.getElementById(id),canvas=$('expedition-view'),main=$('expedition'),query=new URLSearchParams(location.search);
 let renderer;try{const context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(context)renderer=new T.WebGLRenderer({canvas,context});}catch{}
 if(!renderer)renderer=makePaint3D(canvas);

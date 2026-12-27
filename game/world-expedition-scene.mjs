@@ -1,5 +1,5 @@
-import {marineCoastPaint} from './marine-coast.mjs?v=marineCoast1';
-import {VESSELS} from './sea-vessel-stage.mjs?v=marineCoast1';
+import {marineCoastPaint} from './marine-coast.mjs?v=villageScale1';
+import {VESSELS} from './sea-vessel-stage.mjs?v=villageScale1';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
@@ -84,9 +84,10 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  }
  const bridge=new T.Group();bridge.name='wind-bridge';scene.add(bridge);
  const b=meshData(),a=BRIDGE.a,end=BRIDGE.b,len=Math.hypot(end.x-a.x,end.z-a.z)+2*(BRIDGE.extend??0);
+ const railParts=[];
+ if(!model.localSettlement){
  const local=meshData();for(let i=0;i<Math.ceil(len/.48);i++){const ds=len/Math.ceil(len/.48),x=-len/2+ds*(i+.5);cube(local,x,-.12,0,ds-.018,.13,2.95,0xa27a50+(i%3)*0x030201);}
  for(let x=-len/2+.4;x<len/2;x+=3){for(const z of [-1.30,1.30])cube(local,x,-2,z,.18,2.9,.18,0x715039);}
- const railParts=[];
  if(BRIDGE.decorate){
   // The real rail remains on both sides. Divide into physical post spans
   // for the same object-level fade already used on houses; deck and collision
@@ -106,15 +107,18 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    }
   }
  }else for(const z of [-1.36,1.36])cube(local,0,.60,z,len,.09,.10,0x89603e);
- const bridgeDeck=mesh(local);bridgeDeck.name='wind-bridge-deck';bridgeDeck.rotation.y=-Math.atan2(end.z-a.z,end.x-a.x);bridge.add(bridgeDeck);bridge.position.set((a.x+end.x)/2,BRIDGE.y,(a.z+end.z)/2);bridge.visible=stage>=2;
+ const bridgeDeck=mesh(local);bridgeDeck.name='wind-bridge-deck';bridgeDeck.rotation.y=-Math.atan2(end.z-a.z,end.x-a.x);bridge.add(bridgeDeck);
+ }
+ bridge.position.set((a.x+end.x)/2,BRIDGE.y,(a.z+end.z)/2);bridge.visible=!model.localSettlement&&stage>=2;
  bridge.updateMatrixWorld(true);
  const railClearance=railParts.length?createForegroundClearance(railParts,{soft,samples:[.06,.12,.23,.40,.58,.78,1.33]}):null;
  let railWasNear=false;
  // Broken bridge state has short timber approaches, not an invisible blocker.
  const broken=new T.Group();scene.add(broken);
- for(const p of [a,end]){const g=meshData();cube(g,0,-.1,0,2.1,.18,2.8,0x885f3c);const o=mesh(g);o.position.set(p.x,BRIDGE.y,p.z);o.rotation.y=bridgeDeck.rotation.y;broken.add(o);}
- broken.visible=stage<2;
+ if(!model.localSettlement)for(const p of [a,end]){const g=meshData();cube(g,0,-.1,0,2.1,.18,2.8,0x885f3c);const o=mesh(g);o.position.set(p.x,BRIDGE.y,p.z);o.rotation.y=-Math.atan2(end.z-a.z,end.x-a.x);broken.add(o);}
+ broken.visible=!model.localSettlement&&stage<2;
  const storm=new T.Group();scene.add(storm);
+ if(!regional&&!model.localSettlement){
  const stormGeom=new T.RingGeometry(1,1.14,96);stormGeom.rotateX(-Math.PI/2);stormGeom.scale(STORM.rx*UNIT,1,STORM.rz*UNIT);
  const stormMat=new T.MeshBasicMaterial({color:0xd5e4e5,transparent:true,opacity:.36,side:T.DoubleSide,depthWrite:false});
  const stormWater=new T.Mesh(stormGeom,stormMat);stormWater.position.set(STORM.x*UNIT,.06,STORM.z*UNIT);storm.add(stormWater);storm.visible=!regional&&stage<8;
@@ -122,6 +126,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  for(let i=0;i<100;i++){const a=i*Math.PI*2/100,r=UNIT*(.91+.16*hash(i,2)),x=STORM.x*UNIT+Math.cos(a)*r*STORM.rx,z=STORM.z*UNIT+Math.sin(a)*r*STORM.rz;
   for(let j=0;j<5;j++){const k=(j-2)*.65;vp.push(x+Math.sin(a)*k,.12+.07*Math.cos(k),z-Math.cos(a)*k);if(j!==4)vp.push(x+Math.sin(a)*(k+.65),.12+.07*Math.cos(k+.65),z-Math.cos(a)*(k+.65));}}
  waveGeo.setAttribute('position',new T.Float32BufferAttribute(vp,3));storm.add(new T.LineSegments(waveGeo,new T.LineBasicMaterial({color:0xe1eeee,transparent:true,opacity:.65})));
+ }
  function chunk(i,j){
   const key=i+','+j;if(chunks.has(key))return chunks.get(key);
   const x0=originX+i*step,z0=originZ+j*step,x1=Math.min(originX+WORLD_WIDTH,x0+step),z1=Math.min(originZ+WORLD_HEIGHT,z0+step),dx=(x1-x0)/N,dz=(z1-z0)/N;
@@ -259,7 +264,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   p.needsUpdate=c.needsUpdate=soil.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
  }
  function setRepairProgress(value){const next=cl(value);if(Math.abs(next-repairProgress)<.003&&next!==0&&next!==1)return;if(next===repairProgress)return;repairProgress=next;for(const row of chunks.values())applyRepair(row);}
- function setStage(value){if(stage===value)return;const before=stage;stage=value;bridge.visible=stage>=2;broken.visible=stage<2;storm.visible=!regional&&stage<8;
+ function setStage(value){if(stage===value)return;const before=stage;stage=value;bridge.visible=!model.localSettlement&&stage>=2;broken.visible=!model.localSettlement&&stage<2;storm.visible=!regional&&stage<8;
   if((before<2)!==(stage<2)){for(const [k,o] of chunks){evict(o);chunks.delete(k);}updateKey='';}
  }
  function occlusion(hero,cam,enemy=null){

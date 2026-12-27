@@ -1,5 +1,5 @@
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
-import {marineTerrain} from './marine-coast.mjs?v=marineCoast1';
+import {marineTerrain} from './marine-coast.mjs?v=villageScale1';
 import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
 import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=partyPolish1';

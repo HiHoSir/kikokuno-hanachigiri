@@ -1,11 +1,11 @@
-import {marineCoastPaint} from './marine-coast.mjs?v=marineCoast1';
+import {marineCoastPaint} from './marine-coast.mjs?v=villageScale1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 import {contactShadeIndex} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=partyPolish1';
-import {geography,SEA,RETURN_FARM} from './overland.mjs?v=marineCoast1';
+import {geography,SEA,RETURN_FARM} from './overland.mjs?v=villageScale1';
 import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=partyPolish1';
 

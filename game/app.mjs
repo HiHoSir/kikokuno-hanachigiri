@@ -1,7 +1,7 @@
-import {FOREST_SITES} from './forest-region.mjs?v=marineCoast1';
-import {INNER_PORTS,INNER_BOAT_SPEED,innerHullClear,innerPortAt,innerBoatFrame,steerInner} from './inner-sea-route.mjs?v=marineCoast1';
-import {VESSELS,canBoardVessel} from './sea-vessel-stage.mjs?v=marineCoast1';
-import {EAST_PORT_GATE,EAST_PORT,EAST_PORT_SHRINE} from './east-port-layout.mjs?v=marineCoast1';
+import {FOREST_SITES} from './forest-region.mjs?v=villageScale1';
+import {INNER_PORTS,INNER_BOAT_SPEED,innerHullClear,innerPortAt,innerBoatFrame,innerPortTravel,steerInner} from './inner-sea-route.mjs?v=villageScale1';
+import {VESSELS,canBoardVessel} from './sea-vessel-stage.mjs?v=villageScale1';
+import {EAST_PORT_GATE,EAST_PORT,EAST_PORT_SHRINE} from './east-port-layout.mjs?v=villageScale1';
 import {hizukiBattlePose} from './hizuki-battle-pose.mjs?v=hizukiPose1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,windTenguAftermathEvent,windTenguSurvivesVictory,windTenguAftermathPose,windChildrenAt,windKitePose,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER,WIND_TENGU_CRANE,WIND_TENGU_CHILDREN,WIND_TENGU_RECONCILE} from './wind-tengu-event.mjs?v=tenguBond1';
 import {mountWindBondScene} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
@@ -11,15 +11,15 @@ import {mountShirotae} from './tenyo-shirotae.mjs?v=shikigamiRide1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=partyPolish1';
-import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=marineCoast1';
+import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=villageScale1';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
-import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=marineCoast1';
+import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=villageScale1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=localCastShadow1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=marineCoast1';
-import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=marineCoast1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=marineCoast1';
-import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=marineCoast1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=villageScale1';
+import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=villageScale1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=villageScale1';
+import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=villageScale1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
@@ -37,10 +37,10 @@ import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.m
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemy3dFormation1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=marineCoast1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=villageScale1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=tenguBond1';
-import {walkingTransition} from './map-transitions.mjs?v=marineCoast1';
+import {walkingTransition} from './map-transitions.mjs?v=villageScale1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=partyPolish1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=partyPolish1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=seamlessWorld1';
@@ -61,13 +61,13 @@ import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-st
 import {BOND_SECONDS,mountFlowerBond} from './flower-bond.mjs?v=tenguBond1';
 import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=partyPolish1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
-import {finishRegionalGround} from './sawane-regional-art.mjs?v=marineCoast1';
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=villageScale1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
 import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
-import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=marineCoast1';
+import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=villageScale1';
 import {createLakeRooms} from './lake-rooms.mjs?v=shikigamiRide1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=partyPolish1';
@@ -86,20 +86,20 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView} from './party-exploration-menu.mjs?v=partyMenu1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=marineCoast1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=villageScale1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=partyPolish1';
-import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=marineCoast1';
+import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=villageScale1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=partyPolish1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
 import {buildLakeside} from './lakeside-scene.mjs?v=partyPolish1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=partyPolish1';
-import {residentTalk} from './lake-residents.mjs?v=marineCoast1';
+import {residentTalk} from './lake-residents.mjs?v=villageScale1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake} from './lakeside.mjs?v=partyPolish1';
-import {buildOverland} from './overland-scene.mjs?v=marineCoast1';
+import {buildOverland} from './overland-scene.mjs?v=villageScale1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
-import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=marineCoast1';
+import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=villageScale1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=partyPolish1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=partyPolish1';
 import {TEA_TIMING} from './hizuki-tea-motion.mjs?v=valley21';
@@ -122,9 +122,9 @@ import {loadRockPaint} from './rock-paint.mjs?v=rockPaint1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=valley14';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
-import {createMusic,sceneMusic} from './bgm.mjs?v=marineCoast1';
+import {createMusic,sceneMusic} from './bgm.mjs?v=villageScale1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=marineCoast1';
+import {ambience} from './ambience.mjs?v=villageScale1';
 import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
 import {spawn,step} from './world.mjs?v=sawaneGarden1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=boatMotion1';
@@ -697,17 +697,24 @@ const actionTarget=()=>innerSail?(innerArrival()?{id:innerArrival().id==='wind'?
 function innerVisualFrame(time=0){
  const f=innerBoatFrame(innerSail,time);return {...f,hero:toContinuousWorld(f.hero),passenger:toContinuousWorld(f.passenger)};
 }
+function completeInnerPortTravel(trip,change){
+ const route={map:trip.map,position:trip.map==='world'?toContinuousWorld(trip.position):trip.position,forward:trip.forward,beforeLoad:change};
+ if(trip.sceneChange)return Boolean(travelOldRoad(route));
+ // Same-world shore/deck transfer is not a map change. Keep chunks, the
+ // camera and the crew intact, updating the actual boarding pose only.
+ change();Object.assign(hero,route.position);face=[...route.forward];syncPartyRig();
+ stage.setInnerVessel?.(innerSail,innerVesselDock,Boolean(windStoryFlags&WIND_FLAGS.bond));
+ clear();showAreaArrival();return true;
+}
 function beginInnerSail(port){
  if(!(windStoryFlags&WIND_FLAGS.bond)||innerVesselDock!==port.id||!canBoardVessel(VESSELS.inner,innerPartySize())||!innerHullClear(port.berth,innerTerrain,innerPartySize()))return false;
- innerSail={...port.berth};zone='world';const f=innerVisualFrame();Object.assign(hero,{x:f.hero.x,z:f.hero.z});face=[Math.sin(f.bearing),Math.cos(f.bearing)];
- loadRegion();clear();showAreaArrival();return true;
+ const trip=innerPortTravel(zone,'board',port);
+ return completeInnerPortTravel(trip,()=>{innerSail={...port.berth};});
 }
 function landInnerSail(port){
  if(!innerArrival()||innerArrival().id!==port.id)return false;
- innerSail=null;innerVesselDock=port.id;
- if(port.id==='wind'){zone='east-port';Object.assign(hero,port.board);face=[-1,0];loadRegion();}
- else{Object.assign(hero,toContinuousWorld(port.board));face=[1,0];syncPartyRig();stage.setInnerVessel?.(null,innerVesselDock,true);}
- clear();showAreaArrival();return true;
+ const trip=innerPortTravel(zone,'land',port);
+ return completeInnerPortTravel(trip,()=>{innerSail=null;innerVesselDock=port.id;});
 }
 function obtainLoot(id){const r=claimLoot(id,handled,combatVitals,equipment,money);handled=r.handled;combatVitals=r.vitals;equipment=r.equipment;money=r.money;stage.setHandled?.(handled);return r.notice;}
 const routeFade=$('route-fade'),arrivalCaption=createArrivalCaption($('route-label'));
@@ -826,16 +833,16 @@ function playEarthRepair(dt,now){
  return true;
 }
 function travelOldRoad(route){
- if(!route||connection||voyage||cinema!=='off'||talk||teaAction)return;
+ if(!route||connection||voyage||cinema!=='off'||talk||teaAction)return false;
  connection={route,elapsed:0,crossed:false};
- arrivalCaption.hide();clear();
+ arrivalCaption.hide();clear();return true;
 }
 function updateConnection(now,dt){
  if(!connection)return;
  const c=connection,t=c.elapsed+=dt,duration=reduce?.25:.62,half=duration*.5;
  routeFade.style.opacity=String(Math.max(0,1-Math.abs(t-half)/half));
  if(!c.crossed&&t>=half){
-  c.crossed=true;zone=c.route.map;Object.assign(hero,c.route.position);face=[...c.route.forward];
+  c.crossed=true;routeFade.style.opacity='1';c.route.beforeLoad?.();zone=c.route.map;Object.assign(hero,c.route.position);face=[...c.route.forward];
   loadRegion();
  }
  if(t>=duration){connection=null;routeFade.style.opacity='0';showAreaArrival();clear();}

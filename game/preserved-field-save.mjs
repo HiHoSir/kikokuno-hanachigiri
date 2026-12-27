@@ -2,7 +2,7 @@
 // The adopted original regional terrain remains the production field.
 import {GATES,ATLAS_VISTA,ATLAS_CRACK,atlasWalkable,migrateWorldPosition} from './world-atlas-connections.mjs?v=partyPolish1';
 import {DOCKS} from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {OVERLAND_START,VILLAGE_RETURN,isFarRegion,overlandWalkable,restoreOverlandPosition} from './overland.mjs?v=marineCoast1';
+import {OVERLAND_START,VILLAGE_RETURN,isFarRegion,overlandWalkable,restoreOverlandPosition} from './overland.mjs?v=villageScale1';
 import {FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
 import {EARTH_WORLD_RETURN,CLAY_WORLD_RETURN,EARTH_WORLD_NORTH_RETURN,EARTH_WORLD_CRACK} from './earth-journey.mjs?v=inspectReach1';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);

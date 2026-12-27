@@ -1,6 +1,6 @@
 // One real ship, two distinct water berths and separate walkable pier anchors.
 // These atlas coordinates are in the same metres as windTerrain().
-import {VESSELS,canNavigateVessel} from './sea-vessel-stage.mjs?v=marineCoast1';
+import {VESSELS,canNavigateVessel} from './sea-vessel-stage.mjs?v=villageScale1';
 const pt=(x,z)=>Object.freeze({x,z}),port=(id,pier,berth,board,land)=>Object.freeze({id,pier:Object.freeze(pier),berth:Object.freeze(berth),board,land});
 export const INNER_PORTS=Object.freeze({
  wind:port('wind',{a:pt(228.6527624309392,53.43922651933702),b:pt(233.7527624309392,53.43922651933702),width:.86,y:1.02},{x:235.1027624309392,z:52.53922651933702,yaw:.12},pt(233.20,53.43922651933702),pt(230.5,53.43922651933702)),
@@ -57,4 +57,16 @@ export function innerBoatFrame(p,time=0){
  // forward actual bench; the low-seat rig's feet rest on the deck itself.
  const hero=onDeck(0,-1.72,.16),passenger={...onDeck(0,VESSELS.inner.seats[1].z,.16),seated:true,moving:false};
  return {boat:{...p,y},hero,passenger,bearing:p.yaw,sailing:false,inner:true,done:false};
+}
+
+// Atlas-space arrival data for the shared map transition. Boarding at the
+// forest pier and landing there stay in the continuous world; only the local
+// Hashimori east port actually crosses a scene boundary.
+export function innerPortTravel(zone,action,port){
+ if(!port||!['wind','forest'].includes(port.id)||!['board','land'].includes(action))return null;
+ const map=action==='board'||port.id==='forest'?'world':'east-port';
+ const f=action==='board'?innerBoatFrame(port.berth):null;
+ const position=action==='board'?{x:f.hero.x,z:f.hero.z}:port.board;
+ const forward=action==='board'?[Math.sin(f.bearing),Math.cos(f.bearing)]:[port.id==='wind'?-1:1,0];
+ return {map,position,forward,sceneChange:zone!==map};
 }
