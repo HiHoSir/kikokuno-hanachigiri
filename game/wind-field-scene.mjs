@@ -1,23 +1,24 @@
-import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=innerSea1';
-import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=innerSea1';
-import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=innerSea1';
-import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=innerSea1';
-import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=innerSea1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=forestTerrain1';
+import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=forestTerrain1';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=forestTerrain1';
+import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=forestTerrain1';
+import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=forestTerrain1';
+import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=forestTerrain1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=innerSea1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=forestTerrain1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=partyPolish1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=partyPolish1';
 import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=partyPolish1';
-import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=innerSea1';
+import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=forestTerrain1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=innerSea1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=forestTerrain1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=partyPolish1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=innerSea1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=forestTerrain1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -29,7 +30,7 @@ function box(g,x,y,z,w,h,d,col){
 const mesh=(g,mat=wood)=>new T.Mesh(geometryFor(g),mat);
 function windSurface(t,x,z,dx,dz,base){
  if(t.region==='preserved')return base;
- if(t.kind!=='land'||!['corridor','wind'].includes(t.region))return {...base,rock:0};
+ if(t.kind!=='land'||!['corridor','wind','forest'].includes(t.region))return {...base,rock:0};
  const foliage=Math.min(.97,t.forest*1.18),moisture=Math.max(0,Math.min(1,(4.2-t.shore)/4.2))*.40;
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:t.road,shore:t.shore,forest:foliage,soil:base.soil,moisture,protectedLand:0,color:base.color});
  return {color:finish.color,soil:finish.soil,cover:finish.forest,rock:finish.rock};
@@ -37,7 +38,7 @@ function windSurface(t,x,z,dx,dz,base){
 // Use the identical textured rock library as the existing field. Grass and
 // dwarf shrubs are one small batch per real chunk, not per-object draws.
 function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0}){
- const rocks=[],grass=meshData(),anchors=[],painted=[],step=soft?2.75:2.38;
+ const rocks=[],grass=meshData(),anchors=[],painted=[],forestPainted=[],step=soft?2.75:2.38;
  const owns=(x,z)=>x>=x0&&x<x1&&z>=z0&&z<z1;
  for(let i=Math.floor(x0/WIND_ROCK_SPACING);i<=Math.ceil(x1/WIND_ROCK_SPACING);i++)for(let j=Math.floor(z0/WIND_ROCK_SPACING);j<=Math.ceil(z1/WIND_ROCK_SPACING);j++){
   const q=windRockSite(i,j);if(q&&owns(q.x,q.z))rocks.push(q);
@@ -46,7 +47,7 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0}){
  for(let i=Math.floor(x0/step);i<=Math.ceil(x1/step);i++)for(let j=Math.floor(z0/step);j<=Math.ceil(z1/step);j++){
   const x=(i+.25+.5*hash(i,j))*step,z=(j+.25+.5*hash(j+55,i))*step;if(!owns(x,z))continue;
   const t=windTerrain(x,z);
-  if(stopClearance({x,z})||!['corridor','wind'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65)continue;
+  if(stopClearance({x,z})||!['corridor','wind','forest'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65)continue;
   const gx=windTerrain(x+.6,z).y-windTerrain(x-.6,z).y,gz=windTerrain(x,z+.6).y-windTerrain(x,z-.6).y;
   const rock=naturalBedrock({x:x-WEST_REGION_OFFSET.x,z:z-WEST_REGION_OFFSET.z,y:t.y,dx:gx/1.2,dz:gz/1.2,road:t.road,shore:t.shore,color:C(0x6b8552)}).rock;
   if(rock>.67||hash(i+62,j)>.49+.44*t.forest||grass.p.length/3>(soft?4200:6500))continue;
@@ -58,9 +59,9 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0}){
    for(let k=0;k<3;k++){
     const X=x+(hash(k,i+j)-.5)*1.05,Z=z+(hash(j+k,i)-.5)*1.05,q=windTerrain(X,Z);
     if(q.kind!=='land'||q.road<1.45||q.shore<.62||stopClearance({x:X,z:Z}))continue;
-    const kind=leafy?(k===0?'shrub':'fern'):k===2&&hash(i+8,j)>.74?'sorrel':'susuki';
+    const kind=t.region==='forest'?(k===0?'shrub':k===1?'fern':'sorrel'):leafy?(k===0?'shrub':'fern'):k===2&&hash(i+8,j)>.74?'sorrel':'susuki';
     const h=(leafy?.43:.43)+.44*hash(k,j+i*2);
-    painted.push({kind,x:X,y:windFloor({x:X,z:Z})-.025,z:Z,h,seed:hash(i+k,j)*6.28});
+    (t.region==='forest'?forestPainted:painted).push({kind,x:X,y:windFloor({x:X,z:Z})-.025,z:Z,h:t.region==='forest'?h*1.15:h,seed:hash(i+k,j)*6.28});
    }
    continue;
   }
@@ -102,6 +103,12 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0}){
   }
  }
  const foliage=windPaintedPlants(painted,herbAtlas,wind,'wind-coastal-grass',150);if(foliage)group.add(foliage);
+ if(herbAtlas)for(let i=Math.floor(x0/1.72);i<=Math.ceil(x1/1.72);i++)for(let j=Math.floor(z0/1.72);j<=Math.ceil(z1/1.72);j++){
+  const x=(i+.20+.60*hash(i,j+43))*1.72,z=(j+.20+.60*hash(j,i+17))*1.72;if(!owns(x,z))continue;
+  const t=windTerrain(x,z);if(t.region!=='forest'||t.kind!=='land'||t.road<1.22||t.forest<.30||hash(i+7,j)>.84)continue;
+  forestPainted.push({kind:hash(i,j)>.32?'fern':'shrub',x,z,y:windFloor({x,z})-.025,h:.52+.55*hash(j+9,i),seed:hash(i+3,j)*6.28});
+ }
+ const ferns=windPaintedPlants(forestPainted,herbAtlas,null,'forest-understory',soft?150:220);if(ferns)group.add(ferns);
  if(grass.p.length){const m=mesh(grass,leaves.clone());m.name='wind-coastal-grass';wind?.grass(m,anchors);group.add(m);}
 
 
@@ -197,7 +204,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=innerSea1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=forestTerrain1';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=partyPolish1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
@@ -221,7 +228,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
  const height=(x,z)=>{
   const p=shift(point(x,z));
   if(forestPierAt(p))return INNER_PORTS.forest.pier.y;
-  if(futureIslandTerrain(p.x,p.z)?.shore>=0)return windGroundFloor(p);
+  if(futureIslandTerrain(p.x,p.z)?.shore>=0)return windFloor(p);
   if(x<=edge)return west.height(x,z);
   if(x>=edge+1)return windFloor(p);
   // Wind grid has 1m vertices. Match the old renderer's actual edge rather
@@ -239,6 +246,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   STRUCTURES:[...WIND_MODEL.STRUCTURES,...VILLAGE_FIELD_PROXIES].map(loc),LANDMARKS:WIND_MODEL.LANDMARKS.map(loc),
   treeSite:(i,j)=>{const p=WIND_MODEL.treeSite(i,j);return p&&loc(p);},
   groundPaint(t,x,z){
+   if(t.region==='forest'&&t.kind==='land'){const d=Math.max(0,Math.min(1,(t.road-.50)/1.45)),road=1-d*d*(3-2*d),color=C(0x526e43).lerp(C(0x81965c),.45+.24*Math.sin(x*.63+z*.4));color.lerp(C(0xb8a079),road*.9);return {color,soil:road,cover:t.forest,rock:0};}
    if(t.region!=='preserved'||t.kind!=='land')return null;
    const q=regionalGroundSample('world',x,z);
    return {color:new T.Color(...q.rgb),soil:q.mix,cover:q.forest,rock:q.rock};
@@ -258,6 +266,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
   decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,herbAtlas:scene.userData.regionalHerbAtlas,seaY:SEA});
  }});
+ const forestLandscape=mountForestLandscape(scene,props,{atlas,ground:windGroundFloor,convert:loc,unconvert:shift,soft});
  const old=west.obstacles,oldSpawn=west.spawnObstacles;
  function blocks(ox,oz,x,z,r=.16){
   if(x<edge)return old.blocks(ox,oz,x,z,r);
@@ -270,7 +279,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   west.update(t,opened,cam,hero,...args);
   field.update(hero);
   field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);
-  wave(t);stops.update(t,hero,cam,height);guardians.update(t,hero,cam,height);wind.update(t,hero);air.update(t,hero);offshore.update(t);
+  wave(t);stops.update(t,hero,cam,height);guardians.update(t,hero,cam,height);wind.update(t,hero);air.update(t,hero);offshore.update(t);forestLandscape.update(t,hero,cam,height);
   if(vesselReady){const b=innerBoatFrame(vesselState??INNER_PORTS[vesselDock].berth,t).boat;sailboat.position.set(b.x,b.y,b.z);sailboat.rotation.y=b.yaw;}
  }
  };

@@ -22,7 +22,7 @@ test('all approved future island outlines exist at the original atlas metres, an
  for(const [id,p] of Object.entries(anchors)){
   const t=windTerrain(p.x,p.z),w=toContinuousWorld(p);
   assert.equal(t.kind,'land',id);assert.equal(t.outlineIsland,id);
-  assert.equal(t.forest,0,id+' outline only');assert.ok(t.y<2,id+' no detailed mountains yet');
+  if(id!=='forest'){assert.equal(t.forest,0,id+' outline only');assert.ok(t.y<2,id+' no detailed mountains yet');}else assert.equal(t.region,'forest','the approved next island is now developed');
   assert.ok(shore(w.x,w.z)<0,id+' no overlay on the original west');
   assert.equal(continuousWalkable(w.x,w.z,.16,true,true),false,id+' not unlocked');
  }

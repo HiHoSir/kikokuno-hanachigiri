@@ -4,7 +4,7 @@
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {OFFSHORE_KAISEN as SITE} from './sea-vessel-stage.mjs?v=innerSea1';
+import {OFFSHORE_KAISEN as SITE} from './sea-vessel-stage.mjs?v=forestTerrain1';
 const C=x=>new T.Color(x);
 const quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const mat=celMaterial({vertexColors:true,side:T.DoubleSide});

@@ -1,4 +1,4 @@
-import {VESSELS} from './sea-vessel-stage.mjs?v=innerSea1';
+import {VESSELS} from './sea-vessel-stage.mjs?v=forestTerrain1';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
@@ -177,10 +177,10 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   }
   const g=meshData(),treeRows=[],props=[];
   if(hasLand){
-   for(let a=Math.floor((x0-treeX)/TREE_SPACING);a<=Math.ceil((x1-treeX)/TREE_SPACING);a++)for(let b=Math.floor((z0-treeZ)/TREE_SPACING);b<=Math.ceil((z1-treeZ)/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage)});}}
+   for(let a=Math.floor((x0-treeX)/TREE_SPACING);a<=Math.ceil((x1-treeX)/TREE_SPACING);a++)for(let b=Math.floor((z0-treeZ)/TREE_SPACING);b<=Math.ceil((z1-treeZ)/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage),calm:t.region==='forest'});}}
    if(treeRows.length){
     const woods=atlas&&regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y,windPadding:wind?.padding??0});
-    if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});wind?.canopy(woods);group.add(woods);}
+    if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});if(!treeRows.every(t=>t.calm))wind?.canopy(woods);group.add(woods);}
     else {const fallback=wind?meshData():g,anchors=[];for(const t of treeRows){
      const before=fallback.p.length;
      // Asset-load failure only: keep the physical trunks visible so that
