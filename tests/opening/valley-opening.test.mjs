@@ -64,3 +64,15 @@ test('the story gate waits for the request and for the player to help',async()=>
  assert.equal(helped.next,'helped');
  assert.equal(sluiceBeat(helped.next).liftsGate,false);
 });
+
+test('a title choice made during asset loading is queued once rather than silently ignored',async()=>{
+ const {createOpeningLaunchGate}=await import('../../game/opening.mjs');
+ let ready=false,ran=0,confirmed=0;
+ const gate=createOpeningLaunchGate(()=>ready,()=>confirmed++);
+ assert.equal(gate.request(()=>ran++),'queued');assert.equal(ran,0);
+ assert.equal(gate.request(()=>ran+=10),'pending');assert.equal(ran,0);
+ assert.equal(gate.flush(),false);
+ ready=true;assert.equal(gate.flush(),true);assert.equal(ran,1);assert.equal(confirmed,1);
+ assert.equal(gate.flush(),false);
+ assert.equal(gate.request(()=>ran++),'launched');assert.equal(ran,2);
+});

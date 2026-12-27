@@ -103,7 +103,7 @@ import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOv
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=frontageFix1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=frontageFix1';
 import {TEA_TIMING,teaDialogueFrame} from './hizuki-tea-motion.mjs?v=teaSeated1';
-import {sampleOpening} from './opening.mjs?v=valley16';
+import {sampleOpening,createOpeningLaunchGate} from './opening.mjs?v=sawaneQuality1';
 import {mirrorTransfer} from './mirror-transfer.mjs?v=valley16';
 import {sluiceBeat,SLUICE} from './sluice.mjs?v=valley17';
 import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaApproachPoint} from './valley-interaction.mjs?v=sawaneQuality1';
@@ -300,7 +300,7 @@ function syncPartyRig(reset=true){
  }
  if(!partyRig){
   if(zone==='tenyo'&&stage.shirotae?.isReady())partyRig=stage.shirotae;
-  else partyRig=mountShirotae(scene,stage.height,renderer.isSoftware,{party:true});
+  else partyRig=mountShirotae(scene,battleFloor,renderer.isSoftware,{party:true});
  }
  partyRig.setPartyMode(true);stage?.setShirotaeActive?.(false);scene.add(partyRig.root);
  if(reset){
@@ -1086,6 +1086,20 @@ statusPanel.addEventListener('close',()=>{
  if(previousRoom)previousRoom.release();
  else if(cinema==='off')statusButton.focus({preventScroll:true});
 });
+const openingStatus=$('opening-status');
+function showOpeningStatus(message){
+ setRubyText(openingStatus,message);openingStatus.hidden=!message;
+}
+const openingLaunch=createOpeningLaunchGate(()=>game.dataset.ready==='true',()=>{
+ showOpeningStatus('読み込み中です。準備ができ次第、開始します。');
+ resumeButton.disabled=continueButton.disabled=$('opening-start').disabled=true;
+});
+function launchFromTitle(action){
+ if(cinema!=='waiting')return;
+ openingLaunch.request(()=>{
+  showOpeningStatus('');refreshResume();$('opening-start').disabled=false;action();
+ });
+}
 function refreshResume(){
  const slot=loadSuspend(browserStorage(),gardenOpen);
  resumeButton.disabled=!slot;
@@ -1141,12 +1155,14 @@ suspendButton.onclick=()=>{
 function resumeJourney(read){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
  const slot=read(browserStorage());if(!slot){refreshResume();return;}
- applyCheckpoint(slot);endOpening();
+ try{applyCheckpoint(slot);}
+ catch(error){console.error('Could not restore saved journey',error);showOpeningStatus('再開できませんでした。中断データは残っています。ページを再読み込みしてください。');refreshResume();return;}
+ endOpening();
  if(slot.rescueLoss!==undefined)wakeAtInn(innCheckpoint(lastInn),slot.rescueLoss);
  else if(slot.interior&&lakeRooms.open(slot.interior.id,{zone,interior:slot.interior,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=slot.interior.id;}
 }
-resumeButton.onclick=()=>resumeJourney(storage=>loadSuspend(storage,gardenOpen));
-continueButton.onclick=()=>resumeJourney(loadRecord);
+resumeButton.onclick=()=>launchFromTitle(()=>resumeJourney(storage=>loadSuspend(storage,gardenOpen)));
+continueButton.onclick=()=>launchFromTitle(()=>resumeJourney(loadRecord));
 window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
 function startOpening(){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
@@ -1158,7 +1174,7 @@ function endOpening(){
  showAreaArrival();
  clear();first=true;shadow.visible=true;actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;transfer?.update(0,0,reduce);
 }
-$('opening-start').onclick=startOpening;
+$('opening-start').onclick=()=>launchFromTitle(startOpening);
 $('opening-skip').onclick=endOpening;
 if(openingPick){game.dataset.cinema='waiting';opening.hidden=false;opening.dataset.state='waiting';refreshResume();}
 
@@ -1437,7 +1453,7 @@ async function useDisplay(want3d){
  if(frameProbe)game.dataset.eyePaint=use3D&&hero3d.root.userData.eyePaint?'source':'baked';
  if(frameProbe){frameProbe.length=0;delete game.dataset.medianFrame;delete game.dataset.p90Frame;}
 }
-await useDisplay(heroDefault==='3d').catch(e=>{$('status').textContent='緋月の素材を読み込めませんでした。再読み込みしてください。';throw e;});
+await useDisplay(heroDefault==='3d').catch(e=>{$('status').textContent='緋月の素材を読み込めませんでした。再読み込みしてください。';showOpeningStatus('緋月の素材を読み込めませんでした。ページを再読み込みしてください。');throw e;});
 
 const valleyLook=scene.userData;
 game.dataset.nature=naturePreview||sawaneScenery?natureMode:
@@ -1447,6 +1463,8 @@ game.dataset.nature=naturePreview||sawaneScenery?natureMode:
  valleyLook.sawaneComposed?'sawane-composed':valleyLook.sawanePainted?'sawane-painted':'original';
 screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
+// Drain only after the remaining module initializers have finished.
+queueMicrotask(()=>openingLaunch.flush());
 if(tenyoPreview){const recruitQA=frameProbe&&new URLSearchParams(location.search).get('windStory')==='1';applyCheckpoint({zone:'tenyo',...(recruitQA?{x:SHIROTAE_POSITION.x,z:SHIROTAE_POSITION.z+.9,face:[0,-1]}:SHRINE_START),gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss'],...(recruitQA?{earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,lakeCrossed:true,windFlags:1,handled:['mizuchi-boss','earth-guardian']}: {})});endOpening();}
 if(earthPreview){
  const healed=earthPreview.endsWith('healed'),movie=earthPreview==='earth-repair',bond=earthPreview==='earth-bond',cave=movie||bond||earthPreview.startsWith('earth-cave'),world=earthPreview.startsWith('earth-field')||earthPreview==='earth-mine';

@@ -66,6 +66,29 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   // the actual healer, while the debug session leaves the normal save intact.
   await page.setViewportSize({width:393,height:852});
   const originalSave=await page.evaluate(()=>localStorage.getItem('hanachigiri:story:suspend'));
+  // A joined party can return all the way to Sawane. Recreating the game
+  // from its outside checkpoint must initialize Shirotae with the common
+  // valley ground-height callback, not a missing map-specific stage.height.
+  // Hold the hero asset to reproduce the loading-time title tap as well.
+  const valleySave={...JSON.parse(originalSave),zone:'valley',x:5.44,z:-7.94,face:[0,-1]};delete valleySave.interior;
+  await page.evaluate(data=>localStorage.setItem('hanachigiri:story:suspend',JSON.stringify(data)),valleySave);
+  let releaseHero;const delayedHero=new Promise(resolve=>{releaseHero=resolve});
+  const holdHero=async route=>{await delayedHero;await route.continue();};
+  await page.route('**/hizuki-c2-mesh.bin',holdHero);
+  try{
+   await page.goto(base+'game/index.html?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});
+   await page.locator('#opening-resume:not([disabled])').waitFor({timeout:120000});
+   assert.notEqual(await page.locator('#game').getAttribute('data-ready'),'true');
+   await page.locator('#opening-resume').tap();
+   assert.ok(await page.locator('#opening-status').isVisible(),'queued choice gives visible feedback');
+   releaseHero();
+   await page.locator('#game[data-ready=true][data-zone=valley][data-cinema=done]').waitFor({timeout:120000});
+   await page.waitForFunction(()=>{try{return JSON.parse(document.querySelector('#game').dataset.partyShirotae).ready===true;}catch{return false;}},{},{timeout:90000});
+   assert.equal(await page.locator('#game').getAttribute('data-x'),'5.44');
+   await page.screenshot({path:'test-results/'+name+'-party-sawane-resume.png'});
+   assert.deepEqual(errors,[]);
+  }finally{releaseHero();await page.unroute('**/hizuki-c2-mesh.bin',holdHero);}
+  await page.evaluate(data=>localStorage.setItem('hanachigiri:story:suspend',data),originalSave);
   await page.goto(base+'game/index.html?debug=1&enemy=frog&party=1&rank=9&roll=hit&qa=1&graphics=balanced');
   await page.locator('#debug-launch-button').tap({timeout:120000});
   await page.locator('#game[data-encounter-state=ready]').waitFor({timeout:120000});

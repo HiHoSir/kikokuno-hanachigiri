@@ -53,6 +53,9 @@ test('actual rendered Sawane scene obstacles clear the whole elderly patrol loop
   for(const soft of [true,false]){
    const scene=new T.Scene();scene.userData.sawaneGarden=true;scene.userData.sawaneFarm=true;scene.userData.sawaneBunds=true;
    const stage=build(scene,soft,true,elders,true,true);
+   const {surfaceHeight,terrainGrid}=await import('../../game/foundation.mjs');
+   assert.equal(typeof stage.height,'function','every region, including Sawane, exposes the same surface-height contract');
+   for(const [x,z] of [[5.44,-7.94],[8.05,-7.65],[8.05,-6.85],[1.8,-8.5]])assert.equal(stage.height(x,z),surfaceHeight(x,z,terrainGrid(soft)));
    for(const config of Object.values(ELDER_ROUTINES))for(let i=0;i<config.route.length;i++){
     const a=config.route[i],b=config.route[(i+1)%config.route.length];
     for(let j=0;j<=80;j++){

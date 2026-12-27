@@ -61,3 +61,17 @@ export function sampleOpening(t,aspect){
  return {id:shot.id,showHero:last&&arrival.reveal>0,arrival,portal,eye,focus,fade:clamp(fade),finished:t>=openingDuration,
   line:(last?(t>15.38&&t<18.1):(u>.24&&u<.96))?shot.line:'',title:shot.id==='fields'&&u>.20&&u<.87};
 }
+
+// A title button can become available before all model assets finish loading.
+// Keep exactly one chosen action and execute it when the engine is ready.
+export function createOpeningLaunchGate(isReady,onPending=()=>{}){
+ let next=null;
+ return {
+  request(action){
+   if(next)return 'pending';
+   if(!isReady()){next=action;onPending();return 'queued';}
+   action();return 'launched';
+  },
+  flush(){if(!next||!isReady())return false;const action=next;next=null;action();return true;}
+ };
+}

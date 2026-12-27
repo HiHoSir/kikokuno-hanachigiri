@@ -29,6 +29,7 @@ h1 small{font-size:.54em;font-weight:normal;opacity:.76;white-space:nowrap}
 .title-menu{display:grid;gap:.65rem;width:min(15.5rem,71vw);pointer-events:auto}
 .title-menu button{color:#fff2cd;letter-spacing:.16em;background:#1a2a21e6;border-color:#e1cd9ea6;font-size:clamp(1rem,3.8vmin,1.18rem);box-shadow:0 3px 14px #05130b8a}
 .title-menu button:not(:disabled):hover{background:#514d32}
+.title-menu #opening-status{font-size:.84rem;line-height:1.6;margin:.15rem 0 0;padding:.3rem .55rem;background:#1a2a21e6;border-radius:.25rem;text-align:center}.title-menu #opening-status[hidden]{display:none}
 .title-menu button:disabled{background:#1b2824c7;color:#d5d4bab0;border-color:#b3b39770;cursor:default}
 .title-audio{display:flex;gap:.4rem;pointer-events:auto;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(13px,env(safe-area-inset-right))}.title-audio button{font-size:.78rem;letter-spacing:.09em}
 #opening[data-state=playing] .opening-choice{display:none}
