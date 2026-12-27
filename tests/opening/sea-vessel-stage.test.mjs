@@ -32,10 +32,12 @@ test('inner ship can cross the actual inner sea but cannot reach the offshore tr
  assert.ok(canNavigateVessel(VESSELS.outer,{x:245,z:53},{partySize:4,terrain:reef}));
  assert.ok(!canNavigateVessel(VESSELS.outer,{x:245,z:53},{partySize:4,terrain:rock}));
 });
-test('a real distant moored ship fits the approved bridge horizon view in both orientations',()=>{
+test('the offshore ship is a faint horizon-scale silhouette in both orientations',()=>{
  const scene=new T.Scene(),s=mountOffshoreKaisen(scene,{convert:toContinuousWorld,seaY:-.3});scene.updateMatrixWorld(true);
  const p=toContinuousWorld(OFFSHORE_KAISEN);assert.ok(Math.hypot(s.root.position.x-p.x,s.root.position.z-p.z)<.001);
  const mid=toContinuousWorld({x:(WIND_BRIDGE.a.x+WIND_BRIDGE.b.x)/2,z:(WIND_BRIDGE.a.z+WIND_BRIDGE.b.z)/2});
+ assert.ok(Math.hypot(p.x-mid.x,p.z-mid.z)>=100,'move the real site at least 100m offshore');
+ for(let t=.08;t<=1;t+=.01){const a=mid.x+(p.x-mid.x)*t+85,b=mid.z+(p.z-mid.z)*t+175;assert.equal(atlasTerrain(a,b,5).kind,'sea','clear ocean sightline');}
  for(const aspect of [852/393,393/852]){
   const frame=roadsideExplorationFrame(mid,()=>WIND_BRIDGE.y,aspect,'world');
   assert.ok(frame.bridgeWeight>.98);
@@ -46,7 +48,7 @@ test('a real distant moored ship fits the approved bridge horizon view in both o
   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])sizes.push(new T.Vector3(x,y,z).project(camera));
   const w=Math.max(...sizes.map(q=>q.x))-Math.min(...sizes.map(q=>q.x));
   const h=Math.max(...sizes.map(q=>q.y))-Math.min(...sizes.map(q=>q.y));
-  assert.ok(w>.035&&w<(aspect<.75?.62:.20)&&h<.19,'small distant boat without altering portrait camera');
+  assert.ok(w>.015&&w<(aspect<.75?.25:.085)&&h<.09,'small distant boat without altering portrait camera');
  }
  s.update(4);assert.ok(Math.abs(s.root.position.y+.3)<.09);
 });

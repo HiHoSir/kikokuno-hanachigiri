@@ -1,4 +1,4 @@
-import {VESSELS} from './sea-vessel-stage.mjs?v=offshoreKaisen1';
+import {VESSELS} from './sea-vessel-stage.mjs?v=offshoreHorizon2';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';

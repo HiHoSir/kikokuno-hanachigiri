@@ -7,7 +7,7 @@ export const VESSELS=Object.freeze({
  outer:Object.freeze({id:'outer-iron-shod-sail',capacity:4,outerSea:true,reinforced:true,length:8.6,width:3.1})
 });
 export const INNER_SEA=Object.freeze({west:232.6,east:263.0,north:43.0,south:67.0});
-export const OFFSHORE_KAISEN=Object.freeze({id:'offshore-kaisen',x:156.4,z:69.8,yaw:.28,requiredVessel:VESSELS.outer.id});
+export const OFFSHORE_KAISEN=Object.freeze({id:'offshore-kaisen',x:109.5,z:27.3,yaw:.28,requiredVessel:VESSELS.outer.id});
 // The shipyard switch is a later main-story event, not a secret-specific flag.
 export const mainVesselUpgrade=({windBond=false,fireResolved=false,shipyardEvent=false}={})=>!!(windBond&&fireResolved&&shipyardEvent);
 export function activeVessel({windBond=false,shipUpgraded=false}={}){
