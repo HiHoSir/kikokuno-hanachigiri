@@ -1,4 +1,4 @@
-import {VESSELS} from './sea-vessel-stage.mjs?v=offshoreHorizon2';
+import {VESSELS} from './sea-vessel-stage.mjs?v=worldOutline1';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
@@ -142,6 +142,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   let repairRows=null;
   if(hasLand){
    const landGeom=geom(pos,rgb,true),landMesh=new T.Mesh(landGeom,landMaterial);
+   landMesh.userData.outlineIslands=[...new Set(samples.map(t=>t.outlineIsland).filter(Boolean))];
    group.add(landMesh);
    // Cache only the vertices affected by the real fissure. No scene redraw
    // pass and no per-frame sampling of the whole world.
@@ -164,7 +165,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    for(let k=0;k<idx.length;k+=3)if([idx[k],idx[k+1],idx[k+2]].some(i=>samples[i].kind==='lake'))lakeIndexes.push(idx[k],idx[k+1],idx[k+2]);
    if(lakeIndexes.length){const wg=geom(flat,colors,false);wg.setAttribute('shoreInfo',new T.Float32BufferAttribute(Array.from({length:flat.length/3},()=>[0,2,1]).flat(),3));wg.setIndex(lakeIndexes);const water=new T.Mesh(wg,waterMaterial);water.renderOrder=2;group.add(water);}
   }
-  if(hasSea){
+  if(hasSea&&model.chunkWater?.(i,j)!==false){
    const coastGeo=geom(waterPos,waterRGB,false);coastGeo.setAttribute('shoreInfo',new T.Float32BufferAttribute(shoreInfo,3));
    const coast=new T.Mesh(coastGeo,waterMaterial);coast.name='world-coastal-water';coast.renderOrder=2;group.add(coast);
    // Use precisely the same rendered terrain triangles. Spray is present

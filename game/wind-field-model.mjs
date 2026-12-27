@@ -1,4 +1,5 @@
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=offshoreHorizon2';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=worldOutline1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=worldOutline1';
 import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
@@ -6,7 +7,7 @@ import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=partyPolish1';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
-import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=offshoreHorizon2';
+import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=worldOutline1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -71,8 +72,8 @@ export function windTerrain(x,z){
  const old=o?.s??-40;
  // On the neighbouring established island, sample the actual preserved data.
  // This terrain is reached through its existing map entrance, not a duplicate.
- const future=x>=245||z<30?A.terrain(x,z,2):null;
- if(future&&['forest','fire','east','light','south','southsmall','center'].includes(future.region)&&future.shore>signed&&future.shore>old)return {...future,road,bridge,region:'adjacent'};
+ const future=futureIslandTerrain(x,z);
+ if(future&&future.shore>signed&&future.shore>old)return future;
  const shore=Math.max(signed,old);
  const region=i>c?'wind':'corridor';
  if(old>0&&((joining&&x<=OLD_EDGE)||(!joining&&old>signed))){

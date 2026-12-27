@@ -1,21 +1,22 @@
-import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=offshoreHorizon2';
-import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=offshoreHorizon2';
-import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=offshoreHorizon2';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=worldOutline1';
+import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=worldOutline1';
+import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=worldOutline1';
+import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=worldOutline1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=offshoreHorizon2';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=worldOutline1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=partyPolish1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=partyPolish1';
 import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=partyPolish1';
-import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=offshoreHorizon2';
+import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=worldOutline1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=offshoreHorizon2';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=worldOutline1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=partyPolish1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=offshoreHorizon2';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=worldOutline1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -193,7 +194,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=offshoreHorizon2';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=worldOutline1';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=partyPolish1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
@@ -205,12 +206,19 @@ export function buildConnectedWind(scene,soft,atlas,west){
  // is retained beyond its first metre.
  const sample=(x,z)=>{
   const p=shift(point(x,z)),t=windFieldTerrain(p.x,p.z);
-  if(x<=edge)return {...t,x,z,y:oldHeight(x,z)};
+  if(x<=edge){
+   // The western terrain is already drawn by buildOverland. Render only
+   // real, unfinished islands in chunks on its ocean side.
+   if(t.outlineIsland)return {...t,x,z};
+   if(x<edge)return {...t,x,z,kind:'sea',shore:-40,y:SEA-4,forest:0,region:'sea',bridge:false};
+   return {...t,x,z,y:oldHeight(x,z)};
+  }
   return {...t,x,z};
  };
  const height=(x,z)=>{
-  if(x<=edge)return west.height(x,z);
   const p=shift(point(x,z));
+  if(futureIslandTerrain(p.x,p.z)?.shore>=0)return windGroundFloor(p);
+  if(x<=edge)return west.height(x,z);
   if(x>=edge+1)return windFloor(p);
   // Wind grid has 1m vertices. Match the old renderer's actual edge rather
   // than resampling the western side onto the new grid.
@@ -218,7 +226,10 @@ export function buildConnectedWind(scene,soft,atlas,west){
   return oldHeight(edge,z)*(1-f)+windFloor(shift(point(edge+1,z)))*f;
  };
  const model={...WIND_MODEL,bedrockPaint:windSurface,originX:ox,originZ:oz,treeGridX:ox,treeGridZ:oz,waterY:SEA,
-  delta:(a,b)=>a-b, includeChunk:(i)=>ox+i*WIND_MODEL.GRID_CHUNK>=edge,
+  delta:(a,b)=>a-b, includeChunk:(i,j)=>ox+i*WIND_MODEL.GRID_CHUNK>=edge||outlineChunkAt(i,j,WIND_MODEL.GRID_CHUNK),
+  // The existing west sea and the shared deep-sea plane are already there.
+  // Do not duplicate a coplanar water surface in new western ocean chunks.
+  chunkWater:(i)=>ox+i*WIND_MODEL.GRID_CHUNK>=edge,
   terrain:sample,floor:p=>height(p.x,p.z),
   BRIDGE:{...WIND_BRIDGE,a:loc(WIND_BRIDGE.a),b:loc(WIND_BRIDGE.b)},
   STRUCTURES:[...WIND_MODEL.STRUCTURES,...VILLAGE_FIELD_PROXIES].map(loc),LANDMARKS:WIND_MODEL.LANDMARKS.map(loc),
