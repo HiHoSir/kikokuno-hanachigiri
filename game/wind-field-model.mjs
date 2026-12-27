@@ -1,5 +1,6 @@
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=worldOutline1';
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=worldOutline1';
+import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=innerSea1';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=innerSea1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=innerSea1';
 import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
@@ -7,7 +8,7 @@ import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=partyPolish1';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
-import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=worldOutline1';
+import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=innerSea1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -116,6 +117,7 @@ export function windGroundFloor(p){
 export function windFloor(p){
  if(windBridgeAt(p))return WIND_BRIDGE.y;
  if(windPierAt(p))return WIND_PIER.y;
+ if(forestPierAt(p))return INNER_PORTS.forest.pier.y;
  return eastPortShrineSurface(p,windGroundFloor(p));
 }
 export const WIND_LANDMARKS=Object.freeze([
@@ -255,16 +257,16 @@ export const WIND_MODEL=Object.freeze({
 export const toWindAtlas=p=>({...p,x:p.x+WEST_REGION_OFFSET.x,z:p.z+WEST_REGION_OFFSET.z});
 export const toContinuousWorld=p=>({...p,x:p.x-WEST_REGION_OFFSET.x,z:p.z-WEST_REGION_OFFSET.z});
 export const inWindRegion=p=>p.x>=WORLD_EAST_LIMIT;
-export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false){
+export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forestUnlocked=false){
  if(overlandWalkable(x,z,r,false,resolved))return true;
  if(x<WORLD_EAST_LIMIT-.25||!crossed||!resolved)return false;
  const p=toWindAtlas({x,z});
- return windWalkable(p.x,p.z,r);
+ return windWalkable(p.x,p.z,r)||(forestUnlocked&&forestLandingWalkable(p,r,q=>windTerrain(q.x,q.z)));
 }
-export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false){
+export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false,forestUnlocked=false){
  const mag=Math.hypot(u,v);if(!mag||!Number.isFinite(len)||len<=0)return 0;u/=mag;v/=mag;
  const n=Math.max(1,Math.ceil(len/.095)),dx=u*len/n,dz=v*len/n;let d=0;
- const ok=(x,z)=>continuousWalkable(x,z,.16,crossed,resolved)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
+ const ok=(x,z)=>continuousWalkable(x,z,.16,crossed,resolved,forestUnlocked)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
  for(let i=0;i<n;i++){let x=p.x+dx,z=p.z+dz;if(!ok(x,z)){if(dx&&ok(x,p.z))z=p.z;else if(dz&&ok(p.x,z))x=p.x;else break;}
   d+=Math.hypot(x-p.x,z-p.z);Object.assign(p,{x,z});}
  return d;

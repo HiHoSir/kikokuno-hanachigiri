@@ -1,5 +1,5 @@
 import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
-import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=worldOutline1';
+import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=innerSea1';
 import {setRubyText} from './furigana.mjs?v=windShop2';
 
 export const ARRIVAL_CAPTION_MS=2350;
@@ -10,7 +10,7 @@ const areaNames={
 };
 export function areaCaptionName(zone,point={}){
  if(zone==='world'&&inWindRegion(point))return areaCaptionName('windfield',toWindAtlas(point));
- if(zone==='windfield'&&Number.isFinite(point.x)&&Number.isFinite(point.z)){if(windBridgeAt(point))return '風鳴き橋';if(windTerrain(point.x,point.z).region==='wind')return '空鏡島';}
+ if(zone==='windfield'&&Number.isFinite(point.x)&&Number.isFinite(point.z)){if(windBridgeAt(point))return '風鳴き橋';const t=windTerrain(point.x,point.z);if(t.region==='wind')return '空鏡島';if(t.outlineIsland==='forest')return '雫森の島';}
  if(zone==='lake'){
   if(point.x>17)return '湖の対岸';
   if(point.x<-24)return '蛟の淵';

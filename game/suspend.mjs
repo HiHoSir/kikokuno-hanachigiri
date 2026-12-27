@@ -1,8 +1,9 @@
-import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=worldOutline1';
+import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=innerSea1';
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=innerSea1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=worldOutline1';
-import {windWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=worldOutline1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=innerSea1';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=innerSea1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=partyPolish1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
 import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
@@ -19,7 +20,7 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=partyPolish1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=worldOutline1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=innerSea1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -30,9 +31,17 @@ const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overla
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==1)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,earthBriefed,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior,windFlags,shirotaeProgress}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,earthBriefed,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior,windFlags,shirotaeProgress,innerSail,innerVesselDock}=record;
  let {x,z}=record;
- const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>continuousWalkable(x,z,.16,lakeCrossed,earthResolved):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined)):checks.get(zone);
+ const seaPermit=Boolean(windFlags&WIND_FLAGS.bond);
+ if(innerVesselDock!==undefined&&(!seaPermit||!['wind','forest'].includes(innerVesselDock)))return null;
+ let sailingFoot=null;
+ if(innerSail!==undefined){
+  if(!seaPermit||zone!=='world'||interior||rescueLoss!==undefined||!innerHullClear(innerSail,p=>windTerrain(p.x,p.z),(windFlags&WIND_FLAGS.joined)?2:1))return null;
+  sailingFoot=toContinuousWorld(innerBoatFrame(innerSail).hero);
+  if(Math.hypot(sailingFoot.x-x,sailingFoot.z-z)>.02)return null;
+ }
+ const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>sailingFoot?Math.hypot(sailingFoot.x-x,sailingFoot.z-z)<.02:continuousWalkable(x,z,.16,lakeCrossed,earthResolved,seaPermit):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined)):checks.get(zone);
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(restore&&lakeCrossed&&earthResolved&&(zone==='windfield'||zone==='world'&&x>=64.75)&&!walkable(x,z)){
   const safe=restoreWindRoadPosition({x,z},zone==='windfield');if(safe)({x,z}=safe);
@@ -135,10 +144,11 @@ function validate(record,restore=false,garden=false){
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>CARRY_LIMIT))return null;
  if(combatVitals?.inventory!==undefined&&(!validInventory(combatVitals.inventory)||combatVitals.items!==countItem(combatVitals,'hizuki','dumpling')))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(windFlags?{windFlags}:{}),...(joined?{shirotaeProgress:{...shirotaeProgress}}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],...(innerSail?{innerSail:{x:innerSail.x,z:innerSail.z,yaw:innerSail.yaw}}:{}),...(innerVesselDock==='forest'?{innerVesselDock}:{}),gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(windFlags?{windFlags}:{}),...(joined?{shirotaeProgress:{...shirotaeProgress}}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 // Migrate only old outdoor coordinates and retired room IDs, never grant a story flag.
 export function migrateBridgeVillageSave(record,journey=false){
+ if(record?.innerSail!==undefined)return record;
  if(record?.zone==='east-port'&&record.lakeCrossed&&record.earthResolved&&Number.isFinite(record.x)&&Number.isFinite(record.z)){
   const door=roomExteriorPoint('east-port',record.interior?.id);
   if(door)return {...record,...door};
