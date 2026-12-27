@@ -1,25 +1,26 @@
-import {forestLandmarkBlocks} from './forest-region.mjs?v=yakusugi1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=yakusugi1';
-import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=yakusugi1';
-import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=yakusugi1';
-import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=yakusugi1';
-import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=yakusugi1';
-import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=yakusugi1';
+import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=marineCoast1';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=marineCoast1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=marineCoast1';
+import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=marineCoast1';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=marineCoast1';
+import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=marineCoast1';
+import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=marineCoast1';
+import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=marineCoast1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=yakusugi1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=marineCoast1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=partyPolish1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=partyPolish1';
 import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=partyPolish1';
-import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=yakusugi1';
+import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=marineCoast1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=yakusugi1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=marineCoast1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
-import {regionalGroundSample} from './sawane-regional-art.mjs?v=partyPolish1';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=marineCoast1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=yakusugi1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=marineCoast1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -44,11 +45,16 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0}){
  for(let i=Math.floor(x0/WIND_ROCK_SPACING);i<=Math.ceil(x1/WIND_ROCK_SPACING);i++)for(let j=Math.floor(z0/WIND_ROCK_SPACING);j<=Math.ceil(z1/WIND_ROCK_SPACING);j++){
   const q=windRockSite(i,j);if(q&&owns(q.x,q.z))rocks.push(q);
  }
+ const ms=MARINE_STONE_SPACING;
+ for(let i=Math.floor(x0/ms);i<=Math.ceil(x1/ms);i++)for(let j=Math.floor(z0/ms);j<=Math.ceil(z1/ms);j++){
+  const q=marineShoreStoneSite(i,j,p=>windTerrain(p.x,p.z));if(q&&owns(q.x,q.z)&&windTerrain(q.x,q.z).region!=='preserved')rocks.push({...q,y:windGroundFloor(q)-.11});
+ }
+ for(const q of marineReefRocks())if(owns(q.x,q.z)&&q.x>=150)rocks.push({...q,y:windGroundFloor(q)-.14});
  if(rocks.length)group.add(placeLibrary(inkRockLibrary(),rocks,soft,'wind-coastal-rocks'));
  for(let i=Math.floor(x0/step);i<=Math.ceil(x1/step);i++)for(let j=Math.floor(z0/step);j<=Math.ceil(z1/step);j++){
   const x=(i+.25+.5*hash(i,j))*step,z=(j+.25+.5*hash(j+55,i))*step;if(!owns(x,z))continue;
   const t=windTerrain(x,z);
-  if((t.region==='forest'&&forestLandmarkBlocks({x,z},.15))||stopClearance({x,z})||!['corridor','wind','forest'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65)continue;
+  if(!marinePlantAllowed(x,z,t.shore)||(t.region==='forest'&&forestLandmarkBlocks({x,z},.15))||stopClearance({x,z})||!['corridor','wind','forest'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65)continue;
   const gx=windTerrain(x+.6,z).y-windTerrain(x-.6,z).y,gz=windTerrain(x,z+.6).y-windTerrain(x,z-.6).y;
   const rock=naturalBedrock({x:x-WEST_REGION_OFFSET.x,z:z-WEST_REGION_OFFSET.z,y:t.y,dx:gx/1.2,dz:gz/1.2,road:t.road,shore:t.shore,color:C(0x6b8552)}).rock;
   if(rock>.67||hash(i+62,j)>.49+.44*t.forest||grass.p.length/3>(soft?4200:6500))continue;
@@ -59,7 +65,7 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0}){
    // the clusters rather than paving the terrain with evenly spaced cards.
    for(let k=0;k<3;k++){
     const X=x+(hash(k,i+j)-.5)*1.05,Z=z+(hash(j+k,i)-.5)*1.05,q=windTerrain(X,Z);
-    if((q.region==='forest'&&forestLandmarkBlocks({x:X,z:Z},.15))||q.kind!=='land'||q.road<1.45||q.shore<.62||stopClearance({x:X,z:Z}))continue;
+    if(!marinePlantAllowed(X,Z,q.shore)||(q.region==='forest'&&forestLandmarkBlocks({x:X,z:Z},.15))||q.kind!=='land'||q.road<1.45||q.shore<.62||stopClearance({x:X,z:Z}))continue;
     const kind=t.region==='forest'?(k===0?'shrub':k===1?'fern':'sorrel'):leafy?(k===0?'shrub':'fern'):k===2&&hash(i+8,j)>.74?'sorrel':'susuki';
     const h=(leafy?.43:.43)+.44*hash(k,j+i*2);
     (t.region==='forest'?forestPainted:painted).push({kind,x:X,y:windFloor({x:X,z:Z})-.025,z:Z,h:t.region==='forest'?h*1.15:h,seed:hash(i+k,j)*6.28});
@@ -89,7 +95,7 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0}){
   for(let k=0;k<4;k++){
    const before=grass.p.length;
    const X=x+(hash(k,i+j)-.5)*.66,Z=z+(hash(j+k,i)-.5)*.66,h=.24+.43*hash(k,i*4+j),y=windFloor({x:X,z:Z})-.025;
-   if(windTerrain(X,Z).road<1.35||windTerrain(X,Z).kind!=='land')continue;
+   if(!marinePlantAllowed(X,Z,windTerrain(X,Z).shore)||windTerrain(X,Z).road<1.35||windTerrain(X,Z).kind!=='land')continue;
    const angle=-.58+hash(k+22,j)*.85,ux=Math.cos(angle),uz=Math.sin(angle),w=.035+hash(j,k)*.02;
    const base=[X,y,Z],mid=[X+ux*h*.27,y+h*.51,Z+uz*h*.27],tip=[X+ux*h*.74,y+h*.93,Z+uz*h*.74],m=C([0x7c8952,0x899c61,0x9eaa71][k%3]);
    for(const s of [-1,1]){const edge=[mid[0]-uz*w*s,mid[1],mid[2]+ux*w*s];face(grass,base,edge,mid,m);face(grass,mid,edge,tip,m.clone().multiplyScalar(.86));}
@@ -205,8 +211,8 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=yakusugi1';
-import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=partyPolish1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=marineCoast1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=marineCoast1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
  const edge=WORLD_EAST_LIMIT;
@@ -237,7 +243,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   const f=x-edge;
   return oldHeight(edge,z)*(1-f)+windFloor(shift(point(edge+1,z)))*f;
  };
- const model={...WIND_MODEL,bedrockPaint:windSurface,originX:ox,originZ:oz,treeGridX:ox,treeGridZ:oz,waterY:SEA,
+ const model={...WIND_MODEL,bedrockPaint:windSurface,marineOffset:WEST_REGION_OFFSET,originX:ox,originZ:oz,treeGridX:ox,treeGridZ:oz,waterY:SEA,
   delta:(a,b)=>a-b, includeChunk:(i,j)=>ox+i*WIND_MODEL.GRID_CHUNK>=edge||outlineChunkAt(i,j,WIND_MODEL.GRID_CHUNK),
   // The existing west sea and the shared deep-sea plane are already there.
   // Do not duplicate a coplanar water surface in new western ocean chunks.

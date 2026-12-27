@@ -1,4 +1,5 @@
-import {VESSELS} from './sea-vessel-stage.mjs?v=yakusugi1';
+import {marineCoastPaint} from './marine-coast.mjs?v=marineCoast1';
+import {VESSELS} from './sea-vessel-stage.mjs?v=marineCoast1';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
@@ -126,22 +127,25 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   const x0=originX+i*step,z0=originZ+j*step,x1=Math.min(originX+WORLD_WIDTH,x0+step),z1=Math.min(originZ+WORLD_HEIGHT,z0+step),dx=(x1-x0)/N,dz=(z1-z0)/N;
   const group=new T.Group(),pos=[],rgb=[],soil=[],cover=[],bedrock=[],waterPos=[],waterRGB=[],shoreInfo=[],idx=[],samples=[];
   let hasLand=false,hasSea=false;
-  for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){const x=x0+l*dx,z=z0+k*dz,t=terrain(x,z,stage);samples.push(t);hasLand ||= t.shore>0;hasSea ||= t.shore>-8&&t.shore<3;}
+  for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){const x=x0+l*dx,z=z0+k*dz,t=terrain(x,z,stage);samples.push(t);hasLand ||= t.shore>0||Boolean(t.reefFeature);hasSea ||= t.shore>-8&&t.shore<3||Boolean(t.reefFeature);}
   for(let k=0;k<=N;k++)for(let l=0;l<=N;l++){
    const n=k*(N+1)+l,t=samples[n],x=x0+l*dx,z=z0+k*dz;
    const ax=samples[k*(N+1)+Math.max(0,l-1)].y,bx=samples[k*(N+1)+Math.min(N,l+1)].y,az=samples[Math.max(0,k-1)*(N+1)+l].y,bz=samples[Math.min(N,k+1)*(N+1)+l].y;
    const gx=model.bedrockPaint&&(l===0||l===N)?(terrain(x+dx,z,stage).y-terrain(x-dx,z,stage).y)/(2*dx):(bx-ax)/(2*dx);
    const gz=model.bedrockPaint&&(k===0||k===N)?(terrain(x,z+dz,stage).y-terrain(x,z-dz,stage).y)/(2*dz):(bz-az)/(2*dz);
    const base=model.groundPaint?.(t,x,z)??groundColor(t,gx,gz);
-   const {color,soil:sp,cover:f,rock=0}=model.bedrockPaint?.(t,x,z,gx,gz,base)??base;
+   const natural=model.bedrockPaint?.(t,x,z,gx,gz,base)??base;
+   const at=model.marineOffset?{...t,x:x+model.marineOffset.x,z:z+model.marineOffset.z}:t;
+   const {color,soil:sp,cover:f,rock=0}=regional&&t.region!=='preserved'?marineCoastPaint(at,gx,gz,natural):natural;
    pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);bedrock.push(rock);
-   waterPos.push(x,waterY,z);shoreInfo.push(waterY-t.y,1,Math.max(.15,Math.hypot(gx,gz)));const wc=lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
+   waterPos.push(x,waterY,z);shoreInfo.push(waterY-t.y,1,Math.max(.15,Math.hypot(gx,gz)));const wc=t.reefFeature?lerp(C(0x6ba7a0),seaDeep,cl((waterY-t.y)/2.2)):lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }
   function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));if(model.bedrockPaint)g.setAttribute('bedrockPaint',new T.Float32BufferAttribute(bedrock,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
   let repairRows=null;
   if(hasLand){
    const landGeom=geom(pos,rgb,true),landMesh=new T.Mesh(landGeom,landMaterial);
+   landMesh.userData.marineReef=samples.some(t=>t.reefFeature);
    landMesh.userData.outlineIslands=[...new Set(samples.map(t=>t.outlineIsland).filter(Boolean))];
    group.add(landMesh);
    // Cache only the vertices affected by the real fissure. No scene redraw

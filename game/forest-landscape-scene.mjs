@@ -3,11 +3,11 @@ import {createForegroundClearance} from './foreground-clearance.mjs?v=foreground
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=yakusugi1';
+import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=marineCoast1';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
-import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,forestBridgeHeight,forestRoadAt,forestStreamAt} from './forest-region.mjs?v=yakusugi1';
+import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,forestBridgeHeight,forestRoadAt,forestStreamAt} from './forest-region.mjs?v=marineCoast1';
 const C=x=>new T.Color(x),quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),wood);m.name=name;return m;};

@@ -6,11 +6,11 @@ const v=(x,y,z)=>new T.Vector3(x,y,z),C=x=>new T.Color(x);
 const TAU=Math.PI*2, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const hash=(a,b=0)=>{const n=Math.sin(a*137.173+b*91.33+72.12)*43758.5453;return n-Math.floor(n);};
 class Batch{
- constructor(){this.p=[];this.c=[];this.i=[];this.uv=[];}
- vert(p,c,u=0,t=0){const n=this.p.length/3;this.p.push(p.x,p.y,p.z);this.c.push(c.r,c.g,c.b);this.uv.push(u,t);return n;}
+ constructor(){this.p=[];this.c=[];this.i=[];this.uv=[];this.moss=[];}
+ vert(p,c,u=0,t=0,mossCover=0){const n=this.p.length/3;this.p.push(p.x,p.y,p.z);this.c.push(c.r,c.g,c.b);this.uv.push(u,t);this.moss.push(mossCover);return n;}
  tri(a,b,c){this.i.push(a,b,c);}
  leaf(a,b,c,d,color){const k=this.vert(a,color.clone().multiplyScalar(.71));this.vert(b,color);this.vert(c,color.clone().multiplyScalar(1.12));this.vert(d,color.clone().multiplyScalar(.93));this.tri(k,k+1,k+2);this.tri(k,k+2,k+3);}
- mesh(name,material){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));g.setIndex(this.i);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();const m=new T.Mesh(g,material);m.name=name;return m;}
+ mesh(name,material){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));g.setAttribute('mossCover',new T.Float32BufferAttribute(this.moss,1));g.setIndex(this.i);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();const m=new T.Mesh(g,material);m.name=name;return m;}
 }
 const barkBase=C(0xe8dfd2),barkDark=C(0x988c7e),barkLight=C(0xf6f0e5),moss=C(0x9cae77);
 // Seamless narrow broken longitudinal fibers locally painted into a small
@@ -29,10 +29,23 @@ function barkGrain(){
  const texture=new T.DataTexture(pix,W,H,T.RGBAFormat);
  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true;return texture;
 }
-const barkTexture=typeof document==='undefined'?barkGrain():new T.TextureLoader().load(new URL('./assets/sacred-cedar-bark.webp?v=yakusugi1',import.meta.url).href);
+const barkTexture=typeof document==='undefined'?barkGrain():new T.TextureLoader().load(new URL('./assets/sacred-cedar-bark.webp?v=marineCoast1',import.meta.url).href);
 barkTexture.wrapS=barkTexture.wrapT=T.RepeatWrapping;barkTexture.colorSpace=T.SRGBColorSpace;barkTexture.anisotropy=4;
 const barkMat=celMaterial({vertexColors:true,side:T.DoubleSide,map:barkTexture});
-const cedarTexture=typeof document==='undefined'?null:new T.TextureLoader().load(new URL('./assets/sacred-cedar-sprig.webp?v=yakusugi1',import.meta.url).href);
+// Moss is embedded in the existing wood draw; its patch mask follows the
+// true root/branch surfaces rather than floating transparent decals.
+barkMat.customProgramCacheKey=()=> 'yakusugi-dense-moss-v1';
+barkMat.onBeforeCompile=shader=>{
+ shader.vertexShader='attribute float mossCover; varying float vMossCover;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMossCover=mossCover;');
+ shader.fragmentShader='varying float vMossCover;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float barkDetail=dot(diffuseColor.rgb,vec3(.28,.55,.17));
+ float mossGrain=.5+.5*sin(vMapUv.x*325.+vMapUv.y*183.)*sin(vMapUv.y*271.-vMapUv.x*157.);
+ float mossEdge=clamp(vMossCover+.12*sin(barkDetail*53.)+.15*(mossGrain-.5),0.,1.);
+ vec3 mossColor=mix(vec3(.049,.085,.016),vec3(.35,.44,.10),clamp(barkDetail*2.7+.17*mossGrain+.04,0.,1.));
+ diffuseColor.rgb=mix(diffuseColor.rgb,mossColor,smoothstep(.32,.86,mossEdge)*.86);
+ `);
+};
+const cedarTexture=typeof document==='undefined'?null:new T.TextureLoader().load(new URL('./assets/sacred-cedar-sprig.webp?v=marineCoast1',import.meta.url).href);
 if(cedarTexture){cedarTexture.colorSpace=T.SRGBColorSpace;cedarTexture.anisotropy=4;}
 const frondMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,alphaTest:.36,map:cedarTexture});
 const fiberMat=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -55,8 +68,16 @@ function tube(batch,raw,radii,{seed=1,sides=20,segments=18,groove=.13,root=false
    const pos=p.clone().addScaledVector(norm,RR);
    const vein=(ridge*.5+.5),grain=.5+.5*Math.sin(twist*25+t*.8+seed);
    let col=palette?palette.clone().multiplyScalar(.83+.23*vein):barkBase.clone().lerp(barkDark,clamp((.43-vein)*1.15+grain*.13)).lerp(barkLight,clamp((vein-.30)*.84));
-   if(!palette){const lobe=.5+.5*Math.sin(twist*4+seed+t*8),patch=clamp((lobe-.45)*2)*(root?.86:clamp(norm.y+.2)*.92+clamp(1-t*2.8)*.47);col.lerp(moss,clamp(patch*mossiness*1.3));}
-   row.push(batch.vert(pos,col,j/sides*tiles, t*length/3.3));
+   let mossCover=0;
+   if(!palette){
+    const lobe=.5+.5*Math.sin(twist*4+seed+t*8),fleck=.5+.5*Math.sin(twist*12+seed+t*17);
+    // roots remain thickly mossy, trunk's crevices carry it upwards,
+    // horizontal limbs have moist upper faces with irregular bare bark.
+    const groundMoss=root?.66+.29*Math.max(0,norm.y):seed===7?clamp(1.11-p.y*.102)*(.58+.52*lobe):clamp(norm.y+.13)*.97;
+    mossCover=clamp((groundMoss+.30*(lobe-.5)+.18*(fleck-.5))*mossiness*1.16);
+    col.lerp(moss,mossCover*.30);
+   }
+   row.push(batch.vert(pos,col,j/sides*tiles,t*length/3.3,mossCover));
   }
   if(i){const prev=rings[i-1];for(let j=0;j<sides;j++){const k=j+1;batch.tri(prev[j],prev[k],row[j]);batch.tri(row[j],prev[k],row[k]);}}
   rings.push(row);

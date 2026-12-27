@@ -1,9 +1,11 @@
+import {marineCoastPaint} from './marine-coast.mjs?v=marineCoast1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 import {contactShadeIndex} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=partyPolish1';
-import {geography,SEA,RETURN_FARM} from './overland.mjs?v=partyPolish1';
+import {geography,SEA,RETURN_FARM} from './overland.mjs?v=marineCoast1';
 import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=partyPolish1';
 
@@ -77,7 +79,8 @@ export function regionalGroundSample(area,x,z,shade=1){
  const facing=.99+.15*Math.tanh(dx*.49-dz*.74);
  out.multiplyScalar(facing*(.96+.14*(wash-.5)+.055*(fine-.5))*mix(shade,1,path*.25));
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:roadDist,shore:shoreDist,forest:ground.forest,soil:Math.max(path,damp*.60),protectedLand,moisture:Math.max(damp*.65,ground.moss*.50),color:out});
- return {rgb:[finish.color.r,finish.color.g,finish.color.b],mix:finish.soil,forest:finish.forest,rock:finish.rock};
+ const painted=area==='world'&&t.l>.15?marineCoastPaint({x:x+WEST_REGION_OFFSET.x,z:z+WEST_REGION_OFFSET.z,shore:t.s,y:t.y,kind:t.s>0?'land':'sea',reefFeature:t.reefFeature,road:roadDist},dx,dz,{...finish,cover:finish.forest}):{...finish,cover:finish.forest};
+ return {rgb:[painted.color.r,painted.color.g,painted.color.b],mix:painted.soil,forest:painted.cover,rock:painted.rock};
 }
 
 function rootShade(scene){

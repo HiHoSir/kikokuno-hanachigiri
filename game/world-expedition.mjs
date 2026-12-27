@@ -8,7 +8,7 @@ import {loadValleyTreeAtlas} from './sawane-valley-style.mjs';
 import {loadComposedCrowns} from './sawane-composed.mjs';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=partyPolish1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=partyPolish1';
+import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=marineCoast1';
 import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=partyPolish1';
 import {relativeMotion} from './view.mjs';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';

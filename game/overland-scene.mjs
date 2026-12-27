@@ -1,3 +1,5 @@
+import {marineCoastPaint,marinePlantAllowed,marineReefSurface,marineReefRocks,marineShoreStoneSite,MARINE_STONE_SPACING} from './marine-coast.mjs?v=marineCoast1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
@@ -14,15 +16,18 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=partyPolish1';
-import {buildOverlandNature} from './overland-nature.mjs?v=partyPolish1';
+import {buildOverlandNature} from './overland-nature.mjs?v=marineCoast1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
-import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=partyPolish1';
+import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=marineCoast1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
+const marineAt=(x,z,s)=>marinePlantAllowed(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z,s);
+const reefAt=(x,z)=>marineReefSurface(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z);
+
 const hash=(i,j)=>{const f=Math.sin(71.169*i+37.411*j)*43758.545;return f-Math.floor(f);};
 const Q=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const flat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
@@ -36,7 +41,7 @@ function fieldMargins(g,h){
   const [ax,az,rx,rz,kind]=pockets[i];
   for(let j=0;j<12;j++){
    const a=j*2.39996+i,f=Math.sqrt((j+.5)/12),x=ax+Math.cos(a)*rx*f,z=az+Math.sin(a)*rz*f,t=geography(x,z);
-   if(t.s<1.72||t.l<.45||t.pass.taper>.25||Math.min(t.road,t.east,t.side)<1.78||kind==='damp'&&t.l>3.2)continue;
+   if(!marineAt(x,z,t.s)||t.s<1.72||t.l<.45||t.pass.taper>.25||Math.min(t.road,t.east,t.side)<1.78||kind==='damp'&&t.l>3.2)continue;
    const y=h(x,z)-.016,size=(kind==='damp'?.24:.18)+.14*hash(i,j);
    for(let k=0;k<5;k++){
     const turn=a+k*2.4,w=kind==='damp'?.021:.041,l=size*(.86+.28*hash(k,j));
@@ -103,7 +108,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  const tiles=Array.from({length:nz},(_,j)=>Array.from({length:nx},(_,i)=>vertex(connected?Math.min(eastEdge,ox+i*step):ox+i*step,oz+j*step,true)));
  const emit=(target,u,v,w,i,j,isRestored)=>{
    const x=(u[0]+v[0]+w[0])/3,z=(u[2]+v[2]+w[2])/3,t=geography(x,z,false,isRestored);
-   if(t.s<-2.9)return;
+   if(t.s<-2.9&&!t.reefFeature&&![u,v,w].some(p=>reefAt(p[0],p[2])))return;
    const m=.5+.28*Math.sin(x*.24+z*.26)+.22*Math.cos(z*.48-x*.22);
    const g=col(ink?0x728956:0x789259).lerp(col(0xa6a96a),m);
    g.lerp(col(0x5d7555),C(t.foothill/3.6)*.77);
@@ -120,6 +125,10 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
     g.lerp(col(d<-.65?0x382d25:0x875238).lerp(col(0xb17b55),band*.5),C((.86-d)/.82));
    }
    g.multiplyScalar(.95+hash(i,j)*.095);
+   if(!regional&&t.l>.15){
+    const dx=(geography(x+.5,z,false,isRestored).y-geography(x-.5,z,false,isRestored).y),dz=(geography(x,z+.5,false,isRestored).y-geography(x,z-.5,false,isRestored).y);
+    g.copy(marineCoastPaint({x:x+WEST_REGION_OFFSET.x,z:z+WEST_REGION_OFFSET.z,shore:t.s,y:t.y,kind:t.s>0?'land':'sea',reefFeature:t.reefFeature,road:Math.min(t.road,t.side,t.east)},dx,dz,{color:g,soil:0,cover:0,rock:0}).color);
+   }
    if(rich)roadFace(target,[u,v,w],g,pathHue,p=>p.dirt);else face(target,u,v,w,g);
  };
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
@@ -151,11 +160,22 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   }
  }
  const scar=mesh(strata,flat);scar.name='world-fissure-rock-strata';scene.add(scar);
+ // Refine only the coastal tiles where the signed depth includes real
+ // shoals and reef peaks. The rest of the ocean remains the same mesh.
+ const coastalBedCache=new Map(),coastalBed=(x,z)=>{
+  const k=x+','+z;if(coastalBedCache.has(k))return coastalBedCache.get(k);
+  const h=overlandFloor(x,z,step,true);coastalBedCache.set(k,h);return h;
+ };
  for(let z=-70;z<121;z+=5)for(let x=-145;x<(connected?WORLD_EAST_LIMIT:100);x+=5){
-  if(shore(x+2.5,z+2.5)>5.5)continue;
-  const tint=col(0x759d97).lerp(col(0x568a93),C(-shore(x+2.5,z+2.5)/28)).multiplyScalar(.93+.12*hash(x,z));
-  const vertices=[[x,SEA,z],[x,SEA,z+5],[x+5,SEA,z+5],[x+5,SEA,z]];
-  if(regional)regionalWaterQuad(waters,vertices,'sea',(x,z)=>-shore(x,z));else Q(waters,...vertices,tint);
+  const d=shore(x+2.5,z+2.5);if(d>5.5)continue;
+  const fine=d>-5.7||[[-2.5,-2.5],[-2.5,2.5],[2.5,-2.5],[2.5,2.5],[0,0]].some(([u,v])=>reefAt(x+2.5+u,z+2.5+v));
+  const stride=fine?1.25:5;
+  for(let dz=0;dz<5;dz+=stride)for(let dx=0;dx<5;dx+=stride){
+   const X=x+dx,Z=z+dz;
+   const tint=col(0x759d97).lerp(col(0x568a93),C(-d/28)).multiplyScalar(.93+.12*hash(X,Z));
+   const vertices=[[X,SEA,Z],[X,SEA,Z+stride],[X+stride,SEA,Z+stride],[X+stride,SEA,Z]];
+   if(regional)regionalWaterQuad(waters,vertices,'sea',(x,z)=>reefAt(x,z)?Math.max(0,SEA-coastalBed(x,z))*3.4:-shore(x,z));else Q(waters,...vertices,tint);
+  }
  }
  for(let z=-28;z<-6;z+=.85)for(let x=-1;x<16;x+=.82){
   const d=deepLake(x+.41,z+.42);if(d>.56)continue;
@@ -165,9 +185,9 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  }
  addMeadowPockets(scene,[[-4,-12,4,2.8,82,1],[7,-10,4.2,3.2,97,0],[3.8,11.8,4.1,3.6,85,2],[13,7,3.8,4.2,80,2]],(x,z)=>{
   const t=geography(x,z);
-  return t.s>1.4&&t.l>1&&Math.min(t.road,t.side,t.east)>2.05?h(x,z):null;
+  return marineAt(x,z,t.s)&&t.s>1.4&&t.l>1&&Math.min(t.road,t.side,t.east)>2.05?h(x,z):null;
  });
- const localSea=waterFinish(mesh(waters,soft?flat:createSeaWater()),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';if(!soft)paintSeaShore(localSea,(x,z)=>overlandFloor(x,z,step,true),SEA);
+ const localSea=waterFinish(mesh(waters,soft?flat:createSeaWater()),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';if(!soft)paintSeaShore(localSea,coastalBed,SEA);
  // The inland lake has a real continuous bed. The wide sea does not:
  // keep its existing solid surface rather than blending against sky.
  const lakeDepth=(x,z,y=LAKE)=>Math.max(0,y-overlandFloor(x,z,step));
@@ -285,7 +305,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  }
  for(let i=0;i<(soft?288:448);i++){
   const x=-48+hash(i,1)*115,z=-55+hash(i,3)*77,t=geography(x,z);
-  if(t.s<2.7||t.l<1.38||Math.min(t.road,t.side,t.east)<2.0||worldCrackDist(x,z)<2.0||Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)<4.3||Math.hypot(x-EARTH_WORLD_GATE.x,z-EARTH_WORLD_GATE.z)<4.4||Math.hypot(x+3.45,z+18.8)<5.4||Math.hypot(x-9.1,z-16.3)<5.4)continue;
+  if(!marineAt(x,z,t.s)||t.s<2.7||t.l<1.38||Math.min(t.road,t.side,t.east)<2.0||worldCrackDist(x,z)<2.0||Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)<4.3||Math.hypot(x-EARTH_WORLD_GATE.x,z-EARTH_WORLD_GATE.z)<4.4||Math.hypot(x+3.45,z+18.8)<5.4||Math.hypot(x-9.1,z-16.3)<5.4)continue;
   if(x>-6&&x<9&&z<16&&z>-16&&hash(i,8)<.63)continue;
   if(trees.some(p=>Math.hypot(x-p.x,z-p.z)<1.53))continue;
   const distant=x<-25||x>WORLD_EAST_LIMIT||z<-28,k=['cedar','pine','cedar','maple','amber'][i%5],size=2.05+hash(i,2)*2.48;
@@ -310,6 +330,18 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   if(b.ridge>2.8&&b.l>2.2&&b.s>3&&trees.every(p=>Math.hypot(p.x-xx,p.z-zz)>1.65))
    trees.push({kind:i%3?'cedar':'pine',x:xx,z:zz,y:h(xx,zz)-.055,sx:H*.83,sy:H,sz:H*.92,angle:hash(i,95)*6.28,tone:.85});
  }
+ // Rocky shoreline slabs and exposed offshore reefs share the exact
+ // west-to-atlas origin used by the continuous world sampler.
+ const seaRockTerrain=p=>{const x=p.x-WEST_REGION_OFFSET.x,z=p.z-WEST_REGION_OFFSET.z,t=geography(x,z,false,true);return {x:p.x,z:p.z,kind:t.s>0&&t.l>0?'land':t.l<0?'lake':'sea',shore:t.s,y:t.y,road:Math.min(t.road,t.side,t.east),tidePool:t.tidePool};};
+ const ms=MARINE_STONE_SPACING;
+ for(let i=Math.floor((ox+WEST_REGION_OFFSET.x)/ms);i<=Math.ceil((eastEdge+WEST_REGION_OFFSET.x)/ms);i++)for(let j=Math.floor((oz+WEST_REGION_OFFSET.z)/ms);j<=Math.ceil((38+WEST_REGION_OFFSET.z)/ms);j++){
+  const p=marineShoreStoneSite(i,j,seaRockTerrain);if(!p)continue;
+  const x=p.x-WEST_REGION_OFFSET.x,z=p.z-WEST_REGION_OFFSET.z;if(x>=eastEdge)continue;
+  rocks.push({...p,x,z,y:h(x,z)-.11});solids.push({x,z,rx:p.rx,rz:p.rz});
+ }
+ for(const p of marineReefRocks().filter(p=>p.x<150)){
+  const x=p.x-WEST_REGION_OFFSET.x,z=p.z-WEST_REGION_OFFSET.z;rocks.push({...p,x,z,y:h(x,z)-.14});
+ }
  const forest=(regional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'overland-forest',{height:h,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>{const p=geography(x,z);return Math.min(p.road,p.side,p.east);}):undefined}):null)
   ??makeForestCards(trees,scene.userData.natureCards,'overland-forest')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),trees,soft,'overland-forest');
  forest.userData.natureCanopies=trees;
@@ -318,7 +350,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  scene.add(landmarkObjects,forest,bankRocks);
  if(regional)mountDenseForest(scene,{bounds:[-54,72,-58,22],spacing:2.4,limit:WOODLAND_LIMITS.world,seed:21,existing:trees,height:h,eligible:(x,z)=>{
   const t=geography(x,z,false,true);
-  return t.s>3.2&&t.l>2.2&&Math.max(t.hills,t.ridge,t.foothill)>3.0&&Math.min(t.road,t.side,t.east)>3.2&&worldCrackDist(x,z)>2.2&&t.mineRise<1.8&&!overlandWalkable(x,z,.16,false,true)&&[PASS_GATE,VILLAGE_GATE,EARTH_WORLD_GATE,CLAY_WORLD_GATE].every(p=>Math.hypot(x-p.x,z-p.z)>5.0);
+  return marineAt(x,z,t.s)&&t.s>3.2&&t.l>2.2&&Math.max(t.hills,t.ridge,t.foothill)>3.0&&Math.min(t.road,t.side,t.east)>3.2&&worldCrackDist(x,z)>2.2&&t.mineRise<1.8&&!overlandWalkable(x,z,.16,false,true)&&[PASS_GATE,VILLAGE_GATE,EARTH_WORLD_GATE,CLAY_WORLD_GATE].every(p=>Math.hypot(x-p.x,z-p.z)>5.0);
  }},'overland-dense-forest');
  if(regional){
   const margin=meshData();fieldMargins(margin,h);
@@ -331,7 +363,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  },trees,soft);
  addRegionalUnderstory(scene,[[-3,-13,5.3,3.3,24,'flower'],[10,-11,3.1,4.1,24,'reed'],[8,10,4.7,4,24,'fern'],[-12,0,5,4,20,'fern']],(x,z,kind)=>{
   const t=geography(x,z);
-  if(t.s<1.8||t.l<1.0||Math.min(t.road,t.side,t.east)<2.2||Math.hypot(x+3.45,z+18.8)<6||t.pass.taper>.2)return null;
+  if(!marineAt(x,z,t.s)||t.s<1.8||t.l<1.0||Math.min(t.road,t.side,t.east)<2.2||Math.hypot(x+3.45,z+18.8)<6||t.pass.taper>.2)return null;
   return kind==='reed'&&t.l>3.7?null:h(x,z);
  },soft);
  const ripples=meshData(), lines=[];

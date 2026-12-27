@@ -1,3 +1,5 @@
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
+import {marineTerrain} from './marine-coast.mjs?v=marineCoast1';
 import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
 import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=partyPolish1';
@@ -96,7 +98,8 @@ export function geography(x,z,legacy=false,restored=false){
  y+=mineRise;
  const crack=legacy||restored||s<0?0:1-ease(-.35,.48,worldCrackDist(x,z));
  y-=crack*4.8;
- return {s,l,road,side,east,hills,foothill,ridge,pass,y,crack,mineRise};
+ const marine=l<.15?null:marineTerrain({x:x+WEST_REGION_OFFSET.x,z:z+WEST_REGION_OFFSET.z,shore:s,y,kind:s>0?'land':'sea',road:Math.min(road,east,side)});
+ return {s,l,road,side,east,hills,foothill,ridge,pass,y:marine?.y??y,crack,mineRise,tidePool:marine?.tidePool??false,reefFeature:marine?.reefFeature??false};
 }
 export const overlandGrid=soft=>soft?.89:.66, overlandOrigin=[-61,-68];
 export function overlandFloor(x,z,d,restored=false){
@@ -109,7 +112,7 @@ export function overlandWalkable(x,z,r=.16,legacy=false,restored=false){
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const X=x+a,Z=z+b,t=geography(X,Z,legacy,restored);
   if(!legacy&&!restored&&(X>worldCrackCenter(Z)||worldCrackDist(X,Z)<.65))return false;
-  if(t.s<1.8||t.l<.6||t.mineRise>1.6||t.ridge>2.35||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
+  if(t.s<1.8||t.tidePool||t.l<.6||t.mineRise>1.6||t.ridge>2.35||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
  }
  return true;
 }

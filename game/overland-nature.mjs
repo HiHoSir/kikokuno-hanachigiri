@@ -1,6 +1,8 @@
+import {marinePlantAllowed} from './marine-coast.mjs?v=marineCoast1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
-import {geography} from './overland.mjs?v=partyPolish1';
+import {geography} from './overland.mjs?v=marineCoast1';
 import {markerNear,markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 
 export const NATURE_HINT=Object.freeze({x:-10.62,z:2.68,r:1.24});
@@ -30,7 +32,7 @@ function flowers(spec,site,height,soft){
  for(let i=0;i<(clue?(soft?27:37):(soft?16:22));i++){
   const q=i+.8, ang=q*2.39996+site*2.12,s=Math.sqrt((i+.5)/(clue?(soft?27:37):(soft?16:22)));
   const X=x+Math.cos(ang)*s*rx*(.78+.25*rand(i,site)), Z=z+Math.sin(ang)*s*rz*(.83+.21*rand(i,site+9));
-  const geo=geography(X,Z);if(geo.s<2||geo.l<.96||Math.min(geo.road,geo.side,geo.east)<.82)continue;
+  const geo=geography(X,Z);if(!marinePlantAllowed(X+WEST_REGION_OFFSET.x,Z+WEST_REGION_OFFSET.z,geo.s)||geo.s<2||geo.l<.96||Math.min(geo.road,geo.side,geo.east)<.82)continue;
   const Y=height(X,Z)-.021,H=.24+.38*rand(i,site+19),lx=.074*(rand(i,site+33)-.48),lz=.085*(rand(i,site+43)-.52);
   const bx=X+lx,bz=Z+lz, h=Y+H,t=p.leaf.map(c),phase=X*.95+Z*.47;
   const start=g.p.length;

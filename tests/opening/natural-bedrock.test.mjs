@@ -37,7 +37,7 @@ test('rock paint belongs to the real shared world surfaces; a chunk edge is pain
     if(t.shore<2.8&&v>.50)coast++;
     if(v>.65)exposed++;
     const key=x+','+z;if(edge.has(key)&&x!==65){assert.ok(Math.abs(v-edge.get(key))<.00001, 'seam '+key);edges++;}edge.set(key,v);
-   } else if(t.kind==='sea'){assert.equal(v,0);water++;}
+   } else if(t.kind==='sea'){if(t.reefFeature)assert.ok(v>.94,'real reef bedrock');else if(t.y<=-.3)assert.equal(v,0);water++;}
   }
  });
  assert.ok(exposed>100&&road>25&&coast>25&&edges>20&&water>100,{exposed,road,coast,edges,water});

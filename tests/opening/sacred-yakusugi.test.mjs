@@ -14,6 +14,8 @@ test('sacred cedar has its own full 3D trunk, roots, cedar foliage and shimenawa
  assert.ok(!scene.getObjectByName('forest-sacred-canopy'));
  const trunk=tree.getObjectByName('forest-sacred-trunk'),roots=tree.getObjectByName('forest-sacred-tree-roots'),leaves=tree.getObjectByName('forest-sacred-cedar-fronds'),rope=tree.getObjectByName('forest-sacred-shimenawa');
  for(const m of [trunk,roots,leaves,rope]){assert.ok(m?.isMesh);assert.ok(m.geometry.index);assert.ok(m.geometry.attributes.normal);assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));}
+ const green=roots.geometry.getAttribute('mossCover');assert.ok(green&&green.array.filter(n=>n>.6).length>green.count*.24,'dense moss on grounded roots');
+ const bark=trunk.geometry.getAttribute('mossCover');assert.ok(bark&&bark.array.some(n=>n>.8),'moss climbs the bark and limbs');
  const bounds=new T.Box3().setFromObject(tree);const size=bounds.getSize(new T.Vector3());
  assert.ok(size.y>15 && size.y<25);assert.ok(size.x>10 && size.z>8);
  const b=new T.Box3().setFromObject(trunk).getSize(new T.Vector3());assert.ok(b.x>6);

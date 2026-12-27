@@ -1,6 +1,6 @@
 // One real ship, two distinct water berths and separate walkable pier anchors.
 // These atlas coordinates are in the same metres as windTerrain().
-import {VESSELS,canNavigateVessel} from './sea-vessel-stage.mjs?v=yakusugi1';
+import {VESSELS,canNavigateVessel} from './sea-vessel-stage.mjs?v=marineCoast1';
 const pt=(x,z)=>Object.freeze({x,z}),port=(id,pier,berth,board,land)=>Object.freeze({id,pier:Object.freeze(pier),berth:Object.freeze(berth),board,land});
 export const INNER_PORTS=Object.freeze({
  wind:port('wind',{a:pt(228.6527624309392,53.43922651933702),b:pt(233.7527624309392,53.43922651933702),width:.86,y:1.02},{x:235.1027624309392,z:52.53922651933702,yaw:.12},pt(233.20,53.43922651933702),pt(230.5,53.43922651933702)),
