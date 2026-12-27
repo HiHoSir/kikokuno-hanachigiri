@@ -6,6 +6,27 @@ import {mountGateRope} from './tenyo-sacred.mjs?v=bridgeVillageSeparate1';
 import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {clayTerrain,clayLight,CLAY_TORCHES,CLAY_SPRING,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 const textures={};
+// Same loaded clay detail, vertex-painted lighting and bounded pigment
+// variation. Fired clay is not faceted stone and does not use a new texture.
+export function firedClayTint(angle,depth,seed=0){
+ const d=.5+.21*Math.sin(depth*4.7+seed*.9)+.13*Math.cos(angle*2.4-depth*2.8+seed);
+ const shade=.84+.15*Math.sin(angle)+.09*Math.cos(angle+.42)+.066*Math.sin(depth*6.2+seed);
+ return new T.Color(0x955b3c).lerp(new T.Color(0xb97b53),Math.max(0,Math.min(1,d))).multiplyScalar(shade);
+}
+export function firedClayMaterial(){
+ const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+ material.name='painted-fired-clay';const texture=textures['clay-floor-paint'];
+ if(texture){
+  material.customProgramCacheKey=()=> 'fired-clay-paint-v1';
+  material.onBeforeCompile=s=>{
+   s.uniforms.firedClayDetail={value:texture};
+   s.vertexShader='varying vec2 vFiredClay;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFiredClay=uv;');
+   s.fragmentShader='uniform sampler2D firedClayDetail; varying vec2 vFiredClay;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat grain=dot(texture2D(firedClayDetail,vFiredClay).rgb,vec3(.28,.56,.16)); diffuseColor.rgb*=clamp(1.+(grain-.30)*.66,.84,1.13);');
+  };
+ }
+ return material;
+}
+
 export async function loadClayTextures(){
  if(typeof Image==='undefined')return;
  await Promise.all(['clay-rock-paint','clay-floor-paint'].map(async name=>{

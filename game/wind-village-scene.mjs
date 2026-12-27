@@ -6,7 +6,8 @@ import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {lakeCarpentry} from './architecture.mjs';
+import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=settlementPolish1';
+import {roomTemplateFor} from './room-entrances.mjs?v=compactVillage2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
@@ -25,7 +26,11 @@ function box(g,x,y,z,w,h,d,c){
  for(const [n,m,k,l,f] of [[A,E,D,B,1.07],[a,b,B,A,.77],[b,c0,D,B,.90],[c0,e,E,D,.97],[e,a,A,E,.85]])quad(g,n,m,k,l,color(c).multiplyScalar(f));
 }
 const floor=(x,z)=>windFloor({x,z});
-function house(parent,b,index){
+export function settlementCarpentryProfile(layout,b){
+ const template=roomTemplateFor(layout.id,b.id)??b.kind;
+ return template==='home'?'fisher':template;
+}
+function house(parent,b,index,layout){
  const g=meshData(),base=floor(b.x,b.z);
  let low=base,high=base;
  for(const sx of [-1,1])for(const sz of [-1,1]){const y=floor(b.x+sx*b.w/2,b.z+sz*b.d/2);low=Math.min(low,y);high=Math.max(high,y);}
@@ -35,7 +40,7 @@ function house(parent,b,index){
  // Steps follow the actual ground-to-sill height and never float.
  const approach=floor(door.x,door.front+.42);
  for(let i=0;i<3;i++){const h=y-approach;box(g,door.x,Math.min(y,approach)-.02,door.front+.16+i*.16,.96,Math.max(.04,h*(1-i/3)+.045),.19,0x9a8c75);}
- lakeCarpentry(g,{...b,y,id:b.kind,detailed:true,exterior:true});
+ lakeCarpentry(g,{...b,y,id:settlementCarpentryProfile(layout,b),detailed:true,exterior:true});
  const group=new T.Group();group.name=b.id;parent.add(group);
  const body=new T.Mesh(geometryFor(g),wood);body.name=b.id+'-carpentry';
  // Read the roof at native coordinates before adding it to an offset root.
@@ -63,12 +68,12 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
    }
   }
   for(let k=0;k<2;k++){
-   const x=left+.32*k,z=front+.26;box(g,x,floor(x,z)-.015,z,.25,.28,.25,0x886a42);box(g,x,floor(x,z)+.22,z,.28,.04,.28,0xbaa177);
+   const x=left+.32*k,z=front+.26;appendSettlementBasket(g,{x,y:floor(x,z)-.015,z,variant:(i+k)%2});
   }
   const beds=[[b.x-b.w/2-.35,b.z-.45],[b.x+b.w/2+.45,b.z-.35],[b.x-b.w/2-.5,b.z+b.d/2+.44]];
   for(const [j,[x,z]] of beds.entries())for(let k=0;k<6;k++){
    const a=k*2.399+i*1.61+j,r=.18+.48*Math.sqrt((k+.5)/6),X=x+r*Math.cos(a),Z=z+r*Math.sin(a);
-   if(windTerrain(X,Z).shore<.75||pathDistance({x:X,z:Z})<1.10||blocks({x:X,z:Z},.22))continue;
+   if(windTerrain(X,Z).shore<.75||pathDistance({x:X,z:Z})<.88||blocks({x:X,z:Z},.22))continue;
    patches.push({x:X,z:Z,y:floor(X,Z)-.018,h:.25+.28*Math.sin(a*.7)**2,kind:['fern','sorrel','susuki','shrub'][k%4],seed:a});
   }
  }
@@ -80,7 +85,7 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
 export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null,layout=BRIDGE_VILLAGE,residents=BRIDGE_VILLAGE_PEOPLE}={}){
  const east=layout===EAST_PORT;
  const root=new T.Group();root.name=layout.id;root.position.set(ox,0,oz);scene.add(root);
- const rows=layout.plots.map((p,i)=>house(root,p,i)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks,soft,rows.map(r=>r.roofWheel).filter(Boolean));root.updateMatrixWorld(true);
+ const rows=layout.plots.map((p,i)=>house(root,p,i,layout)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks,soft,rows.map(r=>r.roofWheel).filter(Boolean));root.updateMatrixWorld(true);
  const people=residents.map(n=>({n,requested:false,actor:null}));
  const positions=new Map(residents.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}]));
  const load=member=>{

@@ -10,7 +10,7 @@ import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=rockPaint1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=natureAir1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=waterPresence2';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';

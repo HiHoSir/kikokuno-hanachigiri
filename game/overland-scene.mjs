@@ -9,7 +9,7 @@ import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIM
 import {createFissureRepair} from './earth-repair.mjs?v=partyPolish1';
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=seamlessWorld1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=partyPolish1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=rockPaint1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';

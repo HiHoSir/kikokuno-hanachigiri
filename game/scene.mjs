@@ -36,7 +36,7 @@ import {buildValleyLife,SUN} from './valley-life.mjs?v=valley12';
 import {buildWaterwork} from './valley-work.mjs?v=valley17';
 import {elderGaze} from './elders.mjs?v=rockPaint1';
 import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
-import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=carpentry5';
+import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=settlementPolish1';
 import {celMaterial,inkTexture} from './toon.mjs';
 import {surface,tone} from './materials.mjs?v=naturalForest1';
 let seed=818, rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

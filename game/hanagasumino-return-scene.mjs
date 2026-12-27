@@ -11,7 +11,7 @@ import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
-import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs';
+import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs?v=settlementPolish1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
 import {waterTint} from './nature-polish.mjs?v=waterSky1';

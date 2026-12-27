@@ -1,3 +1,4 @@
+import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';
 import {buildingContact,rockContact} from './contact-light.mjs';
@@ -13,8 +14,8 @@ import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-d
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=npcShared1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=partyPolish1';
 import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
-import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=rockPaint1';
+import {lakeCarpentry} from './architecture.mjs?v=settlementPolish1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
@@ -110,8 +111,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const ground=meshData(),built=meshData(),lakeSurface=meshData(),water=meshData(),waterRun=meshData(),poolWater=meshData(),grass=meshData(),bodies=[],trees=[],stones=[];
  scene.background=col(ink?0xdde1c2:0xc0ded6);scene.fog=new T.FogExp2(ink?0xc4d6d5:0xc2dbd4,.0128);scene.userData.ink=ink;
  mountDaylightSky(scene,soft);
- scene.add(new T.HemisphereLight(scenery?0xf6f2d7:0xfff5d9,scenery?0x566f62:0x596a54,scenery?1.19:1.29));
- const sun=new T.DirectionalLight(scenery?0xffedc2:0xffe5af,scenery?1.55:1.42);sun.position.set(-22,28,14);scene.add(sun);
+ const sun=mountSettlementDaylight(scene,scenery);
  mountNaturalRidges(scene,'lake',soft);
  const rich=scene.userData.natureCraft,pathHue=col(scenery?0xc2a773:0xc6ae7b);
  const [gridX,oz]=origin,ox=gridX-Math.ceil(12/cell)*cell,W=Math.ceil((40-ox)/cell)+1,D=Math.ceil((22-oz)/cell)+1;

@@ -1,3 +1,6 @@
+import {appendSettlementFence} from './architecture.mjs?v=settlementPolish1';
+import {contactShadeIndex,buildingContact} from './contact-light.mjs';
+import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
 import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
 import {littleGate} from './field-settlement-art.mjs?v=compactVillage2';
 import {localSettlementTerrain} from './field-settlement.mjs?v=compactVillage2';
@@ -8,16 +11,16 @@ import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=c
 import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=compactVillage2';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=compactVillage2';
-import {EAST_PORT,EAST_PORT_GATE} from './east-port-layout.mjs?v=compactVillage2';
+import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=compactVillage2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=compactVillage2';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=settlementPolish1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=partyPolish1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=partyPolish1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=partyPolish1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=settlementPolish1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=compactVillage2';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=compactVillage2';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=settlementPolish1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=compactVillage2';
@@ -40,10 +43,32 @@ function windSurface(t,x,z,dx,dz,base){
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:t.road,shore:t.shore,forest:foliage,soil:base.soil,moisture,protectedLand:0,color:base.color});
  return {color:finish.color,soil:finish.soil,cover:finish.forest,rock:finish.rock};
 }
+// Share the established lakeside contact wash and actual authored paths.
+// Paint-only geometry inputs; floor, coast, collision and house locations
+// remain the same. No ground decal or additional shadow render target.
+export function localVillageSurface(layout){
+ const path=layout===EAST_PORT?eastPortPathDistance:bridgeVillagePathDistance;
+ const contact=contactShadeIndex(layout.plots.map(buildingContact));
+ const plantAllowed=(x,z)=>!layout.plots.some(p=>Math.abs(x-p.x)<p.w*.5+.18&&Math.abs(z-p.z)<p.d*.5+.18);
+ function terrain(x,z){
+  const t=windTerrain(x,z);
+  if(!['wind','corridor'].includes(t.region)||t.kind!=='land')return t;
+  const d=path({x,z}),road=Math.min(12,Math.max(0,d*1.43+.10*Math.sin(x*2.3+z*1.9)));
+  const vegetation=Math.max(0,Math.min(1,(road-1.4)/2.4))*Math.max(0,Math.min(1,(t.shore-1.4)/3));
+  return {...t,road,forest:Math.max(t.forest,vegetation*.42)};
+ }
+ function paint(t,x,z,dx,dz,base){
+  const p=windSurface(t,x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,dx,dz,base);
+  // Do not darken the water bed. Existing color and forest textures remain.
+  return {...p,color:p.color.clone().multiplyScalar(t.kind==='land'?contact(x,z):1)};
+ }
+ return {terrain,paint,contact,plantAllowed};
+}
 // Use the identical textured rock library as the existing field. Grass and
 // dwarf shrubs are one small batch per real chunk, not per-object draws.
-function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=false}){
- const terrainAt=local?windTerrain:windFieldTerrain;
+function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=false,localFinish=null}){
+ const terrainAt=localFinish?.terrain??(local?windTerrain:windFieldTerrain);
+ const plantAllowed=localFinish?.plantAllowed??(()=>true);
  const rocks=[],grass=meshData(),anchors=[],painted=[],forestPainted=[],step=soft?2.75:2.38;
  const owns=(x,z)=>x>=x0&&x<x1&&z>=z0&&z<z1;
  for(let i=Math.floor(x0/WIND_ROCK_SPACING);i<=Math.ceil(x1/WIND_ROCK_SPACING);i++)for(let j=Math.floor(z0/WIND_ROCK_SPACING);j<=Math.ceil(z1/WIND_ROCK_SPACING);j++){
@@ -51,12 +76,24 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
  }
  const ms=MARINE_STONE_SPACING;
  for(let i=Math.floor(x0/ms);i<=Math.ceil(x1/ms);i++)for(let j=Math.floor(z0/ms);j<=Math.ceil(z1/ms);j++){
-  const q=marineShoreStoneSite(i,j,p=>terrainAt(p.x,p.z));if(q&&owns(q.x,q.z)&&terrainAt(q.x,q.z).region!=='preserved')rocks.push({...q,y:windGroundFloor(q)-.11});
+  const q=marineShoreStoneSite(i,j,p=>windTerrain(p.x,p.z));if(q&&owns(q.x,q.z)&&terrainAt(q.x,q.z).region!=='preserved')rocks.push({...q,y:windGroundFloor(q)-.11});
  }
  for(const q of marineReefRocks())if(owns(q.x,q.z)&&q.x>=150)rocks.push({...q,y:windGroundFloor(q)-.14});
+ // The established lake path has scattered small weathered pebbles.
+ // Add only a few at the edge of local village roads, into the existing
+ // rock batch. They are decoration (no new collision or render pass).
+ if(localFinish){
+  let count=0;const spacing=1.15;
+  for(let i=Math.floor(x0/spacing);i<=Math.ceil(x1/spacing)&&count<18;i++)for(let j=Math.floor(z0/spacing);j<=Math.ceil(z1/spacing)&&count<18;j++){
+   const x=(i+.21+.58*hash(i,j+62))*spacing,z=(j+.21+.58*hash(j,i+71))*spacing;
+   if(!owns(x,z)||!plantAllowed(x,z)||hash(i+17,j)>.63)continue;
+   const t=terrainAt(x,z);if(t.kind!=='land'||t.shore<1.0||t.road<.72||t.road>1.78||t.y>6.5)continue;
+   const k=hash(i,j+17),r=.10+.085*k;rocks.push({kind:'bank',x,z,y:windFloor({x,z})-.025,sx:r,sy:r*.36,sz:r*(.62+.27*k),angle:k*6.28,tone:.78+.16*k});count++;
+  }
+ }
  if(rocks.length)group.add(placeLibrary(inkRockLibrary(),rocks,soft,'wind-coastal-rocks'));
  for(let i=Math.floor(x0/step);i<=Math.ceil(x1/step);i++)for(let j=Math.floor(z0/step);j<=Math.ceil(z1/step);j++){
-  const x=(i+.25+.5*hash(i,j))*step,z=(j+.25+.5*hash(j+55,i))*step;if(!owns(x,z)||!local&&fieldSettlementClearance({x,z},.25))continue;
+  const x=(i+.25+.5*hash(i,j))*step,z=(j+.25+.5*hash(j+55,i))*step;if(!owns(x,z)||!plantAllowed(x,z)||!local&&fieldSettlementClearance({x,z},.25))continue;
   const t=terrainAt(x,z);
   if(!marinePlantAllowed(x,z,t.shore)||(t.region==='forest'&&forestLandmarkBlocks({x,z},.15))||stopClearance({x,z})||!['corridor','wind','forest'].includes(t.region)||t.kind!=='land'||t.shore<.65||t.road<1.65)continue;
   const gx=terrainAt(x+.6,z).y-terrainAt(x-.6,z).y,gz=terrainAt(x,z+.6).y-terrainAt(x,z-.6).y;
@@ -69,7 +106,7 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
    // the clusters rather than paving the terrain with evenly spaced cards.
    for(let k=0;k<3;k++){
     const X=x+(hash(k,i+j)-.5)*1.05,Z=z+(hash(j+k,i)-.5)*1.05,q=terrainAt(X,Z);
-    if(!local&&fieldSettlementClearance({x:X,z:Z},.25)||!marinePlantAllowed(X,Z,q.shore)||(q.region==='forest'&&forestLandmarkBlocks({x:X,z:Z},.15))||q.kind!=='land'||q.road<1.45||q.shore<.62||stopClearance({x:X,z:Z}))continue;
+    if(!plantAllowed(X,Z)||!local&&fieldSettlementClearance({x:X,z:Z},.25)||!marinePlantAllowed(X,Z,q.shore)||(q.region==='forest'&&forestLandmarkBlocks({x:X,z:Z},.15))||q.kind!=='land'||q.road<1.45||q.shore<.62||stopClearance({x:X,z:Z}))continue;
     const kind=t.region==='forest'?(k===0?'shrub':k===1?'fern':'sorrel'):leafy?(k===0?'shrub':'fern'):k===2&&hash(i+8,j)>.74?'sorrel':'susuki';
     const h=(leafy?.43:.43)+.44*hash(k,j+i*2);
     (t.region==='forest'?forestPainted:painted).push({kind,x:X,y:windFloor({x:X,z:Z})-.025,z:Z,h:t.region==='forest'?h*1.15:h,seed:hash(i+k,j)*6.28});
@@ -99,7 +136,7 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
   for(let k=0;k<4;k++){
    const before=grass.p.length;
    const X=x+(hash(k,i+j)-.5)*.66,Z=z+(hash(j+k,i)-.5)*.66,h=.24+.43*hash(k,i*4+j),y=windFloor({x:X,z:Z})-.025;
-   if(!marinePlantAllowed(X,Z,terrainAt(X,Z).shore)||terrainAt(X,Z).road<1.35||terrainAt(X,Z).kind!=='land')continue;
+   if(!plantAllowed(X,Z)||!marinePlantAllowed(X,Z,terrainAt(X,Z).shore)||terrainAt(X,Z).road<1.35||terrainAt(X,Z).kind!=='land')continue;
    const angle=-.58+hash(k+22,j)*.85,ux=Math.cos(angle),uz=Math.sin(angle),w=.035+hash(j,k)*.02;
    const base=[X,y,Z],mid=[X+ux*h*.27,y+h*.51,Z+uz*h*.27],tip=[X+ux*h*.74,y+h*.93,Z+uz*h*.74],m=C([0x7c8952,0x899c61,0x9eaa71][k%3]);
    for(const s of [-1,1]){const edge=[mid[0]-uz*w*s,mid[1],mid[2]+ux*w*s];face(grass,base,edge,mid,m);face(grass,mid,edge,tip,m.clone().multiplyScalar(.86));}
@@ -115,7 +152,7 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
  }
  const foliage=windPaintedPlants(painted,herbAtlas,wind,'wind-coastal-grass',150);if(foliage)group.add(foliage);
  if(herbAtlas)for(let i=Math.floor(x0/1.72);i<=Math.ceil(x1/1.72);i++)for(let j=Math.floor(z0/1.72);j<=Math.ceil(z1/1.72);j++){
-  const x=(i+.20+.60*hash(i,j+43))*1.72,z=(j+.20+.60*hash(j,i+17))*1.72;if(!owns(x,z)||!local&&fieldSettlementClearance({x,z},.25))continue;
+  const x=(i+.20+.60*hash(i,j+43))*1.72,z=(j+.20+.60*hash(j,i+17))*1.72;if(!owns(x,z)||!plantAllowed(x,z)||!local&&fieldSettlementClearance({x,z},.25))continue;
   const t=terrainAt(x,z);if(t.region!=='forest'||t.kind!=='land'||t.road<1.22||t.forest<.30||hash(i+7,j)>.84)continue;
   forestPainted.push({kind:hash(i,j)>.32?'fern':'shrub',x,z,y:windFloor({x,z})-.025,h:.52+.55*hash(j+9,i),seed:hash(i+3,j)*6.28});
  }
@@ -303,11 +340,9 @@ function villageGate(root,p,local=false,overhead=true){
  const size=local?1:.50;
  for(const side of [-1,1]){
   const px=x+side*(width+.17),py=windFloor({x:px,z});box(g,px,py,z,.30*size,(overhead?2.30:1.15)*size,.30*size,0x76523b);
-  for(let d=width+.8;d<19;d+=.75){
-   const X=x+side*d,t=windTerrain(X,z);if(t.shore<.45||t.y>8.2)continue;
-   const Y=windFloor({x:X,z});
-   box(fences,X,Y,z,.14*size,1.03*size,.14*size,0x745038);box(fences,X,Y+.42*size,z,.79,.18*size,.12*size,0x9c7650);box(fences,X,Y+.82*size,z,.79,.14*size,.12*size,0x8e6849);
-  }
+  const points=[];
+  for(let d=width+.8;d<19;d+=.75){const X=x+side*d,t=windTerrain(X,z);if(t.shore>=.45&&t.y<=8.2)points.push({x:X,z});}
+  appendSettlementFence(fences,points,(x,z)=>windFloor({x,z}),{anchor:{x:px,z}});
  }
  if(overhead){box(g,x,y+2.12*size,z,4.45,.22*size,.40*size,0x76523b);box(g,x,y+2.34*size,z,4.8,.16*size,.70*size,0x594c40);}
  // simple timber gate, not a second detailed village or new asset set.
@@ -338,9 +373,9 @@ function mountVillageFieldGate(root){
 }
 export function buildBridgeVillage(scene,soft=false,atlas=null){
  const wind=createCoastalWind(soft);
- const model=localSettlementTerrain({...WIND_MODEL,treeSite:(i,j)=>windTreeSite(i,j,true)},{minI:6,maxI:8,minJ:3,maxJ:5},
-  (t,x,z,dx,dz,base)=>windSurface(t,x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,dx,dz,base));
- const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,wind,decorateChunk(group,bounds){decorateChunk(group,{...bounds,wind,herbAtlas:scene.userData.regionalHerbAtlas,local:true});}});
+ const localFinish=localVillageSurface(BRIDGE_VILLAGE);
+ const model=localSettlementTerrain({...WIND_MODEL,terrain:localFinish.terrain,treeSite:(i,j)=>windTreeSite(i,j,true)},{minI:6,maxI:8,minJ:3,maxJ:5},localFinish.paint);
+ const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,wind,decorateChunk(group,bounds){decorateChunk(group,{...bounds,wind,herbAtlas:scene.userData.regionalHerbAtlas,local:true,localFinish});}});
  scene.userData.actorEnvironment='bridge-village';
  scene.getObjectByName('wind-bridge').visible=false;
  const village=mountBridgeVillage(scene,soft,{wind}),monument=mountWindRoadStops(scene,soft,{wind,sites:WIND_STOPS.filter(s=>s.id==='bridge-monument')});
@@ -360,14 +395,17 @@ function eastPortGate(root,local=false){
  const {field:p,halfWidth:w}=EAST_PORT_GATE,g=meshData(),size=local?1:.50;
  for(const side of [-1,1]){const z=p.z+side*(w+.16),y=windFloor({x:p.x,z});box(g,p.x,y,z,.32*size,2.25*size,.28*size,0x76523b);}
  const y=windFloor(p);box(g,p.x,y+2.10*size,p.z,.38*size,.25*size,w*2+.65,0x76523b);box(g,p.x,y+2.35*size,p.z,.75*size,.16*size,w*2+.9,0x594c40);
- for(const side of [-1,1])for(let d=w+.8;d<20;d+=.75){const z=p.z+side*d,t=windTerrain(p.x,z);if(t.shore<.45||t.y>8.2)continue;const h=windFloor({x:p.x,z});box(g,p.x,h,z,.14*size,1.03*size,.14*size,0x745038);box(g,p.x,h+.42*size,z,.12*size,.18*size,.79,0x9c7650);box(g,p.x,h+.82*size,z,.12*size,.14*size,.79,0x8e6849);}
+ for(const side of [-1,1]){
+  const points=[];for(let d=w+.8;d<20;d+=.75){const z=p.z+side*d,t=windTerrain(p.x,z);if(t.shore>=.45&&t.y<=8.2)points.push({x:p.x,z});}
+  appendSettlementFence(g,points,(x,z)=>windFloor({x,z}),{anchor:{x:p.x,z:p.z+side*(w+.16)}});
+ }
  const o=mesh(g);o.name=local?'east-port-local-entrance':'east-port-field-entrance';root.add(o);return o;
 }
 export function buildEastPort(scene,soft=false,atlas=null){
  const wind=createCoastalWind(soft),air=mountWindAirEffects(scene,soft,{wind});
- const model=localSettlementTerrain({...WIND_MODEL,treeSite:(i,j)=>windTreeSite(i,j,true)},{minI:7,maxI:9,minJ:1,maxJ:3},
-  (t,x,z,dx,dz,base)=>windSurface(t,x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,dx,dz,base));
- const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,wind,decorateChunk(group,bounds){decorateChunk(group,{...bounds,wind,herbAtlas:scene.userData.regionalHerbAtlas,local:true});}});
+ const localFinish=localVillageSurface(EAST_PORT);
+ const model=localSettlementTerrain({...WIND_MODEL,terrain:localFinish.terrain,treeSite:(i,j)=>windTreeSite(i,j,true)},{minI:7,maxI:9,minJ:1,maxJ:3},localFinish.paint);
+ const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,wind,decorateChunk(group,bounds){decorateChunk(group,{...bounds,wind,herbAtlas:scene.userData.regionalHerbAtlas,local:true,localFinish});}});
  scene.userData.actorEnvironment='east-port';scene.getObjectByName('wind-bridge').visible=false;
  const ocean=scene.getObjectByName('world-deep-sea');ocean.position.x=EAST_PORT.x;ocean.position.z=EAST_PORT.z;
  const village=mountEastPort(scene,soft,{wind});mountPier(scene,soft);

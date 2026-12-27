@@ -9,11 +9,11 @@ import {createForegroundClearance,createObjectFade,foregroundOpacity} from './fo
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=rockPaint1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
-import {lakeCarpentry} from './architecture.mjs?v=lakeArmory1';
+import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=settlementPolish1';
 import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
@@ -22,7 +22,7 @@ import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=treasure1';
-import {cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=bridgeVillageSeparate1';
+import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=settlementPolish1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
@@ -132,27 +132,30 @@ function kilnShell(scene,h,g,solids,bank,index){
  for(const [i,{x:X,z:Z}] of centers.entries()){
   const Y=h(X,Z)+.035,R=.96,depth=1.62,body=meshData(),front=Z+depth*.5,back=Z-depth*.5;
   const arch=(a,r,z)=>[X+Math.cos(a)*r,Y+Math.sin(a)*r*1.12+.12,z];
-  const sections=16,bands=8;
+  const sections=24,bands=10;
+  const triClay=(a,b,c,ca,cb,cc)=>{body.p.push(...a,...b,...c);for(const color of [ca,cb,cc])body.c.push(color.r,color.g,color.b);};
   for(let j=0;j<sections;j++){
    const a=j*Math.PI/sections,b=(j+1)*Math.PI/sections;
    for(let q=0;q<bands;q++){
     const u=q/bands,v=(q+1)/bands;
     const radius=t=>R*(.94+.12*Math.sin(Math.PI*t))*(1-.12*Math.max(0,t-.5)*2);
     const zt=t=>front-depth*t;
-    const k=C([0xae7050,0xb77955,0xba7b56,0xa76a4b][(q+j+i)%4]).multiplyScalar(.96+.08*hash(q,j+i));
-    quad(body,arch(a,radius(u),zt(u)),arch(b,radius(u),zt(u)),arch(b,radius(v),zt(v)),arch(a,radius(v),zt(v)),k);
+    const A=arch(a,radius(u),zt(u)),B=arch(b,radius(u),zt(u)),D=arch(a,radius(v),zt(v)),E=arch(b,radius(v),zt(v));
+    const ca=firedClayTint(a,u,i),cb=firedClayTint(b,u,i),cd=firedClayTint(a,v,i),ce=firedClayTint(b,v,i);
+    triClay(A,B,E,ca,cb,ce);triClay(A,E,D,ca,ce,cd);
    }
-   const mouth=.45,outer=R*.94,k=C([0x9d5e43,0xb6754d,0xa96a4a][(i+j)%3]);
+   const mouth=.45,outer=R*.94,k=firedClayTint((a+b)/2,0,i).multiplyScalar(.95);
    // Solid terracotta face, a dark recessed opening and a brick ring.
    quad(body,arch(a,outer,front),arch(b,outer,front),arch(b,mouth+.16,front+.025),arch(a,mouth+.16,front+.025),k);
-   quad(body,arch(a,mouth+.16,front+.025),arch(b,mouth+.16,front+.025),arch(b,mouth,front+.035),arch(a,mouth,front+.035),C(0x8f5137).multiplyScalar(.90+.19*hash(j,i)));
+   quad(body,arch(a,mouth+.16,front+.025),arch(b,mouth+.16,front+.025),arch(b,mouth,front+.035),arch(a,mouth,front+.035),C(0x8f5137).multiplyScalar(.94+.09*hash(j,i)));
    quad(body,arch(a,mouth,front+.035),arch(b,mouth,front+.035),arch(b,mouth,front-.32),arch(a,mouth,front-.32),C(0x4b3227));
    face(body,[X,Y+.12,front-.35],arch(a,mouth,front-.35),arch(b,mouth,front-.35),C(0x35251e));
    face(body,[X,Y+.12,back],arch(a,R*.82,back),arch(b,R*.82,back),k.clone().multiplyScalar(.9));
   }
   box(body,X-.69,Y-.07,front-.01,.48,.20,.32,0xa36446);box(body,X+.69,Y-.07,front-.01,.48,.20,.32,0xa36446);
   box(body,X,Y-.085,front-.16,.94,.10,.40,0x5f4435);
-  add(scene,body,'climbing-kiln-chamber-'+index+'-'+i);
+  body.uv=[];for(let j=0;j<body.p.length;j+=3){const [x,y,z]=body.p.slice(j,j+3);body.uv.push(x*.63+z*.22,y*.72+z*.31);}
+  add(scene,body,'climbing-kiln-chamber-'+index+'-'+i,firedClayMaterial());
   // Foundation bottom follows the lowest corner, eliminating floating plinths.
   const base=Math.min(...[-1,1].flatMap(s=>[-1,1].map(t=>h(X+s*.98,Z+t*.84))))-.08;
   box(g,X,base,Z,2.08,Math.max(.12,Y+.01-base),1.78,0x93816a);
@@ -170,13 +173,7 @@ function shed(scene,g,p,h,pots,solids){
  for(const x of [l+.11,r-.11])for(const z of [b+.12,f-.12]){box(g,x,y,z,.13,p.h,.13,0x634630);}
  box(g,p.x,y,b+.04,p.w,p.h,.14,0x9f8058);
  for(let j=0;j<7;j++)box(g,p.x,y+.12+j*.19,b+.13,p.w-.16,.08,.14,0x70563b);
- for(const side of [-1,1]){
-  const X=side<0?l-.32:r+.32,R=e+p.w*.20;
-  for(let j=0;j<7;j++){
-   const z=b-.36+(p.d+.72)*j/7,zz=b-.36+(p.d+.72)*(j+1)/7;
-   quad(g,[p.x,R,z],[X,e, z],[X,e,zz],[p.x,R,zz],C([0x6e6857,0x777160,0x5b5a50][j%3]));
-  }
- }
+ appendWorkshopRoof(g,{...p,y});
  box(g,p.x,y+.37,b+.64,p.w-.40,.10,.56,0x845c3f);box(g,p.x,y+.98,b+.64,p.w-.40,.10,.56,0x845c3f);
  for(let j=0;j<7;j++)for(let level=0;level<2;level++)pots.push({x:l+.37+j*(p.w-.74)/6,y:y+.48+level*.61,z:b+.61,s:.74+hash(j,level)*.30,kind:(j+level)%3,tint:j+level});
  solids.push({x:p.x,z:b+.56,rx:p.w/2-.08,rz:.48});
@@ -332,11 +329,11 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    for(let j=0;j<6;j++)face(paving,[X,height(X,z)+.017,z],point(j),point((j+1)%6),c);
   }
   add(scene,paving,'worn-village-stepping-stones',new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-  addRegionalUnderstory(scene,[[-3.9,10.3,3.0,2.1,30,'flower'],[7.9,2.0,2.8,3.1,35,'fern'],[-9.3,-6.4,3.2,3.0,35,'fern'],[-2.6,-13.0,3.1,2.1,28,'flower'],[5.2,-13.1,2.6,1.5,22,'fern']],(x,z)=>{
+  addRegionalUnderstory(scene,[[-3.9,10.3,3.0,2.1,30,'flower'],[7.9,2.0,2.8,3.1,35,'fern'],[-9.3,-6.4,3.2,3.0,35,'fern'],[-2.6,-13.0,3.1,2.1,28,'flower'],[5.2,-13.1,2.6,1.5,22,'fern'],[-11.8,-3.0,3.5,2.3,18,'fern'],[-11.3,-11.0,2.9,2.5,18,'reed']],(x,z)=>{
    const t=earthTerrain(zone,x,z,true);
    if(t.path<1.75||crackDist(x,z)<1.7||solids.some(q=>Math.hypot(x-q.x,z-q.z)<Math.max(q.rx,q.rz)+.30))return null;
    return height(x,z);
-  },soft);
+  },soft,84);
  }
  if(g.p.length)add(scene,g,'earth-architecture-and-objects');
  mountPots(scene,pots,soft);

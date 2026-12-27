@@ -17,11 +17,12 @@ export function addRegionalForestDepth(scene,pockets,ground,nearby,soft,limit=78
  if(grove)scene.add(grove);
  return planting.length;
 }
-export function addRegionalUnderstory(scene,pockets,eligible,soft){
+export function addRegionalUnderstory(scene,pockets,eligible,soft,limit=65){
  const atlas=scene.userData.regionalHerbAtlas;
  if(!scene.userData.sawaneRegional||!atlas)return addUnderstory(scene,pockets,eligible,soft);
  const planting=[];
- const density=Math.max(5,Math.floor(65/Math.max(1,pockets.length)));
+ const budget=Math.max(5,Math.min(90,limit));
+ const density=Math.max(5,Math.floor(budget/Math.max(1,pockets.length)));
  for(const [i,[cx,cz,rx,rz,n,form]] of pockets.entries()){
   const count=Math.min(n,density);
   for(let j=0;j<count;j++){
@@ -33,7 +34,7 @@ export function addRegionalUnderstory(scene,pockets,eligible,soft){
    planting.push({kind,x,y:y-.019,z,h:.23+.33*noise(i,j),seed:a});
   }
  }
- const patch=fitBankPlants(planting,atlas,65);
+ const patch=fitBankPlants(planting,atlas,budget);
  if(patch){patch.name='regional-painted-understory';scene.add(patch);}
  return planting.length;
 }

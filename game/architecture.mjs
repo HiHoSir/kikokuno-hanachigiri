@@ -263,8 +263,8 @@ const lakeProfiles=Object.freeze({
 // Two genuinely different roof plans share the same board/rafter pieces.
 // The inn has lower hips with inset end gables; the tea shop has the
 // long eave and main facade on the same side, spanning the counter.
-function transverseRoof(m,{x,z,w,d,e,rise,hip,p}){
- const X=w*.5+(hip?.36:.32),Z=d*.5+(hip?.49:.43),H=.53;
+function transverseRoof(m,{x,z,w,d,e,rise,hip,p,overhang=null,openGable=false}){
+ const X=w*.5+(overhang?.x??(hip?.36:.32)),Z=d*.5+(overhang?.z??(hip?.49:.43)),H=.53;
  const hull=(u,t,s,dy=0)=>{
   const hipInset=hip?1-.365*Math.min(1,t/H):1;
   return [x+u*X*hipInset,e+rise*(.72*t+.28*t*t)-.08+.079*(1-t)*u**6+dy,z+s*Z*(1-t)];
@@ -296,7 +296,7 @@ function transverseRoof(m,{x,z,w,d,e,rise,hip,p}){
   }
   const t=hip?H:0,xx=hip?hull(end,t,1)[0]:x+end*w*.50;
   const low=hull(end,t,1)[1];
-  face(m,[xx,low,z-Z*(1-t)],[xx,low,z+Z*(1-t)],[xx,e+rise-.104,z],p.wall);
+  if(!openGable)face(m,[xx,low,z-Z*(1-t)],[xx,low,z+Z*(1-t)],[xx,e+rise-.104,z],p.wall);
   for(const s of [-1,1]){
    const a=hull(end,t,s,-.04),b=hull(end,1,s,-.04);
    beam(m,a,b,.112,.128,wood.rail);
@@ -309,6 +309,42 @@ function transverseRoof(m,{x,z,w,d,e,rise,hip,p}){
  }
 }
 
+// Open craft shed shares the accepted tiled/board roof construction, but
+// retains its own post layout, open frontage and roof axis. No house walls.
+export function appendWorkshopRoof(m,{x,y,z,w,d,h}){
+ const part={p:[],c:[]},e=y+h,rise=w*.20;
+ transverseRoof(part,{x:0,z:0,w:d,d:w,e,rise,hip:false,openGable:true,p:lakeProfiles.gear,overhang:{x:.36,z:.32}});
+ for(let i=0;i<part.p.length;i+=3)m.p.push(x+part.p[i+2],part.p[i+1],z-part.p[i]);
+ m.c.push(...part.c);
+ const L=x-w*.5+.11,R=x+w*.5-.11,B=z-d*.5+.12,F=z+d*.5-.12;
+ for(const Z of [B,F]){
+  beam(m,[L,e-.11,Z],[R,e-.11,Z],.13,.17,wood.rail);
+  for(const X of [L,R])beam(m,[X,e-.48,Z],[X+(X===L?.52:-.52),e-.10,Z],.085,.112,wood.old);
+ }
+ for(const X of [L,R])beam(m,[X,e-.10,B],[X,e-.10,F],.13,.15,wood.deep);
+}
+// Shared timber rails are true sloped beams between consecutive grounded
+// posts. A gap from an authored cliff or entrance must not be bridged.
+export function settlementFenceSpans(points,height,maxGap=.90){
+ const out=[];for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i];
+  if(Math.hypot(a.x-b.x,a.z-b.z)>maxGap)continue;
+  out.push({a:[a.x,height(a.x,a.z)+.42,a.z],b:[b.x,height(b.x,b.z)+.42,b.z]});
+ }
+ return out;
+}
+export function appendSettlementFence(m,points,height,{anchor=null}={}){
+ for(const p of points)cube(m,p.x,height(p.x,p.z)+.515,p.z,.14,1.03,.14,0x745038);
+ for(const {a,b} of settlementFenceSpans(anchor?[anchor,...points]:points,height)){
+  beam(m,a,b,.12,.18,0x9c7650);
+  beam(m,[a[0],a[1]+.40,a[2]],[b[0],b[1]+.40,b[2]],.12,.14,0x8e6849);
+ }
+}
+export function appendSettlementBasket(m,{x,y,z,variant=0}){
+ const p=variant===0?[0x83643c,0xa58954,0xc0a46a]:[0x69513b,0x90744b,0xb49b66];
+ const n=12;drum(m,[x,y,z],[[0,.093,p[0]],[.07,.126,p[1]],[.225,.14,p[1]],[.247,.142,p[2]],[.247,.112,p[0]],[.06,.082,p[0]]],n,false);
+ for(const [h,r] of [[.075,.128],[.145,.136],[.22,.142]])drum(m,[x,y+h,z],[[0,r,p[0]],[.013,r+.003,p[2]]],n,false);
+}
 export function lakeCarpentry(m,{x,y,z,w,d,h,id='mill',detailed=false,exterior=false}){
  if(id==='home')id='fisher';
  const across=exterior&&(id==='tea'||id==='inn'||id==='gear');

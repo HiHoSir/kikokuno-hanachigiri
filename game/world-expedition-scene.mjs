@@ -1,3 +1,4 @@
+import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {hamletHouse} from './field-settlement-art.mjs?v=compactVillage2';
 import {marineCoastPaint} from './marine-coast.mjs?v=compactVillage2';
 import {VESSELS} from './sea-vessel-stage.mjs?v=compactVillage2';
@@ -5,7 +6,7 @@ export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=windVillage1';
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
-import {lakeCarpentry} from './architecture.mjs';
+import {lakeCarpentry} from './architecture.mjs?v=settlementPolish1';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=windWeather1';
@@ -52,7 +53,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  const regional=Boolean(model.regionDecor),drawRadius=regional?86:109;
  const originX=model.originX??0,originZ=model.originZ??0,waterY=model.waterY??0,treeX=model.treeGridX??0,treeZ=model.treeGridZ??0;
  if(!embedded){scene.background=C(0xa5cbd1);scene.fog=new T.Fog(C(0xb3d2d5),55,regional?106:132);
- scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);
+ if(model.localSettlement)mountSettlementDaylight(scene);else{scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);}
  mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';}
  const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true,bedrock:Boolean(model.bedrockPaint)});
  const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater({windShore:Boolean(wind)});
