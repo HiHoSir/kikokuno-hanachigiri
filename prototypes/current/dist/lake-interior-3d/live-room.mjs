@@ -17,6 +17,15 @@ export function roomArrival(plan,session){
  return [...(plan.arrivals?.[session?.bridge?.entryPortal]??plan.spawn)];
 }
 
+// A template may be shared by many different houses, but the saved room ID
+// identifies the actual house. Restore its orientation with the same instance
+// check used by roomArrival, not the generic template key.
+export function roomArrivalHeading(plan,session,x,z){
+ const p=session?.bridge?.interior;
+ return !session?.rescued&&p?.id===(session?.bridge?.instanceId??plan.id)&&
+  p.x===x&&p.z===z&&plan.clear(x,z)&&Number.isFinite(p.heading)?p.heading:Math.PI;
+}
+
 export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const {room,bridge}=session;
  if((room==='gear'||room==='tea')&&bridge.readTrade&&bridge.commitTrade){

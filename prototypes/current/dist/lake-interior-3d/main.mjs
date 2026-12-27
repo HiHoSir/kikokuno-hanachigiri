@@ -12,7 +12,7 @@ import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=sawa
 import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=sawaneQuality1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw} from '../../../../game/interior-view.mjs?v=interiorStructure1';
 import {portraitCenterShift,applyWalkingLens} from '../../../../game/walking-camera.mjs?v=frontageFix1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=sawaneQuality1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=partyPreflight1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
 import {installFurigana,setRubyText} from '../../../../game/furigana.mjs?v=sawaneQuality1';
@@ -61,7 +61,7 @@ async function boot(){
    state=outside;heading=0;
   }else{
    const [x,z]=roomArrival(plans[id],live);p={x,z};state=rooms.get(id).scene;
-   const saved=live?.bridge.interior;heading=saved?.id===id&&x===saved.x&&z===saved.z?saved.heading:Math.PI;
+   heading=roomArrivalHeading(plans[id],live,x,z);
   }
   current=id;exitPending=false;rooms.get(id)?.staff.reset();rooms.get(id)?.party.reset(p,heading);phase=0;route=[];pressed.clear();resetPad();snap=true;closeSpeech();captionId='';
   state.add(player.root,shadow);view.dataset.place=current;
@@ -218,7 +218,7 @@ async function boot(){
    staffPose=staff.update(p,now/1000,dt,atService(t));
    room.update(now/1000,player.root.position,cam,party.occlusionTargets());
   }else stage.update(now/1000,false,cam,p);
-  if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose),partyPose:JSON.stringify(partyPose)});
+  if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',heading:String(heading),height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose),partyPose:JSON.stringify(partyPose)});
   r.render(state,cam);
   if(!presented){presented=true;live?.bridge.presented?.();}
   if(qa)view.dataset.roomRender=JSON.stringify({calls:r.info.render.calls,triangles:r.info.render.triangles,textures:r.info.memory.textures,finish:P?rooms.get(current).room.stats:null});

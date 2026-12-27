@@ -8,7 +8,10 @@ export const ITEM_DEFS=Object.freeze({
  guardCharm:Object.freeze({name:'守り札',guard:3,price:24})
 });
 export const CARRY_LIMIT=8,BAG_LIMIT=99;
-export const ACTOR_IDS=Object.freeze(['hizuki','shirotae','ainagi']);
+// Reserve the fourth storage ID independently of the character's name or
+// recruitment. Empty legacy saves keep their original three storage rows.
+const LEGACY_ACTOR_IDS=Object.freeze(['hizuki','shirotae','ainagi']);
+export const ACTOR_IDS=Object.freeze([...LEGACY_ACTOR_IDS,'party4']);
 const count=(row,id)=>row?.[id]??0;
 const total=row=>Object.values(row??{}).reduce((a,b)=>a+b,0);
 const rowValid=(r,cap)=>r&&typeof r==='object'&&!Array.isArray(r)&&Object.entries(r).every(([id,n])=>Object.hasOwn(ITEM_DEFS,id)&&Number.isSafeInteger(n)&&n>0&&n<=cap);
@@ -16,9 +19,9 @@ export function validInventory(inv){
  return Boolean(inv&&rowValid(inv.bag,BAG_LIMIT)&&inv.held&&typeof inv.held==='object'&&!Array.isArray(inv.held)&&
  Object.keys(inv.held).every(id=>ACTOR_IDS.includes(id))&&ACTOR_IDS.every(id=>rowValid(inv.held[id]??{},CARRY_LIMIT)&&total(inv.held[id])<=CARRY_LIMIT));
 }
-const copy=i=>({bag:{...i.bag},held:Object.fromEntries(ACTOR_IDS.map(id=>[id,{...i.held[id]}]))});
+const copy=i=>({bag:{...i.bag},held:Object.fromEntries(ACTOR_IDS.filter(id=>LEGACY_ACTOR_IDS.includes(id)||Object.hasOwn(i.held,id)).map(id=>[id,{...i.held[id]}]))});
 export function migrateInventory(v){
- const i=validInventory(v.inventory)?copy(v.inventory):{bag:{},held:Object.fromEntries(ACTOR_IDS.map(id=>[id,{}]))};
+ const i=validInventory(v.inventory)?copy(v.inventory):{bag:{},held:Object.fromEntries(LEGACY_ACTOR_IDS.map(id=>[id,{}]))};
  if(!validInventory(v.inventory)&&Number.isSafeInteger(v.items)&&v.items>0){
   i.held.hizuki.dumpling=Math.min(CARRY_LIMIT,v.items);
   if(v.items>CARRY_LIMIT)i.bag.dumpling=Math.min(BAG_LIMIT,v.items-CARRY_LIMIT);
@@ -33,7 +36,9 @@ export function countItem(v,location,id){
 }
 export const carriedTotal=(v,actor='hizuki')=>v.inventory?total(v.inventory.held[actor]):actor==='hizuki'?(v.items??0):0;
 function change(v,location,id,delta){
- const next=migrateInventory(v),r=row(next.inventory,location);
+ const next=migrateInventory(v);
+ if(ACTOR_IDS.includes(location)&&!Object.hasOwn(next.inventory.held,location))next.inventory.held[location]={};
+ const r=row(next.inventory,location);
  if(!r||!Object.hasOwn(ITEM_DEFS,id))return null;
  const n=count(r,id)+delta;
  if(n<0||n>(location==='bag'?BAG_LIMIT:CARRY_LIMIT)||location!=='bag'&&total(r)+delta>CARRY_LIMIT)return null;
