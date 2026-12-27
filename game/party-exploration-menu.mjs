@@ -1,6 +1,6 @@
 // One joined roster describes the state shown by Strength, Arts and recovery.
 // The real actor's progression and equipped stats are never borrowed from the leader.
-import {equippedActor} from './equipment.mjs?v=windShop2';
+import {equippedActor} from './equipment.mjs?v=frontageFix1';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
 import {spellHealing} from './combat-arts.mjs?v=enemy3dFormation1';
 export function partyStatusView(party,equipment,selected){

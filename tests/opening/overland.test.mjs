@@ -51,3 +51,21 @@ test('actual rendered field props leave the village, mountain gate and headland 
   assert.ok(Math.abs(ground.point.y-stage.height(p.x,p.z))<.0001);
  }
 });
+
+test('western world landmark gate posts, fences and kiln match solid footprints while entrances remain open',async()=>{
+ const T=await import('../../game/assets/three.mjs'),{buildOverland}=await import('../../game/overland-scene.mjs');
+ const {EARTH_WORLD_GATE,EARTH_WORLD_NORTH}=await import('../../game/earth-journey.mjs');
+ const stage=buildOverland(new T.Scene(),true,true);stage.setResolved(true);
+ for(const [x,z] of [
+  [EARTH_WORLD_GATE.x+2.1,EARTH_WORLD_GATE.z-2.1],
+  ...[-1,1].flatMap(s=>Array.from({length:8},(_,i)=>[VILLAGE_GATE.x+s*(1.2+i*.27),-16.33-.13*i])),
+  ...[-1,1].map(s=>[VILLAGE_GATE.x+s*1.05,VILLAGE_GATE.z]),
+  ...[-1,1].map(s=>[EARTH_WORLD_NORTH.x+s*.98,EARTH_WORLD_NORTH.z])
+ ])assert.ok(stage.obstacles.blocks(x,z+.8,x,z,.16),JSON.stringify({x,z}));
+ for(const [gate,width] of [[VILLAGE_GATE,.52],[EARTH_WORLD_NORTH,.26]])for(const offset of [-width,0,width]){
+  const p={x:gate.x+offset,z:gate.z+.70},q={x:gate.x+offset*.45,z:gate.z-.30};
+  const d=Math.hypot(q.x-p.x,q.z-p.z);
+  assert.ok(walkOverland(p,(q.x-p.x)/d,(q.z-p.z)/d,d,stage.obstacles,true)>d-.001,JSON.stringify(q));
+  assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.001);
+ }
+});

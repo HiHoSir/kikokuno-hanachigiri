@@ -1,3 +1,4 @@
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=frontageFix1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -14,15 +15,15 @@ import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=settlementPolish1';
-import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
+import {placeShopSigns} from './shop-signs.mjs?v=frontageFix1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=npcShared1';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=treasure1';
-import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=settlementPolish1';
+import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=frontageFix1';
+import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=frontageFix1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
@@ -176,7 +177,13 @@ function shed(scene,g,p,h,pots,solids){
  appendWorkshopRoof(g,{...p,y});
  box(g,p.x,y+.37,b+.64,p.w-.40,.10,.56,0x845c3f);box(g,p.x,y+.98,b+.64,p.w-.40,.10,.56,0x845c3f);
  for(let j=0;j<7;j++)for(let level=0;level<2;level++)pots.push({x:l+.37+j*(p.w-.74)/6,y:y+.48+level*.61,z:b+.61,s:.74+hash(j,level)*.30,kind:(j+level)%3,tint:j+level});
- solids.push({x:p.x,z:b+.56,rx:p.w/2-.08,rz:.48});
+ // Back wall and shelves are separate long rectangular fixtures. A single
+ // broad oval left both ends of the visible rear wall permeable. Use
+ // short overlapping footprints to cover their real span, not the open bay.
+ for(const [width,z,rz] of [[p.w,b+.04,.07],[p.w-.40,b+.64,.28]]){
+  const n=Math.ceil(width/.30),w=width/n;
+  for(let i=0;i<n;i++)solids.push({x:p.x-width/2+w*(i+.5),z,rx:w*.58,rz});
+ }
  for(const x of [l+.11,r-.11])for(const z of [b+.12,f-.12])solids.push({x,z,rx:.10,rz:.10});
 }
 export function buildEarthScene(scene,zone,soft=false,ink=true){
@@ -217,7 +224,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   const signUpdates=[];
   for(const p of EARTH_HOUSES){const y=height(p.x,p.z),house=meshData();lakeCarpentry(house,{...p,y,detailed:true,exterior:true});
    const structure=add(scene,house,'earth-building-'+p.id);buildings.push(structure);
-   const signs=new T.Group();scene.add(signs);signUpdates.push(placeShopSigns(signs,[{kind:p.id,x:p.x,eaves:y+p.h,wallFront:p.z+p.d/2+.075}]));buildingAttachments.set(structure,signs);
+   const signs=new T.Group();scene.add(signs);signUpdates.push(placeShopSigns(signs,[settlementShopFrontage(p,y,p.id)]));buildingAttachments.set(structure,signs);
    solids.push({x:p.x,z:p.z-.17,rx:p.w*.59,rz:p.d*.44});
    // Grounded threshold and steps, open approach from the lane.
    box(g,p.door.x,y-.055,p.door.front+.21,.98,.065,.37,0xa79b80);

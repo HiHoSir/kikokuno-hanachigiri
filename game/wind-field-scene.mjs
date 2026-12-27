@@ -1,32 +1,33 @@
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=frontageFix1';
 import {appendSettlementFence} from './architecture.mjs?v=settlementPolish1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
-import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
+import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=frontageFix1';
 import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
 import {littleGate} from './field-settlement-art.mjs?v=compactVillage2';
 import {localSettlementTerrain} from './field-settlement.mjs?v=compactVillage2';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=compactVillage2';
-import {forestLandmarkBlocks} from './forest-region.mjs?v=compactVillage2';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=compactVillage2';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=frontageFix1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=frontageFix1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
-import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=compactVillage2';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=frontageFix1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=compactVillage2';
 import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=compactVillage2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=settlementPolish1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=partyPolish1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=frontageFix1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=frontageFix1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=partyPolish1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=settlementPolish1';
-import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=compactVillage2';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=frontageFix1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=frontageFix1';
+import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=frontageFix1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=settlementPolish1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
-import {regionalGroundSample} from './sawane-regional-art.mjs?v=compactVillage2';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=frontageFix1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=compactVillage2';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=frontageFix1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -49,7 +50,8 @@ function windSurface(t,x,z,dx,dz,base){
 export function localVillageSurface(layout){
  const path=layout===EAST_PORT?eastPortPathDistance:bridgeVillagePathDistance;
  const contact=contactShadeIndex(layout.plots.map(buildingContact));
- const plantAllowed=(x,z)=>!layout.plots.some(p=>Math.abs(x-p.x)<p.w*.5+.18&&Math.abs(z-p.z)<p.d*.5+.18);
+ const viewClear=frontagePlantClearance(layout.plots,(x,z)=>windFloor({x,z}));
+ const plantAllowed=(x,z)=>viewClear(x,z)&&!layout.plots.some(p=>Math.abs(x-p.x)<p.w*.5+.18&&Math.abs(z-p.z)<p.d*.5+.18);
  function terrain(x,z){
   const t=windTerrain(x,z);
   if(!['wind','corridor'].includes(t.region)||t.kind!=='land')return t;
@@ -253,8 +255,8 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=compactVillage2';
-import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=compactVillage2';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=frontageFix1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=frontageFix1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
  const edge=WORLD_EAST_LIMIT;
@@ -336,17 +338,17 @@ export function buildConnectedWind(scene,soft,atlas,west){
 
 
 function villageGate(root,p,local=false,overhead=true){
- const g=meshData(),fences=meshData(),x=p.x,z=p.z,y=windFloor(p),width=1.85;
+ const g=meshData(),fences=[],x=p.x,z=p.z,y=windFloor(p),width=1.85;
  const size=local?1:.50;
  for(const side of [-1,1]){
   const px=x+side*(width+.17),py=windFloor({x:px,z});box(g,px,py,z,.30*size,(overhead?2.30:1.15)*size,.30*size,0x76523b);
   const points=[];
   for(let d=width+.8;d<19;d+=.75){const X=x+side*d,t=windTerrain(X,z);if(t.shore>=.45&&t.y<=8.2)points.push({x:X,z});}
-  appendSettlementFence(fences,points,(x,z)=>windFloor({x,z}),{anchor:{x:px,z}});
+  const f=meshData();appendSettlementFence(f,points,(x,z)=>windFloor({x,z}),{anchor:{x:px,z}});const fence=mesh(f);fence.name="bridge-village-fence";root.add(fence);fences.push(fence);
  }
  if(overhead){box(g,x,y+2.12*size,z,4.45,.22*size,.40*size,0x76523b);box(g,x,y+2.34*size,z,4.8,.16*size,.70*size,0x594c40);}
  // simple timber gate, not a second detailed village or new asset set.
- const object=mesh(g);object.name=local?'bridge-village-local-gate':'bridge-village-field-entrance';root.add(object);const fence=mesh(fences);fence.name='bridge-village-fence';root.add(fence);return object;
+ const object=mesh(g);object.name=local?'bridge-village-local-gate':'bridge-village-field-entrance';root.add(object);return [object,...fences];
 }
 function mountVillageFieldGate(root){
  for(const site of FIELD_SETTLEMENT_SITES){
@@ -379,7 +381,7 @@ export function buildBridgeVillage(scene,soft=false,atlas=null){
  scene.userData.actorEnvironment='bridge-village';
  scene.getObjectByName('wind-bridge').visible=false;
  const village=mountBridgeVillage(scene,soft,{wind}),monument=mountWindRoadStops(scene,soft,{wind,sites:WIND_STOPS.filter(s=>s.id==='bridge-monument')});
- const gateFade=createForegroundClearance([villageGate(scene,VILLAGE_GATES.southExit,true,false),villageGate(scene,VILLAGE_GATES.northExit,true)],{soft});
+ const gateFade=createForegroundClearance([...villageGate(scene,VILLAGE_GATES.southExit,true,false),...villageGate(scene,VILLAGE_GATES.northExit,true)],{soft});
  const gateGeo=meshData(),gate=VILLAGE_GATES.northExit,gateY=windFloor(gate);
  for(let i=0;i<3;i++)box(gateGeo,gate.x,gateY+.19+i*.31,gate.z,3.64,.17,.15,0x946849);
  for(let i=-2;i<=2;i++)box(gateGeo,gate.x+i*.7,gateY+.05,gate.z,.11,1.10,.13,0x805638);

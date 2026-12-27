@@ -22,7 +22,7 @@ export const LAKE_PLOTS=Object.freeze([
  {id:'tea',title:'湖畔の茶店',x:-3.82,z:-32.2,w:3.25,d:2.15,h:1.94,y:1.40,from:[-1,-30.3,1.31]},
  {id:'inn',title:'湖畔の宿',x:-9.85,z:-27.75,w:3.8,d:2.6,h:1.97,y:1.66,from:[-1.85,-24.25,1.37]},
  {id:'home',title:'漁師の家',x:0.75,z:-37.45,w:2.7,d:2.25,h:1.74,y:1.49,from:[-1,-33.85,1.34]},
- {id:'gear',title:'鉄灯の兵具屋',x:-8.7,z:-17.35,w:3.08,d:2.16,h:1.91,y:2.31,from:[-6,-14.55,2.34]},
+ {id:'gear',title:'鉄灯の兵具屋',x:-8.7,z:-17.35,w:3.08,d:2.16,h:1.91,y:2.31,from:[-6,-16,2.25]},
 ].map(lakePlot));
 // The cottages reuse village carpentry and the existing home-study floor plans.
 export const LAKE_COTTAGES=Object.freeze([
@@ -92,6 +92,7 @@ export function lakeEdge(x,z){
  return (Math.hypot(u,v)-(1+.077*Math.sin(3*a+.7)+.051*Math.cos(5*a)))*13;
 }
 export const BRIDGES=[{x:-6,h:2.29,width:1.88,slope:.014},{x:-14,h:2.454,width:1.57,slope:.085}].map(p=>({...p,z:streamZ(p.x),length:4.38}));
+export const LAKE_BRIDGE_RAIL=Object.freeze({inset:.064,halfWidth:.047,halfSpan:2.104});
 export const deckAt=(x,z,r=0)=>BRIDGES.find(b=>Math.abs(x-b.x)<b.width/2-r&&Math.abs(z-b.z)<b.length/2+.003-r);
 export function terrain(x,z){
  const a=nearest(x,z,ROAD),side=nearest(x,z,SIDE),up=nearest(x,z,MIZUCHI_TRAIL),b=side.d<up.d?side:up,road=a.d<b.d?a:b;
@@ -117,7 +118,7 @@ export function terrain(x,z){
  if(Math.abs(x-home.x)<4.6&&Math.abs(z-home.z)<4.8&&edge>.20){
   const approach=nearest(x,z,home.path).d;
   const shorePad=Math.max(Math.abs(x-home.x)-home.w*.5,Math.abs(z-home.z)-home.d*.5);
-  const cover=Math.max(1-ease(.44,1.12,approach),1-ease(.04,.66,shorePad))*ease(.20,.46,edge);
+  const cover=Math.max(1-ease(.78,1.45,approach),1-ease(.04,.66,shorePad))*ease(.20,.28,edge);
   y+=Math.max(0,RESTORED_WATER+.25-y)*cover;
  }
 
@@ -150,6 +151,8 @@ export function floorAt(x,z,cell){
 export function walkable(x,z,r=.16,restored=false){
  if(x<bounds.w+r||x>bounds.e-r||z<bounds.n+r||z>bounds.s-r)return false;
  if(x>17){return restored&&(onFarPier(x,z,r)||farPath(x,z,r));}
+ // The deck exists under the handrails too, but only its actual opening is walkable.
+ if(BRIDGES.some(b=>Math.abs(z-b.z)<LAKE_BRIDGE_RAIL.halfSpan+r&&[-1,1].some(side=>Math.abs(x-b.x-side*(b.width*.5-LAKE_BRIDGE_RAIL.inset))<LAKE_BRIDGE_RAIL.halfWidth+r)))return false;
  if(deckAt(x,z,r)||onPier(x,z,r))return true;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const p=terrain(x+a,z+b);

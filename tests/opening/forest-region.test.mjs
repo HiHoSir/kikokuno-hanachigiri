@@ -37,3 +37,10 @@ test('real common-world geometry has a walked bridge, transparent stream, fallin
  assert.ok(scene.getObjectByName('forest-sacred-tree-roots'));assert.ok(scene.getObjectByName('forest-sacred-hokora'));
  stage.releaseWindChunks();
 });
+
+test('forest water-side rock and shrine lantern footprints block walking, not their neighbouring clear bank',()=>{
+ for(const p of [{x:282.25,z:39.816},{x:282.25,z:40.892},{x:287.22612995342115,z:44.191614801780005},{x:291.23571189614586,z:48.3974631785962},{x:296.43107419956897,z:50.26641364807309},{x:297.40892580043106,z:47.96558635192691},{x:298.27,z:80.59}]){
+  const q=toContinuousWorld(p);assert.equal(continuousWalkable(q.x,q.z,.16,true,true,true),false,JSON.stringify(p));
+ }
+ const q=toContinuousWorld({x:298.27,z:81.35});assert.ok(continuousWalkable(q.x,q.z,.16,true,true,true));
+});

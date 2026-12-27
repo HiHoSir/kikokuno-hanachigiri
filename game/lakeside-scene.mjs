@@ -1,3 +1,4 @@
+import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=frontageFix1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';
@@ -9,11 +10,11 @@ import {FAR_STONE,farClear} from './lake-voyage.mjs?v=partyPolish1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';
 import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=partyPolish1';
-import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=partyPolish1';
+import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=frontageFix1';
+import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=frontageFix1';
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=npcShared1';
-import {addLakesidePier} from './lakeside-pier.mjs?v=partyPolish1';
-import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
+import {addLakesidePier} from './lakeside-pier.mjs?v=frontageFix1';
+import {placeShopSigns} from './shop-signs.mjs?v=frontageFix1';
 import {lakeCarpentry} from './architecture.mjs?v=settlementPolish1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
@@ -27,7 +28,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=partyPolish1';
+import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,LAKE_BRIDGE_RAIL,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=frontageFix1';
 import {placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -196,7 +197,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   if(carpentry){
    const exterior=scene.userData.lakeExteriors;
    lakeCarpentry(isCottage?cottages:carpentry,{x,y:base,z,w,d,h:t,id,detailed:scene.userData.lakeJoinery,exterior});
-   if(id==='tea'||id==='inn'||id==='gear')shopFrontages.push({kind:id,x:id==='gear'?x:exterior?x-w*.20:x,eaves:base+t-(exterior?.54:0),wallFront:z+d*.5,mount:exterior?.43:undefined});
+   if(id==='tea'||id==='inn'||id==='gear')shopFrontages.push(exterior?settlementShopFrontage({x,z,w,d,h:t,id},base,id):{kind:id,x,eaves:base+t,wallFront:z+d*.5});
   }
   else house(built,x,base,z,w,d,t,i,scenery,polish);
   // A low laid-stone facing under the threshold; fill is behind it at every corner.
@@ -241,7 +242,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    quad(built,[l,a,u],[r,a,u],[r,a-.10,u],[l,a-.10,u],col(0x62513b));
   }
   for(const s of [-1,1]){
-   const x=b.x+s*(b.width*.5-.064);
+   const x=b.x+s*(b.width*.5-LAKE_BRIDGE_RAIL.inset);
    for(let j=0;j<7;j++){
     const u=b.z+(j-3)*.60;
     cube(built,x,deckHeight(b,u)+.53,u,.086,.098,.607,0x694d35);
@@ -252,10 +253,13 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    }
   }
  }
+ // The decorative fence must never span an actual household entrance.
+ // All plot door corridors are shared with the physical room-contact layout.
  for(const [x,z,w] of [[-4.6,-30.63,2.1],[-7.7,-26.53,1.82]])for(let i=0;i<=Math.floor(w/.39);i++){
   const u=x+i*.39,y=h(u,z);
-  cube(built,u,y-.06,z,.091,.73+.07*rnd(i,6),.1,0x87704e);
-  if(i<Math.floor(w/.39))cube(built,u+.19,y+.37,z,.4,.091,.075,0x68583d);
+  if(!frontageClearance(LAKE_ROOM_PLOTS,u,z,.08))continue;
+  cube(built,u,y-.06,z,.091,.73+.07*rnd(i,6),.1,0x87704e);bodies.push({x:u,z,rx:.046,rz:.05});
+  if(i<Math.floor(w/.39)&&frontageClearance(LAKE_ROOM_PLOTS,u+.19,z,.11)&&frontageClearance(LAKE_ROOM_PLOTS,u+.39,z,.08)){cube(built,u+.19,y+.37,z,.4,.091,.075,0x68583d);for(let k=1;k<=3;k++)bodies.push({x:u+k*.0975,z,rx:.051,rz:.038});}
  }
  const spindle={x:.26,z:streamZ(.26)+.15,y:streamY(.26)+1.11};
  const wheel=new T.Group();wheel.name='mill-wheel';wheel.position.set(spindle.x,spindle.y,spindle.z);

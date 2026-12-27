@@ -1,26 +1,26 @@
 import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=compactVillage2';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=enemy3dFormation1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=compactVillage2';
-import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=compactVillage2';
-import {restorePreservedField} from './preserved-field-save.mjs?v=partyPolish1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=frontageFix1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=frontageFix1';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=frontageFix1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=frontageFix1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
-import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=seamlessWorld1';
+import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=frontageFix1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=windShop2';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=enemy3dFormation1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=frontageFix1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=frontageFix1';
 import {MAX_MONEY} from './lake-economy.mjs?v=enemy3dFormation1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=enemy3dFormation1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=frontageFix1';
 import {canWalk} from './world.mjs?v=sawaneGarden1';
-import {fieldWalkable} from './northeast-field.mjs?v=partyPolish1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=compactVillage2';
-import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=partyPolish1';
+import {fieldWalkable} from './northeast-field.mjs?v=frontageFix1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=frontageFix1';
+import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=frontageFix1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=compactVillage2';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=frontageFix1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -149,6 +149,18 @@ function validate(record,restore=false,garden=false){
 // Migrate only old outdoor coordinates and retired room IDs, never grant a story flag.
 export function migrateBridgeVillageSave(record,journey=false){
  if(record?.innerSail!==undefined)return record;
+ // Building frontage adjustments retain the room instance and all party
+ // state, but old saved exterior door anchors follow the same room ID.
+ if(record?.zone==='bridge-village'&&record.lakeCrossed&&record.earthResolved&&Number.isFinite(record.x)&&Number.isFinite(record.z)){
+  const door=roomExteriorPoint('bridge-village',record.interior?.id);
+  if(door)return {...record,...door};
+  if(bridgeVillageWalkable(record.x,record.z))return record;
+  for(let d=.10;d<=3;d+=.10)for(let i=0;i<24;i++){
+   const a=i*Math.PI/12,q={x:record.x+d*Math.cos(a),z:record.z+d*Math.sin(a)};
+   if(bridgeVillageWalkable(q.x,q.z))return {...record,...q};
+  }
+  return {...record,...((record.windFlags&4)&&record.z<113?VILLAGE_GATES.northInside:VILLAGE_GATES.southInside)};
+ }
  if(record?.zone==='east-port'&&record.lakeCrossed&&record.earthResolved&&Number.isFinite(record.x)&&Number.isFinite(record.z)){
   const door=roomExteriorPoint('east-port',record.interior?.id);
   if(door)return {...record,...door};

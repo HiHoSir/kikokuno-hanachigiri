@@ -1,4 +1,4 @@
-import {bridgeVillageBlocks,bridgeVillageClearance,bridgeVillageGrade,bridgeVillagePathDistance,bridgeVillagePrecinct} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
+import {bridgeVillageBlocks,bridgeVillageClearance,bridgeVillageGrade,bridgeVillagePathDistance,bridgeVillagePrecinct} from './wind-village-layout.mjs?v=frontageFix1';
 // All points use the existing wind atlas metres. Render and collision share
 // these anchors; the unified world converts them with a pure translation.
 const p=(x,z)=>Object.freeze({x,z});

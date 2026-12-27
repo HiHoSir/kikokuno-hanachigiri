@@ -1,4 +1,4 @@
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=windShop2';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=frontageFix1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=classicShop1';
 import {renderStatComparison} from './shop-menu.mjs?v=windShop2';
 import {setRubyText} from './furigana.mjs?v=windShop2';

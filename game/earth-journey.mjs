@@ -136,6 +136,22 @@ export function earthWalkable(zone,x,z,r=.18,restored=false){
  }
  return true;
 }
+// A pre-fix save may stand inside a visible solid that used to lack a
+// collider. Keep all normal saves unchanged; move invalid saves only as far
+// as the nearest clear local floor, using the live scene's actual obstacles.
+export function earthResumePosition(zone,p,obstacles,restored=false){
+ const clear=(x,z)=>earthWalkable(zone,x,z,.18,restored)&&!obstacles?.blocks(x,z,x,z,.16);
+ if(clear(p.x,p.z))return p;
+ for(let radius=.10;radius<=3.01;radius+=.10){
+  const count=Math.max(12,Math.ceil(Math.PI*2*radius/.10));
+  for(let i=0;i<count;i++){
+   const a=i*Math.PI*2/count,x=p.x+Math.cos(a)*radius,z=p.z+Math.sin(a)*radius;
+   if(clear(x,z))return {...p,x,z};
+  }
+ }
+ const start=zone==='clay'?CLAY_START:zone==='earthland'?EAST_START:EARTH_START;
+ return {...p,x:start.x,z:start.z};
+}
 export function walkEarth(zone,p,u,v,len,obstacles,restored=false){
  const n=Math.max(1,Math.ceil(len/.06)),dx=u*len/n,dz=v*len/n,ok=(x,z)=>earthWalkable(zone,x,z,.18,restored)&&!obstacles?.blocks(p.x,p.z,x,z);
  let moved=0;

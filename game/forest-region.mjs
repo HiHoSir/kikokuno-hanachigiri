@@ -1,7 +1,7 @@
 // Shizukumori — approved geography and route sheet, atlas metres only.
 // Keep the original coast. Interior relief, road grades, stream and footbridge
 // are sampled by rendering and walking, not painted onto a different island.
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=compactVillage2';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=frontageFix1';
 const pt=(x,z,y)=>Object.freeze({x,z,y}),route=rows=>Object.freeze(rows.map(q=>pt(...q)));
 export const FOREST_ROUTES=Object.freeze([
  route([[261.36,55.03,1.02],[267,57,1.35],[270,64,1.70],[276,71,2.4],[283,80,2.8],[292,84,2.1],[298,82,1.8],[306.80,82.98,1.3]]),
@@ -42,7 +42,29 @@ export function forestScenicClearance(p){
 export const FOREST_SACRED=Object.freeze({tree:pt(292.3,79.8,0),shrine:pt(296.85,79.9,0),trunkRadius:2.65,shrineWidth:1.05,shrineDepth:.80,
  roots:Object.freeze(Array.from({length:10},(_,i)=>{const angle=i*Math.PI/5+.12+.08*Math.sin(i*2.7),south=Math.sin(angle)>.4;return Object.freeze({angle,length:south?2.72:3.38+.32*Math.sin(i*1.8)**2,width:.44+.12*Math.sin(i*2.8)**2});}))
 });
+// Shared authored geometry for the spring and water-side rocks: the
+// renderer and walking collision both consume these same sites.
+export const FOREST_WATER_ROCKS=Object.freeze((()=>{
+ const rocks=[],stream=FOREST_STREAM.points;
+ for(let i=0;i<14;i++){
+  const a=stream[Math.min(stream.length-2,1+Math.floor(i/2))],b=stream[Math.min(stream.length-1,2+Math.floor(i/2))],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,side=i%2?1:-1,x=a.x+(b.x-a.x)*.48+side*dz/L*1.25,z=a.z+(b.z-a.z)*.48-side*dx/L*1.25;
+  if(forestRoadAt(x,z).d<1.85)continue;
+  const r=.45+.30*Math.sin(i*1.8)**2;rocks.push({x,z,sx:r,sy:r*.68,sz:r*.82,kind:'moss',angle:i*.8,tone:.89,sink:.07});
+ }
+ const src=stream[0];
+ for(const [dx,dz,r] of [[-1.05,-.25,.95],[1.06,-.10,.82],[.15,-1.15,.82]])rocks.push({x:src.x+dx,z:src.z+dz,sx:r,sy:r*.80,sz:r*.86,kind:'moss',angle:r*4,tone:.91,sink:.08});
+ return rocks.map(Object.freeze);
+})());
+export const FOREST_SHRINE_LANTERN=Object.freeze({x:FOREST_SACRED.shrine.x+1.42,z:FOREST_SACRED.shrine.z+.69,width:.49,depth:.47});
 export function forestLandmarkBlocks(p,r=0){
+ const l=FOREST_SHRINE_LANTERN;
+ if(Math.abs(p.x-l.x)<l.width*.5+r&&Math.abs(p.z-l.z)<l.depth*.5+r)return true;
+ for(const rock of FOREST_WATER_ROCKS){
+  const dx=p.x-rock.x,dz=p.z-rock.z;
+  if(Math.abs(dx)>1.2*rock.sx+r||Math.abs(dz)>1.2*rock.sx+r)continue;
+  const c=Math.cos(rock.angle),s=Math.sin(rock.angle);
+  if(Math.hypot((dx*c-dz*s)/(rock.sx*.83+r),(dx*s+dz*c)/(rock.sz*.73+r))<1)return true;
+ }
  const q=FOREST_SACRED;if(dist(p,q.tree)<q.trunkRadius+r||Math.abs(p.x-q.shrine.x)<q.shrineWidth+r&&Math.abs(p.z-q.shrine.z)<q.shrineDepth+r)return true;
  return q.roots.some(k=>{const a={x:q.tree.x+Math.cos(k.angle)*1.9,z:q.tree.z+Math.sin(k.angle)*1.9},b={x:q.tree.x+Math.cos(k.angle)*k.length,z:q.tree.z+Math.sin(k.angle)*k.length};const hit=closest(p,{...a,y:0},{...b,y:0});return hit.d<k.width*(.79-.42*hit.t)+r;});
 }

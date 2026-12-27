@@ -71,12 +71,15 @@ function solid(m,x,y,z,w,h,d,k){
 
 export function placeShopSigns(scene,frontages){
  const result=meshData(), specs=[],rubyOverlays=[],foregroundRanges=[];
- for(const {kind,x,eaves,wallFront,mount=.094} of frontages){
+ for(const {kind,x,eaves,wallFront,mount=.094,underEave=false} of frontages){
   const style=signs[kind];if(!style)continue;
   const start=result.p.length/3;
   const w=style.label.length>1?1.14:1.00,h=.49,y=eaves+.31,z=wallFront+mount;
   specs.push({kind,label:style.label,x,y,z,w,h});
-  for(const sign of [-1,1])solid(result,x+sign*(w/2-.115),y,wallFront+mount*.36,.11,.35,.142+(mount-.094)*1.3,C(0x52382a));
+  for(const sign of [-1,1]){
+   if(underEave)solid(result,x+sign*(w/2-.115),y+.14,wallFront+mount*.52,.070,.14,mount*.96,C(0x52382a));
+   else solid(result,x+sign*(w/2-.115),y,wallFront+mount*.36,.11,.35,.142+(mount-.094)*1.3,C(0x52382a));
+  }
   solid(result,x,y,z,w,h,.073,C(style.edge));
   solid(result,x,y,z+.041,w-.070,h-.060,.017,C(style.front));
   const ink=C(style.text),front=z+.052;

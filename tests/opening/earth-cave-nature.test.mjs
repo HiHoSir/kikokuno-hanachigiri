@@ -7,17 +7,18 @@ import {clayTerrain,CLAY_TORCHES,CLAY_SPRING} from '../../game/clay-layout.mjs';
 import {cavePaint} from '../../game/clay-scenery.mjs';
 
 // Exact expected counts and sampled traversable cells taken before surface-only
-// changes. The source terrain, prop placement, restoration state and collision
+// changes. Collision counts/cells updated only for the measured workshop wall
+// and calcite footprint repairs (frontageFix1). The source terrain, prop placement, restoration state and collision
 // must continue to agree in both rendering modes.
 const baseline={
- 'earth:true:false':[45360,1581,87,.3992909285295273],
- 'earth:true:true':[45360,2226,87,.3992909285295273],
- 'earth:false:false':[107586,1576,94,.3994657788933277],
- 'earth:false:true':[107586,2219,94,.3994657788933277],
+ 'earth:true:false':[45360,1580,139,.3992909285295273],
+ 'earth:true:true':[45360,2225,139,.3992909285295273],
+ 'earth:false:false':[107586,1575,146,.3994657788933277],
+ 'earth:false:true':[107586,2218,146,.3994657788933277],
  'earthland:true:false':[27972,968,36,.3292379565379119],
  'earthland:false:false':[67620,960,41,.33079696859640995],
- 'clay:true:false':[58056,1428,52,.4955242310882615],
- 'clay:false:false':[152418,1424,56,.45170063376124336],
+ 'clay:true:false':[58056,1421,77,.4955242310882615],
+ 'clay:false:false':[152418,1417,81,.45170063376124336],
 };
 test('natural regional layers preserve the real terrain and walking routes before/after restoration',()=>{
  for(const zone of ['earth','earthland','clay'])for(const soft of [true,false]){

@@ -7,7 +7,7 @@ import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
-import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,forestBridgeHeight,forestRoadAt,forestStreamAt} from './forest-region.mjs?v=compactVillage2';
+import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,FOREST_WATER_ROCKS,FOREST_SHRINE_LANTERN,forestBridgeHeight,forestStreamAt} from './forest-region.mjs?v=frontageFix1';
 const C=x=>new T.Color(x),quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),wood);m.name=name;return m;};
@@ -78,19 +78,10 @@ export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,uncon
  for(const dx of [-.34,0,.34]){const x=q.x+dx,z=q.z+.63;
   quad(h,[x-.055,y+.94,z],[x+.055,y+.94,z],[x+.02,y+.77,z+.03],[x-.072,y+.77,z+.03],C(0xede7ca));
  }
- const lx=q.x+1.42,lz=q.z+.69,ly=ground({x:lx,z:lz});
- box(h,lx,ly-.05,lz,.49,.18,.47,0x878e76);box(h,lx,ly+.12,lz,.19,.52,.19,0x7a816e);box(h,lx,ly+.63,lz,.32,.28,.30,0x656b5f);box(h,lx,ly+.90,lz,.47,.10,.44,0x8f927b);
+ const {x:lx,z:lz,width,depth}=FOREST_SHRINE_LANTERN,ly=ground({x:lx,z:lz});
+ box(h,lx,ly-.05,lz,width,.18,depth,0x878e76);box(h,lx,ly+.12,lz,.19,.52,.19,0x7a816e);box(h,lx,ly+.63,lz,.32,.28,.30,0x656b5f);box(h,lx,ly+.90,lz,.47,.10,.44,0x8f927b);
  const shrine=mesh(h,'forest-sacred-hokora');group.add(shrine);
- const rocks=[];for(let i=0;i<14;i++){
-  const a=stream[Math.min(stream.length-2,1+Math.floor(i/2))],b=stream[Math.min(stream.length-1,2+Math.floor(i/2))],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,side=i%2?1:-1,x=a.x+(b.x-a.x)*.48+side*dz/L*1.25,z=a.z+(b.z-a.z)*.48-side*dx/L*1.25;
-  if(forestRoadAt(x,z).d<1.85)continue;const r=.45+.30*Math.sin(i*1.8)**2;rocks.push({x,z,y:ground({x,z})-.07,r,sx:r,sy:r*.68,sz:r*.82,kind:'moss',angle:i*.8,tone:.89});
- }
- // Enclose the headwater at the crest with grounded rock so the flow
- // visibly emerges from a spring rather than beginning in bare grass.
- const src=stream[0];
- for(const [dx,dz,r] of [[-1.05,-.25,.95],[1.06,-.10,.82],[.15,-1.15,.82]]){
-  const x=src.x+dx,z=src.z+dz;rocks.push({x,z,y:ground({x,z})-.08,r,sx:r,sy:r*.80,sz:r*.86,kind:'moss',angle:r*4,tone:.91});
- }
+ const rocks=FOREST_WATER_ROCKS.map(p=>({...p,y:ground(p)-p.sink}));
  if(rocks.length)group.add(placeLibrary(inkRockLibrary(),rocks,soft,'forest-water-rocks'));
  const sprayPool=new T.Group();sprayPool.name='forest-fall-foam';group.add(sprayPool);
  const impact=stream[fall+1],rings=[];

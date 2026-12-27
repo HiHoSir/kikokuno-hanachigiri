@@ -1,13 +1,13 @@
 import {hamletHouse,littleGate} from './field-settlement-art.mjs?v=compactVillage2';
 import {marineCoastPaint,marinePlantAllowed,marineReefSurface,marineReefRocks,marineShoreStoneSite,MARINE_STONE_SPACING} from './marine-coast.mjs?v=compactVillage2';
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
-import {createFissureRepair} from './earth-repair.mjs?v=partyPolish1';
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=seamlessWorld1';
+import {createFissureRepair} from './earth-repair.mjs?v=frontageFix1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=frontageFix1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=partyPolish1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
@@ -16,15 +16,15 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=partyPolish1';
-import {buildOverlandNature} from './overland-nature.mjs?v=compactVillage2';
+import {addHanagasumino} from './hanagasumino.mjs?v=frontageFix1';
+import {buildOverlandNature} from './overland-nature.mjs?v=frontageFix1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
-import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=compactVillage2';
+import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=frontageFix1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const marineAt=(x,z,s)=>marinePlantAllowed(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z,s);
 const reefAt=(x,z)=>marineReefSurface(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z);
@@ -68,6 +68,9 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  let restored=false;
  const step=overlandGrid(soft),h=(x,z)=>overlandFloor(x,z,step,restored),terrain=meshData(),fissured=meshData(),mended=meshData(),waters=meshData(),pond=meshData(),objects=meshData(),islands=meshData();
  const solids=[],trees=[],rocks=[];
+ // Keep small landmark geometry and its grounded footprint together.
+ const groundBox=(x,y,z,w,H,d,k)=>{box(objects,x,y,z,w,H,d,k);solids.push({x,z,rx:w*.5,rz:d*.5});};
+ const gate=(x,y,z,w,k)=>{littleGate(objects,x,y,z,w,k);for(const side of [-1,1])solids.push({x:x+side*w*.50,z,rx:.125,rz:.115});};
  scene.background=col(0xd6e0cc);scene.fog=new T.FogExp2(0xb9cdd2,.0101);scene.userData.ink=ink;
  mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(0xfff7dd,0x61765c,1.18));
@@ -169,7 +172,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  // Never mount local-map scenic ridge meshes here: their independent range
  // crosses actual coastlines and the connected wind region.
  // Readable, small landmark models on the zoomed-out world, not building interiors.
- littleGate(objects,VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
+ gate(VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
  // A small lakeshore landing marks the new approach at the same scale
  // as the village icon, connected by the short dirt spur.
  const bankDock=meshData(),dz=-13;
@@ -188,7 +191,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   hamletHouse(objects,x,y,z,w,d,H,0xc0a47b,0x82614a,.34,regional);solids.push({x,z,rx:w*.61,rz:d*.63});
  }
  const kx=EARTH_WORLD_GATE.x+2.1,kz=EARTH_WORLD_GATE.z-2.1,ky=h(kx,kz);
- box(objects,kx,ky,kz,.52,.94,.55,0xa66d4b);box(objects,kx,ky+.90,kz,.38,.48,.38,0x80513e);
+ groundBox(kx,ky,kz,.52,.94,.55,0xa66d4b);box(objects,kx,ky+.90,kz,.38,.48,.38,0x80513e);
  // The mine stands in the mountain, independently of the village.
  const cave=meshData(),M=CLAY_WORLD_GATE,Y=h(M.x,M.z),front=M.z-.10;
  const ring=(a,depth,outer)=>{
@@ -216,11 +219,11 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  Q(cave,tip(M.x-1.06,front-.60),tip(M.x+1.06,front-.60),tip(M.x+.78,front+.56),tip(M.x-.78,front+.56),col(0x4f4133));
  const mouth=mesh(cave);mouth.name='field-clay-mine-volumetric-mouth';scene.add(mouth);
  // A small stack of transport baskets at the real mine path.
- for(let i=0;i<3;i++){const x=M.x+2.3+i*.36,z=M.z+1.1+i*.20;box(objects,x,h(x,z),z,.32,.32,.30,0x866342);}
+ for(let i=0;i<3;i++){const x=M.x+2.3+i*.36,z=M.z+1.1+i*.20;groundBox(x,h(x,z),z,.32,.32,.30,0x866342);}
  // The far side of the pottery village has a short local road; it is
  // closed by fallen clay slabs until the same flower bond repairs the land.
  const N=EARTH_WORLD_NORTH;
- littleGate(objects,N.x,h(N.x,N.z),N.z,1.36,0x806747);
+ gate(N.x,h(N.x,N.z),N.z,1.96,0x806747);
  const debris=placeLibrary(inkRockLibrary(),[-.56,0,.56].map((dx,i)=>({kind:'bank',x:N.x+dx,z:N.z,y:h(N.x+dx,N.z)-.08,sx:.62,sy:.73+i*.12,sz:.57,angle:i*.91,tone:.85})),soft,'earth-north-fallen-clay');
  scene.add(debris);
  const roofs=[[-3.9,-19.64,1.53,1.12,1.03,0xccb58c,0x785747],[-5.49,-18.43,1.29,1.16,1.06,0xd6bd94,0x8a6954],[-.92,-20.14,1.34,1.13,.84,0xd3bb94,0x7a5c4e],[-4.6,-21.31,1.77,1.23,1.11,0xc9b092,0x855e4b]];
@@ -234,8 +237,8 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  }
  for(const s of [-1,1])for(let i=0;i<8;i++){
   const x=VILLAGE_GATE.x+s*(1.2+i*.27),z=-16.33-.13*i;
-  box(objects,x,h(x,z)-.035,z,.105,.58,.105,0x8c7352);
-  if(i<7)box(objects,x+s*.14,h(x,z)+.25,z-.07,.33,.058,.09,0x786647);
+  groundBox(x,h(x,z)-.035,z,.105,.58,.105,0x8c7352);
+  if(i<7)groundBox(x+s*.14,h(x,z)+.25,z-.07,.33,.058,.09,0x786647);
  }
  // The compact landmark hints at the valley behind the pass; it is not another entrance.
  const {x:homeX,z:homeZ,w:W,d:D}=RETURN_FARM.house;

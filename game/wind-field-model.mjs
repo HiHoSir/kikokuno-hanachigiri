@@ -1,17 +1,17 @@
 import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
 import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=compactVillage2';
-import {forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=compactVillage2';
+import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=frontageFix1';
 import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=compactVillage2';
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=compactVillage2';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=frontageFix1';
 import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=compactVillage2';
-import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
+import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=frontageFix1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
-import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=compactVillage2';
-import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=seamlessWorld1';
-import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=compactVillage2';
+import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=frontageFix1';
+import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
+import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=frontageFix1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -70,6 +70,17 @@ function roadDistance(p){let d=Infinity;for(const [a,b] of segments)d=Math.min(d
 const [bu,bv]=unit(a,b),length=dist(a,b);
 export function bridgeCoordinates(p){const x=p.x-a.x,z=p.z-a.z;return {along:x*bu+z*bv,side:-x*bv+z*bu};}
 export function windBridgeAt(p,r=0){const {along,side}=bridgeCoordinates(p);return along>=-WIND_BRIDGE.extend+r&&along<=length+WIND_BRIDGE.extend-r&&Math.abs(side)<=WIND_BRIDGE.width-r;}
+// world-expedition-scene builds continuous side rails at ±1.36, with
+// post caps centred at ±1.37 and .22 wide. Treat their full envelope as
+// solid, even over land; only the longitudinal ends of the deck are open.
+const WIND_RAIL=Object.freeze({coordinates:bridgeCoordinates,ux:bu,uz:bv,start:-WIND_BRIDGE.extend,end:length+WIND_BRIDGE.extend,inner:1.26,outer:1.48});
+ // forest-landscape-scene uses posts .13 wide centred .09 in from the deck sides.
+const FOREST_RAIL=Object.freeze({coordinates:forestBridgeCoordinates,ux:FOREST_BRIDGE.ux,uz:FOREST_BRIDGE.uz,start:-FOREST_BRIDGE.halfLength+.075,end:FOREST_BRIDGE.halfLength-.075,inner:FOREST_BRIDGE.halfWidth-.09-.065,outer:FOREST_BRIDGE.halfWidth-.09+.065});
+function bridgeRailBlocks(p,rail,r=.16){
+ const {along,side}=rail.coordinates(p),s=Math.abs(side);
+ return along>=rail.start-r&&along<=rail.end+r&&s>=rail.inner-r&&s<=rail.outer+r;
+}
+
 const gauss=(x,z,h)=>h[2]*Math.exp(-(((x-h[0])/h[3])**2+((z-h[1])/h[4])**2));
 const hills=[[154,156,6,10,12],[177,151,7,8,12],[174,126,10,8,16],[194,122,5.2,6,12],[190,98,5,6,7]];
 const ridge=(x,z)=>hills.reduce((s,h)=>s+gauss(x,z,h),0);
@@ -187,6 +198,7 @@ export function windWalkable(x,z,r=.16){
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<WIND_JOIN_GATE.x-.75||x>249||z<28||z>181)return false;
  if(windPierAt(p,-r)||eastPortFieldOccupied(p,r)||fieldSettlementFence(EAST_PORT_FIELD_SITE,p,r))return false;
  if(bridgeVillageFieldOccupied(p,r)||fieldSettlementFence(BRIDGE_FIELD_SITE,p,r))return false;
+ if(bridgeRailBlocks(p,WIND_RAIL,r))return false;
  if(windBridgeAt(p,r))return true;
  if(propsBlock(p,r))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{
@@ -281,6 +293,7 @@ export const toWindAtlas=p=>({...p,x:p.x+WEST_REGION_OFFSET.x,z:p.z+WEST_REGION_
 export const toContinuousWorld=p=>({...p,x:p.x-WEST_REGION_OFFSET.x,z:p.z-WEST_REGION_OFFSET.z});
 export const inWindRegion=p=>p.x>=WORLD_EAST_LIMIT;
 export function forestWalkable(p,r=.16){
+ if(bridgeRailBlocks(p,FOREST_RAIL,r))return false;
  if(forestBridgeAt(p,r))return true;
  if(propsBlock(p,r)||forestLandmarkBlocks(p,r))return false;
  const center=windTerrain(p.x,p.z);if(center.region!=='forest'||center.kind!=='land'||center.tidePool||center.shore<.5)return false;
@@ -292,6 +305,7 @@ export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forest
  if(overlandWalkable(x,z,r,false,resolved))return true;
  if(x<WORLD_EAST_LIMIT-.25||!crossed||!resolved)return false;
  const p=toWindAtlas({x,z});
+ if(bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r))return false;
  return windWalkable(p.x,p.z,r)||(forestUnlocked&&(forestLandingWalkable(p,r,q=>windTerrain(q.x,q.z))||forestWalkable(p,r)));
 }
 export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false,forestUnlocked=false){
@@ -308,6 +322,14 @@ export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false,
 // to another island or bypassing a story gate.
 export function restoreWindRoadPosition(p,legacy=false){
  const q=legacy?p:toWindAtlas(p);
+ // Older saves could stand in the railing. Recover on the interior at
+ // the same longitudinal position (and never cross a village story gate).
+ for(const rail of [WIND_RAIL,FOREST_RAIL]){
+  if(!bridgeRailBlocks(q,rail,.16))continue;
+  const {side}=rail.coordinates(q),offset=side-Math.sign(side)*(rail.inner-.16-.025);
+  const safe={x:q.x+offset*rail.uz,z:q.z-offset*rail.ux};
+  if(rail===WIND_RAIL?windWalkable(safe.x,safe.z,.16):!legacy&&forestWalkable(safe,.16))return legacy?safe:toContinuousWorld(safe);
+ }
  if(!bridgeVillagePrecinct(q)&&!bridgeVillageClearance(q)&&!WIND_STOPS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<7)&&!WIND_DOSOJIN.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<2))return null;
  for(let d=.10;d<=4.0;d+=.10)for(let i=0;i<24;i++){
   const a=i*Math.PI/12,t={x:q.x+d*Math.cos(a),z:q.z+d*Math.sin(a)};

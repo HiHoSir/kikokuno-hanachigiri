@@ -26,7 +26,8 @@ test('new shop fascias retain street-facing, mounted signs and clear door approa
  for(const {kind,x,y,z,w,h} of signs.userData.shopSigns){
   const plot=LAKE_PLOTS.find(p=>p.id===kind);
   assert.ok(x<plot.door.x-.52,'not across entry '+kind);
-  assert.ok(z>plot.door.front&&z<plot.door.z-.25);
+  assert.ok(z>plot.door.front&&z+.055<plot.door.z);
+  assert.ok(x+w/2<plot.door.x-.30,kind+' sign stays beside actual door corridor');
   assert.ok(w>.85&&h>.35);
   const ray=new T.Raycaster(new T.Vector3(x,y,z+.8),new T.Vector3(0,0,-1),0,.746);
   assert.equal(ray.intersectObject(art).length,0,'roof may not conceal sign '+kind);

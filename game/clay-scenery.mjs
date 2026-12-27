@@ -189,7 +189,10 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
   const tint=C(nearPool?0xd2c0a1:0xa69980).multiplyScalar(.61+.39*clayLight(x,z));
   // The bottom is embedded in the actual mesh; clusters remain individually varied.
   rockForm(calcite,x,y,z,rx,h,rx*.84,i,tint);
-  if(i%3===0)rockForm(calcite,x+rx*.77,y,z-rx*.31,rx*.58,h*.61,rx*.51,i+330,tint.clone().multiplyScalar(.93));
+  if(i%3===0){
+   rockForm(calcite,x+rx*.77,y,z-rx*.31,rx*.58,h*.61,rx*.51,i+330,tint.clone().multiplyScalar(.93));
+   if(h*.61>.30)solids.push({x:x+rx*.77,z:z-rx*.31,rx:rx*.58,rz:rx*.51});
+  }
   solids.push({x,z,rx:rx*.82,rz:rx*.74});
  }
  // Intentional formations around the spring's far bank, positioned on
@@ -204,13 +207,18 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
    const r=.19+.15*hash(i,k+12),Y=height(X,Z);
    if(clayTerrain(X,Z).wall>.10||[[-r,0],[r,0],[0,r],[0,-r]].some(([a,b])=>Math.abs(height(X+a,Z+b)-Y)>.18))continue;
    rockForm(calcite,X,Y-.17,Z,r,.46+.89*hash(i,k+20),.22,i*9+k,base);
+   // Register the real growth only when it exists; no invisible aggregate at
+   // the bank centre and no walk-through on its exposed outer side.
+   solids.push({x:X,z:Z,rx:r,rz:.22});
   }
-  if(t.pool>1.12)solids.push({x,z,rx:.43,rz:.40});
  }
  // Sinter shelves: uneven low pale terraces under the dripstone. Their
  // base follows the basin bed; the visible upper surfaces are softly layered.
  for(const [i,x,z,rx,rz,H] of [[0,12.95,4.15,1.04,.48,.47],[1,14.10,4.28,1.20,.65,.38],[2,15.2,4.72,1.02,.56,.53],[3,15.7,5.65,.78,.60,.32]]){
   const Y=height(x,z)-.17;if(clayTerrain(x,z).wall>.18)continue;
+  // The raised stone shelf has a broad rock footprint, distinct from the
+  // liquid shore. Register its root instead of relying on the pool boundary.
+  solids.push({x,z,rx,rz});
   const n=16,levels=[0,.17,.34,.64,.86,1],radius=[1,1,.94,.90,.78,.70];
   const base=C(0xa69e88).lerp(C(0x859a8b),.16);
   const q=(j,k)=>{const a=k/n*Math.PI*2+i*.77,f=radius[j]*(1+.10*Math.sin(a*3+i)+.06*Math.cos(a*5));const X=x+rx*Math.cos(a)*f,Z=z+rz*Math.sin(a)*f;return [X,j===0?Math.min(Y,height(X,Z)-.10):Y+H*levels[j]+.028*Math.sin(a*4+j),Z];};

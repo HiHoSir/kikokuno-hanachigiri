@@ -1,3 +1,4 @@
+import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=frontageFix1';
 import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=compactVillage2';
 import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=compactVillage2';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
@@ -7,11 +8,11 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=settlementPolish1';
-import {roomTemplateFor} from './room-entrances.mjs?v=compactVillage2';
+import {roomTemplateFor} from './room-entrances.mjs?v=frontageFix1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {placeShopSigns} from './shop-signs.mjs?v=windShop2';
-import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=bridgeVillageSeparate1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=compactVillage2';
+import {placeShopSigns} from './shop-signs.mjs?v=frontageFix1';
+import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=frontageFix1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=frontageFix1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=compactVillage2';
@@ -45,13 +46,13 @@ function house(parent,b,index,layout){
  const body=new T.Mesh(geometryFor(g),wood);body.name=b.id+'-carpentry';
  // Read the roof at native coordinates before adding it to an offset root.
  const roofWheel=roofPinwheelSite(b,body,y,index);group.add(body);
- const sign=['gear','inn','tea'].includes(b.kind)?placeShopSigns(group,[{kind:b.kind==='tea'?'goods':b.kind,x:door.x-.55,eaves:y+b.h-.12,wallFront:door.front,mount:.125}]):()=>{};
+ const sign=['gear','inn','tea'].includes(b.kind)?placeShopSigns(group,[settlementShopFrontage(b,y,b.kind==='tea'?'goods':b.kind)]):()=>{};
  return {group,sign,roofWheel};
 }
 // Small reusable settlement dressing: rope bundles and baskets against
 // buildings; living paper pinwheels stand beside the child in the plaza.
 function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridgeVillagePathDistance,blocks=bridgeVillageBlocks,soft=false,roofWheels=[]){
- const g=meshData(),patches=[];
+ const g=meshData(),patches=[],viewClear=frontagePlantClearance(layout.plots,floor);
  for(const [i,b] of layout.plots.entries()){
   const left=b.x-b.w/2+.36,front=b.z+b.d/2+.05,y=floor(left,front);
   // Low, walkable stone borders mark the residential plots, not walls.
@@ -59,7 +60,7 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
   if(layout===EAST_PORT){
    const edge=front+.42,w=b.w/2+.16;
    for(let x=b.x-w;x<=b.x+w+.01;x+=.27){
-    if(Math.abs(x-b.door.x)<.72)continue;
+    if(!frontageClearance(layout.plots,x,edge,.10))continue;
     box(g,x,floor(x,edge)-.035,edge,.24,.075,.20,i%2?0x908977:0xa09a88);
    }
    for(const side of [-1,1])for(let z=b.z-b.d/2-.14;z<edge-.10;z+=.27){
@@ -68,12 +69,12 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
    }
   }
   for(let k=0;k<2;k++){
-   const x=left+.32*k,z=front+.26;appendSettlementBasket(g,{x,y:floor(x,z)-.015,z,variant:(i+k)%2});
+   const x=left+.32*k,z=front+.26;if(!frontageClearance(layout.plots,x,z,.13))continue;appendSettlementBasket(g,{x,y:floor(x,z)-.015,z,variant:(i+k)%2});
   }
   const beds=[[b.x-b.w/2-.35,b.z-.45],[b.x+b.w/2+.45,b.z-.35],[b.x-b.w/2-.5,b.z+b.d/2+.44]];
   for(const [j,[x,z]] of beds.entries())for(let k=0;k<6;k++){
    const a=k*2.399+i*1.61+j,r=.18+.48*Math.sqrt((k+.5)/6),X=x+r*Math.cos(a),Z=z+r*Math.sin(a);
-   if(windTerrain(X,Z).shore<.75||pathDistance({x:X,z:Z})<.88||blocks({x:X,z:Z},.22))continue;
+   if(!viewClear(X,Z)||windTerrain(X,Z).shore<.75||pathDistance({x:X,z:Z})<.88||blocks({x:X,z:Z},.22))continue;
    patches.push({x:X,z:Z,y:floor(X,Z)-.018,h:.25+.28*Math.sin(a*.7)**2,kind:['fern','sorrel','susuki','shrub'][k%4],seed:a});
   }
  }

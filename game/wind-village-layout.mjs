@@ -9,9 +9,9 @@ const plot=(id,title,kind,x,z,w,d,h)=>{
 const plots=Object.freeze([
  plot('bridge-keeper-home','橋守の家','fisher',185.8,107.5,3.35,2.4,1.95),
  plot('bridge-home-a','民家','fisher',181.8,114.4,2.75,2.2,1.80),
- plot('bridge-tool-shop','道具屋','tea',186.9,113.65,3.1,2.2,1.95),
- plot('bridge-gear-shop','兵具屋','gear',183.8,120.2,3.4,2.3,1.95),
- plot('bridge-inn','橋守の宿','inn',192.1,122.6,3.6,2.6,1.98),
+ plot('bridge-tool-shop','道具屋','tea',188,112.3,3.1,2.2,1.95),
+ plot('bridge-gear-shop','兵具屋','gear',184.68,118.5,3.4,2.3,1.95),
+ plot('bridge-inn','橋守の宿','inn',192.1,121.2,3.6,2.6,1.98),
  plot('bridge-home-b','民家','fisher',182.6,125.9,2.85,2.2,1.75),
 ]);
 const main=[pt(185.65,130.5),pt(186.0,126),pt(191,111),pt(190.8,106.9)];
@@ -39,7 +39,7 @@ export const bridgeVillageDoorContact=(from,to)=>plots.find(({door})=>crossesLin
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export const bridgeVillagePrecinct=p=>Math.hypot((p.x-186)/8.4,(p.z-118.1)/13.0)<1||bridgeVillagePathDistance(p)<2.0;
 export function bridgeVillageGrade(p,y,mainRoad,shore){
- if((!bridgeVillagePrecinct(p)&&!bridgeVillageClearance(p))||shore<.7||mainRoad<1.15)return y;
+ if((!bridgeVillagePrecinct(p)&&!bridgeVillageClearance(p))||shore<.7)return y;
  // Preserve the road grade, sculpt the settlement on the supporting hillside.
  const path=bridgeVillagePathDistance(p);
  const district=Math.hypot((p.x-187.2)/9.5,(p.z-118.1)/12.0);
@@ -47,7 +47,16 @@ export function bridgeVillageGrade(p,y,mainRoad,shore){
  let weight=Math.max(1-smooth((path-.7)/1.65),1-smooth((district-.86)/.42));
  for(const b of plots){const d=Math.max(Math.abs(p.x-b.x)-b.w/2,Math.abs(p.z-b.z)-b.d/2);weight=Math.max(weight,1-smooth((d+.10)/1.5));}
  const target=1.80+.035*(p.z-118)+.35*smooth((p.x-188)/3);
- return y+(target-y)*weight*smooth((mainRoad-1.15)/1.2)*smooth((shore-.7)/1.1);
+ const terrace=y+(target-y)*weight*smooth((mainRoad-1.15)/1.2)*smooth((shore-.7)/1.1);
+ // Grade the actual threshold as a short ramp instead of leaving a visually
+ // open door at the edge of a depressed road shoulder. Never lift the
+ // main road centre or change the walking/camera rules.
+ let entrance=0;
+ for(const b of plots){const dx=Math.abs(p.x-b.door.x),dz=p.z-b.door.front;
+  if(dz<-.1||dz>2.4)continue;
+  entrance=Math.max(entrance,(1-smooth((dx-.55)/.6))*smooth((dz+.1)/.3)*(1-smooth((dz-1.15)/1.25)));
+ }
+ return terrace+Math.max(0,target-.20-terrace)*entrance*smooth((mainRoad-.65)/.55)*smooth((shore-.7)/1.1);
 }
 
 export const BRIDGE_VILLAGE_PEOPLE=Object.freeze([
