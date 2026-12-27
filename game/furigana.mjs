@@ -4,7 +4,7 @@ import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=compactVillage2';
 import {PARAMETER_RUBY} from './parameter-labels.mjs?v=statNames1';
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
-import {PHRASES,WORDS} from './furigana-data.mjs?v=compactVillage2';
+import {PHRASES,WORDS} from './furigana-data.mjs?v=sawaneQuality1';
 import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=treasure1';
 const HAN=/[\p{Script=Han}々〆]/u;
 const trie={children:new Map()};
@@ -97,7 +97,7 @@ html[data-furigana=on] .entry-words rt{font-size:.23em;color:#fff1cc}
 html[data-furigana=on] #route-label{max-width:90vw;white-space:normal;text-align:center}
 html[data-furigana=on] #dusk-skirmish{max-height:calc(100dvh - 24px);overflow-y:auto}
 html[data-furigana=on] :is(.menu-vital,.menu-person,.menu-wallet) small{font-size:11px;line-height:1.55}
-html[data-furigana=on] :is(#speech,#room-service p,#room-service [data-gear-goods] small){line-height:1.85}
+html[data-furigana=on] :is(#speech,#speech p,#speech b,#room-service p,#room-service [data-gear-goods] small){line-height:1.85}
 `;
 export function furiganaEnabled(){return enabled;}
 export function setFuriganaEnabled(on,storage){

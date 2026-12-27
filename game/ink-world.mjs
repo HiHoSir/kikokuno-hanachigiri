@@ -4,7 +4,7 @@ import {middleTreeProfile,middleBoughSamples} from './sawane-valley-style.mjs?v=
 import {fitSceneryRoot,isDryWoodlandSite,sawaneGround,hierarchyHeight} from './sawane-harmony.mjs?v=sawaneHarmony1';
 import {composedTreeProfile,uprightCedarFoot,crownSurface,safeCrown,displayComposedTrees} from './sawane-composed.mjs?v=treeUnity1';
 import * as T from './assets/three.mjs';
-import {seatedTerrain} from './foundation.mjs';
+import {seatedTerrain} from './foundation.mjs?v=sawaneQuality1';
 import {fringe} from './fringe.mjs';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {placeLibrary,pose} from './ink-props.mjs?v=rockPaint1';

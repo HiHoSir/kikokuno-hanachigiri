@@ -1,8 +1,8 @@
 import {bindCanopyPivots,installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {canopyV} from './sawane-valley-style.mjs?v=sawaneStyle1';
-import {meshGroundHeight,terrainGrid} from './foundation.mjs';
-import {streamX,streamWidth} from './world.mjs';
+import {meshGroundHeight,terrainGrid} from './foundation.mjs?v=sawaneQuality1';
+import {streamX,streamWidth} from './world.mjs?v=sawaneQuality1';
 
 export const groveBudget=Object.freeze({treeTriangles:400,treeTextureBytes:150000,bankPlants:100});
 const saturation=(x)=>Math.max(0,Math.min(1,x));

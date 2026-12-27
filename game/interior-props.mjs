@@ -48,13 +48,16 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,surface,z
  case 'sawane-kamado':{
   // Clay hearth has a true recessed stoke opening, stone footing and two
   // black iron pots, not a box with a flat black mark.
-  const earth=m('plaster',0x92785c),darkEarth=m('plaster',0x695544),coal=m('clay',0x343332),iron=m('metal',0x43443e);
+  const earth=m('earth',0xa78b68),darkEarth=m('earth',0x77604b),coal=m('clay',0x343332),iron=m('metal',0x43443e);
   B(0,.085,0,W,.17,D,m('stone',0x777161));
   B(0,.36,-D*.19,W,.47,D*.62,earth);
   for(const a of [-1,1])B(a*W*.37,.29,D*.24,W*.26,.44,D*.50,darkEarth);
   B(0,.51,D*.24,W*.55,.13,D*.50,earth);
   B(0,.62,0,W,.14,D,earth);
   B(0,.28,D*.055,W*.43,.32,.035,coal);
+  B(0,.515,D*.495,W*.47,.055,.007,m('earth',0x574c41));
+  B(0,.30,D*.494-W*.001,W*.055,.33,.012,m('earth',0x66584a));
+  B(0,.12,D*.40,W*.43,.018,D*.12,m('clay',0x767166));
   for(let i=0;i<4;i++){B((i-1.5)*W*.09,.14+i*.011,D*.23,W*.12,.04,D*.24,m('wood',[0x5f4831,0x7a5a3f,0x463b31][i%3]),(i-.5)*.09);}
   for(const a of [-1,1]){
    const r=Math.min(W*.20,D*.32),x=a*W*.245;
@@ -63,40 +66,111 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,surface,z
    O(x,.928,0,r*.92,.048,r*.92,a<0?iron:wood);
    B(x,.987,0,.115,.045,.05,a<0?iron:dark);
    for(const b of [-1,1])B(x+b*r*.98,.82,0,.07,.033,.065,iron);
-  }return true;
+  }
+  // A wooden ladle rests along the hearth edge; two pots retain different lids.
+  B(-W*.02,.708,D*.37,W*.32,.025,.027,wood);
+  O(-W*.19,.726,D*.37,.059,.022,.055,m('wood',0xbda27c));
+  return true;
  }
  case 'sawane-jar':{
   const r=Math.min(W,D)*.44;jar(0,0,r,.61,m('clay',0x876746));
-  R(0,.585,0,r*.49,.012,r*.49,m('clay',0x55736d));B(-r*.13,.64,0,r*1.35,.023,.028,wood,-.4);O(r*.51,.64,-.07,r*.25,.04,r*.23,m('wood',0xc4a479));return true;
+  R(0,.585,0,r*.49,.012,r*.49,m('clay',0x55736d));B(-r*.13,.64,0,r*1.35,.023,.028,wood,-.4);O(r*.51,.64,-.07,r*.25,.04,r*.23,m('wood',0xc4a479));
+  // The kitchen's open timber rack stands above the water jar, within the
+  // same footprint. Utensils have recognizable silhouettes and no new
+  // obstacle, and a drying cloth adds a quiet sign of daily use.
+  for(const side of [-1,1])B(side*W*.43,.72,-D*.38,.040,1.44,.055,dark);
+  for(const h of [.86,1.31]){B(0,h,-D*.21,W*.94,.045,D*.48,edge);B(0,h+.10,-D*.42,W*.91,.16,.028,wood);}
+  for(const side of [-1,1]){bowl(side*W*.26,.89,-D*.20,.069,m('clay',side<0?0xb69a73:0x7e9a88));}
+  jar(-W*.21,-D*.22,.061,.20,m('clay',0x9a6e4d),1.34);
+  B(W*.20,1.373,-D*.21,W*.23,.058,D*.29,m('fabric',0xcdbda1));
+  B(W*.41,1.04,-D*.05,.07,.23,.017,m('fabric',0xaa9378));
+  B(W*.41,.963,-D*.04,.068,.026,.018,m('fabric',0x725b49));
+  return true;
  }
  case 'sawane-logs':{
   B(0,.045,0,W,.09,D,wood);for(const a of [-1,1])B(a*W*.44,.45,0,.048,.82,D*.91,dark);
   for(let j=0;j<4;j++)for(let i=0;i<3;i++){
    const x=(i-1)*W*.27,y=.14+j*.13,rr=Math.min(W*.14,.075);
    O(x,y,0,rr,.062,D*.43,m('wood',[0x806247,0xa67b52,0x6f533a][(i+j)%3]));O(x,y,D*.40,rr*.84,.052,.022,m('wood',0xc3a477));
-  }B(0,.80,-D*.43,W,.05,.065,dark);return true;
+  }B(0,.80,-D*.43,W,.05,.065,dark);
+  // Working hoe and straw broom, supported inside the rack's footprint.
+  B(-W*.36,.54,-D*.28,.032,1.02,.032,m('wood',0xb18d59));
+  B(-W*.36,.13,-D*.28,.14,.18,.035,m('metal',0x666961));
+  B(W*.32,.60,D*.26,.027,1.02,.027,m('wood',0xb99868));
+  for(let i=0;i<5;i++)B(W*.32+(i-2)*.018,.18,D*.26,.016,.28,.045,m('fabric',[0xc0a477,0xa58a5a,0xcab48b][i%3]));
+  B(W*.32,.29,D*.26,.105,.036,.075,rope);
+  return true;
  }
  case 'sawane-veg':{
-  const r=Math.min(W,D)*.46;R(0,.058,0,r*.79,.09,r*.79,rope);O(0,.14,0,r,.08,r,rope);for(let j=0;j<3;j++)R(0,.10+j*.043,0,r*(.90+j*.035),.019,r*(.90+j*.035),dark);
-  for(let i=0;i<4;i++){const x=(i-1.5)*W*.15;O(x,.23,0,.049,.045,D*.25,m('clay',0xe1d7a0));for(let j=0;j<3;j++)O(x+(j-1)*.035,.27,-D*.22,.028,.027,.075,m('fabric',[0x61814e,0x91a66c,0x4f7042][j]));}return true;
+  const r=Math.min(W,D)*.46;
+  R(0,.058,0,r*.79,.09,r*.79,rope);O(0,.14,0,r,.08,r,rope);for(let j=0;j<3;j++)R(0,.10+j*.043,0,r*(.90+j*.035),.019,r*(.90+j*.035),dark);
+  // Recognizably different harvest: white daikon with leaves, purple
+  // eggplants with a green calyx, and earthy sweet-potato tubers.
+  for(const x of [-.13,-.041]){
+   O(x,.246,-.043,.044,.041,.113,m('clay',0xe6d7ad));
+   for(let j=0;j<3;j++)O(x+(j-1)*.027,.29,-.136,.024,.025,.057,m('fabric',[0x61814e,0x91a66c,0x4f7042][j]));
+  }
+  for(const [x,z] of [[.084,-.052],[.152,.065]]){
+   O(x,.245,z,.048,.049,.086,m('clay',0x655078));
+   O(x,.281,z-.060,.038,.026,.038,m('fabric',0x657451));B(x,.309,z-.067,.016,.040,.018,wood);
+  }
+  for(const [x,z] of [[-.068,.125],[.042,.118]])O(x,.242,z,.068,.055,.046,m('clay',0x9d6744));
+  return true;
+ }
+ case 'sawane-water-bucket':{
+  const r=Math.min(W,D)*.425,stave=.20*Math.PI*r;
+  R(0,.035,0,r*.87,.07,r*.87,m('wood',0x947a58));
+  for(let i=0;i<16;i++){
+   const a=2*Math.PI*i/16,rr=r*.90;
+   B(Math.sin(a)*rr,.181,Math.cos(a)*rr,stave,.286,.042,m('wood',[0xb29569,0x9e8057,0xa98a60][i%3]),a);
+  }
+  // The water lies below the rim, surrounded by separate staves.
+  R(0,.279,0,r*.77,.014,r*.77,m('clay',0x748e89));
+  for(let i=0;i<16;i++){
+   const a=2*Math.PI*i/16,rr=r*.94;
+   for(const y of [.095,.264])B(Math.sin(a)*rr,y,Math.cos(a)*rr,stave,.028,.025,dark,a);
+  }
+  for(const a of [-1,1])B(a*r*.81,.365,0,.042,.29,.065,wood);
+  B(0,.50,0,r*1.83,.052,.055,m('wood',0xc3a175));return true;
  }
  case 'sawane-futon':{
-  const fabricBase=m('fabric',0xddd0b4),quilt=m('fabric',0xada49b);
-  B(0,.048,0,W,.096,D,fabricBase);B(W*.08,.112,0,W*.77,.064,D*.92,quilt);B(W*.10,.15,0,W*.72,.025,D*.86,m('fabric',0xc9bda4));
-  B(-W*.34,.12,0,W*.23,.095,D*.78,m('fabric',0xe8dcc6));for(let i=0;i<4;i++)B(W*(.12+i*.10),.168,0,.013,.012,D*.81,m('fabric',0xa89a82));
+  const fabricBase=m('fabric',0xddd0b4),quilt=m('fabric',X<0?0x8c9779:0x8a8f9d);
+  B(0,.048,0,W,.096,D,fabricBase);B(W*.08,.112,0,W*.77,.064,D*.92,quilt);B(W*.10,.15,0,W*.72,.025,D*.86,m('fabric',X<0?0xa8ad94:0xa6abb8));
+  B(-W*.34,.12,0,W*.23,.095,D*.78,m('fabric',0xe8dcc6));for(let i=0;i<4;i++)B(W*(.12+i*.10),.168,0,.013,.012,D*.81,m('fabric',X<0?0x8f9478:0x838991));
+  B(-W*.22,.174,0,.085,.025,D*.84,m('fabric',0xc7bb9b));
   return true;
  }
  case 'sawane-cushion':{
-  B(0,.038,0,W,.076,D,m('fabric',0x90756c));B(0,.079,0,W*.90,.015,D*.86,m('fabric',0xa58a7a));
+  B(0,.038,0,W,.076,D,m('fabric',0x90756c));B(0,.079,0,W*.90,.015,D*.86,m('fabric',0xa58a7a));B(0,.09,0,.018,.009,D*.74,m('fabric',0x8e6f60));
   return true;
  }
  case 'sawane-table':{
   stand(.30);for(const a of [-1,1]){const x=a*W*.24;R(x,.368,-D*.04,.075,.09,.075,m('clay',0xcabb9b));R(x,.419,-D*.04,.057,.012,.057,m('clay',0x5b6847));}
-  R(0,.375,D*.09,.13,.035,.13,dark);O(0,.48,D*.09,.11,.102,.10,m('metal',0x56534a));R(0,.59,D*.09,.075,.024,.075,metal);B(0,.622,D*.09,.07,.035,.04,dark);return true;
+  R(0,.375,D*.09,.13,.035,.13,dark);O(0,.48,D*.09,.11,.102,.10,m('metal',0x56534a));R(0,.59,D*.09,.075,.024,.075,metal);B(0,.622,D*.09,.07,.035,.04,dark);
+  // Tapered pouring spout and a separate handle give the kettle a clear
+  // silhouette even at normal exploration scale.
+  O(.111,.493,D*.09,.067,.036,.029,metal);O(.163,.527,D*.09,.047,.027,.022,metal);
+  B(-.12,.49,D*.09,.033,.12,.038,dark);B(-.105,.547,D*.09,.056,.028,.038,dark);B(-.105,.437,D*.09,.056,.027,.038,dark);
+  const cloth=m('fabric',0xc2a98b);B(W*.33,.374,D*.29,.15,.019,.11,cloth);
+  B(W*.33,.386,D*.29,.017,.008,.097,m('fabric',0xaa886b));return true;
  }
- case 'sawane-chest':{chest(.43);return true;}
+ case 'sawane-chest':{
+  chest(.43);
+  // A little folded cloth and sewing kit sit on the chest, not on the floor.
+  B(-W*.17,.49,0,W*.38,.062,D*.45,m('fabric',0xc8b79a));
+  B(W*.24,.505,D*.035,W*.35,.078,D*.36,m('wood',0x8b6c4e));
+  B(W*.24,.55,D*.035,W*.36,.018,D*.37,edge);
+  R(W*.20,.574,D*.035,.032,.028,.032,m('fabric',0x886c6b));return true;
+ }
  case 'sawane-vase':{
-  B(0,.24,0,W,.48,D,wood);jar(0,0,Math.min(W,D)*.27,.28,clay,.48);return true;
+  B(0,.24,0,W,.48,D,wood);jar(0,0,Math.min(W,D)*.27,.28,clay,.48);
+  // Small sprigs brought inside in a familiar clay vessel.
+  for(const [x,z,h] of [[-.043,.018,.22],[.03,-.028,.29],[.066,.03,.19]]){
+   B(x,.74+h/2,z,.015,h,.015,m('wood',0x6c7750));
+   O(x+.025,.75+h*.62,z,.038,.017,.021,m('fabric',0x6a8a59));
+   O(x,.74+h,z,.038,.029,.035,m('fabric',0xd2a977));
+  }
+  return true;
  }
  case 'counter': case 'shelf': case 'display':{
   const h=type==='counter'?.88:type==='shelf'?1.40:.65;

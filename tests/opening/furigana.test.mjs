@@ -91,3 +91,36 @@ test('all clay bell readings use the approved どりん throughout the game',asy
  }
  for(const [source,expected] of [['土鈴','どりん'],['土鈴の里','どりんのさと'],['土鈴の宿','どりんのやど'],['土鈴の茶店','どりんのちゃみせ'],['土鈴の番人','どりんのばんにん']])assert.equal(pronunciation(source),expected);
 });
+
+test('all Sawane inspection names and descriptions are annotated without replacing their original text',async()=>{
+ const {makeSawanePlan}=await import('../../game/sawane-house-layout.mjs');
+ const plan=makeSawanePlan();
+ for(const source of [plan.title,...plan.targets.flatMap(t=>[t[0],t[3]]).filter(s=>typeof s==='string')]){
+  const parts=rubySegments(source);
+  assert.equal(plainText(parts),source);
+  assert(!parts.some(([word,reading])=>/[\p{Script=Han}々〆]/u.test(word)&&!reading),source);
+ }
+ for(const [source,expected] of [
+  ['水甕','みずがめ'],['薪','たきぎ'],['野菜籠','やさいかご'],['座卓','ざたく'],['布団','ふとん'],['納戸','なんど'],
+  ['鍋を掛けるかまど。薪で炊事をしていたようだ。','なべをかけるかまど。たきぎですいじをしていたようだ。'],
+  ['沢から汲んだ水を蓄えている。','さわからくんだみずをたくわえている。'],
+  ['二人分の布団。よく日に干したようだ。','ふたりぶんのふとん。よくひにほしたようだ。'],
+  ['水汲み桶','みずくみおけ'],
+  ['沢から水を汲むための木の桶。底が少しすり減っている。','さわからみずをくむためのきのおけ。そこがすこしすりへっている。'],
+  ['畑で採れた大根や茄子、芋が入っている。','はたけでとれただいこんやなす、いもがはいっている。'],
+  ['薪と、畑で使う鍬や箒が整えてある。','たきぎと、はたけでつかうくわやほうきがととのえてある。'],
+  ['湯呑みが二つ。茶を淹れて一息つく場所のようだ。','ゆのみがふたつ。ちゃをいれてひといきつくばしょのようだ。'],
+  ['衣類や裁縫道具を大切にしまっている。','いるいやさいほうどうぐをたいせつにしまっている。']
+ ])assert.equal(pronunciation(source),expected,source);
+});
+
+test('live interior and the main settings use the same shared ruby module, while standalone rooms initialize it',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const source=relative=>readFileSync(new URL(relative,import.meta.url),'utf8');
+ const [,appImport]=source('../../game/app.mjs').match(/from '\.\/furigana\.mjs\?v=([^']+)'/);
+ const [,hostImport]=source('../../game/lake-rooms.mjs').match(/from '\.\/furigana\.mjs\?v=([^']+)'/);
+ assert.equal(hostImport,appImport,'separate ESM versions would split the settings and iframe observer');
+ const inner=source('../../prototypes/current/dist/lake-interior-3d/main.mjs');
+ assert.match(inner,/if\(!live\)installFurigana\(document\)/);
+ for(const id of ['speech-speaker','speech-line','speech-hint'])assert.match(inner,new RegExp("setRubyText\\(\\$\\('#"+id+"'\\)"));
+});

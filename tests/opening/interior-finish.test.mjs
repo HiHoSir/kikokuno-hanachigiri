@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 
 test('shared indoor surfaces have distinct deterministic, bounded and reused textures',async()=>{
  const {interiorTexture,INTERIOR_SURFACES}=await import('../../game/interior-materials.mjs');
- assert.deepEqual(INTERIOR_SURFACES,['plank','wood','tatami','paper','plaster','fabric','stone','clay','metal']);
+ assert.deepEqual(INTERIOR_SURFACES,['plank','wood','tatami','paper','plaster','fabric','stone','clay','metal','earth']);
  const hashes=new Set();
  for(const kind of INTERIOR_SURFACES){
   const texture=interiorTexture(kind),{width,height,data}=texture.image;
@@ -69,5 +69,23 @@ test('the inn pond stays inside its authored movement guard and below walking gr
 test('fisher veranda and all rough or boarded floors use the same actual plank joinery',async()=>{
  const {interiorFloorSurface}=await import('../../game/interior-materials.mjs');
  for(const kind of ['base','boards','rough','slats','wharf','work'])assert.equal(interiorFloorSurface(kind),'plank');
- assert.equal(interiorFloorSurface('tatami'),'tatami');assert.equal(interiorFloorSurface('earth'),'plaster');
+ assert.equal(interiorFloorSurface('tatami'),'tatami');assert.equal(interiorFloorSurface('earth'),'earth');
+});
+
+test('dirt work floor is a distinct compacted earth finish, not indoor wall plaster',async()=>{
+ const {interiorTexture,interiorFloorSurface}=await import('../../game/interior-materials.mjs');
+ assert.equal(interiorFloorSurface('earth'),'earth');
+ assert.notEqual(interiorTexture('earth'),interiorTexture('plaster'));
+ assert.equal(interiorFloorSurface('wood'),'plank','actual wooden floorboards display their joints');
+});
+test('Sawane side paper windows illuminate the floor inward, not the outside of the opening',async()=>{
+ const {interiorWindowSources,interiorDaylightFactor}=await import('../../prototypes/current/dist/lake-interior-3d/scene.mjs');
+ const d=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8'));
+ const plan=makePlans(d.fish,d)['sawane-home'],sources=interiorWindowSources(plan).filter(q=>q.nx===-1);
+ assert.equal(sources.length,2);
+ for(const q of sources){
+  assert.ok(interiorDaylightFactor(q.x-.6,q.z,sources)>.45);
+  assert.equal(interiorDaylightFactor(q.x+.6,q.z,sources),0);
+  assert.ok(interiorDaylightFactor(q.x-.6,q.z,sources)>interiorDaylightFactor(q.x-3.2,q.z,sources));
+ }
 });

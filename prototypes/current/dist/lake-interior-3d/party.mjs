@@ -1,6 +1,6 @@
 import {mountShirotae} from '../../../../game/tenyo-shirotae.mjs?v=shikigamiRide1';
 import {createInteriorPartyTrail,partyCompanionIds} from '../../../../game/interior-party.mjs?v=interiorParty1';
-import {toPlan,toWorld} from './plans.mjs?v=partyPolish1';
+import {toPlan,toWorld} from './plans.mjs?v=sawaneQuality1';
 import {blocksResident} from './residents.mjs?v=partyPolish1';
 
 // New party members register their approved field rig once here. The

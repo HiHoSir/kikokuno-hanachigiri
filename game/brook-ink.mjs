@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {base,streamX,streamWidth} from './world.mjs';
+import {base,streamX,streamWidth} from './world.mjs?v=sawaneQuality1';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const fract=x=>x-Math.floor(x);
 const hash=n=>fract(Math.sin(n*79.13+18.47)*35129.049);

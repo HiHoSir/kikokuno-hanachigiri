@@ -1,16 +1,16 @@
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../../../game/assets/three.mjs';
-import {toWorld} from './plans.mjs?v=sawaneHouse1';
+import {toWorld} from './plans.mjs?v=sawaneQuality1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
-import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../../../game/interior-materials.mjs?v=interiorFinish1';
+import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../../../game/interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../../../game/sawane-water-surface.mjs?v=waterPresence2';
-import {mountExcavatedInteriorPond,mountInteriorPine} from '../../../../game/interior-garden.mjs?v=interiorStructure1';
-import {renderInteriorProp} from '../../../../game/interior-props.mjs?v=sawaneHouse1';
+import {mountExcavatedInteriorPond,mountInteriorPine} from '../../../../game/interior-garden.mjs?v=sawaneQuality1';
+import {renderInteriorProp} from '../../../../game/interior-props.mjs?v=sawaneQuality1';
 import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../../../game/interior-structure.mjs?v=roomFrontCut1';
 import {createForegroundClearance} from '../../../../game/foreground-clearance.mjs?v=interiorStructure1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
-const colors={base:0x937657,wood:0x746049,rough:0x827059,slats:0x9e8a6e,wharf:0x777b70,earth:0x827762,stone:0x9c9988,garden:0x939588,tatami:0x9ea17a,mat:0xa39d74};
+const colors={base:0x937657,wood:0x746049,rough:0x827059,slats:0x9e8a6e,wharf:0x777b70,earth:0x91806a,stone:0x9c9988,garden:0x939588,tatami:0x9ea17a,mat:0xa39d74};
 const beam=0x514739,wall=0xb8ab88,paper=0xd8cbb0;
 const ink=0x39362c,water=0x68857b,stone=0x7c7c70,rim=0x97836a,join=0x76604b,lacquer=0x624c40;
 const cube=new T.BoxGeometry(), cylinder=new T.CylinderGeometry(1,1,1,20), ball=new T.SphereGeometry(1,16,10);
@@ -40,32 +40,42 @@ function mesh(group,geo,mat,x,y,z,w,h,d,angle=0){
  const m=new T.Mesh(shape,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=angle;m.castShadow=h>=.24&&w>=.13&&d>=.08;m.receiveShadow=true;
  m.userData.roomStatic=true;m.userData.roomOwnedGeometry=bevel;group.add(m);return m;
 }
-function windowSources(plan){
+export function interiorWindowSources(plan){
  const sources=[];
  for(const [x,z,X,Z,kind] of plan.walls){
   if(kind==='window-wall')for(const w of plan.windows??[]){const [a,b]=toWorld(plan,w.x+w.w/2,z);sources.push({x:a,z:b,width:w.w*plan.scale,cols:w.cols,rows:w.rows,bright:w.kind==='paper'?1:.85});}
   // Inn screens also receive diffuse daylight, without adding light objects.
+  if(kind==='sawane-side-window'&&Math.abs(x-X)<1){
+   const [a,b]=toWorld(plan,x,(z+Z)/2),aperture=plan.sideWindows?.find(w=>w.startCM===z&&w.endCM===Z);
+   sources.push({x:a,z:b,width:Math.abs(Z-z)*plan.scale,cols:aperture?.columns??5,rows:aperture?.rows??3,bright:.90,nx:x>plan.origin[0]?-1:1,nz:0});
+  }
   if(kind==='sawane-shoji'){const [a,b]=toWorld(plan,(x+X)/2,z);sources.push({x:a,z:b,width:Math.abs(X-x)*plan.scale,cols:5,rows:3,bright:1,sign:-1});}
   if(kind==='shoji'&&Math.abs(z-Z)<1&&z<plan.origin[1]){const [a,b]=toWorld(plan,(x+X)/2,z);sources.push({x:a,z:b,width:Math.abs(X-x)*plan.scale,cols:5,rows:3,bright:.66});}
  }
  return sources;
 }
-function litFloor(geometry,x,z,sources){
- const p=geometry.attributes.position,uv=geometry.attributes.uv,rgb=[];
+export function interiorDaylightFactor(X,Z,sources){
+ let light=0;
+ for(const source of sources){
+  const nx=source.nx??0,nz=source.nz??source.sign??1;
+  const dx=X-source.x,dz=Z-source.z,inward=dx*nx+dz*nz;
+  if(inward<=.05||inward>4.0)continue;
+  const lateral=nx===0?dx:dz,span=source.width*.5+.32*inward;
+  const radial=Math.max(0,1-Math.abs(lateral-inward*.18)/(span+.32))*Math.max(0,1-inward/4);
+  const u=(lateral-inward*.18)/(span*2+.01)+.5;
+  const lattice=.80+.20*Math.sin(Math.PI*u*(source.cols??3))**2;
+  light=Math.max(light,radial*source.bright*lattice);
+ }
+ return light;
+}
+function litFloor(geometry,x,z,sources,finish){
+ const p=geometry.attributes.position,rgb=[];
  for(let i=0;i<p.count;i++){
-  const X=x+p.getX(i),Z=z-p.getY(i);let light=0;
-  for(const source of sources){
-   const dz=(Z-source.z)*(source.sign??1);if(dz<=.05||dz>4.0)continue;
-   const dx=Math.abs(X-source.x-dz*.18),span=source.width*.5+.32*dz;
-   const radial=Math.max(0,1-dx/(span+.32))*Math.max(0,1-dz/4);
-   // Soft reflected daylight from the existing paper lattice is built into
-   // floor vertex colors. No additive screen overlay or lighting pass.
-   const u=(X-source.x-dz*.18)/(span*2+.01)+.5;
-   const lattice=.80+.20*Math.sin(Math.PI*(u*(source.cols??3)))**2;
-   light=Math.max(light,radial*source.bright*lattice);
-  }
-  const shade=1+light*.64;
-  rgb.push(shade,1+light*.46,1+light*.20);
+  const X=x+p.getX(i),Z=z-p.getY(i),light=interiorDaylightFactor(X,Z,sources);
+  // Small color variation at metre scale; all material texture and daylight
+  // remain on the existing single opaque floor batch.
+  const wear=finish==='earth'?.96+.055*Math.sin(X*2.4+Z*.9)+.025*Math.cos(Z*3.1-X):1;
+  rgb.push(wear*(1+light*.64),wear*(1+light*.46),wear*(1+light*.20));
  }
  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return geometry;
 }
@@ -90,13 +100,13 @@ export function contactShadow(){
  const m=new T.Mesh(new T.PlaneGeometry(1,1),shadowMat);m.rotation.x=-Math.PI/2;return m;
 }
 export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null}={}){
- const g=new T.Group();g.name='interior-room-finishes';s.add(g);const f=plan.scale,waters=[],windows=windowSources(plan),canopies=[],wallGroups=[],wallStats=[];
+ const g=new T.Group();g.name='interior-room-finishes';s.add(g);const f=plan.scale,waters=[],windows=interiorWindowSources(plan),canopies=[],wallGroups=[],wallStats=[];
  let mount=g;
  const box=(x,y,z,w,h,d,c,a)=>mesh(mount,cube,c,x,y,z,w,h,d,a);
  const round=(x,y,z,rx,h,rz,c)=>mesh(mount,cylinder,c,x,y,z,rx,h,rz);
  const oval=(x,y,z,rx,ry,rz,c)=>mesh(mount,ball,c,x,y,z,rx,ry,rz);
  const ground=(kind,x,y,z,w,d)=>{
-  const finish=interiorFloorSurface(kind),geometry=litFloor(new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w/.23)),Math.max(1,Math.ceil(d/.23))),x,z,windows);
+  const finish=interiorFloorSurface(kind),geometry=litFloor(new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w/.23)),Math.max(1,Math.ceil(d/.23))),x,z,windows,finish);
   const m=new T.Mesh(geometry,surface(finish,colors[kind]??colors.wood));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;
   m.userData.roomStatic=true;m.userData.roomOwnedGeometry=true;
   m.userData.roomRepeat=finish==='tatami'?tatamiRepeat(w,d):finish==='plank'?[w/2.65,d/.96]:[w/1.1,d/1.1];g.add(m);
@@ -106,7 +116,11 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   const excavated=mountExcavatedInteriorPond(g,plan,[kind,x,z,w,d,y],plan.pondOutline);if(excavated){waters.push(excavated.water.material);return;}
   const [X,Z]=toWorld(plan,x+w/2,z+d/2),h=y*f;
   if(['base','garden','stone','wharf','wood','boards','earth'].includes(kind)){
-   box(X,h-.143,Z,w*f,.26,d*f,kind==='garden'||kind==='earth'?stone:beam);
+   const solidTread=kind==='stone'&&Number.isFinite(plan.stairFloorStart)&&z>=plan.stairFloorStart;
+   if(solidTread){
+    const bottom=-.26,top=h-.013;
+    box(X,(bottom+top)/2,Z,w*f,top-bottom,d*f,surface('stone',0x898274));
+   }else box(X,h-.143,Z,w*f,.26,d*f,kind==='garden'||kind==='earth'?stone:beam);
    if((kind==='base'||kind==='wharf')&&w*f>1&&d*f>1){
     box(X,h-.055,Z+d*f*.5-.035,w*f,.105,.075,join);
     box(X+w*f*.5-.032,h-.055,Z,.071,.105,d*f,join);
@@ -171,11 +185,12 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    done();continue;
   }
   if(kind==='sawane-side-window'){
-   const sill=.99,top=1.76;
+   const aperture=plan.sideWindows?.find(w=>w.startCM===z&&w.endCM===Z),sill=(aperture?.sillCM??101)*f-base,top=(aperture?.topCM??178)*f-base;
    line(sill/2,sill,.13,wallFinish);line((top+h)/2,h-top,.13,wallFinish);
    line((sill+top)/2,top-sill,.033,paperFinish);line(sill,.09,.21,join);line(top,.09,.21,join);
-   for(let j=0;j<=5;j++)member(j/5,(sill+top)/2,top-sill,.045,beam);
-   for(let j=1;j<3;j++)line(sill+(top-sill)*j/3,.032,.085,join);
+   const cols=aperture?.columns??5,rows=aperture?.rows??3;
+   for(let j=0;j<=cols;j++)member(j/cols,(sill+top)/2,top-sill,.045,beam);
+   for(let j=1;j<rows;j++)line(sill+(top-sill)*j/rows,.032,.085,join);
    done();continue;
   }
   box(A,base+h/2,B,len,h,.095,kind==='shoji'||kind==='sawane-shoji'||kind==='fusuma'?paperFinish:wallFinish,angle);
@@ -188,6 +203,12 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    member(q,h*.5,h,i===0||i===div?.117:.055,i===0||i===div?beam:join);
    if(!low&&i%2===0&&kind!=='shoji')member(q,h-.12,.27,.16);
   }
+  // The actual dirt-floor side walls keep their full height; the low timber
+  // boards protect the plaster from water and tools in a working farmhouse.
+  if(plan.id==='sawane-home'&&kind==='side'&&((x===12&&X===12)||(z===12&&Z===12&&X<=265))){
+   line(.18,.34,.135,surface('plank',0x82684b));line(.365,.045,.18,join);
+   const n=Math.max(1,Math.round(len/.24));for(let j=1;j<n;j++)member(j/n,.18,.31,.016,surface('wood',0x65533e));
+  }
   if(kind==='shoji'||kind==='sawane-shoji'||kind==='fusuma'){
    const n=(kind==='shoji'||kind==='sawane-shoji')?5:2;
    for(let i=1;i<=n;i++)line(i*h/(n+1),.027,.116,join);
@@ -196,7 +217,6 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   }
   done();
  }
- const wallFade=createForegroundClearance(wallGroups,{soft:true,samples:INTERIOR_OCCLUSION_HEIGHTS});
  const dish=(x,y,z,s=1)=>{round(x,y+.032*s,z,.19*s,.048*s,.145*s,surface('clay',0x534a3e));round(x,y+.068*s,z,.145*s,.021*s,.127*s,surface('clay',0xe1d1ae));};
  const apron=(x,y,z,w,d,h)=>{box(x,y+h-.09,z+d*.39,w*.88,.115,.048,join);box(x+w*.405,y+h-.09,z,.047,.115,d*.86,join);};
  const cup=(x,y,z,s=1)=>{round(x,y+.067*s,z,.077*s,.13*s,.077*s,0x9b9873);round(x,y+.133*s,z,.059*s,.011*s,.059*s,0x4b4a2b);};
@@ -333,6 +353,13 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
  }
  if(plan.stones)for(const [x,z] of plan.stones){const [X,Z]=toWorld(plan,x,z);oval(X,.025,Z,.28,.066,.16,stone);}
  const pine=mountInteriorPine(g,plan,treeAtlas);if(pine)pine.traverse(o=>{if(o.userData.updateOccludingCanopy)canopies.push(o);});else if(plan.tree){const [X,Z]=toWorld(plan,...plan.tree.slice(0,2));round(X,.51,Z,.18,1.02,.16,beam);}
+ // A frame is an architectural object in its own right: retain its
+ // posts and lintel, but register that whole object in the same room-wide
+ // line-of-sight occlusion path as walls. The sill stays solid and opaque.
+ const doorFrame=(id,draw)=>{
+  const group=new T.Group();group.name=plan.id+'-interior-doorframe-'+id;g.add(group);mount=group;
+  draw();wallStats.push(finishInteriorBatch(group));wallGroups.push(group);mount=g;
+ };
  const thresholds={inn:[119,194,566],tea:[72,172,268],gear:[157,260,264],home:[plan.door?.[0],plan.door?.[1],244]};
  if(plan.id==='sawane-home'){
   // Actual door frames, full height and open widths from the approved plan.
@@ -340,14 +367,16 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    const [X,Z]=toWorld(plan,(a+b)/2,z),w=(b-a)*f;
    // The real passage remains open. At the cutaway facade only its sill is
    // drawn; the internal bedroom frame still has full physical height.
-   if(!isInteriorFrontCutaway(plan,[a,z,b,z,'front'])){
+   if(!isInteriorFrontCutaway(plan,[a,z,b,z,'front']))doorFrame('bedroom',()=>{
     box(X,y+1.88,Z,w+.12,.13,.16,beam);
     for(const x of [a,b]){const [u]=toWorld(plan,x,z);box(u,y+.91,Z,.09,1.82,.12,beam);}
-   }
+   });
    box(X,y+.015,Z,w,.035,.15,join);
   }
-  const [X,Z]=toWorld(plan,265,337);box(X,2.25,Z,.13,.13,1.18,beam);
-  for(const z of [278,396]){const [u,v]=toWorld(plan,265,z);box(u,1.13,v,.10,2.25,.10,beam);}
+  doorFrame('raised-living',()=>{
+   const [X,Z]=toWorld(plan,265,337);box(X,2.25,Z,.13,.13,1.18,beam);
+   for(const z of [278,396]){const [u,v]=toWorld(plan,265,z);box(u,1.13,v,.10,2.25,.10,beam);}
+  });
   // The left-slid entrance leaf belongs to the cutaway facade and is not drawn.
  }else{
   const [x0,x1,z0]=thresholds[plan.id]??[...plan.door,plan.entry[1]];
@@ -358,6 +387,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    box(X,y+.032,Z,.195,.062,.207,stone);
   }
  }
+ const wallFade=createForegroundClearance(wallGroups,{soft:true,samples:INTERIOR_OCCLUSION_HEIGHTS});
  const stats=finishInteriorBatch(g);for(const q of wallStats){stats.source+=q.source;stats.batches+=q.batches;stats.triangles+=q.triangles;}
  const height=(x,z)=>plan.level(x/plan.scale+plan.origin[0],z/plan.scale+plan.origin[1])*plan.scale;
  return {stats,update(t,hero=null,cam=null,companions=[]){for(const water of waters)updateRegionalWater(water,t,true);if(cam&&hero){

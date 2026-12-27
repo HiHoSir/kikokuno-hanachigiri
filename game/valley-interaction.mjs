@@ -1,8 +1,8 @@
 import {markedReach,markerNear} from './interaction-range.mjs?v=inspectReach1';
-import {foundations} from './foundation.mjs?v=sawaneHouse1';
+import {foundations} from './foundation.mjs?v=sawaneQuality1';
 import {SLUICE} from './sluice.mjs?v=valley17';
 import {TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=sawaneHouse1';
-import {sites,canWalk,terrain,step} from './world.mjs?v=sawaneHouse1';
+import {sites,canWalk,terrain,step} from './world.mjs?v=sawaneQuality1';
 import {gardenInspection} from './sawane-garden.mjs?v=sawaneGarden1';
 
 // Horizontal world-space distance from the NPC's actual feet, shared by every NPC.

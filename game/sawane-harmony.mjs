@@ -1,5 +1,5 @@
-import {meshGroundHeight,terrainGrid,seatedTerrain} from './foundation.mjs';
-import {pathDistance,streamX,streamWidth} from './world.mjs';
+import {meshGroundHeight,terrainGrid,seatedTerrain} from './foundation.mjs?v=sawaneQuality1';
+import {pathDistance,streamX,streamWidth} from './world.mjs?v=sawaneQuality1';
 import {onSluiceDeck} from './sluice.mjs';
 
 const softGrid=terrainGrid(false);

@@ -2,7 +2,7 @@ import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVill
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=compactVillage2';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=frontageFix1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=sawaneHouse1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=sawaneQuality1';
 import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=frontageFix1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=frontageFix1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=classicShop1';
@@ -14,7 +14,7 @@ import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.m
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=frontageFix1';
 import {MAX_MONEY} from './lake-economy.mjs?v=enemy3dFormation1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=frontageFix1';
-import {canWalk} from './world.mjs?v=sawaneHouse1';
+import {canWalk} from './world.mjs?v=sawaneQuality1';
 import {fieldWalkable} from './northeast-field.mjs?v=frontageFix1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=frontageFix1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=frontageFix1';

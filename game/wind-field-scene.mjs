@@ -1,5 +1,5 @@
 import {frontagePlantClearance} from './frontage-geometry.mjs?v=frontageFix1';
-import {appendSettlementFence} from './architecture.mjs?v=settlementPolish1';
+import {appendSettlementFence} from './architecture.mjs?v=sawaneQuality1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=frontageFix1';
 import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
@@ -14,7 +14,7 @@ import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=compactVillage2';
 import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=compactVillage2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=frontageFix1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=sawaneQuality1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=frontageFix1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=frontageFix1';

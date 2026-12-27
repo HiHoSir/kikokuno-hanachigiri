@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {interiorMaterial} from './interior-materials.mjs?v=interiorFinish1';
+import {interiorMaterial} from './interior-materials.mjs?v=sawaneQuality1';
 import {createRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {waterTint} from './nature-polish.mjs?v=waterSky1';
 import {CARD_PAINTINGS} from './tree-cards.mjs';

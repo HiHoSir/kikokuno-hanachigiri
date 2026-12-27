@@ -1,4 +1,4 @@
-import {terrain,inside,house,shrine} from './world.mjs';
+import {terrain,inside,house,shrine} from './world.mjs?v=sawaneQuality1';
 export const initialYaw=.43;
 export const relativeMotion=(side,down,yaw)=>[
  side*Math.cos(yaw)-down*Math.sin(yaw),side*Math.sin(yaw)+down*Math.cos(yaw)

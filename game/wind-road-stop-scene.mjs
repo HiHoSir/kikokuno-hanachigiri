@@ -5,7 +5,7 @@ import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
-import {lakeCarpentry} from './architecture.mjs?v=settlementPolish1';
+import {lakeCarpentry} from './architecture.mjs?v=sawaneQuality1';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=frontageFix1';

@@ -5,20 +5,24 @@ import {roomLootTarget} from '../../../../game/exploration-loot.mjs?v=windShop2'
 import * as T from '../../../../game/assets/three.mjs';
 import {loadHizuki3D} from '../../../../game/hizuki-3d.mjs?v=partyPolish1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../../../game/lakeside.mjs?v=partyPolish1';
-import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=partyPolish1';
+import {buildLakeside} from '../../../../game/lakeside-scene.mjs?v=sawaneQuality1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=sawaneHouse1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=roomFrontCut1';
-import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=interiorStructure1';
+import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=sawaneQuality1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=sawaneQuality1';
+import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=sawaneQuality1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw} from '../../../../game/interior-view.mjs?v=interiorStructure1';
 import {portraitCenterShift,applyWalkingLens} from '../../../../game/walking-camera.mjs?v=frontageFix1';
-import {roomSession,roomArrival,roomService} from './live-room.mjs?v=sawaneHouse1';
+import {roomSession,roomArrival,roomService} from './live-room.mjs?v=sawaneQuality1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
+import {installFurigana,setRubyText} from '../../../../game/furigana.mjs?v=sawaneQuality1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
 if(live)document.documentElement.dataset.live=live.room;
+// Hosted rooms share the parent document registry and settings; the standalone
+// comparison uses exactly the same decorator and stored preference.
+if(!live)installFurigana(document);
 // A QA-only comparison of the existing village camera: approval precedes production adoption.
 const sharedView=Boolean(live&&qa&&params.get('roomView')==='shared');
 const seed=new URL('../home-study/plans.json?v=interiorStructure1',import.meta.url);
@@ -75,7 +79,7 @@ async function boot(){
  pad.onpointermove=e=>{if(e.pointerId===pid)onPad(e);};for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(e.pointerId===pid)resetPad();});
  const clearInput=()=>{pressed.clear();resetPad();route=[];};window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();});
  function closeSpeech(){if(talk)speechClosedAt=performance.now();talk=null;talkSubject=null;speech.hidden=true;delete view.dataset.dialogue;clearInput();}
- function paintSpeech(){speech.scrollTop=0;const [who,line]=talk.pages[talk.i];$('#speech-speaker').textContent=who;$('#speech-line').textContent=line;$('#speech-hint').textContent='タップで　'+dialogueHint(talk);speech.hidden=false;view.dataset.dialogue='';}
+ function paintSpeech(){speech.scrollTop=0;const [who,line]=talk.pages[talk.i];setRubyText($('#speech-speaker'),who);setRubyText($('#speech-line'),line);setRubyText($('#speech-hint'),'タップで　'+dialogueHint(talk));speech.hidden=false;view.dataset.dialogue='';}
  function openSpeech(who,line,subject=null){clearInput();talkSubject=subject;talk=createDialogue([[who,line]]);paintSpeech();}
  function nextSpeech(){if(!talk)return;if(advanceDialogue(talk))paintSpeech();else closeSpeech();}
  const serviceDialog=$('#room-service'),roomMenuButton=$('#room-menu');let morning=false,menuPaused=false;
@@ -98,7 +102,7 @@ async function boot(){
  function syncCameraMode(){
   view.dataset.camera=wide?'overview':'follow';
   wideButton.setAttribute('aria-pressed',String(wide));
-  wideButton.textContent=wide?'全景':'追従';
+  setRubyText(wideButton,wide?'全景':'追従');
  }
  syncCameraMode();
  wideButton.onclick=()=>{wide=!wide;snap=true;syncCameraMode();};
@@ -203,7 +207,7 @@ async function boot(){
   camera(X,Z,Y,dt);const t=target();
   const blockedByInteraction=Boolean(talk||morning||serviceDialog.open||exitPending);
   roomMenuButton.disabled=!live||!ready||!presented||blockedByInteraction||menuPaused;
-  if(captionId!==current){captionId=current;caption.replaceChildren(document.createTextNode(P?.title??'湖畔の村'));const small=document.createElement('small');small.textContent=P?compareTitle[current]:helpers.outside;caption.append(small);}
+  if(captionId!==current){captionId=current;const title=document.createElement('span'),small=document.createElement('small');setRubyText(title,P?.title??'湖畔の村');setRubyText(small,P?compareTitle[current]:helpers.outside);caption.replaceChildren(title,small);}
   if(talk){const subjects=[{x:X,y:Y,z:Z}];if(P&&talkSubject?.resident){const n=talkSubject.resident,[x,z]=toWorld(P,n.x,n.z);subjects.push({x,y:P.level(n.x,n.z)*P.scale,z});}placeDialogue(speech,view,cam,subjects,hit);}
   const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&!t.lootId&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
   let staffPose=null,partyPose=[];
@@ -235,5 +239,5 @@ async function boot(){
  }
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }
-boot().catch(e=>{console.error(e);caption.textContent='試遊版を開けませんでした。'+e.message;caption.dataset.error='true';view.dataset.error=e.message;live?.bridge.presented?.(true);});
+boot().catch(e=>{console.error(e);setRubyText(caption,'試遊版を開けませんでした。'+e.message);caption.dataset.error='true';view.dataset.error=e.message;live?.bridge.presented?.(true);});
 

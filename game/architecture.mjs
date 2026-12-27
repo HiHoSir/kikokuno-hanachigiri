@@ -1,4 +1,4 @@
-import {SAWANE_LEFT,SAWANE_PARTITION,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneHouse1';
+import {SAWANE_LEFT,SAWANE_PARTITION,SAWANE_PORCH,SAWANE_OPENINGS,SAWANE_PRIMARY_APRON,SAWANE_SIDE_WINDOWS,SAWANE_REAR} from './sawane-house-layout.mjs?v=sawaneQuality1';
 import * as T from './assets/three.mjs';
 import {celMaterial} from './toon.mjs';
 const C=s=>new T.Color(s);
@@ -132,21 +132,44 @@ export function buildFarmhouse(f){
   if(sg<0)cube(frame,x,y+.13,z+sg*(d*.5),w+.06,.20,.16,wood.deep);cube(frame,x,y+H-.08,z+sg*(d*.5),w+.28,.21,.2,wood.rail);
   if(sg<0)for(const u of [-.485,-.282,-.117,.117,.315,.485])cube(frame,x+w*u,y+H*.5,z+sg*d*.5,.14,H,.145,wood.rail);
   cube(frame,x+sg*X,y+H-.105,z,.154,.18,d+.12,wood.rail);
-  cube(frame,x+sg*X,y+.95,z,.10,.08,d,wood.rail);
-  // Side walls: alternating honest plaster infill and overlapping weatherboards.
-  cube(frame,x+sg*(X-.043),y+1.53,z,.086,1.22,d-.13,wood.plaster);
+  // Two real east openings are the approved room's windows. Split each
+  // sheet of plaster/weatherboards at their shared z and y bounds rather
+  // than pasting decorative shutters over solid walls on both sides.
+  const windows=(sg>0?SAWANE_SIDE_WINDOWS:[]).map(w=>({...w,
+   a:SAWANE_REAR+w.startCM*.01,b:SAWANE_REAR+w.endCM*.01,
+   lo:f.doma+w.sillCM*.01,hi:f.doma+w.topCM*.01
+  }));
+  const sidePanel=(xc,yc,w0,h0,d0,color)=>{
+   const bot=yc-h0/2,top=yc+h0/2,za=z-d0/2,zb=z+d0/2;
+   const cuts=[bot,top,...windows.flatMap(w=>[w.lo,w.hi]).filter(v=>v>bot&&v<top)].sort((a,b)=>a-b);
+   for(let i=1;i<cuts.length;i++){
+    const a=cuts[i-1],b=cuts[i],mid=(a+b)/2;
+    if(b-a<.00001)continue;
+    let spans=[[za,zb]];
+    for(const w of windows)if(mid>w.lo&&mid<w.hi){
+     spans=spans.flatMap(([l,r])=>w.a>=r||w.b<=l?[[l,r]]:[...(w.a>l?[[l,w.a]]:[]),...(w.b<r?[[w.b,r]]:[])]);
+    }
+    for(const [l,r] of spans)if(r-l>.00001)cube(frame,xc,mid,(l+r)/2,w0,b-a,r-l,color);
+   }
+  };
+  sidePanel(x+sg*X,y+.95,.10,.08,d,wood.rail);
+  sidePanel(x+sg*(X-.043),y+1.53,.086,1.22,d-.13,wood.plaster);
   for(let j=0;j<9;j++){
    const h0=y+.16+j*.126;
    const color=[0x987653,0x8f6d50,0x9e7b56,0x98734f,0x856449][j%5];
-   cube(frame,x+sg*X,h0,z,.129,.138,d-.107,color);
+   sidePanel(x+sg*X,h0,.129,.138,d-.107,color);
   }
-  for(const v of [-.485,-.162,.195,.485])cube(frame,x+sg*X,y+1.14,z+d*v,.145,2.23,.15,wood.rail);
-  const sWindow=z-.36;
-  cube(joinery,x+sg*(X+.019),y+1.50,sWindow,.095,.71,1.25,wood.deep);
-  cube(joinery,x+sg*(X+.067),y+1.50,sWindow,.036,.56,1.08,0x453e31);
-  for(const i of [-4,-3,-2,-1,0,1,2,3,4])cube(joinery,x+sg*(X+.086),y+1.48,sWindow+i*.119,.061,.58,.032,wood.lit);
-  cube(joinery,x+sg*(X+.094),y+1.52,sWindow,.065,.045,1.14,wood.mid);
-  cube(joinery,x+sg*(X+.17),y+1.17,sWindow,.30,.081,1.39,wood.old);
+  // End supports plus a pier between windows; no full-height post is
+  // placed across a paper aperture.
+  const posts=windows.length?[z-d*.485,...windows.slice(1).map((w,i)=>(windows[i].b+w.a)/2),z+d*.485]:[-.485,-.162,.195,.485].map(v=>z+d*v);
+  for(const zz of posts)cube(frame,x+sg*X,y+1.14,zz,.145,2.23,.15,wood.rail);
+  for(const w of windows){
+   const xx=x+X,span=w.b-w.a,height=w.hi-w.lo,mid=(w.lo+w.hi)/2,center=(w.a+w.b)/2;
+   cube(joinery,xx-.014,mid,center,.045,height,span,0xcab78b);
+   for(let i=0;i<=w.columns;i++)cube(joinery,xx+.07,mid,w.a+span*i/w.columns,.086,height,i===0||i===w.columns?.09:.042,wood.mid);
+   for(let i=0;i<=w.rows;i++)cube(joinery,xx+.084,w.lo+height*i/w.rows,center,.11,i===0||i===w.rows?.084:.036,span+.09,wood.mid);
+   cube(joinery,xx+.108,w.lo,center,.258,.074,span+.14,wood.old);
+  }
  }
  // Rear wall and a smaller shutter that remains legible if the player looks around the house.
  for(let j=0;j<9;j++)cube(frame,x,y+.22+j*.206,z-d*.5+.058,w-.09,.212,.084,[wood.old,wood.mid,wood.old,wood.rail][j%4]);
@@ -168,7 +191,7 @@ export function buildFarmhouse(f){
   }
  };
  const post=(xx,bottom)=>cube(frame,xx,(bottom+frontTop)/2,fz,.135,frontTop-bottom,.15,wood.rail);
- const doorL=left+.70,doorR=left+1.88,shojiL=left+2.92,shojiR=left+4.62;
+ const doorL=left+SAWANE_OPENINGS.primary.left*.01,doorR=left+SAWANE_OPENINGS.primary.right*.01,shojiL=left+SAWANE_OPENINGS.veranda.left*.01,shojiR=left+SAWANE_OPENINGS.veranda.right*.01;
  frontPanel(left,doorL,ground);frontPanel(doorR,SAWANE_PARTITION,ground);frontPanel(SAWANE_PARTITION,shojiL,y);
  frontPanel(shojiR,left+4.84,y);frontPanel(left+4.84,left+6.08,y,'shoji');
  frontPanel(left+6.08,left+6.18,y);frontPanel(left+6.18,left+7.48,y,'shoji');frontPanel(left+7.48,right,y);
@@ -183,8 +206,9 @@ export function buildFarmhouse(f){
  cube(joinery,(shojiL+shojiR)/2,upper+.02,fz-.012,shojiR-shojiL,.04,.16,wood.lit);
  // Independent veranda only on the raised living-room side.
  const vx=(SAWANE_PORCH.left+SAWANE_PORCH.right)/2,vw=SAWANE_PORCH.right-SAWANE_PORCH.left;
- for(let i=0;i<13;i++)cube(frame,vx,porch-.053,fz+.10+i*.058,vw,.104,.059,[wood.mid,wood.lit,wood.old,wood.mid][i%4]);
- cube(frame,vx,porch-.093,SAWANE_PORCH.near,vw+.04,.165,.11,wood.rail);
+ const plankDepth=(SAWANE_PORCH.near-SAWANE_PORCH.far)/13;
+ for(let i=0;i<13;i++)cube(frame,vx,porch-.053,SAWANE_PORCH.far+(i+.5)*plankDepth,vw,.104,plankDepth-.001,[wood.mid,wood.lit,wood.old,wood.mid][i%4]);
+ cube(frame,vx,porch-.093,SAWANE_PORCH.near-.055,vw,.165,.11,wood.rail);
  for(const xx of [SAWANE_PARTITION+.09,8.99,10.45,right-.12]){
   cube(frame,xx,porch-.241,fz+.73,.139,.31,.145,wood.deep);
   cube(frame,xx,porch-.375,fz+.73,.248,.115,.239,0x7c7c68);
@@ -198,7 +222,9 @@ export function buildFarmhouse(f){
  }
  for(const xx of [SAWANE_PARTITION+.02,8.90,10.45,right-.04])beam(join,[xx,y+1.93,fz-.048],[xx,y+1.68,fz+.92],.09,.13,wood.rail);
  // Modest stone doorstep at the lower dirt-floor entrance.
- cube(frame,(doorL+doorR)/2,ground-.025,fz+.12,doorR-doorL,.07,.27,0x867d66);
+ const apron=SAWANE_PRIMARY_APRON;
+ const exposedFar=Math.min(apron.near,Math.max(apron.far,f.b.z+f.ez+.02));
+ if(apron.near>exposedFar)cube(frame,(apron.left+apron.right)/2,ground-.035,(exposedFar+apron.near)/2,apron.right-apron.left,.07,apron.near-exposedFar,0x867d66);
  // Three-dimensional bucket, woven harvest bowl, a few leaves, and a rake leaning against the post.
  const potX=x-3.54,potZ=fz+.308,potY=ground;
  drum(props,[potX,potY,potZ],[[0,.142,0x7f592f],[.052,.17,0xb18d56],[.25,.185,0xb38a50],[.27,.18,0xd0aa69],[.27,.14,0x8d682e],[.05,.125,0x67512f]],12,false);

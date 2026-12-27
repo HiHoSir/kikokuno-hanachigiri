@@ -1,4 +1,4 @@
-import {terrain} from './world.mjs';
+import {terrain} from './world.mjs?v=sawaneQuality1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const s=(u)=>(u=clamp(u,0,1),u*u*(3-2*u));
 // Only the near authored scene is walkable. Beyond it the mountain sides

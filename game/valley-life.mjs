@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
-import {base,streamX,streamWidth} from './world.mjs';
-import {seatedTerrain} from './foundation.mjs';
+import {base,streamX,streamWidth} from './world.mjs?v=sawaneQuality1';
+import {seatedTerrain} from './foundation.mjs?v=sawaneQuality1';
 import {BROOK_ROCKS,surfacePoint} from './brook-ink.mjs';
 
 const fract=x=>x-Math.floor(x);

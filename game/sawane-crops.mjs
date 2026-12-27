@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {bands,paddyLip} from './world.mjs';
+import {bands,paddyLip} from './world.mjs?v=sawaneQuality1';
 import {gardenRows} from './sawane-garden.mjs?v=sawaneGarden1';
 
 const TAU=Math.PI*2;

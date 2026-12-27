@@ -1,4 +1,4 @@
-import {makeSawanePlan,sawaneExitKey,SAWANE_ROOM} from '../../../../game/sawane-house-layout.mjs?v=sawaneHouse1';
+import {makeSawanePlan,sawaneExitKey,SAWANE_ROOM} from '../../../../game/sawane-house-layout.mjs?v=sawaneQuality1';
 import {crossesLine} from '../../../../game/contact-line.mjs?v=contactLine1';
 import * as inn from '../inn-study/layout.mjs';
 import {heightAt,slab,treads} from '../inn-study/space.mjs';

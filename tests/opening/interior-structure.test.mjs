@@ -76,3 +76,32 @@ test('fixed-view rooms cut away only the outer camera-side wall, retaining the a
  for(const x of [215,550]){const q={x,y:442};p.move(q,0,70);assert.ok(q.y<468);}
  for(const x of [125,380]){const q={x,y:442};p.move(q,0,48);assert.ok(q.y>468);}
 });
+
+test('actual bedroom lintel fades only while it obscures the head and then returns',()=>{
+ const plan=plans['sawane-home'],scene=new T.Scene();
+ lightRoom(scene);const stage=buildInterior(scene,plan);
+ const frame=scene.getObjectByName('sawane-home-interior-doorframe-bedroom');
+ assert.ok(frame,'the doorway must be an independently managed scenery group');
+ const body=frame.children.filter(o=>o.isMesh);
+ assert.ok(body.length);
+ const [x,z]=toWorld(plan,380,155),y=plan.level(380,155)*plan.scale;
+ const camera=new T.OrthographicCamera(-4,4,4,-4,.05,85);
+ const yaw=.245,eye=new T.Vector3(x+Math.sin(yaw)*18,y+.42+16,z-.4+Math.cos(yaw)*18);
+ camera.position.copy(eye);camera.lookAt(x,y+.42,z-.4);camera.updateMatrixWorld();
+ stage.update(1,{x,y,z},camera);
+ assert.ok(body.every(m=>m.material.transparent&&m.material.opacity<.6),'whole occluding frame fades');
+ const [X,Z]=toWorld(plan,477,340);
+ for(let i=0;i<12;i++)stage.update(2+i*.1,{x:X,z:Z},camera);
+ assert.ok(body.every(m=>!m.material.transparent&&m.material.opacity===1),'restores away from player');
+});
+
+test('raised veranda stone treads are solid to the ground datum without floating side cavities',()=>{
+ const plan=plans['sawane-home'],scene=new T.Scene();buildInterior(scene,plan);
+ const top=plan.floors.find(r=>r[0]==='stone'&&r[2]>550&&r[5]>0);
+ assert.ok(top);
+ const [,x,z,w,d]=top,[X,Z]=toWorld(plan,x,z+d/2);
+ scene.updateMatrixWorld(true);
+ const ray=new T.Raycaster(new T.Vector3(X-.20,-.21,Z),new T.Vector3(1,0,0),.01,.40);
+ const hits=ray.intersectObjects(scene.children,true);
+ assert.ok(hits.some(v=>Math.abs(v.point.x-X)<.02),'the tread extends to its lower support');
+});

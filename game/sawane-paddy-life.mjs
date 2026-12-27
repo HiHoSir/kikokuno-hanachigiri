@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {bands,pathDistance} from './world.mjs';
+import {bands,pathDistance} from './world.mjs?v=sawaneQuality1';
 
 const TAU=2*Math.PI,MAX_PATCHES=2,NEAR2=4.7**2;
 const STRIDER_SCALE=.55,TADPOLE_SCALE=.58;

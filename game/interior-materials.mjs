@@ -4,7 +4,7 @@ import {mergeGeometries} from './assets/gltf/BufferGeometryUtils.mjs';
 // Small, shared, deterministic art textures. All values are opaque sRGB;
 // physically scaled UVs follow the mesh instead of stretching one texture
 // over differently sized posts, cabinets, walls and floors.
-export const INTERIOR_SURFACES=Object.freeze(['plank','wood','tatami','paper','plaster','fabric','stone','clay','metal']);
+export const INTERIOR_SURFACES=Object.freeze(['plank','wood','tatami','paper','plaster','fabric','stone','clay','metal','earth']);
 const N=256,TAU=Math.PI*2,textures=new Map(),materials=new Map(),batchMaterials=new Map();
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=(t)=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -38,6 +38,11 @@ function sample(kind,x,y,px,py){
   return 225+8*Math.sin(TAU*(x*112+Math.sin(y*TAU*14)*.12))+6*Math.sin(TAU*y*77)+mid*15+coarse*13+n*10-(edge<.045?8:0);
  }
  if(kind==='paper')return 237+coarse*19+mid*13+n*9+4*Math.sin(TAU*(x*2+y));
+ if(kind==='earth'){
+  // Compacted earth: a broad mottled clay tone and sparse fine mineral grains,
+  // distinct from plaster on the walls. Texture is still one small shared map.
+  const grains=hash(px,py,53);return 205+coarse*30+mid*20+n*15+(grains>.968?17:grains<.028?-22:0);
+ }
  if(kind==='plaster')return 227+coarse*19+mid*12+n*11;
  if(kind==='fabric')return 217+coarse*17+mid*10+7*Math.sin(TAU*x*96)+6*Math.sin(TAU*y*94)+n*12;
  if(kind==='stone')return 224+coarse*25+mid*18+n*19;
@@ -56,7 +61,7 @@ export function interiorTexture(kind){
  t.name='interior-'+kind;t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;
  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;textures.set(kind,t);return t;
 }
-export const interiorFloorSurface=kind=>kind==='tatami'||kind==='mat'?'tatami':kind==='earth'?'plaster':['stone','garden'].includes(kind)?'stone':kind==='wood'?'wood':'plank';
+export const interiorFloorSurface=kind=>kind==='tatami'||kind==='mat'?'tatami':kind==='earth'?'earth':['stone','garden'].includes(kind)?'stone':'plank';
 export const tatamiRepeat=(width,depth)=>[Math.max(1,Math.round(width/1.8)),Math.max(1,Math.round(depth/.9))];
 export function interiorMaterial(kind,color){
  const key=kind+':'+color;
@@ -69,7 +74,7 @@ export function interiorMaterial(kind,color){
 function batchMaterial(kind){
  if(!batchMaterials.has(kind)){const m=new T.MeshLambertMaterial({color:0xffffff,map:interiorTexture(kind),vertexColors:true});m.name='interior-'+kind+'-batch';m.userData.interiorSurface=kind;batchMaterials.set(kind,m);}return batchMaterials.get(kind);
 }
-const tile={plank:[2.65,.96],wood:[1.65,.57],tatami:[1.8,.9],paper:[.85,.85],plaster:[1.45,1.45],fabric:[.70,.70],stone:[1.1,1.1],clay:[.65,.65],metal:[.58,.58]};
+const tile={plank:[2.65,.96],wood:[1.65,.57],tatami:[1.8,.9],paper:[.85,.85],plaster:[1.45,1.45],fabric:[.70,.70],stone:[1.1,1.1],clay:[.65,.65],metal:[.58,.58],earth:[1.4,1.4]};
 function surfaceGeometry(mesh,kind){
  const geo=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone(),pos=geo.getAttribute('position'),normal=geo.getAttribute('normal'),uv=geo.getAttribute('uv');
  const rgb=geo.getAttribute('color'),colors=new Float32Array(pos.count*3),textureUV=new Float32Array(pos.count*2),scale=mesh.scale,[u,v]=tile[kind];

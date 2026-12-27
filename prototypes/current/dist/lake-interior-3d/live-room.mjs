@@ -1,6 +1,6 @@
-import {bindClassicShop} from '../../../../game/shop-menu.mjs?v=windShop2';
+import {bindClassicShop} from '../../../../game/shop-menu.mjs?v=sawaneQuality1';
 import {itemDescription} from '../../../../game/inventory.mjs?v=classicShop1';
-import {furiganaPrompt} from '../../../../game/furigana.mjs?v=windShop2';
+import {furiganaPrompt} from '../../../../game/furigana.mjs?v=sawaneQuality1';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../../../game/wind-field-text.mjs?v=eastPort1';
 import {LAKE_ROOM_PLOTS} from '../../../../game/lakeside.mjs?v=partyPolish1';
 

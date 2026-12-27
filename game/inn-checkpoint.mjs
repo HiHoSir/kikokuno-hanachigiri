@@ -1,4 +1,4 @@
-import {roomExteriorPoint} from './room-entrances.mjs?v=frontageFix1';
+import {roomExteriorPoint} from './room-entrances.mjs?v=sawaneQuality1';
 import {EARTH_HOUSES} from './earth-journey.mjs?v=frontageFix1';
 import {LAKE_PLOTS} from './lakeside.mjs?v=frontageFix1';
 

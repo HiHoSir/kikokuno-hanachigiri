@@ -41,8 +41,8 @@ export function paddyLip(b,u,scale=.982){
  const x=b.x+u*b.w*scale;
  return [x,b.z+paddyOffset(b,x)+Math.min(1,1.74-Math.abs(u))*b.h*scale];
 }
-export {SAWANE_HOUSE as house} from './sawane-house-layout.mjs?v=sawaneHouse1';
-import {SAWANE_HOUSE as house,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneHouse1';
+export {SAWANE_HOUSE as house} from './sawane-house-layout.mjs?v=sawaneQuality1';
+import {SAWANE_HOUSE as house,SAWANE_PORCH,sawaneDomaDatum,sawaneSupportLevel} from './sawane-house-layout.mjs?v=sawaneQuality1';
 export const shrine={x:-10.55,z:15.6,w:2.45,d:1.35};
 export const inside=(x,z,b,p=0)=>Math.abs(x-b.x)<b.w*.5+p&&Math.abs(z-b.z)<b.d*.5+p;
 const noise=(x,z)=>.5*Math.sin(x*.26+z*.35)+.5*Math.sin(z*.53-x*.33);
@@ -86,7 +86,15 @@ export function step(p,dx,dz,length,variant='ink',obstacles=null,humans=variant=
   const onPorch=(x,z)=>x>=SAWANE_PORCH.left&&x<=SAWANE_PORCH.right&&z>=SAWANE_PORCH.far&&z<=SAWANE_PORCH.near;
   if(onPorch(a,b)!==onPorch(x,z)){
    // Only the actual stone treads lead to the raised deck.
-   if(Math.abs(x-SAWANE_PORCH.stairX)>.72||Math.max(b,z)<SAWANE_PORCH.near-.05)return false;
+   if(Math.abs(x-SAWANE_PORCH.stairX)>SAWANE_PORCH.stairHalf-.16||Math.max(b,z)<SAWANE_PORCH.near-.05)return false;
+  }
+  // Stair side walls are vertical, not extra ramps. Low treads can
+  // still be approached from adjacent terrain; a high side is solid.
+  const fromLevel=sawaneSupportLevel(a,b),toLevel=sawaneSupportLevel(x,z);
+  if(fromLevel!==toLevel&&(fromLevel!==null||toLevel!==null)){
+   const datum=sawaneDomaDatum(terrain);
+   const support=(px,pz,level)=>Math.max(terrain(px,pz).y,level===null?-Infinity:datum+level*.01);
+   if(Math.abs(support(x,z,toLevel)-support(a,b,fromLevel))>.235)return false;
   }
   const fromDeck=onSluiceDeck(a,b),toDeck=onSluiceDeck(x,z);
   if(fromDeck!==toDeck){

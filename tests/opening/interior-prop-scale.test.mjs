@@ -57,3 +57,15 @@ test('tool shops use travel supplies and repair stock instead of their reused te
   assert.notDeepEqual(normal,shop,type);
  }
 });
+
+test('Sawane kitchen has separate wooden water bucket and identifiable vegetables from the actual farm',()=>{
+ const p=plans['sawane-home'],bucket=p.props.find(([kind])=>kind==='sawane-water-bucket');
+ assert.ok(bucket,'a usable bucket has an authored footprint');
+ const {handled,parts}=draw(bucket[0],bucket[3]*p.scale,bucket[4]*p.scale,p);
+ assert.ok(handled);assert.ok(parts.some(q=>q.m.kind==='wood'&&q.h>.1));
+ assert.ok(parts.some(q=>q.m.kind==='clay'&&q.m.color===0x748e89),'water is visible inside the bucket');
+ const basket=p.props.find(([k])=>k==='sawane-veg');
+ const vegetables=draw(basket[0],basket[3]*p.scale,basket[4]*p.scale,p).parts;
+ for(const color of [0xe6d7ad,0x655078,0x9d6744])assert.ok(vegetables.some(q=>q.m.color===color),'daikon, eggplant and sweet potato are distinguishable');
+ const target=p.targets.find(([name])=>name==='水汲み桶');assert.ok(target&&p.clear(target[1],target[2]));assert.ok(p.path(...p.spawn,target[1],target[2]).length);
+});
