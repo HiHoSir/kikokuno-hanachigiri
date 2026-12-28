@@ -10,7 +10,7 @@ import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=sawaneQuality1';
 import {roomTemplateFor} from './room-entrances.mjs?v=sawaneQuality1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {placeShopSigns} from './shop-signs.mjs?v=sawaneQuality1';
+import {placeShopSigns} from './shop-signs.mjs?v=starterGear1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=frontageFix1';
 import {windFloor,windTerrain} from './wind-field-model.mjs?v=frontageFix1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';

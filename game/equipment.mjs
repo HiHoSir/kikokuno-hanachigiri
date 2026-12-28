@@ -17,12 +17,18 @@ const shirotaeGear=[
  {id:'shrineSilk',name:'白絹の巫女衣',slot:'armor',bonus:5,description:'守備力 +5',price:44,swatch:'indigo'},
  {id:'knotBrace',name:'結び紐の腕飾り',slot:'hands',bonus:3,description:'守備力 +3',price:26,swatch:'guard'}
 ].map(item=>({...item,allowedActors:Object.freeze(['shirotae']),shopRegions:Object.freeze(['bridge-village'])}));
+// Worn at recruitment; these unique humble items are not shop stock.
+const starterGear=[
+ {id:'whitePaper',name:'白紙の形代',slot:'weapon',bonus:2,description:'攻撃力 +2',price:null},
+ {id:'cottonMiko',name:'木綿の巫女衣',slot:'armor',bonus:2,description:'守備力 +2',price:null}
+].map(item=>({...item,allowedActors:Object.freeze(['shirotae'])}));
+const STARTER_GEAR_BY_ACTOR=Object.freeze({shirotae:Object.freeze(starterGear.map(g=>g.id))});
 const treasureGear=[
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
  {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5・素早さ -2',price:null}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),excludeShopRegions:Object.freeze(['bridge-village'])})),...windHizukiGear,...shirotaeGear,...treasureGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),excludeShopRegions:Object.freeze(['bridge-village'])})),...windHizukiGear,...shirotaeGear,...starterGear,...treasureGear].map(Object.freeze));
 export const gearGoodsForRegion=region=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(region))&&!g.excludeShopRegions?.includes(region));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
@@ -75,6 +81,20 @@ export function equipmentCopy(state){
 export function grantEquipment(state,id){
  if(!equipmentValid(state)||!byId(id)||state.bag[id])return null;
  const next=equipmentCopy(state);next.bag[id]=1;return next;
+}
+// Grant only missing, unique starting pieces. Ownership is the migration
+// marker: an intentionally removed piece is never automatically re-equipped.
+// Older joins retain purchased equipment, even when the starting pieces arrive later.
+export function ensureStarterGear(state,actor){
+ if(!equipmentValid(state)||!STARTER_GEAR_BY_ACTOR[actor])return state;
+ let next=state;
+ for(const id of STARTER_GEAR_BY_ACTOR[actor]){
+  if(next.bag[id])continue;
+  const item=byId(id),granted=grantEquipment(next,id);
+  if(!granted)continue;
+  next=equipmentActorSlots(granted,actor)[item.slot]===null?selectEquipment(granted,item.slot,id,actor):granted;
+ }
+ return next;
 }
 const validMoney=money=>Number.isSafeInteger(money)&&money>=0&&money<=99999;
 const validQuantity=n=>Number.isSafeInteger(n)&&n>0&&n<=BAG_LIMIT;

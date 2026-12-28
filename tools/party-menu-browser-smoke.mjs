@@ -39,13 +39,17 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   assert.equal(await status('heart'),'8');assert.equal(await status('level'),String(w.level));
   assert.equal(await status('hp'),'10 / '+w.hp);assert.equal(await status('mp'),'15 / '+w.mp);
   assert.equal(await status('spellPower'),String(w.spellPower));
+  assert.equal(await status('atk'),String(w.atk+2));assert.equal(await status('def'),String(w.def+2));
   assert.equal(await status('next'),String(w.next));
   assert.equal(await panel.locator('[data-status-actor]').count(),2);
   await page.screenshot({path:'test-results/'+name+'-party-strength-portrait.png'});
   await page.setViewportSize({width:852,height:393});
   await select('hizuki');assert.equal(await status('heart'),'150');await select('shirotae');assert.equal(await status('heart'),'8');
   await page.screenshot({path:'test-results/'+name+'-party-strength-landscape.png'});
-  await back();await choose('equipment');await panel.locator('[data-equip-actor=shirotae]').tap();await panel.locator('[data-equip-choice=windPinwheel]').tap();await panel.locator('[data-equip-confirm]').tap();
+  await back();await choose('equipment');await panel.locator('[data-equip-actor=shirotae]').tap();
+  assert.ok((await panel.locator('[data-equip-slot=weapon]').innerText()).replace(/\s/g,'').includes('白紙'));
+  assert.ok((await panel.locator('[data-equip-slot=armor]').innerText()).replace(/\s/g,'').includes('木綿'));
+  await panel.locator('[data-equip-choice=windPinwheel]').tap();await panel.locator('[data-equip-confirm]').tap();
   await back();await choose('status');await select('shirotae');assert.equal(await status('atk'),String(w.atk+7));
   await back();await choose('magic');await magic('shirotae');
   await panel.locator('[data-magic-art=spell]').tap();assert.ok(await panel.locator('[data-field-menu-cast]').isDisabled());
@@ -61,7 +65,7 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   await back();await choose('status');await select('shirotae');assert.equal(await status('hp'),w.hp+' / '+w.hp);assert.equal(await status('mp'),w.mp+' / '+w.mp);
   await select('hizuki');assert.equal(await status('mp'),'5 / '+h.mp);
   await back();await choose('suspend');await panel.locator('#suspend').tap();await page.locator('#opening-resume').waitFor({state:'visible',timeout:60000});await page.locator('#opening-resume').tap();
-  await open();await choose('status');await select('shirotae');assert.equal(await status('hp'),w.hp+' / '+w.hp);assert.equal(await status('atk'),String(w.atk+7));assert.deepEqual(errors,[]);
+  await open();await choose('status');await select('shirotae');assert.equal(await status('hp'),w.hp+' / '+w.hp);assert.equal(await status('atk'),String(w.atk+7));assert.equal(await status('def'),String(w.def+2));assert.deepEqual(errors,[]);
   // The same party's battle UI must return to the first member and charge
   // the actual healer, while the debug session leaves the normal save intact.
   await page.setViewportSize({width:393,height:852});

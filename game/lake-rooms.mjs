@@ -1,6 +1,6 @@
 import {launchMode} from './release-mode.mjs?v=releaseSplit1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=sawaneQuality1';
-import {installFurigana} from './furigana.mjs?v=sawaneQuality1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=starterGear1';
+import {installFurigana} from './furigana.mjs?v=starterGear1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=sawaneEngawa1';
