@@ -49,7 +49,7 @@ import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EART
 import {loadClayTextures} from './clay-scenery.mjs?v=frontageFix1';
 import {buildEarthScene} from './earth-scene.mjs?v=sawaneQuality1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText,furiganaPrompt} from './furigana.mjs?v=sawaneQuality1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=sawaneQuality1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=sawaneQuality1';
@@ -70,7 +70,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=frontageFix1';
-import {createLakeRooms} from './lake-rooms.mjs?v=releaseSplit1';
+import {createLakeRooms} from './lake-rooms.mjs?v=saveSlots1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=frontageFix1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=frontageFix1';
@@ -88,7 +88,8 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView} from './party-exploration-menu.mjs?v=frontageFix1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt} from './suspend.mjs?v=sawaneQuality1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=saveSlots1';
+import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=saveSlots1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=frontageFix1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=frontageFix1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=frontageFix1';
@@ -627,13 +628,15 @@ function returnAfterDefeat(){
  const destination=inn??(isEarthZone(zone)?{...EARTH_START,zone:'earth',face:[0,-1]}:zone==='world'?{...OVERLAND_START,zone:'world',face:[-.36,-.933]}:zone==='windfield'?{...WIND_START,zone:'windfield',face:[1,0]}:(zone==='field'||zone==='lake')?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
  zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
  loadRegion();
- writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost}:{}));
- if(inn){wakeAtInn(inn,settled.lost);return;}
+ let saveNotice='';
+ if(!writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost}:{}),gardenOpen,activeSaveSlot))saveNotice=AUTO_SAVE_FAILURE;
+ if(inn){wakeAtInn(inn,settled.lost,saveNotice);return;}
+ if(saveNotice)showSaveNotice(document,saveNotice);
  showAreaArrival();
  dialog('緋月',['……なんとか安全な場所まで戻れた。',settled.lost+'両を失った。体力と技は全快した。']);
 }
-function wakeAtInn(inn,rescueLoss){
- if(lakeRooms.open(inn.room,{zone:inn.zone,rescueLoss,label:inn.name,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=inn.room;}
+function wakeAtInn(inn,rescueLoss,saveNotice=''){
+ if(lakeRooms.open(inn.room,{zone:inn.zone,rescueLoss,saveNotice,label:inn.name,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=inn.room;}
 }
 function advanceCombat(event,now){
  if(graphicsContext.lost)return;
@@ -855,6 +858,7 @@ function updateConnection(now,dt){
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
+let activeSaveSlot=1,titleSlotPending=false;
 const browserStorage=()=>{if(qaEntry||debugConfig||exploreDebug||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
 // All menus and recovery actions use the joined roster, including each
 // member's own progression, arts and current vitals.
@@ -910,18 +914,21 @@ const lakeRooms=createLakeRooms(game,{
  restTea:()=>partyTeaAction('rest').notice,
  innPrice:INN_PRICE,
  crow:music.playInnCrow,
- hasRecord:()=>Boolean(loadRecord(browserStorage())),
- record:interior=>saveRecord(interior),
+ hasRecord:()=>Boolean(loadRecord(browserStorage(),activeSaveSlot)),
+ listSlots:()=>listSaveSlots(browserStorage(),gardenOpen),
+ currentSlot:()=>activeSaveSlot,
+ record:(interior,slot)=>saveRecord(interior,slot),
  openMenu:(interior,release)=>openFieldMenu({interior,release}),
  rest:()=>{
   const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart),lakeRooms.active===EAST_PORT_INN?'橋守の宿・東':lakeRooms.active===BRIDGE_INN?'橋守の宿':zone==='earth'?'土鈴の宿':'湖畔の宿');
   money=rested.money;combatVitals=rested.vitals;
+  let saveNotice='';
   if(rested.stayed){
    partyHealthFull();
    lastInn=lakeRooms.active===EAST_PORT_INN?EAST_PORT_INN:lakeRooms.active===BRIDGE_INN?BRIDGE_INN:zone==='earth'?EARTH_INN:LAKE_INN;
-   writeSuspend(browserStorage(),checkpointState(innCheckpoint(lastInn)));
+   if(!writeSuspend(browserStorage(),checkpointState(innCheckpoint(lastInn)),gardenOpen,activeSaveSlot))saveNotice=AUTO_SAVE_FAILURE;
   }
-  return {stayed:rested.stayed,notice:rested.notice};
+  return {stayed:rested.stayed,notice:rested.notice,saveNotice};
  },
  onClose:(id,portal)=>{
   const point=roomExteriorPoint(zone,id,portal);
@@ -1105,10 +1112,10 @@ function launchFromTitle(action){
  });
 }
 function refreshResume(){
- const slot=loadSuspend(browserStorage(),gardenOpen);
- resumeButton.disabled=!slot;
- continueButton.disabled=!loadRecord(browserStorage());
- return slot;
+ const slots=listSaveSlots(browserStorage(),gardenOpen);
+ resumeButton.disabled=!slots.some(row=>row.suspend.status==='valid');
+ continueButton.disabled=!slots.some(row=>row.record.status==='valid');
+ return slots;
 }
 function applyCheckpoint(slot){
  zone=slot?.zone??'valley';
@@ -1133,19 +1140,22 @@ function indoorCheckpoint(interior){
  const point=roomExteriorPoint(zone,interior.id);
  return point?{...point,face:[0,-1],interior}:null;
 }
-function saveRecord(interior){
+function saveRecord(interior,slot=activeSaveSlot){
  const position=interior?indoorCheckpoint(interior):{};
  if(!position||(interior?lakeRooms.active!==interior.id:!canWriteFieldRecord()))return 'ここでは記録できません。';
- return writeRecord(browserStorage(),checkpointState(position))?'旅を記録しました。':'旅を記録できませんでした。';
+ if(!writeRecord(browserStorage(),checkpointState(position),slot))return '旅を記録できませんでした。';
+ activeSaveSlot=slot;return '記録 '+slot+' に旅を記録しました。';
 }
-recordButton.onclick=()=>{
- if(!canWriteFieldRecord())return;
- if(loadRecord(browserStorage())&&!window.confirm(furiganaPrompt('前の記録を上書きしますか？',furiganaEnabled())))return;
- menuNotice.textContent=saveRecord();
+recordButton.onclick=async()=>{
+ if(!canWriteFieldRecord()||recordButton.disabled)return;
+ recordButton.disabled=true;
+ try{const slot=await openSaveSlots(document,listSaveSlots(browserStorage(),gardenOpen),'record-save',activeSaveSlot);
+  if(slot!==null&&canWriteFieldRecord())menuNotice.textContent=saveRecord(undefined,slot);
+ }finally{recordButton.disabled=!canWriteFieldRecord();}
 };
 function suspendJourney(interior){
  const position=interior?indoorCheckpoint(interior):{};
- if(!position||!writeSuspend(browserStorage(),checkpointState(position),gardenOpen))return '中断データを保存できませんでした。このまま遊べます。';
+ if(!position||!writeSuspend(browserStorage(),checkpointState(position),gardenOpen,activeSaveSlot))return '中断データを保存できませんでした。このまま遊べます。';
  if(interior)lakeRooms.dismiss();
  $('status').hidden=true;
  applyCheckpoint(null);cinemaClock=cinemaDistance=titleClock=0;titleFrame=-Infinity;
@@ -1156,17 +1166,34 @@ function suspendJourney(interior){
 suspendButton.onclick=()=>{
  if(canUseMenu())menuNotice.textContent=suspendJourney(roomMenu?.interior);
 };
-function resumeJourney(read){
+function resumeJourney(read,slotNumber){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
  const slot=read(browserStorage());if(!slot){refreshResume();return;}
  try{applyCheckpoint(slot);}
  catch(error){console.error('Could not restore saved journey',error);showOpeningStatus('再開できませんでした。中断データは残っています。ページを再読み込みしてください。');refreshResume();return;}
- endOpening();
+ activeSaveSlot=slotNumber;endOpening();
  if(slot.rescueLoss!==undefined)wakeAtInn(innCheckpoint(lastInn),slot.rescueLoss);
  else if(slot.interior&&lakeRooms.open(slot.interior.id,{zone,interior:slot.interior,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=slot.interior.id;}
 }
-resumeButton.onclick=()=>launchFromTitle(()=>resumeJourney(storage=>loadSuspend(storage,gardenOpen)));
-continueButton.onclick=()=>launchFromTitle(()=>resumeJourney(loadRecord));
+async function chooseTitleSlot(mode){
+ if(titleSlotPending||cinema!=='waiting')return;
+ titleSlotPending=true;
+ try{
+  const slots=listSaveSlots(browserStorage(),gardenOpen);
+  let slot=directSlot(slots,mode);
+  if(mode==='new'&&!slotChoices(slots,mode).length){
+   // Denied storage must not prevent playing a new adventure.
+   showSaveNotice(document,'保存先を利用できません。データは上書きせず冒険を開始します。');
+   activeSaveSlot=0;startOpening();return;
+  }
+  if(slot===null)slot=await openSaveSlots(document,slots,mode,activeSaveSlot);
+  if(slot===null||cinema!=='waiting')return;
+  if(mode==='new'){activeSaveSlot=slot;startOpening();}
+  else resumeJourney(storage=>mode==='record-load'?loadRecord(storage,slot):loadSuspend(storage,gardenOpen,slot),slot);
+ }finally{titleSlotPending=false;}
+}
+resumeButton.onclick=()=>launchFromTitle(()=>chooseTitleSlot('suspend-load'));
+continueButton.onclick=()=>launchFromTitle(()=>chooseTitleSlot('record-load'));
 window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
 function startOpening(){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
@@ -1178,7 +1205,7 @@ function endOpening(){
  showAreaArrival();
  clear();first=true;shadow.visible=true;actor.visible=!use3D;if(hero3d)hero3d.root.visible=use3D;transfer?.update(0,0,reduce);
 }
-$('opening-start').onclick=()=>launchFromTitle(startOpening);
+$('opening-start').onclick=()=>launchFromTitle(()=>chooseTitleSlot('new'));
 $('opening-skip').onclick=endOpening;
 if(openingPick){game.dataset.cinema='waiting';opening.hidden=false;opening.dataset.state='waiting';refreshResume();}
 

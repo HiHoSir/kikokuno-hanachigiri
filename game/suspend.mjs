@@ -24,13 +24,27 @@ import {innCheckpoint} from './inn-checkpoint.mjs?v=frontageFix1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
+export const SAVE_SLOTS=Object.freeze([1,2,3]);
+const SAVE_VERSION=1;
+export function saveKey(kind,slot=1){
+ const base=kind==='record'?RECORD_KEY:kind==='suspend'?SUSPEND_KEY:null;
+ return base&&SAVE_SLOTS.includes(slot)?(slot===1?base:base+':'+slot):null;
+}
+// Version dispatch: future formats need an explicit migration here.
+function migrateVersion(raw){
+ switch(raw?.version){
+  case 1:return raw;
+  default:return null;
+ }
+}
+
 export function canRecordAt(zone,room=null){
  return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn')||(zone==='bridge-village'&&room==='bridge-inn')||(zone==='east-port'&&room==='east-port-inn');
 }
 const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable],['bridge-village',bridgeVillageWalkable],['east-port',eastPortWalkable]]);
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
- if(!record||record.version!==1)return null;
+ if(!record||record.version!==SAVE_VERSION)return null;
  const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,earthBriefed,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior,windFlags,shirotaeProgress,innerSail,innerVesselDock}=record;
  let {x,z}=record;
  const seaPermit=Boolean(windFlags&WIND_FLAGS.bond);
@@ -199,31 +213,48 @@ export function migrateBridgeVillageSave(record,journey=false){
  safe??=(record.windFlags&4)&&p.z<96?VILLAGE_GATES.northInside:VILLAGE_GATES.southInside;
  return {...record,x:safe.x,z:safe.z,zone:'bridge-village'};
 }
-function read(storage,key,garden=false){
+function read(storage,kind,garden=false,slot=1){
+ const key=saveKey(kind,slot);if(!key)return null;
  try{
-  let raw=JSON.parse(storage.getItem(key));
+  let raw=migrateVersion(JSON.parse(storage.getItem(key)));
+  if(!raw)return null;
   if(raw?.worldAtlas===1){
    let backup=null;try{backup=JSON.parse(storage.getItem(key+':pre-atlas'));}catch{}
    const safe=restorePreservedField(raw,backup);if(!safe)return null;
    raw={...raw,...safe};delete raw.worldAtlas;
   }
   if(raw?.equipment)raw={...raw,equipment:migrateLegacyEquipment(raw.equipment)};
-  const value=validate(migrateBridgeVillageSave(raw,key===RECORD_KEY),true,garden);
-  return value&&(key!==RECORD_KEY||canRecordAt(value.zone,value.interior?.id??null))?value:null;
+  const value=validate(migrateBridgeVillageSave(raw,kind==='record'),true,garden);
+  return value&&(kind!=='record'||canRecordAt(value.zone,value.interior?.id??null))?value:null;
  }catch{return null;}
 }
-function write(storage,key,state,garden=false){
+function write(storage,kind,state,garden=false,slot=1){
+ const key=saveKey(kind,slot);if(!key)return false;
  try{
-  const value=validate({...state,version:1},false,garden);
-  if(!value||(key===RECORD_KEY&&!canRecordAt(value.zone,value.interior?.id??null)))return false;
+  const value=validate({...state,version:SAVE_VERSION},false,garden);
+  if(!value||(kind==='record'&&!canRecordAt(value.zone,value.interior?.id??null)))return false;
+  const previous=storage.getItem(key);
+  try{const raw=JSON.parse(previous);if(Number.isInteger(raw?.version)&&raw.version!==SAVE_VERSION)return false;}catch{}
   // Never erase the user's newest atlas save while restoring the adopted field.
   if(!storage.getItem(key+':atlas-before-restore')){const before=storage.getItem(key);try{const old=JSON.parse(before);if(old?.worldAtlas===1)storage.setItem(key+':atlas-before-restore',before);}catch{}}
-  storage.setItem(key,JSON.stringify({...value,version:1,settlementLayout:2}));return true;
+  storage.setItem(key,JSON.stringify({...value,version:SAVE_VERSION,settlementLayout:2,savedAt:Date.now()}));return true;
  }catch{return false;}
 }
-export const loadSuspend=(storage,garden)=>read(storage,SUSPEND_KEY,garden);
-export const writeSuspend=(storage,state,garden)=>write(storage,SUSPEND_KEY,state,garden);
-export const loadRecord=storage=>read(storage,RECORD_KEY);
-export const writeRecord=(storage,state)=>write(storage,RECORD_KEY,state);
-
-
+export const loadSuspend=(storage,garden=false,slot=1)=>read(storage,'suspend',garden,slot);
+export const writeSuspend=(storage,state,garden=false,slot=1)=>write(storage,'suspend',state,garden,slot);
+export const loadRecord=(storage,slot=1)=>read(storage,'record',false,slot);
+export const writeRecord=(storage,state,slot=1)=>write(storage,'record',state,false,slot);
+function describeSlot(storage,kind,slot,garden){
+ const key=saveKey(kind,slot);
+ let bytes;
+ try{bytes=storage.getItem(key);}catch{return {status:'unavailable'};}
+ if(bytes===null)return {status:'empty'};
+ let raw;
+ try{raw=JSON.parse(bytes);}catch{return {status:'invalid'};}
+ if(Number.isInteger(raw?.version)&&raw.version!==SAVE_VERSION)return {status:'unsupported'};
+ const state=read(storage,kind,garden,slot);
+ return state?{status:'valid',state,...(Number.isSafeInteger(raw?.savedAt)&&raw.savedAt>0?{savedAt:raw.savedAt}:{})}:{status:'invalid'};
+}
+export function listSaveSlots(storage,garden=false){
+ return SAVE_SLOTS.map(slot=>({slot,record:describeSlot(storage,'record',slot,false),suspend:describeSlot(storage,'suspend',slot,garden)}));
+}

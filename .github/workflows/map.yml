@@ -94,6 +94,12 @@ jobs:
         run: |
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           node tools/party-menu-browser-smoke.mjs
+      - name: Save slots against the public build
+        env:
+          SAVE_ENGINE: ${{ matrix.engine }}
+        run: |
+          python3 -m http.server 8766 --directory dist-release > /tmp/save-server.log 2>&1 &
+          node tools/save-slots-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

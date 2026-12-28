@@ -12,7 +12,7 @@ import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=innC
 import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=innCourtyard1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=sharedInterior1';
 import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=frontageFix1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=sawaneEngawa1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=saveSlots1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
 import {installFurigana,setRubyText} from '../../furigana.mjs?v=sawaneQuality1';
@@ -235,7 +235,7 @@ async function boot(){
  }));
  go(live?.room??'outside');
  if(live?.rescued){
-  openSpeech('宿の仲居','道で倒れていたところを、旅の方が運んでくださったんです。体力と技は全快しています。'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':''));
+  openSpeech('宿の仲居','道で倒れていたところを、旅の方が運んでくださったんです。体力と技は全快しています。'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':'')+(live.bridge.saveNotice?' '+live.bridge.saveNotice:''));
  }
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }

@@ -1,6 +1,6 @@
 import {bindClassicShop} from '../../shop-menu.mjs?v=sawaneQuality1';
 import {itemDescription} from '../../inventory.mjs?v=classicShop1';
-import {furiganaPrompt} from '../../furigana.mjs?v=sawaneQuality1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=saveSlots1';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=eastPort1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=partyPolish1';
 
@@ -44,10 +44,13 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const record=q('[data-room-record]'),list=q('[data-gear-goods]');
  if(record&&room==='inn'&&bridge.record){
   record.hidden=false;
-  record.onclick=()=>{
-   if(!dialog.open||staying)return;
-   if(bridge.hasRecord?.()&&!dialog.ownerDocument.defaultView.confirm(furiganaPrompt('前の記録を上書きしますか？',dialog.ownerDocument.documentElement.dataset.furigana!=='off')))return;
-   result.textContent=bridge.record(snapshot());
+  record.onclick=async()=>{
+   if(!dialog.open||staying||record.disabled)return;
+   record.disabled=true;
+   try{
+    const slot=await openSaveSlots(dialog.ownerDocument,bridge.listSlots?.()??[],'record-save',bridge.currentSlot?.()??1);
+    if(slot!==null&&dialog.open&&!staying)result.textContent=bridge.record(snapshot(),slot);
+   }finally{record.disabled=false;}
   };
  }
  function refresh(){
@@ -90,6 +93,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   try{
    const stay=await showMorning(bridge.rest,()=>dialog.close());
    if(!stay.stayed)result.textContent=stay.notice;
+   if(stay.saveNotice)showSaveNotice(dialog.ownerDocument,stay.saveNotice);
   }finally{
    staying=false;close.disabled=false;if(record)record.disabled=false;
    refresh();
