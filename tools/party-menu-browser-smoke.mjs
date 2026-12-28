@@ -79,6 +79,17 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   let releaseHero;const delayedHero=new Promise(resolve=>{releaseHero=resolve});
   const holdHero=async route=>{await delayedHero;await route.continue();};
   await page.route('**/hizuki-c2-mesh.bin',holdHero);
+  // Sawane starts warming the sequential combat-pose bank after resume.
+  // Register before navigating to Sawane, then await the last bank AND track
+  // before deliberately leaving its document. WebKit can report an aborted
+  // in-flight fetch on navigation as an access-control page error.
+  const warmFinished=Promise.all(['victory-combat.bin','victory-track.json'].map(async file=>{
+   const req=await page.waitForEvent('requestfinished',{predicate:r=>new URL(r.url()).pathname.endsWith('/combat/'+file),timeout:120000});
+   const res=await req.response();assert.ok(res?.ok(),'Sawane warm-up completed: '+file);
+  }));
+  // The test must still fail if warm-up actually fails; attach a handler
+  // immediately to avoid an unhandled rejection while doing the resume checks.
+  warmFinished.catch(()=>{});
   try{
    await page.goto(base+'game/index.html?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});
    await page.locator('#opening-resume:not([disabled])').waitFor({timeout:120000});
@@ -90,6 +101,7 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
    await page.waitForFunction(()=>{try{return JSON.parse(document.querySelector('#game').dataset.partyShirotae).ready===true;}catch{return false;}},{},{timeout:90000});
    assert.equal(await page.locator('#game').getAttribute('data-x'),'5.44');
    await page.screenshot({path:'test-results/'+name+'-party-sawane-resume.png'});
+   await warmFinished;
    assert.deepEqual(errors,[]);
   }finally{releaseHero();await page.unroute('**/hizuki-c2-mesh.bin',holdHero);}
   await page.evaluate(data=>localStorage.setItem('hanachigiri:story:suspend',data),originalSave);
