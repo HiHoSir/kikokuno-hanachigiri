@@ -1,7 +1,7 @@
 import {makeSawanePlan,sawaneExitKey,SAWANE_ROOM} from '../../../../game/sawane-house-layout.mjs?v=sawaneEngawa1';
 import {crossesLine} from '../../../../game/contact-line.mjs?v=contactLine1';
-import * as inn from '../inn-study/layout.mjs';
-import {heightAt,slab,treads} from '../inn-study/space.mjs';
+import * as inn from '../inn-study/layout.mjs?v=innCourtyard1';
+import {heightAt,slab,treads} from '../inn-study/space.mjs?v=innCourtyard1';
 import * as tea from '../tea-study/layout.mjs';
 import * as gear from '../gear-study/layout.mjs';
 import {compile} from '../home-study/plan.mjs';
@@ -44,7 +44,7 @@ export function makePlans(fish,homes={}){
  const f=compile('fish',fish);
  return {
   [SAWANE_ROOM]:makeSawanePlan(),
-  inn:{id:'inn',exit:exitLine(inn.entry,.017),title:'湖畔の宿',scale:.017,origin:[419,411],spawn:[inn.spawn.x,inn.spawn.y],bounds:[95,232,648,361],clear:inn.clear,move:inn.move,path:inn.route,level:heightAt,
+  inn:{id:'inn',exit:exitLine(inn.entry,.017),title:'湖畔の宿',scale:.017,origin:[419,411],spawn:[inn.spawn.x,inn.spawn.y],bounds:inn.bounds,recoverArrival:inn.recoverArrival,entry:inn.entry,clear:inn.clear,move:inn.move,path:inn.route,level:heightAt,
    floors:[...inn.gardens.map(r=>stamp('garden',r)),stamp('stone',inn.entry),stamp('base',inn.lobby,slab),...inn.halls.map(r=>stamp('base',r,slab)),...inn.rooms.flatMap(r=>[stamp('base',[r.x,r.y,r.w,r.h],slab),stamp('tatami',[r.x+12,r.y+10,r.w-24,r.h-26],slab+1)]),...treads.map(t=>stamp('wood',[t.x,t.y,t.w,t.h],t.z))],
    walls:inn.walls.map(([a,b,c,d,,kind])=>[a,b,c,d,kind]),
    props:[stamp('counter',inn.desk,slab),stamp('shelf',inn.rack,slab),stamp('display',inn.displayStand,slab),...inn.beds.map(r=>stamp('futon',r,slab)),...inn.extraBeds.map(r=>stamp('futon',r,slab)),...inn.tables.map(r=>stamp('table',r,slab)),stamp('screen',inn.screenFootprint,slab),...inn.lanterns.map(l=>['lantern',l.x-4,l.y-4,8,8,l.pedestal?0:slab])],

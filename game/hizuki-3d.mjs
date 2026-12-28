@@ -75,7 +75,7 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
    .catch(e=>{teaPromise=null;throw e;});
  }
  function prepareRow(){
-  return rowPromise??=fetch(new URL('./assets/hizuki-c2-row.bin',import.meta.url)).then(r=>{if(!r.ok)throw Error('No rowing animation');return r.arrayBuffer();}).then(buffer=>{rowMotion=decodeRowMotion(buffer,points.count);waist.applyFrames(rowMotion.frames,rowMotion.width,rowMotion.scale);return rowMotion;}).catch(e=>{rowPromise=null;throw e;});
+  return rowPromise??=fetch(new URL('./assets/hizuki-c2-row.bin?v=lakeRowRepair1',import.meta.url)).then(r=>{if(!r.ok)throw Error('No rowing animation');return r.arrayBuffer();}).then(buffer=>{rowMotion=decodeRowMotion(buffer,points.count);waist.applyFrames(rowMotion.frames,rowMotion.width,rowMotion.scale);return rowMotion;}).catch(e=>{rowPromise=null;throw e;});
  }
  return {root,prepareTea,prepareRow,row(phase,angle,now){
   if(!rowMotion)return false;

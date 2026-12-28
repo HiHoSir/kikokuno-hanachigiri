@@ -1,5 +1,5 @@
-// Baked from the approved C2 field-rig skin weights against the immutable
-// 12,454-vertex field mesh; the last six values are paddle endpoints.
+// Baked from the approved C2 katana braced stance against the immutable
+// 12,454-vertex field mesh; topology-safe retargeting, last six values paddle endpoints.
 import * as T from './assets/three.mjs';
 export function decodeRowMotion(buffer,expected){
  const d=new DataView(buffer),n=d.getUint32(4,true),count=d.getUint16(8,true),bits=d.getUint16(10,true),width=n*3+6;

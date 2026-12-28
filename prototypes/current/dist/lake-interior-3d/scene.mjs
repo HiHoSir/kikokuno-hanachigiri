@@ -4,7 +4,7 @@ import {toWorld} from './plans.mjs?v=sawaneQuality1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../../../game/interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../../../game/sawane-water-surface.mjs?v=waterPresence2';
-import {mountExcavatedInteriorPond,mountInteriorPine} from '../../../../game/interior-garden.mjs?v=sawaneQuality1';
+import {mountExcavatedInteriorPond,mountInteriorPine} from '../../../../game/interior-garden.mjs?v=innCourtyard1';
 import {renderInteriorProp} from '../../../../game/interior-props.mjs?v=teaHouseDetail1';
 import {teaHouseRoom} from '../../../../game/tea-house-props.mjs?v=teaHouseDetail1';
 import {placeShopSigns} from '../../../../game/shop-signs.mjs';
@@ -118,7 +118,7 @@ export function contactShadow(){
  const m=new T.Mesh(new T.PlaneGeometry(1,1),shadowMat);m.rotation.x=-Math.PI/2;return m;
 }
 export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null}={}){
- const g=new T.Group();g.name='interior-room-finishes';s.add(g);const f=plan.scale,waters=[],windows=interiorWindowSources(plan),canopies=[],wallGroups=[],wallStats=[];
+ const g=new T.Group();g.name='interior-room-finishes';s.add(g);const f=plan.scale,waters=[],fishUpdates=[],windows=interiorWindowSources(plan),canopies=[],wallGroups=[],wallStats=[];
  let mount=g, updateTeaSign=null;
  const box=(x,y,z,w,h,d,c,a)=>mesh(mount,cube,c,x,y,z,w,h,d,a);
  const round=(x,y,z,rx,h,rz,c)=>mesh(mount,cylinder,c,x,y,z,rx,h,rz);
@@ -148,7 +148,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
  };
 
  plan.floors.forEach(([kind,x,z,w,d,y],i)=>{
-  const excavated=mountExcavatedInteriorPond(g,plan,[kind,x,z,w,d,y],plan.pondOutline);if(excavated){waters.push(excavated.water.material);return;}
+  const excavated=mountExcavatedInteriorPond(g,plan,[kind,x,z,w,d,y],plan.pondOutline);if(excavated){waters.push(excavated.water.material);fishUpdates.push(excavated.updateKoi);return;}
   const [X,Z]=toWorld(plan,x+w/2,z+d/2),h=y*f;
   if(['base','garden','stone','wharf','wood','boards','earth'].includes(kind)){
    const solidTread=kind==='stone'&&Number.isFinite(plan.stairFloorStart)&&z>=plan.stairFloorStart;
@@ -419,7 +419,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   const group=new T.Group();group.name=plan.id+'-interior-doorframe-'+id;g.add(group);mount=group;
   draw();wallStats.push(finishInteriorBatch(group));wallGroups.push(group);mount=g;
  };
- const thresholds={inn:[119,194,566],tea:[72,172,268],gear:[157,260,264],home:[plan.door?.[0],plan.door?.[1],244]};
+ const thresholds={inn:plan.id==='inn'?[plan.entry[0],plan.entry[0]+plan.entry[2],plan.entry[1]+1]:null,tea:[72,172,268],gear:[157,260,264],home:[plan.door?.[0],plan.door?.[1],244]};
  if(plan.id==='sawane-home'){
   // Actual door frames, full height and open widths from the approved plan.
   for(const [a,b,z,y] of [[70,188,468,0],[292,462,468,.35],[326,442,225,.35]]){
@@ -449,7 +449,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
  const wallFade=createForegroundClearance(wallGroups,{soft:true,samples:INTERIOR_OCCLUSION_HEIGHTS});
  const stats=finishInteriorBatch(g);for(const q of wallStats){stats.source+=q.source;stats.batches+=q.batches;stats.triangles+=q.triangles;}
  const height=(x,z)=>plan.level(x/plan.scale+plan.origin[0],z/plan.scale+plan.origin[1])*plan.scale;
- return {stats,update(t,hero=null,cam=null,companions=[]){updateTeaSign?.();for(const water of waters)updateRegionalWater(water,t,true);if(cam&&hero){
+ return {stats,update(t,hero=null,cam=null,companions=[]){updateTeaSign?.();for(const water of waters)updateRegionalWater(water,t,true);for(const fish of fishUpdates)fish(t);if(cam&&hero){
   cam.updateMatrixWorld();wallFade(t,cam,[hero,...companions],height);
   for(const canopy of canopies)canopy.userData.updateOccludingCanopy(hero,cam,companions[0]??null);
  }}};

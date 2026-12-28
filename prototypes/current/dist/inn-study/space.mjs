@@ -1,6 +1,6 @@
 // Common orthographic projection: rotate all ground axes together, then tilt the view.
 // z remains screen-vertical, independent of ground tile angle.
-import {rooms,lobby,halls} from './layout.mjs';
+import {rooms,lobby,halls} from './layout.mjs?v=innCourtyard1';
 export const yaw=Math.PI*14/180, pitch=Math.PI*47/180;
 const co=Math.cos(yaw),si=Math.sin(yaw), sy=Math.sin(pitch), zScale=Math.cos(pitch);
 export const A=co,B=si*sy,C=-si,D=co*sy,det=A*D-B*C;
@@ -38,6 +38,6 @@ export function facadeCutaway(room,p,overview){
 }
 export function wallBase(kind){return kind==='low'||kind==='cutside'?0:slab;}
 export function projectedBounds(){
- const points=[[87,215,slab+innerWallHeight+5],[753,215,slab+innerWallHeight+5],[90,610,0],[753,610,0],[88,350,0],[88,557,0]].map(q=>xy(...q));
+ const points=[[87,180,slab+innerWallHeight+5],[753,180,slab+innerWallHeight+5],[90,670,0],[753,670,0],[88,350,0],[88,557,0]].map(q=>xy(...q));
  return [Math.min(...points.map(p=>p[0]))-11,Math.min(...points.map(p=>p[1]))-6,Math.max(...points.map(p=>p[0]))+10,Math.max(...points.map(p=>p[1]))+8];
 }

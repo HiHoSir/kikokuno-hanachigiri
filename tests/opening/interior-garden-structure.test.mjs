@@ -12,8 +12,8 @@ test('pond occupies its actual guarded outline: floor and support slab are cut t
  const group=new T.Group();
  assert.equal(mountExcavatedInteriorPond(group,plan,['garden',...gardens[0],0]),null);
  const result=mountExcavatedInteriorPond(group,plan,['garden',...gardens[1],0]);
- const center=point(pond),outer=point([538,521]),safe=point([566,518]);
- assert.equal(clear(...pond),false);assert.equal(clear(566,518),true);
+ const center=point(pond.slice(0,2)),outer=point(pondOutline[7]),safe=point([610,550]);
+ assert.equal(clear(...pond),false);assert.equal(clear(610,550),true);
  for(const offset of [[0,0],[.30,0],[-.28,.12]]){
   const q=center.map((v,i)=>v+offset[i]);assert.equal(hits(result.floor,q).length,0);assert.equal(hits(result.support,q).length,0);
   assert.ok(hits(result.basin,q)[0].point.y<-.18);near(hits(result.water,q)[0].point.y,-.10);

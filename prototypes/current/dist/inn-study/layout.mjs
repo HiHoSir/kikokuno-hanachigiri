@@ -1,17 +1,17 @@
-export const W=808,H=610,RAD=7.4,STEP=6;
+export const W=808,H=670,RAD=7.4,STEP=6;
 export const rooms=[
- {id:'kiri',name:'桐の間',x:306,y:232,w:146,h:163,side:'south',door:408,text:'桐の間。荷を下ろしてひと息つける、こぢんまりした客間。'},
- {id:'ume',name:'梅の間',x:452,y:232,w:146,h:163,side:'south',door:555,text:'梅の間。ふた組の布団と、梅の意匠の茶器が置かれている。'},
- {id:'kaede',name:'楓の間',x:598,y:232,w:145,h:163,side:'south',door:696,text:'楓の間。障子の向こうから、庭の水音が聞こえる。'}
+ {id:'kiri',name:'桐の間',x:306,y:194,w:146,h:201,side:'south',door:408,text:'桐の間。荷を下ろしてひと息つける、こぢんまりした客間。'},
+ {id:'ume',name:'梅の間',x:452,y:194,w:146,h:201,side:'south',door:555,text:'梅の間。ふた組の布団と、梅の意匠の茶器が置かれている。'},
+ {id:'kaede',name:'楓の間',x:598,y:194,w:145,h:201,side:'south',door:696,text:'楓の間。障子の向こうから、庭の水音が聞こえる。'}
 ];
-export const lobby=[95,232,212,122], entry=[119,565,75,28], gardenBox=[95,354,648,212];
-export const gardens=[[95,354,150,121],[95,475,648,93]];
+export const lobby=[95,232,212,122], entry=[119,625,75,28], gardenBox=[95,354,648,272];
+export const gardens=[[95,354,150,121],[95,475,648,153]];
 export const halls=[[245,353,61,122],[305,395,438,80]];
 export const staffSpot={x:149,y:274,radius:6};
-export const desk=[108,287,85,22], tree=[703,537,13], pond=[488,521,51,26];
-export const pathStones=[[151,553],[165,541],[150,525],[151,507],[162,492],[147,477],[156,459],[151,441],[163,426],[150,413],[155,397],[150,382]];
-export const pondOutline=[[438,518],[444,507],[456,498],[470,497],[495,497],[512,497],[526,502],[538,513],[538,530],[526,539],[512,543],[486,545],[463,541],[446,536],[438,529]];
-export const spawn={x:156,y:548,dir:0,dist:0};
+export const desk=[108,287,85,22], tree=[703,537,13], pond=[491,548,96,47];
+export const pathStones=[[151,612],[166,593],[149,574],[151,553],[165,541],[150,525],[151,507],[162,492],[147,477],[156,459],[151,441],[163,426],[150,413],[155,397],[150,382]];
+export const pondOutline=[[397,542],[408,521],[432,506],[469,503],[521,502],[554,508],[577,525],[585,546],[578,572],[556,585],[526,593],[473,592],[435,584],[410,569]];
+export const spawn={x:156,y:608,dir:0,dist:0};
 export const doorPoint=r=>[r.door,r.y+r.h];
 export const doorInside=r=>[r.door,r.y+r.h-22];
 // Two 50-unit sliding leaves share a 100-unit bay on separate tracks.
@@ -24,14 +24,14 @@ export function slidingBay(r){
 export const areas=[lobby,entry,...halls,...gardens,...rooms.map(r=>[r.x,r.y,r.w,r.h])];
 export const displayPier=[183,232,244,232,10,'plaster'];
 export const walls=[
- [95,232,183,232,10,'shoji'],displayPier,[244,232,306,232,10,'shoji'],[95,232,95,354,9,'side'],[95,354,95,566,9,'cutside'],
+ [95,232,183,232,10,'shoji'],displayPier,[244,232,306,232,10,'shoji'],[95,232,95,354,9,'side'],[95,354,95,626,9,'cutside'],
  ...rooms.map(r=>[r.x,r.y,r.x+r.w,r.y,10,'shoji']),
  ...rooms.map(r=>[r.x,r.y,r.x,395,9,'side']),
- [743,232,743,395,9,'side'],[743,395,743,566,9,'cutside'],
+ [743,232,743,395,9,'side'],[743,395,743,626,9,'cutside'],
  [95,353,126,353,7,'rail'],[184,353,245,353,7,'rail'],
  [245,353,245,475,7,'rail'],[245,475,641,475,7,'rail'],[702,475,743,475,7,'rail'],
- [95,566,119,566,8,'low'],[194,566,743,566,8,'low'],
- [119,566,119,593,7,'cutside'],[194,566,194,593,7,'cutside'],
+ [95,626,119,626,8,'low'],[194,626,743,626,8,'low'],
+ [119,626,119,653,7,'cutside'],[194,626,194,653,7,'cutside'],
  ...rooms.flatMap(r=>{const b=slidingBay(r);
   return [[r.x,b.y,b.left,b.y,7,'front'],[b.left,b.y,b.split,b.y,7,'fusuma'],[b.right,b.y,r.x+r.w,b.y,7,'front']];
  })
@@ -43,13 +43,13 @@ export const rack=[239,238,56,19];
 export const displayStand=[197,240,31,19];
 export const foldingScreen={room:'kaede',points:[[611,344],[626,332],[643,346],[659,335]],height:53};
 export const screenFootprint=[610,331,50,16];
-export const guestShelf=[315,240,34,10];
+export const guestShelf=[315,202,34,10];
 export const lanterns=[
  {x:185,y:267,kind:'lobby',size:1.05,r:51},
  {x:258,y:415,kind:'hall',size:1.04,r:58},
  {x:590,y:462,kind:'hall',size:1.02,r:60},
  {x:729,y:446,kind:'hall',size:.96,r:46},
- {x:415,y:541,kind:'garden',size:.91,r:55,pedestal:true},
+ {x:376,y:547,kind:'garden',size:.91,r:55,pedestal:true},
  {x:650,y:540,kind:'garden',size:.97,r:58,pedestal:true},
  ...rooms.map(r=>({x:r.x+r.w-25,y:r.y+105,kind:r.id,size:1.01,r:56}))
 ];
@@ -107,6 +107,19 @@ export function route(x,y,X,Y){
 }
 export const spots=[
  {x:153,y:324,name:'受付',kind:'desk',text:'いらっしゃいませ。道中、お疲れさまでございました。お部屋は右手の板廊下の奥でございます。'},
- {x:566,y:518,name:'室内庭園',kind:'pond',text:'屋根の下の石庭。足元の砂利と、小さな池の水音が聞こえる。'},
+ {x:610,y:550,name:'室内庭園',kind:'pond',text:'屋根の下の石庭。足元の砂利と、小さな池の水音が聞こえる。'},
  ...rooms.map(r=>{const [x,y]=doorInside(r);return {x,y,name:r.name,kind:r.id,text:r.text}}),
 ];
+
+// A prior save may now be within the enlarged pond. Keep the player on the
+// nearest safe, connected courtyard floor rather than placing them in water.
+export function recoverArrival(x,z){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return null;
+ if(clear(x,z))return [x,z];
+ for(let r=4;r<=100;r+=4)for(let i=0;i<32;i++){
+  const a=i*Math.PI/16,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;
+  if(clear(X,Z)&&route(spawn.x,spawn.y,X,Z).length)return [X,Z];
+ }
+ return null;
+}
+export const bounds=[95,194,648,459];

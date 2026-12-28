@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {mountInteriorKoi} from './interior-koi.mjs?v=innCourtyard1';
 import {interiorMaterial} from './interior-materials.mjs?v=sawaneQuality1';
 import {createRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {waterTint} from './nature-polish.mjs?v=waterSky1';
@@ -47,12 +48,12 @@ export function mountExcavatedInteriorPond(parent,plan,[kind,x,z,w,d,y],outline=
  // or stepping stone has been moved. A level water plane meets the bank ring.
  const waterY=grade-.10,waterRing=inset(.83),bottomRing=inset(.47);
  const bank=makeMesh(group,bankGeometry([{points:contour,y:grade},{points:waterRing,y:waterY}]),stone(0x777a6c),'room-pond-stone-bank');
- const basinWall=makeMesh(group,bankGeometry([{points:waterRing,y:waterY},{points:bottomRing,y:grade-.24}]),stone(0x777967),'room-pond-submerged-bank');
- const basin=makeMesh(group,groundGeometry(new T.ShapeGeometry(addPath(new T.Shape(),bottomRing))),stone(0x70796f),'room-pond-basin-bottom',grade-.24);
+ const basinWall=makeMesh(group,bankGeometry([{points:waterRing,y:waterY},{points:bottomRing,y:grade-.43}]),stone(0x777967),'room-pond-submerged-bank');
+ const basin=makeMesh(group,groundGeometry(new T.ShapeGeometry(addPath(new T.Shape(),bottomRing))),stone(0x70796f),'room-pond-basin-bottom',grade-.43);
  // Radially triangulate the water to support the common shader's spatial color
  // and depth interpolation, without adding any new render pass or target.
- const v=[cx,waterY,cz],rgb=[],depth=[1.08],indices=[];
- for(const ring of [.49,.83])for(const [a,b] of inset(ring)){v.push(a,waterY,b);depth.push(ring===.49?.83:.48);}
+ const v=[cx,waterY,cz],rgb=[],depth=[.68],indices=[];
+ for(const ring of [.49,.83])for(const [a,b] of inset(ring)){v.push(a,waterY,b);depth.push(ring===.49?.54:.30);}
  const n=contour.length;
  for(let i=0;i<n;i++){
   const a=1+i,b=1+(i+1)%n,c=a+n,e=b+n;
@@ -61,7 +62,8 @@ export function mountExcavatedInteriorPond(parent,plan,[kind,x,z,w,d,y],outline=
  for(let i=0;i<depth.length;i++){const c=waterTint('pool',depth[i],v[i*3],v[i*3+2]);rgb.push(c.r,c.g,c.b);}
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(v,3));geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geometry.setAttribute('waterDepth',new T.Float32BufferAttribute(depth,1));geometry.setIndex(indices);geometry.computeVertexNormals();
  const water=makeMesh(group,geometry,createRegionalWater('pool',new T.Vector3(-5,8,6),{clearShallows:true}),'room-shared-pool');water.renderOrder=1;
- return {group,floor,support,bank,basin,basinWall,water};
+ const koi=mountInteriorKoi(group,{cx,cz,grade,waterRing});
+ return {group,floor,support,bank,basin,basinWall,water,updateKoi:koi.update};
 }
 
 export const INTERIOR_PINE_ART=CARD_PAINTINGS.pine;
