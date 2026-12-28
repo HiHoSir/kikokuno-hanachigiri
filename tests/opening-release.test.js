@@ -1,4 +1,5 @@
 import {test,before} from 'node:test';
+import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,access,readdir,rm} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
@@ -9,8 +10,18 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 let output;
 before(async()=>{output=await mkdtemp(join(tmpdir(),'hanachigiri-release-'));execFileSync(process.execPath,['tools/build-site.mjs','--out',output],{cwd:root});});
 test('Pages root launches the story from the start, not the visual comparison', async()=>{
- const html=await readFile(join(output,'index.html'),'utf8');
- assert.match(html,/<base href="\.\/game\/">/);
+ const production=await readFile(join(root,'index.html'),'utf8');
+ const built=await readFile(join(output,'index.html'),'utf8');
+ assert.equal(production,built,'branch deployment and Actions artifact have the same entry');
+ for(const rootURL of ['https://hihosir.github.io/kikokuno-hanachigiri/','https://hihosir.github.io/kikokuno-hanachigiri/index.html']){
+  const start=new URL(rootURL+'?v=entryCheck#save');let next;
+  const script=production.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script,'root must canonicalize to game, not boot prototype');
+  runInNewContext(script,{URL,location:{href:start.href,search:start.search,hash:start.hash,replace:v=>next=v}});
+  assert.equal(next,'https://hihosir.github.io/kikokuno-hanachigiri/game/?v=entryCheck#save');
+ }
+ const html=await readFile(join(output,'game/index.html'),'utf8');
+ assert.match(production,/<a href="\.\/game\/">/);
  assert.match(html,/はじめから/u);
  assert.doesNotMatch(html,/造形比較|従来調|試遊版/u);
  const game=await readFile(join(output,'game/app.mjs'),'utf8');
@@ -32,7 +43,15 @@ test('playable dependencies exist at a Pages project subpath and authoring-only 
 });
 test('new game does not overwrite the playable classic or remove the studies index',async()=>{
  assert.match(await readFile(join(output,'classic.html'),'utf8'),/木漏れ日の村/);
+ assert.equal(await readFile(join(root,'classic.html'),'utf8'),await readFile(join(output,'classic.html'),'utf8'));
  assert.match(await readFile(join(output,'studies.html'),'utf8'),/試作一覧/);
 });
 import {after} from 'node:test';
 after(async()=>{if(output)await rm(output,{recursive:true,force:true});});
+
+test('README uses the canonical direct game URL and describes the current west-to-wind progression',async()=>{
+ const readme=await readFile(join(root,'README.md'),'utf8');
+ assert.match(readme,/\[本編を遊ぶ\]\(https:\/\/hihosir\.github\.io\/kikokuno-hanachigiri\/game\/\)/);
+ assert.match(readme,/西の大地/);assert.match(readme,/風鳴き橋/);assert.match(readme,/雫森/);
+ assert.doesNotMatch(readme,/北東の大陸/);
+});
