@@ -34,7 +34,10 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   const select=actor=>panel.locator('[data-status-actor='+actor+']').tap();
   const magic=actor=>panel.locator('[data-magic-actor='+actor+']').tap();
   const cast=async(art,target)=>{await panel.locator('[data-magic-art='+art+']').tap();await panel.locator('[data-field-menu-cast]').tap();await panel.locator('[data-magic-target='+target+']').tap();};
-  await open();await choose('status');assert.equal(await status('heart'),'150');
+  await open();
+  const cardLabels=()=>panel.locator('.menu-vital.hp small').evaluateAll(nodes=>nodes.map(n=>[...n.childNodes].map(c=>c.nodeName==='RUBY'?c.firstChild.textContent:c.textContent).join('')));
+  assert.deepEqual(await cardLabels(),['体力','体力']);
+  await choose('status');assert.equal(await status('heart'),'150');
   await select('shirotae');
   assert.equal(await status('heart'),'8');assert.equal(await status('level'),String(w.level));
   assert.equal(await status('hp'),'10 / '+w.hp);assert.equal(await status('mp'),'15 / '+w.mp);
@@ -44,6 +47,7 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   assert.equal(await panel.locator('[data-status-actor]').count(),2);
   await page.screenshot({path:'test-results/'+name+'-party-strength-portrait.png'});
   await page.setViewportSize({width:852,height:393});
+  assert.deepEqual(await cardLabels(),['体力','体力']);
   await select('hizuki');assert.equal(await status('heart'),'150');await select('shirotae');assert.equal(await status('heart'),'8');
   await page.screenshot({path:'test-results/'+name+'-party-strength-landscape.png'});
   await back();await choose('equipment');await panel.locator('[data-equip-actor=shirotae]').tap();
@@ -110,6 +114,8 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   await page.locator('#game[data-encounter-state=ready]').waitFor({timeout:120000});
   const battle=async()=>JSON.parse(await page.locator('#game').getAttribute('data-party-battle'));
   const move=id=>page.locator('[data-move='+id+']:not([hidden])').tap();
+  const hud=await page.locator('#skirmish-vitals').evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rt,rp').forEach(n=>n.remove());return c.textContent;});
+  assert.equal((hud.match(/体 /g)||[]).length,2);assert.ok(!hud.includes('体力'));
   const initial=await battle();
   await move('guard');await page.waitForFunction(()=>JSON.parse(document.querySelector('#game').dataset.partyBattle).picker==='white');
   await move('chooseBack');await page.waitForFunction(()=>JSON.parse(document.querySelector('#game').dataset.partyBattle).picker==='hizuki');

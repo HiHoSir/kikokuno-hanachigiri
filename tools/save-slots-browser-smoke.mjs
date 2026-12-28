@@ -74,6 +74,8 @@ for(const [name,engine] of Object.entries(engines).filter(([n])=>!process.env.SA
    const frame=page.frameLocator('.lake-room__frame');await frame.locator('#view[data-ready=true]').waitFor({timeout:120000});
    await frame.locator('#screen').tap({position:{x:180,y:300}});
    const service=frame.locator('#room-service[open]');await service.waitFor({timeout:20000});
+   const labels=await service.locator('[data-stats]').evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rt,rp').forEach(n=>n.remove());return c.textContent;});
+   assert.match(labels,/体力 [0-9]+\/[0-9]+/);
    await service.locator('[data-room-record]').tap();const dlg=frame.locator('.save-slot-dialog[open]');await dlg.waitFor();await screen(page,'inn-portrait');
    await dlg.locator('[data-save-slot="2"]').tap();
    await page.waitForFunction(key=>!!localStorage.getItem(key),saveKey('record',2));

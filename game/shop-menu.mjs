@@ -1,5 +1,5 @@
-import {setRubyText} from './furigana.mjs?v=elementAffinity1';
-import {PARAMETER_NAMES} from './parameter-labels.mjs?v=statNames1';
+import {setRubyText} from './furigana.mjs?v=parameterLabels2';
+import {PARAMETER_NAMES} from './parameter-labels.mjs?v=parameterLabels2';
 export const STAT_LABELS=Object.freeze(Object.fromEntries(['atk','def','speed','spellPower'].map(key=>[key,PARAMETER_NAMES[key]])));
 const initial=()=>({screen:'root',mode:null,id:null,location:null,quantity:1,compareActor:null,result:''});
 export function createShopFlow({read,commit,equip,rest,close}){

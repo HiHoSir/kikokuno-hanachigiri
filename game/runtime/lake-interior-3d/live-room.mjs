@@ -1,6 +1,7 @@
-import {bindClassicShop} from '../../shop-menu.mjs?v=elementAffinity1';
+import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
+import {bindClassicShop} from '../../shop-menu.mjs?v=parameterLabels2';
 import {itemDescription} from '../../inventory.mjs?v=classicShop1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=elementAffinity1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=parameterLabels2';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=elementAffinity1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=partyPolish1';
 
@@ -56,7 +57,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  function refresh(){
   const state=bridge.readShop?.();
   if(!state){confirm.disabled=true;return;}
-  stats.textContent=`所持金 ${state.money}両　体 ${state.hp}/${state.maxHp}　技 ${state.mp}/${state.maxMp}`;
+  stats.textContent=`所持金 ${state.money}両　${PARAMETER_NAMES.hp} ${state.hp}/${state.maxHp}　${PARAMETER_NAMES.mp} ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
    title.textContent=['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘';
    details.textContent=`${state.itemName}　${state.price}両（体力を${state.itemRecovery}回復、ふくろ ${state.items}）`;

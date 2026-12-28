@@ -7,7 +7,7 @@ import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=waterPresenc
 import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=innCourtyard1';
 import {renderInteriorProp} from '../../interior-props.mjs?v=teaHouseDetail1';
 import {teaHouseRoom} from '../../tea-house-props.mjs?v=teaHouseDetail1';
-import {placeShopSigns} from '../../shop-signs.mjs?v=elementAffinity1';
+import {placeShopSigns} from '../../shop-signs.mjs?v=parameterLabels2';
 import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../interior-structure.mjs?v=roomFrontCut1';
 import {createForegroundClearance} from '../../foreground-clearance.mjs?v=interiorStructure1';
 
