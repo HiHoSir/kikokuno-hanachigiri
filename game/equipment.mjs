@@ -1,5 +1,5 @@
-import {gear} from '../prototypes/current/dist/gear-study/shop.mjs';
-import {slots as originalSlots} from '../prototypes/current/dist/equipment-menu-study/equipment.mjs?v=frontageFix1';
+import {gear} from './runtime/gear-study/shop.mjs';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=frontageFix1';
 import {heroGrowth} from './hero-growth.mjs?v=frontageFix1';
 import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=treasure1';
 

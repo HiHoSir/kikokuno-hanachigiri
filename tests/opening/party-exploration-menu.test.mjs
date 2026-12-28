@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView} from '../../game/party-exploration-menu.mjs';
 import {equipmentEmpty,selectEquipment} from '../../game/equipment.mjs';
 import {HERO_ARTS} from '../../game/combat-arts.mjs';
-import {WHITE_ARTS} from '../../prototypes/combat-lab/dist/state.mjs';
+import {WHITE_ARTS} from '../../game/runtime/combat-lab/state.mjs';
 
 const party=[
  {id:'hizuki',name:'緋月',heart:90,base:{hp:60,mp:21,atk:20,def:14,speed:18,spellPower:16,level:4,next:36},vitals:{hp:25,mp:12},arts:HERO_ARTS},

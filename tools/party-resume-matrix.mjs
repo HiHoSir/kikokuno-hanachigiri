@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {locations,checkpoint} from './party-qa-fixtures.mjs';
 import fs from 'node:fs';
 import {roomPlotsFor,roomExteriorPoint,roomTemplateFor} from '../game/room-entrances.mjs';
-import {makePlans} from '../prototypes/current/dist/lake-interior-3d/plans.mjs';
+import {makePlans} from '../game/runtime/lake-interior-3d/plans.mjs';
 import {writeSuspend} from '../game/suspend.mjs';
 const engines={chromium,webkit};
 const engine=process.env.PARTY_ENGINE??'webkit';
@@ -15,7 +15,7 @@ const base=new URL('.',process.env.MAP_TEST_URL??'http://127.0.0.1:8765/classic.
 const selected=process.env.PARTY_MATRIX_ZONE;
 const sizes=process.env.PARTY_MATRIX_SIZE?[Number(process.env.PARTY_MATRIX_SIZE)]:[1,2];
 const roomFilter=process.env.PARTY_MATRIX_ROOM;
-const data=JSON.parse(fs.readFileSync(new URL('../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+const data=JSON.parse(fs.readFileSync(new URL('../game/runtime/home-study/plans.json',import.meta.url)));
 const plans=makePlans(data.fish,data);
 const cases=roomFilter?['valley','lake','earth','bridge-village','east-port'].filter(zone=>!selected||selected===zone).flatMap(zone=>roomPlotsFor(zone).filter(plot=>roomFilter==='all'||plot.id===roomFilter).flatMap(plot=>{
  const p=roomExteriorPoint(zone,plot.id),plan=plans[roomTemplateFor(zone,plot.id)],[x,z]=plan.spawn;

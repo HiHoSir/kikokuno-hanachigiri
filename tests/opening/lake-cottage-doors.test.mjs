@@ -6,10 +6,10 @@ import * as lake from '../../game/lakeside.mjs';
 import {lakeAction,walkable,stepLake,LAKE_COTTAGES,LAKE_PLOTS} from '../../game/lakeside.mjs';
 import {buildLakeside} from '../../game/lakeside-scene.mjs';
 import {writeSuspend,loadSuspend,canRecordAt} from '../../game/suspend.mjs';
-import {roomSession} from '../../prototypes/current/dist/lake-interior-3d/live-room.mjs';
-import {makePlans,crossedRoomExit,relativeArea} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
+import {roomSession} from '../../game/runtime/lake-interior-3d/live-room.mjs';
+import {makePlans,crossedRoomExit,relativeArea} from '../../game/runtime/lake-interior-3d/plans.mjs';
 
-const study=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+const study=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
 test('town doors do not offer an A-button interaction',()=>{
  for(const plot of [...LAKE_PLOTS,...LAKE_COTTAGES]){
   assert.equal(lakeAction(plot.door,true)?.room,undefined,plot.id);

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
+import {makePlans} from '../../game/runtime/lake-interior-3d/plans.mjs';
 import {renderInteriorProp} from '../../game/interior-props.mjs';
-import * as tea from '../../prototypes/current/dist/tea-study/layout.mjs';
-const homes=JSON.parse(fs.readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+import * as tea from '../../game/runtime/tea-study/layout.mjs';
+const homes=JSON.parse(fs.readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
 const plans=makePlans(homes.fish,homes), plan=plans.tea;
 function render(type,W,D,scope={}) {
  const parts=[];

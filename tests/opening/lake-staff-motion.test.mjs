@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {staffMotion} from '../../prototypes/current/dist/lake-interior-3d/staff-motion.mjs';
-import {greetingRow} from '../../prototypes/current/dist/inn-study/counter-facing.mjs';
+import {staffMotion} from '../../game/runtime/lake-interior-3d/staff-motion.mjs';
+import {greetingRow} from '../../game/runtime/inn-study/counter-facing.mjs';
 const base=new URL('../../prototypes/current/dist/',import.meta.url);
 const atlas=(p)=>JSON.parse(readFileSync(new URL(p,base)));
 const clerk={x:124,z:81}, inn={x:149,z:274};

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ENEMIES,SAVED_ENCOUNTER_IDS} from '../../game/opening-encounters.mjs';
 import {commandEnabled,commandChoice} from '../../game/field-commands.mjs';
-import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
+import {start,dispatch} from '../../game/runtime/combat-lab/state.mjs';
 import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 import {loadSuspend,writeSuspend} from '../../game/suspend.mjs';

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
-import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
-import {buildInterior,lightRoom} from '../../prototypes/current/dist/lake-interior-3d/scene.mjs';
+import {makePlans} from '../../game/runtime/lake-interior-3d/plans.mjs';
+import {buildInterior,lightRoom} from '../../game/runtime/lake-interior-3d/scene.mjs';
 import {readFileSync} from 'node:fs';
 
 test('shared indoor surfaces have distinct deterministic, bounded and reused textures',async()=>{
@@ -36,7 +36,7 @@ test('shared batch keeps actual dimensions, vertex color, receiving and casting 
  const mesh=g.children[0];assert.ok(mesh.castShadow&&mesh.receiveShadow);assert.equal(mesh.material.vertexColors,true);assert.ok(mesh.geometry.getAttribute('uv'));assert.ok(mesh.geometry.getAttribute('color'));
 });
 test('all six actual room models use common material batches and no new light/render target',()=>{
- const data=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8'));
+ const data=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url),'utf8'));
  for(const plan of Object.values(makePlans(data.fish,data))){
   const scene=new T.Scene();lightRoom(scene);const stage=buildInterior(scene,plan);
   assert.ok(stage.stats?.source>20,plan.id);
@@ -51,7 +51,7 @@ test('all six actual room models use common material batches and no new light/re
  }
 });
 test('ordinary fisherman home can be placed inland: no scenic water or sea window, porch remains reachable',()=>{
- const data=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8')),plan=makePlans(data.fish,data).home;
+ const data=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url),'utf8')),plan=makePlans(data.fish,data).home;
  assert.ok(!plan.edgeWater);assert.ok(plan.windows.every(w=>w.kind!=='water'));
  assert.ok(plan.targets.every(([label])=>!label.includes('海')));
  const porch=plan.targets.find(([name])=>name==='縁側');assert.ok(porch);assert.ok(plan.clear(porch[1],porch[2]));assert.ok(plan.path(...plan.spawn,porch[1],porch[2]).length);
@@ -60,7 +60,7 @@ test('ordinary fisherman home can be placed inland: no scenic water or sea windo
  let waters=0;scene.traverse(o=>{if(o.material?.userData?.waterFamily==='sawane')waters++;});assert.equal(waters,0);
 });
 test('the inn pond stays inside its authored movement guard and below walking grade',()=>{
- const d=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8')),plan=makePlans(d.fish,d).inn;
+ const d=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url),'utf8')),plan=makePlans(d.fish,d).inn;
  const scene=new T.Scene();lightRoom(scene);buildInterior(scene,plan);
  let water;scene.traverse(o=>{if(o.material?.userData?.waterFamily==='sawane')water=o;});
  const size=new T.Box3().setFromObject(water).getSize(new T.Vector3());
@@ -79,8 +79,8 @@ test('dirt work floor is a distinct compacted earth finish, not indoor wall plas
  assert.equal(interiorFloorSurface('wood'),'plank','actual wooden floorboards display their joints');
 });
 test('Sawane side paper windows illuminate the floor inward, not the outside of the opening',async()=>{
- const {interiorWindowSources,interiorDaylightFactor}=await import('../../prototypes/current/dist/lake-interior-3d/scene.mjs');
- const d=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8'));
+ const {interiorWindowSources,interiorDaylightFactor}=await import('../../game/runtime/lake-interior-3d/scene.mjs');
+ const d=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url),'utf8'));
  const plan=makePlans(d.fish,d)['sawane-home'],sources=interiorWindowSources(plan).filter(q=>q.nx===-1);
  assert.equal(sources.length,2);
  for(const q of sources){

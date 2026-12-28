@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {LAKE_PLOTS} from '../../game/lakeside.mjs';
-import {makePlans,relativeArea,toWorld,toPlan} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
+import {makePlans,relativeArea,toWorld,toPlan} from '../../game/runtime/lake-interior-3d/plans.mjs';
 import { readFileSync } from 'node:fs';
-const plans=makePlans(JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8')).fish);
+const plans=makePlans(JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url),'utf8')).fish);
 test('indoor floor area follows the same rank as the village exteriors',()=>{
  const outdoor=[...LAKE_PLOTS].sort((a,b)=>b.w*b.d-a.w*a.d).map(p=>p.id);
  const inside=Object.keys(plans).filter(id=>outdoor.includes(id)).sort((a,b)=>relativeArea(plans[b])-relativeArea(plans[a]));
@@ -28,7 +28,7 @@ test('the guest room, tea platform and house step have real elevation',()=>{
 
 test('staff image stands upright at its original foot anchor without disabling world depth', async()=>{
  const T=await import('../../game/assets/three.mjs');
- const {staffBillboard}=await import('../../prototypes/current/dist/lake-interior-3d/scene.mjs');
+ const {staffBillboard}=await import('../../game/runtime/lake-interior-3d/scene.mjs');
  const yaw=.245, elevation=Math.atan2(16,18), offset=.083;
  const map=new T.Texture(), mesh=staffBillboard(map,yaw,elevation);
  const plane=mesh.geometry.attributes.position;

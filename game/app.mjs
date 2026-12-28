@@ -73,8 +73,8 @@ import {createLakeRooms} from './lake-rooms.mjs?v=innCourtyard1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=frontageFix1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=frontageFix1';
-import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from '../prototypes/combat-lab/dist/state.mjs?v=enemy3dFormation1';
-import {createBattleClock} from '../prototypes/combat-lab/dist/battle-clock.mjs?v=battleEvade1';
+import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=enemy3dFormation1';
+import {createBattleClock} from './runtime/combat-lab/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=enemy3dFormation1';
 import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=partyPolish1';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemyScale1';
@@ -858,10 +858,10 @@ const browserStorage=()=>{if(debugConfig||exploreDebug||tenyoPreview||boatPrevie
 // member's own progression, arts and current vitals.
 function activeFieldParty(){
  return [{id:'hizuki',name:'緋月',heart,base:heroGrowth(heart),vitals:combatVitals,arts:HERO_ARTS,
-  portrait:'../prototypes/combat-lab/dist/assets/face-camera/hizuki.webp',
+  portrait:'./runtime/combat-lab/assets/face-camera/hizuki.webp',
   applyVitals:next=>{combatVitals={...combatVitals,...next};}},
   ...(hasShirotae()?[{id:'shirotae',name:'白妙',heart:shirotaeProgress.heart,base:shirotaeGrowth(shirotaeProgress.heart),vitals:shirotaeProgress,arts:WHITE_ARTS,
-   portrait:'../prototypes/combat-lab/dist/assets/face-camera/white.webp',applyVitals:next=>{shirotaeProgress={...shirotaeProgress,...next};}}]:[])];
+   portrait:'./runtime/combat-lab/assets/face-camera/white.webp',applyVitals:next=>{shirotaeProgress={...shirotaeProgress,...next};}}]:[])];
 }
 function applyPartyPatches(patches){
  for(const member of activeFieldParty())if(patches[member.id])member.applyVitals(patches[member.id]);

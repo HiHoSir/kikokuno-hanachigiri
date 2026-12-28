@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createInteriorPartyTrail,partyCompanionIds} from '../game/interior-party.mjs';
-import {makePlans,toWorld,toPlan} from '../prototypes/current/dist/lake-interior-3d/plans.mjs';
-const data=JSON.parse(fs.readFileSync(new URL('../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+import {makePlans,toWorld,toPlan} from '../game/runtime/lake-interior-3d/plans.mjs';
+const data=JSON.parse(fs.readFileSync(new URL('../game/runtime/home-study/plans.json',import.meta.url)));
 const plans=makePlans(data.fish,data);
 test('joined roster only, unique ids, registered models only',()=>{
  assert.deepEqual(partyCompanionIds(['hizuki','shirotae','shirotae','unknown','ainagi'],['shirotae','ainagi']),['shirotae','ainagi']);

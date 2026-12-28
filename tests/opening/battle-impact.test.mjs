@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dispatch,start} from '../../prototypes/combat-lab/dist/state.mjs';
+import {dispatch,start} from '../../game/runtime/combat-lab/state.mjs';
 import {ENEMIES,OPENING_HERO} from '../../game/opening-encounters.mjs';
 import {addBattleBreathingRoom} from '../../game/battle-window.mjs';
 import {jumpBattleTiming} from '../../game/field-jump-attack.mjs';
@@ -106,7 +106,7 @@ test('approved four Sound assets remain byte-identical and the miss line has acc
  assert.ok(rubySegments('緋月は攻撃をかわした。').some(([word,reading])=>word==='攻撃'&&reading==='こうげき'));
 });
 test('campaign clock bounds a stalled render so contact and result cannot disappear together',async()=>{
- const {createBattleClock}=await import('../../prototypes/combat-lab/dist/battle-clock.mjs');
+ const {createBattleClock}=await import('../../game/runtime/combat-lab/battle-clock.mjs');
  const {battleImpactCue}=await import('../../game/battle-impact.mjs');
  const clock=createBattleClock(()=>1,180);
  clock(0,'attack');

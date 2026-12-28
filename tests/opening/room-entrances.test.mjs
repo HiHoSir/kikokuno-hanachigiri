@@ -34,7 +34,7 @@ test('the discontinued tea room migrates old suspend without retaining a nonexis
  assert.equal(writeSuspend(storage,state),false);
  const resumed=loadSuspend(storage);assert.equal(resumed.zone,'bridge-village');assert.equal(resumed.interior,undefined);assert.ok(bridgeVillageWalkable(resumed.x,resumed.z));
 });
-import {roomService} from '../../prototypes/current/dist/lake-interior-3d/live-room.mjs';
+import {roomService} from '../../game/runtime/lake-interior-3d/live-room.mjs';
 test('wind indoor tea service uses the same six-ryo rest callback, not inn overnight or new stock',()=>{
  const el=()=>({children:[],textContent:'',hidden:true,disabled:false,append(...c){this.children.push(...c)},replaceChildren(...c){this.children=c}});
  const fields=new Map(),doc={createElement:el},dialog={ownerDocument:doc,open:false,querySelector(s){if(!fields.has(s))fields.set(s,el());return fields.get(s)},addEventListener(){},showModal(){this.open=true}};

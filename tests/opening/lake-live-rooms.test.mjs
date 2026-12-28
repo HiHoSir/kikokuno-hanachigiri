@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roomSession,roomArrival} from '../../prototypes/current/dist/lake-interior-3d/live-room.mjs';
-import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
-const plans=makePlans(JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url))).fish);
+import {roomSession,roomArrival} from '../../game/runtime/lake-interior-3d/live-room.mjs';
+import {makePlans} from '../../game/runtime/lake-interior-3d/plans.mjs';
+const plans=makePlans(JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url))).fish);
 test('standalone preview cannot enter a hosted room using a query alone',()=>{
  assert.equal(roomSession('?live=lake',null),null);
  assert.equal(roomSession('?live=lake',{room:'outside'}),null);

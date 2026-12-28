@@ -28,7 +28,7 @@ test('ready keeps the original close-up and small opponents do not refit the cam
  assert.equal(enemySpriteFrame('mouse',{x:0,y:0,z:0}),null);
 });
 test('rooms and field call shared dialogue functions and no timed room speech remains',()=>{
- const room=read('prototypes/current/dist/lake-interior-3d/main.mjs'),field=read('game/app.mjs');
+ const room=read('game/runtime/lake-interior-3d/main.mjs'),field=read('game/app.mjs');
  for(const source of [room,field]){assert.match(source,/createDialogue\(/);assert.match(source,/advanceDialogue\(/);assert.match(source,/placeDialogue\(/);}
  assert.doesNotMatch(room,/speechUntil/);
 });

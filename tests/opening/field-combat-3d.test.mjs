@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {dispatch,start} from '../../prototypes/combat-lab/dist/state.mjs';
+import {dispatch,start} from '../../game/runtime/combat-lab/state.mjs';
 import {archiveTiming,decodeCombatClip,sampleCombatClip,fieldCombatShot,fieldCombatWeight,motionForBattle} from '../../game/field-combat-plan.mjs';
 import {ENEMIES,OPENING_HERO} from '../../game/opening-encounters.mjs';
 

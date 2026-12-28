@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {mountExcavatedInteriorPond,mountInteriorPine,INTERIOR_PINE_ART} from '../../game/interior-garden.mjs';
 import {CARD_PAINTINGS} from '../../game/tree-cards.mjs';
-import {gardens,pond,pondOutline,tree,clear} from '../../prototypes/current/dist/inn-study/layout.mjs';
+import {gardens,pond,pondOutline,tree,clear} from '../../game/runtime/inn-study/layout.mjs';
 const plan={scale:.017,origin:[419,411],pond,pondOutline,tree};
 const point=([x,z])=>[(x-plan.origin[0])*plan.scale,(z-plan.origin[1])*plan.scale];
 const near=(a,b,tol=1e-4)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);

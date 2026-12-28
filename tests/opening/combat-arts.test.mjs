@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
+import {start,dispatch} from '../../game/runtime/combat-lab/state.mjs';
 import {ENEMIES,OPENING_HERO} from '../../game/opening-encounters.mjs';
 import {jumpBattleTiming} from '../../game/field-jump-attack.mjs';
 import {addBattleBreathingRoom,battleCall} from '../../game/battle-window.mjs';

@@ -106,7 +106,7 @@ test('traveller rediscovers clay bells in a post-battle village cutaway',async()
  assert(E.EARTH_BOND_PAGES[0][0]==='土鈴の番人'&&E.EARTH_BOND_PAGES[0][1].includes('なつかしい'));
  assert(E.earthPages('earth-guardian',false,false,false).some(p=>p[1].includes('なんで')));
  assert.equal(E.EARTH_BOND_PAGES[1][2],'flower-bond');
- const {roomResidents}=await import('../../prototypes/current/dist/lake-interior-3d/residents.mjs');
+ const {roomResidents}=await import('../../game/runtime/lake-interior-3d/residents.mjs');
  assert(roomResidents('inn').some(p=>p.id==='inn-traveller'));
  assert(!roomResidents('inn',true).some(p=>p.id==='inn-traveller'));
  const {writeSuspend,loadSuspend}=await import('../../game/suspend.mjs');

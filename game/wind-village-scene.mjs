@@ -17,7 +17,7 @@ import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=compactVillage2';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=compactVillage2';
+import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=compactVillage2';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};

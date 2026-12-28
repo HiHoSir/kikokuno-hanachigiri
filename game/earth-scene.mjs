@@ -25,7 +25,7 @@ import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=frontageFix1';
 import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=frontageFix1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
-import {fitWardrobe} from '../prototypes/current/dist/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
+import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
 const C=x=>new T.Color(x),clamp=x=>Math.min(1,Math.max(0,x));
 const hash=(i,j)=>{const v=Math.sin(i*73.62+j*19.87)*43758.545;return v-Math.floor(v);};

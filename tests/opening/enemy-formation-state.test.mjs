@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as battle from '../../prototypes/combat-lab/dist/state.mjs';
+import * as battle from '../../game/runtime/combat-lab/state.mjs';
 import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 const {start,dispatch}=battle;

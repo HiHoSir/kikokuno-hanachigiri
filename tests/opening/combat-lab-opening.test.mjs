@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
-import {slashHitAt,slashLength} from '../../prototypes/combat-lab/dist/slash-timing.mjs';
-import {castAt,length} from '../../prototypes/combat-lab/dist/new-motions.mjs';
+import {start,dispatch} from '../../game/runtime/combat-lab/state.mjs';
+import {slashHitAt,slashLength} from '../../game/runtime/combat-lab/slash-timing.mjs';
+import {castAt,length} from '../../game/runtime/combat-lab/new-motions.mjs';
 import {OPENING_HERO,ENEMIES} from '../../game/opening-encounters.mjs';
 import {archiveTiming} from "../../game/field-combat-plan.mjs";
 const tick=(s,t)=>dispatch(s,{type:'tick'},t);

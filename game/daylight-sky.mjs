@@ -2,7 +2,7 @@
 // non-flickering cloud silhouettes; no foreground overlay or sky geometry
 // is involved in walkability, camera framing, or illumination.
 import * as T from './assets/three.mjs';
-import {cloudPixels} from '../prototypes/current/dist/field-study/clouds.mjs?v=cloud2';
+import {cloudPixels} from './runtime/field-study/clouds.mjs?v=cloud2';
 const W=1024,H=256,TAU=2*Math.PI;
 const mod=(n,m)=>((n%m)+m)%m;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

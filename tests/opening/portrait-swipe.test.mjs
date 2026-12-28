@@ -31,8 +31,8 @@ test('secondary pointer cannot change the active drag; cancellation stops moveme
 test('portrait hides the fixed movement pad and both game canvas entry points bind the shared drag control',()=>{
  const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
  assert.match(read('game/touch-ui.css'),/@media\s*\(orientation: portrait\)\s*\{\s*#game #pad,#view #pad\{display:none/);
- for(const p of ['game/app.mjs','prototypes/current/dist/lake-interior-3d/main.mjs'])assert.match(read(p),/bindPortraitSwipe\(/);
- assert.match(read('prototypes/current/dist/lake-interior-3d/main.mjs'),/onTap:/);
+ for(const p of ['game/app.mjs','game/runtime/lake-interior-3d/main.mjs'])assert.match(read(p),/bindPortraitSwipe\(/);
+ assert.match(read('game/runtime/lake-interior-3d/main.mjs'),/onTap:/);
 });
 
 test('short taps activate once in portrait and landscape, including during dialogue',()=>{

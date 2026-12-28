@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as C from '../../game/inventory.mjs';
 import {OPENING_HERO,ENEMIES} from '../../game/opening-encounters.mjs';
 import {openingVitals,commandChoice,commandEnabled} from '../../game/field-commands.mjs';
-import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
+import {start,dispatch} from '../../game/runtime/combat-lab/state.mjs';
 import {jumpBattleTiming as timing} from '../../game/field-jump-attack.mjs';
 import {fieldRecovery} from '../../game/field-recovery.mjs';
 import {equipmentEmpty,grantEquipment,selectEquipment,equippedHero} from '../../game/equipment.mjs';
@@ -50,9 +50,9 @@ test('unique gear and treasure grants are persisted; equipping affects real stat
  assert.equal(writeSuspend(store,b),true);assert.deepEqual(loadSuspend(store).equipment,e);assert.deepEqual(loadSuspend(store).combatVitals.inventory,r.vitals.inventory);
 });
 test('room rewards attach to existing reachable furniture and include a pot and chest',async()=>{
- const {makePlans}=await import('../../prototypes/current/dist/lake-interior-3d/plans.mjs');
+ const {makePlans}=await import('../../game/runtime/lake-interior-3d/plans.mjs');
  const {readFileSync}=await import('node:fs');
- const homes=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+ const homes=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
  const plans=makePlans(homes.fish,homes);
  for(const [id,l] of Object.entries(LOOT).filter(([,l])=>l.room)){
   const plan=plans[l.room];assert.ok(plan,id);const prop=plan.props.find(p=>p[0]===l.prop);assert.ok(prop,id);

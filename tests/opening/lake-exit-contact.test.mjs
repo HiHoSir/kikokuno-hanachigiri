@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makePlans,crossedRoomExit} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
-const plans=makePlans(JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url))).fish);
+import {makePlans,crossedRoomExit} from '../../game/runtime/lake-interior-3d/plans.mjs';
+const plans=makePlans(JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url))).fish);
 for(const plan of Object.values(plans)){
  test(plan.id+' exit sits on the reachable outer threshold without firing at spawn',()=>{
   const [left,right,line]=plan.exit;

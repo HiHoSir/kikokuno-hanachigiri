@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMusic,sceneMusic} from '../../game/bgm.mjs';
-import {dispatch,start} from '../../prototypes/combat-lab/dist/state.mjs';
+import {dispatch,start} from '../../game/runtime/combat-lab/state.mjs';
 
 test('victory cuts the battle music and queues map music at the exact end without replay on close',async()=>{
  const original={document:globalThis.document,AudioContext:globalThis.AudioContext,fetch:globalThis.fetch,localStorage:globalThis.localStorage};

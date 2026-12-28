@@ -29,7 +29,7 @@ test('the sanitized GLTF bone names resolve; high speed selects glide, while ord
  assert.equal(M.shirotaeMotionFor(2.8,'idle',false),'walk');assert.equal(typeof M.createShirotaeRunClip,'undefined');
 });
 
-import {drawMotionEffect} from '../../prototypes/combat-lab/dist/motion-effects.mjs';
+import {drawMotionEffect} from '../../game/runtime/combat-lab/motion-effects.mjs';
 test('the existing trial paper-flight silhouette can reuse a weapon tint without an extra post-impact burst',()=>{
  const colors=[];const c={save(){},restore(){},translate(){},rotate(){},scale(){},beginPath(){},closePath(){},moveTo(){},lineTo(){},clip(){},fillRect(){},stroke(){},createRadialGradient(){return {addColorStop(){}}},fill(){colors.push(this.fillStyle);}};
  drawMotionEffect(c,'paper',925,[100,100],[180,125],true,{tint:'#c6efab',noGlow:true,skipImpact:true});assert.ok(colors.includes('#c6efab'));

@@ -120,7 +120,7 @@ test('live interior and the main settings use the same shared ruby module, while
  const [,appImport]=source('../../game/app.mjs').match(/from '\.\/furigana\.mjs\?v=([^']+)'/);
  const [,hostImport]=source('../../game/lake-rooms.mjs').match(/from '\.\/furigana\.mjs\?v=([^']+)'/);
  assert.equal(hostImport,appImport,'separate ESM versions would split the settings and iframe observer');
- const inner=source('../../prototypes/current/dist/lake-interior-3d/main.mjs');
+ const inner=source('../../game/runtime/lake-interior-3d/main.mjs');
  assert.match(inner,/if\(!live\)installFurigana\(document\)/);
  for(const id of ['speech-speaker','speech-line','speech-hint'])assert.match(inner,new RegExp("setRubyText\\(\\$\\('#"+id+"'\\)"));
 });

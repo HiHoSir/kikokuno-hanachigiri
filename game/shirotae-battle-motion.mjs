@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {releaseAt,paperAt} from '../prototypes/combat-lab/dist/new-motions.mjs?v=doreiGuardian1';
+import {releaseAt,paperAt} from './runtime/combat-lab/new-motions.mjs?v=doreiGuardian1';
 export const WHITE_PAPER_APPEAR=467;
 export const WHITE_PAPER_RELEASE=releaseAt;
 export const WHITE_PAPER_IMPACT=paperAt;

@@ -29,7 +29,7 @@ test('the fishing house threshold is in view and unobstructed from the lane and 
 });
 test('lake room iframe waits on the painted scene before becoming visible',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
- const host=read('../../game/lake-rooms.mjs'), child=read('../../prototypes/current/dist/lake-interior-3d/main.mjs');
+ const host=read('../../game/lake-rooms.mjs'), child=read('../../game/runtime/lake-interior-3d/main.mjs');
  assert.match(host,/background:#080b09;visibility:hidden;opacity:0/);
  assert.match(host,/if\(!stillOpen\(\)\|\|dlg.dataset.transition!=='loading'\)return;\s*dlg.dataset.transition='ready'/);
  assert.match(child,/r\.render\(state,cam\);\s*if\(!presented\)\{presented=true;live\?\.bridge\.presented\?\.\(\);\}/);

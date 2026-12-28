@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as leap from '../../game/field-jump-attack.mjs';
-import {dispatch,start} from '../../prototypes/combat-lab/dist/state.mjs';
+import {dispatch,start} from '../../game/runtime/combat-lab/state.mjs';
 import {OPENING_HERO,ENEMIES} from '../../game/opening-encounters.mjs';
 import {archiveTiming,fieldEnemyReaction,fieldEnemyHitHop,decodeCombatClip,fieldBattleClips} from '../../game/field-combat-plan.mjs';
 

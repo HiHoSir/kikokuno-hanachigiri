@@ -19,12 +19,12 @@ const phrases=new Set([...Object.keys(protectedReadings),...Object.keys(custom.w
 // Include the active shared battle/shop modules actually imported by the
 // main game. Unrelated prototypes and old archived material are excluded.
 const sources=[
- ...['game','prototypes/current/dist/lake-interior-3d'].flatMap(folder=>
+ ...['game','game/runtime/lake-interior-3d'].flatMap(folder=>
   fs.readdirSync(path.join(base,folder)).filter(entry=>/\.(mjs|html)$/.test(entry)&&!entry.startsWith('furigana')).map(entry=>path.join(folder,entry))),
- 'prototypes/combat-lab/dist/state.mjs',
- 'prototypes/combat-lab/dist/new-motions.mjs',
- 'prototypes/current/dist/gear-study/shop.mjs',
- 'prototypes/current/dist/equipment-menu-study/equipment.mjs'
+ 'game/runtime/combat-lab/state.mjs',
+ 'game/runtime/combat-lab/new-motions.mjs',
+ 'game/runtime/gear-study/shop.mjs',
+ 'game/runtime/equipment-menu-study/equipment.mjs'
 ];
 for(const entry of sources){
  const file=fs.readFileSync(path.join(base,entry),'utf8');

@@ -35,7 +35,7 @@ test('all distinct building doors are walkable and grounded, harbor is walkable 
 });
 import {loadSuspend,loadRecord,writeSuspend,writeRecord,canRecordAt} from '../../game/suspend.mjs';
 import {innCheckpoint,EAST_PORT_INN} from '../../game/inn-checkpoint.mjs';
-import {roomResidents} from '../../prototypes/current/dist/lake-interior-3d/residents.mjs';
+import {roomResidents} from '../../game/runtime/lake-interior-3d/residents.mjs';
 const safeState={face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,handled:['mizuchi-boss','earth-guardian']};
 const storage=()=>({data:new Map(),getItem(k){return this.data.get(k)??null},setItem(k,v){this.data.set(k,v)}});
 test('all doors and the entire pier are reachable from the new entrance',()=>{

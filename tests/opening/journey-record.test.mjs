@@ -4,7 +4,7 @@ import * as saves from '../../game/suspend.mjs';
 import {OVERLAND_START} from '../../game/overland.mjs';
 import {FIELD_SPAWN} from '../../game/northeast-field.mjs';
 import {innCheckpoint,LAKE_INN} from '../../game/inn-checkpoint.mjs';
-import {roomArrival} from '../../prototypes/current/dist/lake-interior-3d/live-room.mjs';
+import {roomArrival} from '../../game/runtime/lake-interior-3d/live-room.mjs';
 const point=(zone,p)=>({zone,x:p.x,z:p.z,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true});
 const disk=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}};
 test('field records and suspend snapshots remain independent; local maps do not qualify for records',()=>{

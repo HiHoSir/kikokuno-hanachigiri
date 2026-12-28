@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {encounterIntroAt,encounterTiming} from '../../game/encounter-intro.mjs';
 import {sceneMusic} from '../../game/bgm.mjs';
-import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
+import {start,dispatch} from '../../game/runtime/combat-lab/state.mjs';
 import {jumpBattleTiming} from '../../game/field-jump-attack.mjs';
 import {ENEMIES,OPENING_HERO} from '../../game/opening-encounters.mjs';
 test('one short flash over live color, followed by the original staggered type',()=>{

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
-import {makePlans,toWorld} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
-import {buildInterior,lightRoom} from '../../prototypes/current/dist/lake-interior-3d/scene.mjs';
+import {makePlans,toWorld} from '../../game/runtime/lake-interior-3d/plans.mjs';
+import {buildInterior,lightRoom} from '../../game/runtime/lake-interior-3d/scene.mjs';
 import {localExplorationPose} from '../../game/walking-camera.mjs';
 import {relativeMotion,initialYaw} from '../../game/view.mjs';
 import {readFileSync} from 'node:fs';
-const d=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8')),plans=makePlans(d.fish,d);
+const d=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url),'utf8')),plans=makePlans(d.fish,d);
 
 test('actual side walls and interior partitions have human-height surfaces, not decorative waistboards',()=>{
  for(const plan of Object.values(plans)){
@@ -45,7 +45,7 @@ test('hosted rooms bind the exact shared local walking pose and orientation-rela
   assert.deepEqual(interiorWalkingInput(0,-1),relativeMotion(0,-1,initialYaw));
   assert.deepEqual(interiorWalkingInput(1,0),relativeMotion(1,0,initialYaw));
  }
- const source=readFileSync(new URL('../../prototypes/current/dist/lake-interior-3d/main.mjs',import.meta.url),'utf8');
+ const source=readFileSync(new URL('../../game/runtime/lake-interior-3d/main.mjs',import.meta.url),'utf8');
  assert.match(source,/interiorWalkingPose\(\{x:X,z:Z\}/);
  assert.match(source,/interiorWalkingInput\(input.x,input.z\)/);
 });
@@ -113,7 +113,7 @@ test('all hosted interiors default to the approved common exploration camera, le
  }
  assert.equal(view.useSharedInteriorView(true,'?qa=1&roomView=legacy'),false);
  const parent=readFileSync(new URL('../../game/lake-rooms.mjs',import.meta.url),'utf8');
- const inner=readFileSync(new URL('../../prototypes/current/dist/lake-interior-3d/main.mjs',import.meta.url),'utf8');
+ const inner=readFileSync(new URL('../../game/runtime/lake-interior-3d/main.mjs',import.meta.url),'utf8');
  assert.match(inner,/useSharedInteriorView\(Boolean\(live\),params\)/);
  assert.match(parent,/roomView=parentParams.get\('roomView'\)/);
  assert.match(parent,/\['shared','legacy'\].includes\(roomView\)/);

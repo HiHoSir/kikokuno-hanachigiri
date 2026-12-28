@@ -17,7 +17,7 @@ test('paper has exact head arms legs silhouette, stable flat sole centre, no bob
  assert.equal(SHIKIGAMI_OUTLINE.length,19);assert.deepEqual(SHIKIGAMI_OUTLINE[0],[-4,-16]);
  for(const x of [-.18,0,.18])for(const z of [-.20,0,.20])assert.equal(shikigamiCurl(x,z,2,1),0);
  assert.ok(Math.abs(shikigamiCurl(.65,.1,2,1))<.065);
- const source=readFileSync(new URL('../../prototypes/combat-lab/dist/motion-effects.mjs',import.meta.url),'utf8');assert.ok(source.includes(JSON.stringify(SHIKIGAMI_OUTLINE)));
+ const source=readFileSync(new URL('../../game/runtime/combat-lab/motion-effects.mjs',import.meta.url),'utf8');assert.ok(source.includes(JSON.stringify(SHIKIGAMI_OUTLINE)));
  assert.equal(rideTerrain(()=>0,0,0,0).safe,true);assert.equal(rideTerrain(x=>x>.2?.5:0,0,0,0).safe,false);
 });
 test('battle clip choice and time keys retain existing timing; pin release anchor until next action',()=>{

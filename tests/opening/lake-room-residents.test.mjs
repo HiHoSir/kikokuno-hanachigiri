@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
-import {roomResidents,roomTarget,blocksResident} from '../../prototypes/current/dist/lake-interior-3d/residents.mjs';
-import {WARDROBES,hairMaskFor} from '../../prototypes/current/dist/lake-interior-3d/wardrobes.mjs';
-import {travellerHatProfile} from '../../prototypes/current/dist/lake-interior-3d/traveller-kit.mjs';
+import {makePlans} from '../../game/runtime/lake-interior-3d/plans.mjs';
+import {roomResidents,roomTarget,blocksResident} from '../../game/runtime/lake-interior-3d/residents.mjs';
+import {WARDROBES,hairMaskFor} from '../../game/runtime/lake-interior-3d/wardrobes.mjs';
+import {travellerHatProfile} from '../../game/runtime/lake-interior-3d/traveller-kit.mjs';
 import {LAKE_RESIDENTS,lakeResidentsFor,residentTalk,decodeLakeResident} from '../../game/lake-residents.mjs';
 
-const homes=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+const homes=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
 const plans=makePlans(homes.fish,homes);
 test('each room has one existing resident who can be approached and spoken to, without taking over existing actions',()=>{
  for(const [id,plan] of Object.entries(plans)){

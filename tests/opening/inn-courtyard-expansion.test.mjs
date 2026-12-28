@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {readFileSync} from 'node:fs';
-import {makePlans,roomExitKey,toWorld} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
-import {roomArrival} from '../../prototypes/current/dist/lake-interior-3d/live-room.mjs';
-import {buildInterior} from '../../prototypes/current/dist/lake-interior-3d/scene.mjs';
-import {rooms,gardens,entry,pond,pondOutline,clear} from '../../prototypes/current/dist/inn-study/layout.mjs';
-const data=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url),'utf8'));
+import {makePlans,roomExitKey,toWorld} from '../../game/runtime/lake-interior-3d/plans.mjs';
+import {roomArrival} from '../../game/runtime/lake-interior-3d/live-room.mjs';
+import {buildInterior} from '../../game/runtime/lake-interior-3d/scene.mjs';
+import {rooms,gardens,entry,pond,pondOutline,clear} from '../../game/runtime/inn-study/layout.mjs';
+const data=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url),'utf8'));
 const plan=makePlans(data.fish,data).inn;
 test('approved larger inn keeps connected court, guest rooms, entrance and service',()=>{
  assert.ok(gardens[1][3]*plan.scale>=2.5);

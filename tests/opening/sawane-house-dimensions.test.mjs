@@ -41,7 +41,7 @@ test('the shoji contact leads directly between living room and exterior veranda,
  assert.ok(planTeaApproach({...SAWANE_VERANDA.returnPoint}));
 });
 test('old indoor deck and stair saves recover to the living room, not an invalid exterior duplicate',async()=>{
- const {roomArrival}=await import('../../prototypes/current/dist/lake-interior-3d/live-room.mjs');
+ const {roomArrival}=await import('../../game/runtime/lake-interior-3d/live-room.mjs');
  for(const [x,z] of [[377,535],[390,610],[600,520]]){
   const arrived=roomArrival(p,{bridge:{interior:{id:p.id,x,z,heading:0}}});
   assert.deepEqual(arrived,p.arrivals.veranda);

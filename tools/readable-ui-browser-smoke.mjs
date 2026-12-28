@@ -164,7 +164,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.goto(base+'ui-room-harness.html?qa=1');
   await page.evaluate(async()=>{
    const {createLakeRooms}=await import('./game/lake-rooms.mjs');
-   const {roomResidents}=await import('./prototypes/current/dist/lake-interior-3d/residents.mjs');
+   const {roomResidents}=await import('./game/runtime/lake-interior-3d/residents.mjs');
    const [npc]=roomResidents('home'),{x,z}=npc.approach;
    window.roomMenuRequests=0;const rooms=createLakeRooms(document.querySelector('#host'),{onClose(){},openMenu:()=>{window.roomMenuRequests++;return false;}});
    rooms.open('home',{interior:{id:'home',x,z,heading:Math.atan2(npc.x-x,npc.z-z)}});

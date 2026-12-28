@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
+import {start,dispatch} from '../../game/runtime/combat-lab/state.mjs';
 
 const hero={level:8,hp:84,mp:29,atk:28,def:20,speed:24,spellPower:24};
 const white={level:1,hp:36,mp:24,atk:9,def:7,speed:12,spellPower:16};
@@ -128,7 +128,7 @@ test('battle result preserves both actors, inventory and legacy mirrors',()=>{
 });
 
 test('target-picker options use actual living recipients and selected caster inventory',async()=>{
- const {battleActionTargets,battleActionAllowed}=await import('../../prototypes/combat-lab/dist/state.mjs');
+ const {battleActionTargets,battleActionAllowed}=await import('../../game/runtime/combat-lab/state.mjs');
  const s=encounter({vitals:{hp:60,mp:15,items:1,inventory:inv({herb:1},{dumpling:1,spiritWater:1},{medicine:1})},whiteVitals:{hp:36,mp:18}});
  assert.deepEqual(battleActionTargets(s,'heroCast'),['hizuki']);
  assert.deepEqual(battleActionTargets(s,'item:herb'),['hizuki']);

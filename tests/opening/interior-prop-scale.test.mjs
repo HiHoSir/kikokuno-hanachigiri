@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
+import {makePlans} from '../../game/runtime/lake-interior-3d/plans.mjs';
 import {katanaDisplayDimensions, renderInteriorProp, interiorPropProfile} from '../../game/interior-props.mjs';
-const homes=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+const homes=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
 const plans=makePlans(homes.fish,homes);
 function draw(type,W,D,plan,profile={}){
  const parts=[];

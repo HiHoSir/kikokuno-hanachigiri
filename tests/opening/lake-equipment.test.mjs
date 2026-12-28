@@ -4,7 +4,7 @@ import {equipmentEmpty,equipmentAction,equippedHero,equipmentValid,GEAR_GOODS,eq
 import {heroGrowth} from '../../game/hero-growth.mjs';
 import {writeSuspend,loadSuspend,SUSPEND_KEY} from '../../game/suspend.mjs';
 import {LAKE_ROOM_PLOTS,walkable} from '../../game/lakeside.mjs';
-import {makePlans,relativeArea} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
+import {makePlans,relativeArea} from '../../game/runtime/lake-interior-3d/plans.mjs';
 import {readFileSync} from 'node:fs';
 
 test('shop purchases use real money, require ownership, change actual attack and defense only when equipped',()=>{
@@ -36,7 +36,7 @@ test('equipment ownership, worn gear and a visit to the armory survive suspend; 
  assert.equal(writeSuspend(disk,{...state,equipment:{bag:{bad:1},equipped:state.equipment.equipped}}),false);
 });
 test('the 3D armory reuses the existing merchant, layout, reachable counter and equipment displays',()=>{
- const homes=JSON.parse(readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+ const homes=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
  const plans=makePlans(homes.fish,homes),p=plans.gear;assert.ok(p);
  assert.equal(p.staff.length,1);assert.ok(p.staff[0].counterAtlas.includes('gear-study'));
  assert.ok(p.props.some(prop=>prop[0]==='armory-armor')&&p.props.some(prop=>prop[0]==='armory-swords'));

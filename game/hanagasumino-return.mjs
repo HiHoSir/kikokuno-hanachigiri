@@ -2,7 +2,7 @@ import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 // A playable view of the same imported Flower Mist atlas used by the distant
 // island shot and the world-study. Local origin is the island's geographic
 // center; scale and orientation agree with hanagasuminoPoint().
-import {data,targets,center,cellAt,gridAt,tile,openCell,canEdge,stride,DX,DZ,N,X0,Z0} from '../prototypes/current/dist/world-study/hanamusubi.mjs?v=canon1';
+import {data,targets,center,cellAt,gridAt,tile,openCell,canEdge,stride,DX,DZ,N,X0,Z0} from './runtime/world-study/hanamusubi.mjs?v=canon1';
 const MID=[9.17,32.76],S=5;
 export const ISLAND_YAW=-.39,ISLAND_SEA=-.32,ISLAND_SCALE=S;
 export const ISLAND_DIV=3;

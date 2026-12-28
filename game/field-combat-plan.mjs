@@ -1,4 +1,4 @@
-import {bambooView,bambooCameraPull,bambooEnemyReveal} from '../prototypes/current/dist/world-study/springs-encounter.mjs?v=shoulder1';
+import {bambooView,bambooCameraPull,bambooEnemyReveal} from './runtime/world-study/springs-encounter.mjs?v=shoulder1';
 /**
  * Review-only C2B1 poses. Standalone adapter, no dependency on main-game
  * input/state. Do not concatenate with HZM1: it needs one-shot timing.

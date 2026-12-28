@@ -14,9 +14,9 @@ import {windTerrain} from '../../game/wind-field-model.mjs';
 import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
 import {roomPlotsFor,roomExteriorPoint,roomTemplateFor} from '../../game/room-entrances.mjs';
 import fs from 'node:fs';
-import {makePlans} from '../../prototypes/current/dist/lake-interior-3d/plans.mjs';
-import * as liveRoom from '../../prototypes/current/dist/lake-interior-3d/live-room.mjs';
-import {WHITE_ARTS} from '../../prototypes/combat-lab/dist/state.mjs';
+import {makePlans} from '../../game/runtime/lake-interior-3d/plans.mjs';
+import * as liveRoom from '../../game/runtime/lake-interior-3d/live-room.mjs';
+import {WHITE_ARTS} from '../../game/runtime/combat-lab/state.mjs';
 
 // The fourth ID is a reserved storage slot, not a character name or join flag.
 // A synthetic fixture deliberately uses distinct values for all actors.
@@ -113,7 +113,7 @@ test('fourth storage row and shared gear survive an existing joined save without
  assert.deepEqual(result.equipment,slot.equipment);
 });
 
-const roomData=JSON.parse(fs.readFileSync(new URL('../../prototypes/current/dist/home-study/plans.json',import.meta.url)));
+const roomData=JSON.parse(fs.readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
 const plans=makePlans(roomData.fish,roomData);
 for(const n of [1,2])for(const zone of ['valley','lake','earth','bridge-village','east-port'])for(const plot of roomPlotsFor(zone))test(`actual ${zone}/${plot.id} room checkpoint roundtrip: ${n} member(s)`,()=>{
  const plan=plans[roomTemplateFor(zone,plot.id)];

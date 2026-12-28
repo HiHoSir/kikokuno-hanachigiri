@@ -4,7 +4,7 @@ import {MAX_HEART,heartToAdvance,heroGrowth,battleReward} from '../../game/hero-
 import {loadSuspend,writeSuspend} from '../../game/suspend.mjs';
 import {FIELD_SPAWN} from '../../game/northeast-field.mjs';
 import {ENEMIES} from '../../game/opening-encounters.mjs';
-import {start,dispatch} from '../../prototypes/combat-lab/dist/state.mjs';
+import {start,dispatch} from '../../game/runtime/combat-lab/state.mjs';
 
 test('the thresholds increase by six but stat growth is unchanged',()=>{
  assert.deepEqual([1,2,3,4,5].map(heartToAdvance),[26,38,52,68,86]);

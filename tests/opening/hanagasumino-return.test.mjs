@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {data,targets,coreRoute,center,canEdge,dirs,dry,openCell} from '../../prototypes/current/dist/world-study/hanamusubi.mjs';
+import {data,targets,coreRoute,center,canEdge,dirs,dry,openCell} from '../../game/runtime/world-study/hanamusubi.mjs';
 import {islandPoint,islandCell,ISLAND_GATE,ISLAND_START,ISLAND_LANDMARKS,islandWalkable,stepIsland,islandHeight,islandAction,islandPose,ISLAND_BRIDGE,ISLAND_STAIRS,ISLAND_YAW,stairTread} from '../../game/hanagasumino-return.mjs';
 import {buildHanagasumino} from '../../game/hanagasumino-return-scene.mjs';
 import * as T from '../../game/assets/three.mjs';

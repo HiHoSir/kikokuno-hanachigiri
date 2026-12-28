@@ -8,7 +8,7 @@ export const CARD_PAINTINGS=Object.freeze({
  cedar:{file:'./assets/cedar.webp',u:.515,root:526/530},
  cedarFlare:{file:'./assets/cedar-flare.svg',u:.5,root:416/420},
  maple:{file:'./assets/maple.webp',u:.492,root:488/493},
- broad:{file:'../prototypes/current/dist/webgl/assets/tree.webp',u:.502,root:432/448},
+ broad:{file:'./runtime/webgl/assets/tree.webp',u:.502,root:432/448},
  pine:{file:'./assets/red-pine.webp',u:.3791,root:.9898},
  willow:{file:'./assets/willow.webp',u:.4601,root:.9898},
  willowLeaves:{file:'./assets/willow-fronds.webp'}

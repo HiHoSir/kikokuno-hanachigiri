@@ -19,7 +19,12 @@ test('battle camera uses the original full-screen viewport, independent of HUD',
 test('original battle shot and enemy framing contract is restored',()=>{
  assert.equal(fieldBattleCut('ready'),'hero');
  assert.equal(enemySpriteFrame('mouse',{x:0,y:0,z:0}),null);
- assert.equal(gitBlob(read('field-combat-plan.mjs')),'0b1e3613ae98dee83340034ef2890c5a5c41430b');
+ // Relocation changes only the import URL. Normalize that URL so the
+ // historical camera implementation is still protected by its original SHA.
+ const plan=read('field-combat-plan.mjs').toString().replace('./runtime/world-study/springs-encounter.mjs','../prototypes/current/dist/world-study/springs-encounter.mjs');
+ assert.equal(gitBlob(Buffer.from(plan)),'0b1e3613ae98dee83340034ef2890c5a5c41430b');
+ const canonical=read('runtime/world-study/springs-encounter.mjs').toString().replace('../combat-lab/review/','../../../combat-lab/dist/review/');
+ assert.equal(gitBlob(Buffer.from(canonical)),gitBlob(readFileSync(new URL('../../prototypes/current/dist/world-study/springs-encounter.mjs',import.meta.url))));
  assert.equal(gitBlob(read('enemy-sizes.mjs')),'c1edcee434421995d8a22e0e513e48d8bee6c96b');
  const app=read('app.mjs').toString();
  assert.match(app,/enemySpriteFrame\(event\.enemy,\{x:fx,y,z:fz\}\)/);
