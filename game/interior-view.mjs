@@ -5,3 +5,10 @@ import {relativeMotion,initialYaw} from './view.mjs';
 export const interiorWalkingPose=(hero,height,aspect)=>localExplorationPose(hero,height,aspect);
 export const interiorWalkingInput=(side,down)=>relativeMotion(side,down,initialYaw);
 export const interiorWalkingYaw=initialYaw;
+
+// 2026-12-28: the user approved the common exterior exploration camera
+// for every playable interior. The old overhead study is opt-in QA only.
+export function useSharedInteriorView(hosted,search=''){
+ const params=new URLSearchParams(search);
+ return Boolean(hosted&&!(params.has('qa')&&params.get('roomView')==='legacy'));
+}

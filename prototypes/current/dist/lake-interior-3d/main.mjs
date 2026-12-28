@@ -10,7 +10,7 @@ import {readStick,movementIntent,NEUTRAL_STICK} from '../../../../game/stick-inp
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=sawaneEngawa1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=sawaneQuality1';
 import {loadInteriorPineTexture} from '../../../../game/interior-garden.mjs?v=sawaneQuality1';
-import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw} from '../../../../game/interior-view.mjs?v=interiorStructure1';
+import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../../../game/interior-view.mjs?v=sharedInterior1';
 import {portraitCenterShift,applyWalkingLens} from '../../../../game/walking-camera.mjs?v=frontageFix1';
 import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=sawaneEngawa1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
@@ -23,8 +23,8 @@ if(live)document.documentElement.dataset.live=live.room;
 // Hosted rooms share the parent document registry and settings; the standalone
 // comparison uses exactly the same decorator and stored preference.
 if(!live)installFurigana(document);
-// A QA-only comparison of the existing village camera: approval precedes production adoption.
-const sharedView=Boolean(live&&qa&&params.get('roomView')==='shared');
+// Hosted rooms all use the approved common exploration rig.
+const sharedView=useSharedInteriorView(Boolean(live),params);
 const seed=new URL('../home-study/plans.json?v=interiorStructure1',import.meta.url);
 async function boot(){
  const r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});

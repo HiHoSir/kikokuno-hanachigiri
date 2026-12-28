@@ -103,3 +103,18 @@ test('Sawane interior renders no duplicate veranda or stairs beyond the shoji th
   assert.equal(ray.intersectObjects(scene.children,true).length,0,'no rendered outside support '+x+','+z);
  }
 });
+
+test('all hosted interiors default to the approved common exploration camera, legacy only in explicit QA study',async()=>{
+ const view=await import('../../game/interior-view.mjs');
+ assert.equal(typeof view.useSharedInteriorView,'function','the common room view decision must have one entry point');
+ for(const query of ['', '?roomView=legacy', '?qa=1', '?qa=1&roomView=shared', '?roomView=unknown']){
+  assert.equal(view.useSharedInteriorView(true,query),true,query);
+  assert.equal(view.useSharedInteriorView(false,query),false,'standalone archival study unchanged');
+ }
+ assert.equal(view.useSharedInteriorView(true,'?qa=1&roomView=legacy'),false);
+ const parent=readFileSync(new URL('../../game/lake-rooms.mjs',import.meta.url),'utf8');
+ const inner=readFileSync(new URL('../../prototypes/current/dist/lake-interior-3d/main.mjs',import.meta.url),'utf8');
+ assert.match(inner,/useSharedInteriorView\(Boolean\(live\),params\)/);
+ assert.match(parent,/roomView=parentParams.get\('roomView'\)/);
+ assert.match(parent,/\['shared','legacy'\].includes\(roomView\)/);
+});
