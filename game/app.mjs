@@ -123,9 +123,9 @@ import {loadRockPaint} from './rock-paint.mjs?v=rockPaint1';
 import {surfaceHeight,terrainGrid,foundations} from './foundation.mjs?v=sawaneQuality1';
 import {C2_FILES,selectMotion,sampleMotion} from './hizuki-motion.mjs?v=foot4';
 import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
-import {createMusic,sceneMusic} from './bgm.mjs?v=compactVillage2';
+import {createMusic,sceneMusic} from './bgm.mjs?v=audioToggle1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
-import {ambience} from './ambience.mjs?v=frontageFix1';
+import {ambience} from './ambience.mjs?v=audioToggle1';
 import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
 import {spawn,step} from './world.mjs?v=sawaneQuality1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=lakeRowRepair1';
@@ -274,7 +274,7 @@ const islandFlags=interactionFlags(cellSize,Object.values(ISLAND_LANDMARKS).map(
 const shrineFlags=interactionFlags(cellSize,[['water-gate',0,2.18,SHRINE_GATES[0].z+.12,'tenyo-mirror'],['shirotae',SHIROTAE_POSITION.x,1.58,SHIROTAE_POSITION.z,'tenyo-shirotae']]);
 scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,windFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
 const shadow=makeContactShadow(.34,.22,renderer.isSoftware);scene.add(shadow);
-const sound=ambience(atmosphere);
+const soundButtons=[$('sound'),$('title-sound')],sound=ambience(atmosphere,soundButtons);
 const inputs=new Set();let touch=NEUTRAL_STICK,pid=null,phase=0,face=[Math.sin(initialYaw),-Math.cos(initialYaw)],opened=false,talk=null,prev=performance.now(),start=prev,first=true,arrived=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
@@ -1229,18 +1229,15 @@ pad.addEventListener('pointermove',e=>{if(pid===e.pointerId)joystick(e);});
 function untouch(){pid=null;touch=NEUTRAL_STICK;knob.style.transform='';delete pad.dataset.run;}for(const e of ['pointercancel','pointerup','lostpointercapture'])pad.addEventListener(e,ev=>{if(pid===ev.pointerId)untouch();});
 function clear(){inputs.clear();portraitSwipe.reset();untouch();}window.matchMedia('(orientation: portrait)').addEventListener('change',clear);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 const move=new Set(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d','shift']);
-let soundChanging=false;
-async function toggleSound(){
- if(soundChanging)return;
- soundChanging=true;
- try{
-  const on=await sound.toggle();
-  for(const [button,label] of [[$('sound'),'環境音'],[$('title-sound'),'自然音']]){
-   button.setAttribute('aria-pressed',String(on));button.textContent=label+(on?' 入':' 切');
-  }
- }finally{soundChanging=false;}
+function updateSoundButtons(){
+ for(const button of soundButtons){
+  button.setAttribute('aria-pressed',String(sound.enabled));
+  button.textContent='環境音'+(sound.enabled?' 入':' 切');
+ }
 }
-$('sound').onclick=$('title-sound').onclick=toggleSound;
+function toggleSound(){sound.toggle();updateSoundButtons();}
+for(const button of soundButtons)button.addEventListener('click',toggleSound);
+updateSoundButtons();
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(lakeRooms.active||statusPanel.open||earthMovie||earthEmergence||earthSceneFade)return;

@@ -57,7 +57,7 @@
         <div><dt>心の数</dt><dd data-stat="heart"></dd></div><div><dt>次の段まで</dt><dd data-stat="next"></dd></div></dl>
    </div>
    <div class="menu-page" data-field-page="settings" hidden><h3 tabindex="-1">設定</h3>
-    <button id="bgm" type="button" aria-pressed="false">BGMを聴く</button><button id="sound" type="button" aria-pressed="false">環境音 切</button><button id="furigana" type="button" aria-pressed="true">ルビ 表示</button>
+    <button id="bgm" type="button" aria-pressed="true">BGM 入</button><button id="sound" type="button" aria-pressed="false">環境音 切</button><button id="furigana" type="button" aria-pressed="true">ルビ 表示</button>
     <button id="settings-help" type="button" aria-haspopup="dialog" aria-controls="controls-guide"><ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby></button>
    </div>
    <div class="menu-page" data-field-page="magic" hidden><h3 tabindex="-1">術</h3><div data-magic-actors class="party-select-tabs" role="group" aria-label="仲間を選ぶ"></div><div data-magic-list></div><div class="magic-actions"><button type="button" data-field-menu-cast>使う</button></div><div data-magic-targets class="inventory-targets" hidden></div></div>
@@ -93,7 +93,7 @@
   <p class="title-control-hint"><span data-guide-portrait><ruby>画面<rt>がめん</rt></ruby>をドラッグで<ruby>移動<rt>いどう</rt></ruby></span><span data-guide-landscape>スティックで<ruby>移動<rt>いどう</rt></ruby></span><span data-guide-keyboard>WASD・<ruby>方向<rt>ほうこう</rt></ruby>キーで<ruby>移動<rt>いどう</rt></ruby></span></p>
   <button id="opening-help" type="button" aria-haspopup="dialog" aria-controls="controls-guide"><ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby></button>
  </div>
- <div class="title-audio"><button id="title-bgm" type="button" aria-pressed="false">BGMを聴く</button><button id="title-sound" aria-pressed="false">自然音 切</button></div>
+ <div class="title-audio"><button id="title-bgm" type="button" aria-pressed="true">BGM 入</button><button id="title-sound" aria-pressed="false">環境音 切</button></div>
 </div>
 <div id="opening-title" hidden><span>鬼哭の花契り</span><strong>水音の先へ</strong></div>
 <p id="opening-line" aria-live="polite"></p>
@@ -133,6 +133,6 @@
 </aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=controlsGuide3"></script></body></html>
+</main><script type="module" src="./app.mjs?v=audioToggle1"></script></body></html>
 
 

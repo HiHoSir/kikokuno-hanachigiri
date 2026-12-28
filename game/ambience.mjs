@@ -137,8 +137,10 @@ export function recordedAmbienceMix(zone,p,yaw){
  return result;
 }
 
-export function ambience(withInsects=true){
+export function ambience(withInsects=true,buttons=[]){
+ const preference='hanachigiri-ambience-enabled';
  let ctx,enabled=false;
+ try{enabled=localStorage.getItem(preference)==='on';}catch{}
  const active=new Map(),pending=new Map(),retryAt=new Map();
  let wanted=new Map(),lastUpdate=-Infinity,lastZone,lastVolume;
  const maxLayers=3;
@@ -146,6 +148,7 @@ export function ambience(withInsects=true){
   const node=active.get(key);if(!node)return;
   active.delete(key);
   const now=ctx.currentTime;
+  if(ctx.state!=='running'){node.source.stop(now);return;}
   node.gain.gain.cancelScheduledValues(now);
   node.gain.gain.setTargetAtTime(0,now,.075);
   node.source.stop(now+.38);
@@ -155,7 +158,7 @@ export function ambience(withInsects=true){
   for(const [key,request] of pending){request.abort();pending.delete(key);}
   for(const key of active.keys())retire(key);
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
+
  function setMix(node,layer){
   const now=ctx.currentTime;
   node.gain.gain.setTargetAtTime(layer.gain,now,.19);
@@ -183,13 +186,31 @@ export function ambience(withInsects=true){
    if(!request.signal.aborted){retryAt.set(key,performance.now()+10000);console.warn('Ambience:',key,error);}
   }finally{if(pending.get(key)===request)pending.delete(key);}
  }
- async function toggle(){
-  if(enabled){enabled=false;silence();return false;}
+ function unlock(){
+  if(!enabled||document.hidden)return;
   const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;
-  if(!Audio)return false;
-  try{ctx??=new Audio();await ctx.resume();enabled=ctx.state==='running';}catch{enabled=false;}
+  if(!Audio)return;
+  try{
+   if(!ctx){
+    ctx=new Audio();
+    ctx.onstatechange=()=>{if(ctx.state!=='running')silence();};
+   }
+   // Call resume directly in the user gesture. A pending or rejected resume
+   // must never block toggles or change the saved preference.
+   if(ctx.state!=='running')void ctx.resume().catch(()=>{});
+  }catch{}
+ }
+ function toggle(){
+  enabled=!enabled;
+  try{localStorage.setItem(preference,enabled?'on':'off');}catch{}
+  if(enabled)unlock();
+  else silence();
   return enabled;
  }
+ function gesture(event){if(!buttons.some(button=>button.contains(event.target)))unlock();}
+ document.addEventListener('click',gesture,true);
+ document.addEventListener('keydown',gesture,true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();else unlock();});
  function update(p,yaw,opened,t,zone,volume=1){
   if(!enabled||!ctx||document.hidden||ctx.state!=='running')return;
   const now=ctx.currentTime;
@@ -202,5 +223,5 @@ export function ambience(withInsects=true){
   for(const [key,node] of active){if(!wanted.has(key))retire(key);else setMix(node,wanted.get(key));}
   for(const key of wanted.keys())if(!active.has(key)&&!pending.has(key))void makeLoop(key);
  }
- return {toggle,update,silence};
+ return {toggle,update,silence,get enabled(){return enabled;}};
 }

@@ -82,7 +82,7 @@ test('four approved effects preload and play only their selected sample',async()
   globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>String(url).split('/').at(-1).split('?')[0]});
   const button=new EventTarget();button.setAttribute=()=>{};button.contains=()=>false;
   const m=createMusic([button],()=>0);
-  button.dispatchEvent(new Event('click'));await new Promise(r=>setImmediate(r));
+  document.dispatchEvent(new Event('click'));await new Promise(r=>setImmediate(r));
   const n=names.length;
   for(const id of ['hit','dodge','critical','guard'])m.playBattleSE(id);
   assert.deepEqual(names.slice(n),['battle-hit.mp3','battle-dodge.mp3','battle-critical.mp3','battle-guard.mp3']);

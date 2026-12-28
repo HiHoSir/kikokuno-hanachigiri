@@ -23,7 +23,7 @@ test('victory cuts the battle music and queues map music at the exact end withou
   globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>String(url).split('/').at(-1).split('.')[0]});
   const button=new EventTarget();button.setAttribute=()=>{};button.contains=()=>false;
   const music=createMusic([button],()=>0);
-  music.select('field');button.dispatchEvent(new Event('click'));await settle();
+  music.select('field');document.dispatchEvent(new Event('click'));await settle();
   assert.equal(starts.at(-1).key,'field');
   ctx.currentTime=101;music.select('battle');await settle();
   const battle=starts.at(-1);assert.equal(battle.key,'battle');

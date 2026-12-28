@@ -27,7 +27,7 @@ export function sceneMusic(cinema, battling, zone, boss=false, promoted=false, e
 export function createMusic(buttons, openingSeconds) {
   let enabled = true;
   try { enabled = localStorage.getItem(preference) !== 'off'; } catch {}
-  let context, current, pending, active, failed = false;
+  let context, current, pending, active;
   let selected = 'menu', resultCue=null, queued=null;
   // Keep the last region available when returning from a short battle.
   const buffers = new Map();
@@ -110,10 +110,11 @@ export function createMusic(buttons, openingSeconds) {
   }
 
   function updateButtons() {
-    const playing = Boolean(enabled && context?.state === 'running' && !failed);
+    // The setting represents player intent, not transient AudioContext state.
     for (const button of buttons) {
-      button.setAttribute('aria-pressed', String(playing));
-      button.textContent = playing ? 'BGM 入' : enabled ? 'BGMを聴く' : 'BGM 切';
+      if(button.getAttribute?.('aria-pressed')===String(enabled))continue;
+      button.setAttribute('aria-pressed', String(enabled));
+      button.textContent = enabled ? 'BGM 入' : 'BGM 切';
     }
   }
 
@@ -193,7 +194,6 @@ export function createMusic(buttons, openingSeconds) {
     selected = track;
     pending?.abort();
     pending = null;
-    failed = false;
     const stoppedAt=fadeOut(isJingle(track));
     if(resultCue?.track===track)resultCue.cutAt=stoppedAt;
     current = null;
@@ -237,11 +237,9 @@ export function createMusic(buttons, openingSeconds) {
       active = {source, gain};
       source.start(now, offset);
       if(cue)queueReturn(cue,now+buffer.duration-offset);
-      failed = false;
     } catch (err) {
       if (!request.signal.aborted) {
         current = null;
-        failed = true;
         console.warn('BGM:', track, err);
         const cue=resultCue?.track===track?resultCue:null;
         if(cue){pending=null;finishResult(cue);}
@@ -283,7 +281,7 @@ export function createMusic(buttons, openingSeconds) {
   }
 
   for (const button of buttons) button.addEventListener('click', () => {
-    enabled = !(enabled && context?.state === 'running' && !failed);
+    enabled = !enabled;
     try { localStorage.setItem(preference, enabled ? 'on' : 'off'); } catch {}
     if (enabled) unlock();
     else {
