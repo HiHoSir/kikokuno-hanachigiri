@@ -24,6 +24,7 @@ import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1'
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
 import {bindPortraitSwipe} from './portrait-swipe.mjs?v=tapAction1';
+import {bindControlsGuide} from './controls-guide.mjs?v=controlsGuide3';
 import {parameterText} from './parameter-labels.mjs?v=statNames1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=battleCameraOriginal1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
@@ -132,6 +133,7 @@ import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 const updateFieldCompass=createFieldCompass($('field-compass'));
 installFurigana(document);
+bindControlsGuide(document);
 const rubyButton=$('furigana');
 function showRubySetting(){const on=furiganaEnabled();rubyButton.setAttribute('aria-pressed',String(on));setRubyText(rubyButton,on?'ルビ 表示':'ルビ 非表示');}
 rubyButton.onclick=()=>{let storage=null;try{storage=window.localStorage;}catch{}setFuriganaEnabled(!furiganaEnabled(),storage);showRubySetting();};showRubySetting();

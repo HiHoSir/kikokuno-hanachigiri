@@ -10,7 +10,7 @@
 #story #wind-tea-options button{position:static;min-height:44px;min-width:96px;padding:6px 12px;border:1px solid #baaf87;border-radius:6px;background:#35483d;color:#f6efda;font:inherit;touch-action:manipulation}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
 #skirmish-vitals[data-party]{display:grid;gap:.15rem;width:100%;font-size:.76rem;line-height:1.25}.party-battle-vitals{display:block;white-space:nowrap}
-</style><link rel="stylesheet" href="./shop-menu.css?v=windShop2"><link rel="stylesheet" href="./exploration-menu.css?v=partyMenu1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=tapAction1"></head>
+</style><link rel="stylesheet" href="./shop-menu.css?v=windShop2"><link rel="stylesheet" href="./exploration-menu.css?v=partyMenu1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=tapAction1"><link rel="stylesheet" href="./controls-guide.css?v=controlsGuide3"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
 <canvas id="view" aria-description="画面をタップして話す・調べる。縦持ちはドラッグで移動します" aria-label="沢音の家（鏡の祠）の3Dマップ"></canvas>
 <canvas id="leap-brush" hidden aria-hidden="true" style="pointer-events:none"></canvas>
@@ -58,6 +58,7 @@
    </div>
    <div class="menu-page" data-field-page="settings" hidden><h3 tabindex="-1">設定</h3>
     <button id="bgm" type="button" aria-pressed="false">BGMを聴く</button><button id="sound" type="button" aria-pressed="false">環境音 切</button><button id="furigana" type="button" aria-pressed="true">ルビ 表示</button>
+    <button id="settings-help" type="button" aria-haspopup="dialog" aria-controls="controls-guide"><ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby></button>
    </div>
    <div class="menu-page" data-field-page="magic" hidden><h3 tabindex="-1">術</h3><div data-magic-actors class="party-select-tabs" role="group" aria-label="仲間を選ぶ"></div><div data-magic-list></div><div class="magic-actions"><button type="button" data-field-menu-cast>使う</button></div><div data-magic-targets class="inventory-targets" hidden></div></div>
    <div class="menu-page" data-field-page="equipment" hidden><h3 tabindex="-1">装備</h3><div data-equipment-body class="equipment-view"></div></div>
@@ -88,12 +89,43 @@
   <button id="opening-start">はじめから</button>
   <p id="opening-status" role="status" aria-live="polite" hidden></p>
  </nav>
+ <div class="title-help">
+  <p class="title-control-hint"><span data-guide-portrait><ruby>画面<rt>がめん</rt></ruby>をドラッグで<ruby>移動<rt>いどう</rt></ruby></span><span data-guide-landscape>スティックで<ruby>移動<rt>いどう</rt></ruby></span><span data-guide-keyboard>WASD・<ruby>方向<rt>ほうこう</rt></ruby>キーで<ruby>移動<rt>いどう</rt></ruby></span></p>
+  <button id="opening-help" type="button" aria-haspopup="dialog" aria-controls="controls-guide"><ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby></button>
+ </div>
  <div class="title-audio"><button id="title-bgm" type="button" aria-pressed="false">BGMを聴く</button><button id="title-sound" aria-pressed="false">自然音 切</button></div>
 </div>
 <div id="opening-title" hidden><span>鬼哭の花契り</span><strong>水音の先へ</strong></div>
 <p id="opening-line" aria-live="polite"></p>
 <button id="opening-skip">スキップ</button>
 </section>
+<dialog id="controls-guide" aria-labelledby="controls-guide-title">
+<h2 id="controls-guide-title"><ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby></h2>
+<div class="controls-guide-body" id="controls-guide-details">
+ <div data-guide-touch>
+  <section aria-label="スマートフォン">
+   <h3>スマートフォン</h3>
+   <p data-guide-vertical><strong><ruby>縦持<rt>たても</rt></ruby>ち：</strong>コマンド<ruby>以外<rt>いがい</rt></ruby>の<ruby>画面<rt>がめん</rt></ruby>をドラッグして<ruby>移動<rt>いどう</rt></ruby>。<ruby>大<rt>おお</rt></ruby>きくずらすと<ruby>走<rt>はし</rt></ruby>る。</p>
+   <p data-guide-horizontal><strong><ruby>横持<rt>よこも</rt></ruby>ち：</strong><ruby>左下<rt>ひだりした</rt></ruby>のスティックを<ruby>倒<rt>たお</rt></ruby>して<ruby>移動<rt>いどう</rt></ruby>。<ruby>深<rt>ふか</rt></ruby>く<ruby>倒<rt>たお</rt></ruby>すと<ruby>走<rt>はし</rt></ruby>る。</p>
+   <p><ruby>近<rt>ちか</rt></ruby>くの<ruby>人<rt>ひと</rt></ruby>や<ruby>物<rt>もの</rt></ruby>に<ruby>向<rt>む</rt></ruby>いて<ruby>画面<rt>がめん</rt></ruby>をタップして<ruby>話<rt>はな</rt></ruby>す・<ruby>調<rt>しら</rt></ruby>べる。<ruby>会話<rt>かいわ</rt></ruby>もタップで<ruby>進<rt>すす</rt></ruby>める。</p>
+   <p>≡ ボタンでメニューを<ruby>開<rt>あ</rt></ruby>く。</p>
+  </section>
+ </div>
+ <div>
+  <section data-guide-keyboard class="guide-keyboard" aria-label="パソコン">
+   <h3>パソコン</h3>
+   <div class="controls-guide-keyboard">
+    <p><ruby>移動<rt>いどう</rt></ruby>：WASD・<ruby>方向<rt>ほうこう</rt></ruby>キー</p>
+    <p><ruby>走<rt>はし</rt></ruby>る：Shift＋<ruby>移動<rt>いどう</rt></ruby></p>
+    <p><ruby>決定<rt>けってい</rt></ruby>・<ruby>調<rt>しら</rt></ruby>べる：E・Enter・Space</p>
+    <p>メニュー：Mキー</p>
+   </div>
+  </section>
+  <section aria-label="戦闘"><h3><ruby>戦闘<rt>せんとう</rt></ruby></h3><p><ruby>表示<rt>ひょうじ</rt></ruby>されたコマンドを<ruby>選<rt>えら</rt></ruby>ぶ。</p></section>
+ </div>
+</div>
+<div class="controls-guide-actions"><button type="button" id="controls-guide-more" aria-expanded="false" aria-controls="controls-guide-details"><span data-more-label>ほかの<ruby>操作<rt>そうさ</rt></ruby>も<ruby>見<rt>み</rt></ruby>る</span><span data-less-label>ほかの<ruby>操作<rt>そうさ</rt></ruby>を<ruby>閉<rt>と</rt></ruby>じる</span></button><button type="button" id="controls-guide-close"><ruby>閉<rt>と</rt></ruby>じる</button></div>
+</dialog>
 <aside id="exploration-debug-hud" class="debug-hud" hidden aria-label="探索検査"><div>探索検査・通常遭遇なし</div><nav><a href="./debug.html?v=frontageFix1">検査メニュー</a></nav></aside>
 <aside id="debug-hud" class="debug-hud" hidden aria-label="戦闘検査">
  <b>戦闘検査 / セーブには影響しません</b><nav><a id="debug-back" href="./debug.html?v=frontageFix1">検査メニュー</a><a id="debug-retry" href="./debug.html?v=frontageFix1">再戦</a></nav>
@@ -101,6 +133,6 @@
 </aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=innCourtyard1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=controlsGuide3"></script></body></html>
 
 
