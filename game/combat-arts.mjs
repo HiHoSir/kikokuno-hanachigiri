@@ -3,7 +3,7 @@ import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=elementAffinity1';
 export const HERO_ARTS=Object.freeze({
  heroCast:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),
  flowerBlade:Object.freeze({name:'花刃',kind:'spell',cost:4,rank:1,power:.6,base:3}),
- flowerStorm:Object.freeze({name:'花嵐',kind:'spell',cost:8,rank:5,power:.80,base:4})
+ flowerStorm:Object.freeze({name:'花嵐',kind:'spell',target:'all',cost:8,rank:5,power:.50,base:2})
 });
 export const artAvailable=(actor,mp,id)=>Boolean(HERO_ARTS[id]&&mp>=HERO_ARTS[id].cost&&(actor.level??1)>=HERO_ARTS[id].rank);
 export const spellHealing=(power=10,base=8,scale=.5)=>Math.max(1,base+Math.floor(Math.max(0,power)*scale));

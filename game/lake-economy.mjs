@@ -1,6 +1,6 @@
 import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=elementAffinity1';
 import {ITEM_DEFS,grantItem,countItem,BAG_LIMIT} from './inventory.mjs?v=treasure1';
-import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=elementAffinity1';
+import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=flowerStorm1';
 export const MAX_MONEY=99999;
 export const DUMPLING_PRICE=8;
 export const INN_PRICE=12;

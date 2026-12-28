@@ -1,5 +1,5 @@
 import {migrateInventory,canUseItem,ITEM_DEFS} from './inventory.mjs?v=treasure1';
-import {artAvailable} from './combat-arts.mjs?v=elementAffinity1';
+import {artAvailable} from './combat-arts.mjs?v=flowerStorm1';
 export const OPENING_ITEMS=2;
 export const openingVitals=hero=>migrateInventory({hp:hero.hp,mp:hero.mp,items:OPENING_ITEMS});
 export const ITEM_NAME='回復団子';

@@ -94,6 +94,13 @@ jobs:
         run: |
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           node tools/party-menu-browser-smoke.mjs
+      - name: Flower storm full-party combat effect
+        env:
+          STORM_ENGINE: ${{ matrix.engine }}
+          STORM_RELEASE: '1'
+        run: |
+          python3 -m http.server 8767 --directory dist-release > /tmp/storm-server.log 2>&1 &
+          MAP_TEST_URL=http://127.0.0.1:8767/ node tools/flower-storm-browser-smoke.mjs
       - name: Save slots against the public build
         env:
           SAVE_ENGINE: ${{ matrix.engine }}

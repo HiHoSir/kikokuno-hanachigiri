@@ -1,6 +1,6 @@
 import {elementalDamage,affinityNotice,incomingElementalDamage} from '../../element-affinity.mjs?v=elementAffinity1';
 import {ITEM_DEFS,canUseItem,useRecoveryItem,consumeItem,migrateInventory} from '../../inventory.mjs?v=treasure1';
-import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=elementAffinity1';
+import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=flowerStorm1';
 import {whiteRankLength} from './white-rank-data.mjs';
 import {rankUpAfter,rankUpLength} from './rank-up-timing.mjs';
 import {whiteGuardLength,whiteGuardHitAt,whiteGuardDamage} from './white-guard-timing.mjs';
@@ -43,6 +43,7 @@ const targetable=value=>recoveryArt(value)||isItem(value);
 // Opt in only with an explicit valid pair. The active slot projects into the
 // existing combat reducer so its timing, damage and guard rules remain shared.
 const offensive=value=>['attack','paper','spell','flowerBlade','flowerStorm'].includes(value);
+const allTargetArt=value=>HERO_ARTS[value]?.target==='all';
 const hasFormation=s=>Array.isArray(s.enemies);
 const enemyFields={hp:'enemy',mp:'enemyMP',guard:'enemyGuard',guardFactor:'enemyGuardFactor',
  barrier:'enemyBarrier',charge:'enemyCharge',healCount:'enemyHealCount',lastKind:'lastEnemyKind',action:'enemyAction'};
@@ -72,7 +73,7 @@ const liveEnemies=s=>hasFormation(s)?s.enemies.flatMap((e,i)=>e.hp>0?[i]:[]):s.e
 const allEnemiesDefeated=s=>hasFormation(s)?liveEnemies(s).length===0:s.enemy<=0;
 const actingEnemyIndex=(s,i)=>liveEnemies(s).includes(i)?i:liveEnemies(s)[0];
 export function battleEnemyTargets(s,value){
- if(s.mode!=='ready'||!offensive(value)||!battleActionAllowed(s,value))return [];
+ if(s.mode!=='ready'||!offensive(value)||allTargetArt(value)||!battleActionAllowed(s,value))return [];
  return liveEnemies(s);
 }
 // Distinguish identical monsters by slot for actual target selection only.
@@ -167,7 +168,7 @@ function nextAlly(s,i,now){
  const physical=command==='attack'||hasWhite(s)&&command==='paper';
  const critical=physical&&(hasWhite(s)?s.setup?.rollCritical?.(statsFor(s,actor),s.setup.enemy):s.setup?.rollCritical?.())===true;
  const dodged=Boolean(physical&&!critical&&(s.setup?.rollEvasion?.(hasWhite(s)?statsFor(s,actor):s.setup.hero,s.setup.enemy)||(s[dazzleKey(actor)]>0&&(s.setup?.rollEnemyAction??Math.random)()<.25)));
- return {...s,heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
+ return {...s,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
   log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が'+ITEM_DEFS[itemId(command)].name+'を取り出した。':'が防御に構えた。')};
 }
 const victoryLog=s=>(hasFormation(s)?formationNames(s):s.setup?.enemy.name??'土鈴の番人')+'は改心した。';
@@ -208,7 +209,7 @@ export function dispatch(s,event,now){
   const queueTargets=hasWhite(s)?s.queueTargets.slice():null;
   if(queueTargets)queueTargets[i]=targetable(event.value)?intendedTarget(s,event.target):s.picker;
   const queueEnemyTargets=hasFormation(s)?s.queueEnemyTargets.slice():null;
-  if(queueEnemyTargets)queueEnemyTargets[i]=offensive(event.value)?actingEnemyIndex(s,event.enemyTarget):null;
+  if(queueEnemyTargets)queueEnemyTargets[i]=offensive(event.value)&&!allTargetArt(event.value)?actingEnemyIndex(s,event.enemyTarget):null;
   const next={...s,queue,...(queueTargets?{queueTargets}:{}),...(queueEnemyTargets?{queueEnemyTargets}:{})};
   if(i===0&&s.white>0)return {...next,picker:'white',log:'次に白妙のコマンドを選ぶ。'};
   return nextAlly(next,0,now);
@@ -240,8 +241,21 @@ export function dispatch(s,event,now){
     s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':'白妙の式神が'+s.setup.enemy.name+'に届いた。ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
    }
   }else if(s.setup&&s.mode==='heroCast'&&s.heroArt&&s.heroArt!=='heroCast'){
-   const art=HERO_ARTS[s.heroArt],amount=elementalDamage(spellDamage(s.setup.hero,art,s.enemyBarrier),art.element,s.setup.enemy.element,s.setup.enemy.corrupted);
-   s={...s,enemy:Math.max(0,s.enemy-amount),mp:s.mp-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'+affinityNotice(art.element,s.setup.enemy)};
+   const art=HERO_ARTS[s.heroArt];
+   if(art.target==='all'&&hasFormation(s)){
+    s=syncEnemy(s);
+    const hitEnemyIndices=liveEnemies(s),messages=[];
+    const enemies=s.enemies.map((e,i)=>{
+     if(!hitEnemyIndices.includes(i))return e;
+     const amount=elementalDamage(spellDamage(s.setup.hero,art,e.barrier),art.element,e.enemy.element,e.enemy.corrupted);
+     messages.push(battleEnemyTargetName(s,i)+'に '+amount+' のダメージ。'+affinityNotice(art.element,e.enemy));
+     return {...e,hp:Math.max(0,e.hp-amount)};
+    });
+    s=projectEnemy({...s,enemies,hitEnemyIndices,mp:s.mp-art.cost,acted:true,log:art.name+'！ '+messages.join(' ')},s.activeEnemyIndex);
+   }else{
+    const amount=elementalDamage(spellDamage(s.setup.hero,art,s.enemyBarrier),art.element,s.setup.enemy.element,s.setup.enemy.corrupted);
+    s={...s,enemy:Math.max(0,s.enemy-amount),...(art.target==='all'?{hitEnemyIndices:[0]}:{}),mp:s.mp-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'+affinityNotice(art.element,s.setup.enemy)};
+   }
   }else if(s.setup&&s.mode==='heroCast'){
    const power=s.setup.hero.spellPower??10;
    const amount=Math.min(tsumugiHeal(power),s.setup.hero.hp-s.hizuki);

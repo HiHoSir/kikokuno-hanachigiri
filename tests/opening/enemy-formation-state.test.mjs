@@ -143,3 +143,51 @@ test('active enemy slot mirrors its just-announced action immediately, without a
  assert.equal(s.enemyAction.kind,'guard');assert.equal(s.enemies[0].action.kind,'guard');
  assert.equal(s.activeEnemyIndex,0);assert.equal(s.enemies[1].action,null);
 });
+
+test('flower storm targets everyone without an enemy picker and spends technique once', async()=>{
+ const {partyCommandChoice}=await import('../../game/party-field-commands.mjs');
+ let s=encounter();
+ assert.deepEqual(partyCommandChoice(s,'spells','flowerStorm'),{event:{type:'action',value:'flowerStorm'}});
+ assert.deepEqual(battle.battleEnemyTargets(s,'flowerStorm'),[]);
+ s=action(action(s,'flowerStorm'),'whiteGuard');
+ assert.equal(s.mp,29);
+ s=dispatch(s,{type:'tick'},s.phaseAt+1100);
+ assert.deepEqual(s.enemies.map(e=>e.hp),[86,86]);assert.equal(s.mp,21);
+ assert.deepEqual(s.hitEnemyIndices,[0,1]);
+ const again=dispatch(s,{type:'tick'},s.phaseAt+1100);
+ assert.deepEqual(again.enemies.map(e=>e.hp),[86,86]);assert.equal(again.mp,21);
+});
+test('flower storm applies each barrier separately and only hits living enemies',()=>{
+ let s=encounter(entries(monster('甲',{hp:1}),monster('乙',{actions:[[{kind:'guard',name:'結界',barrier:true},1]]})),{rollEnemyAction:()=>0});
+ s=round(action(action(s,'attack',0),'whiteGuard'));
+ assert.equal(s.enemies[0].hp,0);assert.equal(s.enemies[1].barrier,true);
+ const before=s.enemies[1].hp;
+ s=action(action(s,'flowerStorm'),'whiteGuard');
+ s=dispatch(s,{type:'tick'},s.phaseAt+1100);
+ assert.deepEqual(s.enemies.map(e=>e.hp),[0,before-10]);assert.deepEqual(s.hitEnemyIndices,[1]);assert.equal(s.mp,21);
+});
+test('flower storm wins both identical foes without performing queued companion attack',()=>{
+ const e=monster('甲',{hp:10});let s=encounter(entries(e,e));
+ s=tick(action(action(s,'flowerStorm'),'paper',0));
+ assert.equal(s.mode,'win');assert.deepEqual(s.enemies.map(e=>e.hp),[0,0]);assert.equal(s.mp,21);
+ assert.deepEqual(battle.battleRewardIds(s),['frog','mouse']);
+});
+test('flower storm leaves a surviving enemy available to the queued companion attack',()=>{
+ let s=encounter(entries(monster('甲',{hp:10}),b));
+ s=tick(action(action(s,'flowerStorm'),'paper',0));
+ assert.equal(s.mode,'paper');assert.equal(s.activeEnemyIndex,1);assert.deepEqual(s.enemies.map(e=>e.hp),[0,86]);
+ s=tick(s);assert.equal(s.enemies[1].hp,83);
+});
+test('flower storm single boss uses revised damage and technique cost with no formation',()=>{
+ const boss=monster('天狗',{boss:true}),s=encounter(entries(boss,b),{white:undefined,whiteVitals:undefined});
+ const hit=dispatch(action(s,'flowerStorm'),{type:'tick'},s.phaseAt+1101);
+ assert.equal(hit.enemy,86);assert.equal(hit.mp,21);
+});
+
+test('flower storm simultaneously damages two living slots with different barriers',()=>{
+ let s=encounter(entries(a,monster('乙',{actions:[[{kind:'guard',name:'結界',barrier:true},1]]})),{rollEnemyAction:()=>0});
+ s=round(action(action(s,'guard'),'whiteGuard'));
+ assert.equal(s.enemies[0].barrier,false);assert.equal(s.enemies[1].barrier,true);
+ s=action(action(s,'flowerStorm'),'whiteGuard');s=dispatch(s,{type:'tick'},s.phaseAt+1100);
+ assert.deepEqual(s.enemies.map(e=>e.hp),[86,90]);assert.deepEqual(s.hitEnemyIndices,[0,1]);assert.equal(s.mp,21);
+});
