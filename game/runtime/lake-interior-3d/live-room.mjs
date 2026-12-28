@@ -1,7 +1,7 @@
-import {bindClassicShop} from '../../shop-menu.mjs?v=starterGear1';
+import {bindClassicShop} from '../../shop-menu.mjs?v=elementAffinity1';
 import {itemDescription} from '../../inventory.mjs?v=classicShop1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=starterGear1';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=eastPort1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=elementAffinity1';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=elementAffinity1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=partyPolish1';
 
 const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home']);

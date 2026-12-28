@@ -1,5 +1,5 @@
-import {heroGrowth} from './hero-growth.mjs?v=frontageFix1';
-import {areaCaptionName} from './arrival-caption.mjs?v=starterGear1';
+import {heroGrowth} from './hero-growth.mjs?v=elementAffinity1';
+import {areaCaptionName} from './arrival-caption.mjs?v=elementAffinity1';
 import {roomPlotFor} from './room-entrances.mjs?v=sawaneEngawa1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';

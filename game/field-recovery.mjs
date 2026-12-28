@@ -1,5 +1,5 @@
 import {useRecoveryItem,ITEM_DEFS} from './inventory.mjs?v=treasure1';
-import {tsumugiCost,tsumugiHeal} from './runtime/combat-lab/state.mjs?v=enemy3dFormation1';
+import {tsumugiCost,tsumugiHeal} from './runtime/combat-lab/state.mjs?v=elementAffinity1';
 
 // Both menus use the live encounter vitals. Never spend a resource for zero recovery.
 export function fieldRecovery(kind,hero,vitals,location='hizuki'){

@@ -11,7 +11,8 @@ const state=(region,equipment=E.equipmentEmpty())=>({region,kind:'gear',money:30
 const early=['steel','indigo','guard'],wind=['windCutter','windArmor','azureGauntlet'],white=['windPinwheel','shrineSilk','knotBrace'];
 test('the bridge village replaces starter equipment with a measured next-tier stock and keeps Shirotae gear',()=>{
  const v=S.shopTradeView(state('bridge-village'));assert.deepEqual(v.goods.map(g=>g.id),[...wind,...white]);
- for(const region of ['lake','earth'])assert.deepEqual(S.shopTradeView(state(region)).goods.map(g=>g.id),early);
+ assert.deepEqual(S.shopTradeView(state('lake')).goods.map(g=>g.id),early);
+ assert.deepEqual(S.shopTradeView(state('earth')).goods.map(g=>g.id),[...early,'earthBlade']);
  for(let i=0;i<wind.length;i++){
   const g=v.goods.find(g=>g.id===wind[i]),old=E.GEAR_GOODS.find(g=>g.id===early[i]);assert.ok(g.bonus>old.bonus&&g.price>old.price);
   assert.equal(g.limits.hizuki,1);assert.equal(g.limits.shirotae,0);assert.equal(S.shopQuantityLimit(state('lake'),'buy',g.id,'bag'),0);

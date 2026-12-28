@@ -1,12 +1,13 @@
 import {gear} from './runtime/gear-study/shop.mjs';
-import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=frontageFix1';
-import {heroGrowth} from './hero-growth.mjs?v=frontageFix1';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=elementAffinity1';
+import {heroGrowth} from './hero-growth.mjs?v=elementAffinity1';
 import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=treasure1';
 
 // First village stock: retain the approved study's identities/bonuses, price
 // for the early journey economy (6–9 ryo per ordinary encounter).
 const prices={steel:48,indigo:44,guard:24};
 const traditionalGear=Object.freeze(['steel','indigo','guard']);
+const earthHizukiGear=Object.freeze({id:'earthBlade',name:'土守の太刀',slot:'weapon',bonus:8,description:'攻撃力 +8・大地属性',price:56,swatch:'steel',element:'earth',allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['earth'])});
 const windHizukiGear=[
  {id:'windCutter',name:'風切の太刀',slot:'weapon',bonus:13,description:'攻撃力 +13',price:96,swatch:'steel'},
  {id:'windArmor',name:'風渡りの胴',slot:'armor',bonus:10,description:'守備力 +10',price:82,swatch:'indigo'},
@@ -28,7 +29,7 @@ const treasureGear=[
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
  {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5・素早さ -2',price:null}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),excludeShopRegions:Object.freeze(['bridge-village'])})),...windHizukiGear,...shirotaeGear,...starterGear,...treasureGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),excludeShopRegions:Object.freeze(['bridge-village'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...treasureGear].map(Object.freeze));
 export const gearGoodsForRegion=region=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(region))&&!g.excludeShopRegions?.includes(region));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
@@ -146,7 +147,13 @@ export function selectEquipment(state,slot,id,actor='hizuki'){
 }
 export function equippedActor(base,state=equipmentEmpty(),actor='hizuki'){
  const worn=equipmentActorSlots(state,actor),bonus=slot=>byId(worn[slot])?.bonus??0;
- return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')-(worn.charm==='stoneBrace'?2:0)};
+ const weaponElement=byId(worn.weapon)?.element;
+ // Only explicitly authored resistance effects on worn equipment contribute.
+ const elementDefense={};
+ for(const id of Object.values(worn))for(const [element,p] of Object.entries(byId(id)?.elementDefense??{})){
+  if(Number.isFinite(p)&&p>=0&&p<=100)elementDefense[element]=(elementDefense[element]??100)*p/100;
+ }
+ return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')-(worn.charm==='stoneBrace'?2:0),...(weaponElement?{weaponElement}:{}),...(Object.keys(elementDefense).length?{elementDefense}:{})};
 }
 export function equippedHero(heart,state=equipmentEmpty()){return equippedActor(heroGrowth(heart),state);}
 export function previewGear(base,state,id,actor='hizuki',slot=byId(id)?.slot){

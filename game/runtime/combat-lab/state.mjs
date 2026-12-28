@@ -1,5 +1,6 @@
+import {elementalDamage,affinityNotice,incomingElementalDamage} from '../../element-affinity.mjs?v=elementAffinity1';
 import {ITEM_DEFS,canUseItem,useRecoveryItem,consumeItem,migrateInventory} from '../../inventory.mjs?v=treasure1';
-import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=enemy3dFormation1';
+import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=elementAffinity1';
 import {whiteRankLength} from './white-rank-data.mjs';
 import {rankUpAfter,rankUpLength} from './rank-up-timing.mjs';
 import {whiteGuardLength,whiteGuardHitAt,whiteGuardDamage} from './white-guard-timing.mjs';
@@ -26,7 +27,7 @@ const party=['hizuki','white'],names={hizuki:'緋月',white:'白妙'};
 // production setups opt in to actual companion stats; trial timings and
 // single-member encounters retain their original contracts.
 export const WHITE_ARTS=Object.freeze({
- spell:Object.freeze({name:'風の術',kind:'spell',cost:4,rank:1,power:.72,base:3}),
+ spell:Object.freeze({name:'風の術',kind:'spell',element:'wind',cost:4,rank:1,power:.72,base:3}),
  whiteHeal:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1})
 });
 const hasWhite=s=>Boolean(s.setup?.white&&s.setup?.whiteVitals);
@@ -228,19 +229,19 @@ export function dispatch(s,event,now){
     s={...s,[target]:s[target]+amount,[key]:s[key]-art.cost,acted:true,log:art.name+'。'+names[target]+'の体力が '+amount+' 戻った。'};
    }
   }else if(hasWhite(s)&&s.mode==='spell'){
-   const art=WHITE_ARTS.spell,amount=spellDamage(s.setup.white,art,s.enemyBarrier);
-   s={...s,enemy:Math.max(0,s.enemy-amount),whiteMP:s.whiteMP-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'};
+   const art=WHITE_ARTS.spell,amount=elementalDamage(spellDamage(s.setup.white,art,s.enemyBarrier),art.element,s.setup.enemy.element,s.setup.enemy.corrupted);
+   s={...s,enemy:Math.max(0,s.enemy-amount),whiteMP:s.whiteMP-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'+affinityNotice(art.element,s.setup.enemy)};
   }else if(hasWhite(s)&&s.mode==='paper'){
    if(s.dodged)s={...s,acted:true,log:s.setup.enemy.name+'は攻撃をかわした。'};
    else{
-    const amount=Math.max(1,Math.floor(s.setup.white.atk/2-s.setup.enemy.def/4));
+    const element=s.setup.white.weaponElement,amount=elementalDamage(Math.max(1,Math.floor(s.setup.white.atk/2-s.setup.enemy.def/4)),element,s.setup.enemy.element,s.setup.enemy.corrupted);
     const reduced=s.enemyGuard?Math.max(1,Math.ceil(amount*(s.enemyGuardFactor??.55))):amount;
     const dealt=s.critical?reduced*2:reduced;
-    s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:s.critical?'会心の一撃！ ダメージ '+dealt+'。':'白妙の式神が'+s.setup.enemy.name+'に届いた。ダメージ '+dealt+'。'};
+    s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':'白妙の式神が'+s.setup.enemy.name+'に届いた。ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
    }
   }else if(s.setup&&s.mode==='heroCast'&&s.heroArt&&s.heroArt!=='heroCast'){
-   const art=HERO_ARTS[s.heroArt],amount=spellDamage(s.setup.hero,art,s.enemyBarrier);
-   s={...s,enemy:Math.max(0,s.enemy-amount),mp:s.mp-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'};
+   const art=HERO_ARTS[s.heroArt],amount=elementalDamage(spellDamage(s.setup.hero,art,s.enemyBarrier),art.element,s.setup.enemy.element,s.setup.enemy.corrupted);
+   s={...s,enemy:Math.max(0,s.enemy-amount),mp:s.mp-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'+affinityNotice(art.element,s.setup.enemy)};
   }else if(s.setup&&s.mode==='heroCast'){
    const power=s.setup.hero.spellPower??10;
    const amount=Math.min(tsumugiHeal(power),s.setup.hero.hp-s.hizuki);
@@ -248,10 +249,10 @@ export function dispatch(s,event,now){
   }else if(s.setup&&s.mode==='attack'&&s.dodged){
    s={...s,acted:true,log:s.setup.enemy.name+'は攻撃をかわした。'};
   }else if(s.setup&&s.mode==='attack'){
-   const amount=Math.max(1,Math.floor(s.setup.hero.atk/2-(s.setup.enemy.def)/4));
+   const element=s.setup.hero.weaponElement,amount=elementalDamage(Math.max(1,Math.floor(s.setup.hero.atk/2-s.setup.enemy.def/4)),element,s.setup.enemy.element,s.setup.enemy.corrupted);
    const reduced=s.enemyGuard?Math.max(1,Math.ceil(amount*(s.enemyGuardFactor??.55))):amount;
    const dealt=s.critical?reduced*2:reduced;
-   s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:s.critical?'会心の一撃！ ダメージ '+dealt+'。':(s.enemyGuard?'敵が攻撃を受け止めた。':strike.hit)+' ダメージ '+dealt+'。'};
+   s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':(s.enemyGuard?'敵が攻撃を受け止めた。':strike.hit)+' ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
   }else s={...s,enemy:Math.max(0,s.enemy-strike.damage),acted:true,log:strike.hit};
  }
  if(s.mode==='useItem'&&!s.acted&&elapsed>=405){
@@ -291,7 +292,9 @@ export function dispatch(s,event,now){
     s={...s,...spend,enemyCharge:art.heavyName,acted:true,log:e.name+'が力をためた。'};
    }else{
     const physical=e?Math.max(1,Math.floor(e.atk/2-(hasWhite(s)?statsFor(s,target):s.setup.hero).def/4)):11;
-    const base=kind==='spell'?spellDamage(e,art):kind==='heavy'?Math.ceil(physical*art.multiplier):kind==='double'?Math.ceil(physical*1.5):physical;
+    const raw=kind==='spell'?spellDamage(e,art):kind==='heavy'?Math.ceil(physical*art.multiplier):kind==='double'?Math.ceil(physical*1.5):physical;
+    const recipient=hasWhite(s)?statsFor(s,target):s.setup?.hero;
+    const base=incomingElementalDamage(raw,art?.element,recipient?.elementDefense,s.activeElementDefense?.[target]);
     const dodged=s.mode==='enemy'&&s.dodged;
     const reduced=s[hasWhite(s)?guardKey(target):'guardTurns']>0?Math.ceil(base*.7):base;
     const damage=Math.min(s[target],dodged?0:s.mode==='guard'?(s.setup?Math.ceil(reduced/2):guardDamage):s.mode==='whiteGuard'?(hasWhite(s)?Math.ceil(reduced/2):whiteGuardDamage):reduced);

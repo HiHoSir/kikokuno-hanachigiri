@@ -1,7 +1,7 @@
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=starterGear1';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=elementAffinity1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=classicShop1';
-import {renderStatComparison} from './shop-menu.mjs?v=starterGear1';
-import {setRubyText} from './furigana.mjs?v=starterGear1';
+import {renderStatComparison} from './shop-menu.mjs?v=elementAffinity1';
+import {setRubyText} from './furigana.mjs?v=elementAffinity1';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
  const slot=EQUIPMENT_SLOTS.find(s=>s.id===selection.slot)??EQUIPMENT_SLOTS[0];
@@ -37,7 +37,7 @@ export function renderEquipmentPage(container,{equipment,party,selection,onSelec
  for(const c of v.candidates){
   const worn=v.worn[v.slot.id]===c.id;
   const b=btn(choices,c.name,()=>onSelect({actor:v.actor.id,slot:v.slot.id,id:c.id}),c.id===v.selected?.id,false,'classic-row');
-  b.dataset.equipChoice=c.id??'none';b.replaceChildren();node(b,'strong','',c.name);if(worn)node(b,'small','classic-price','装備中');
+  b.dataset.equipChoice=c.id??'none';b.replaceChildren();node(b,'strong','',c.name);if(c.element)node(b,'small','classic-desc',c.description);if(worn)node(b,'small','classic-price','装備中');
   else if(c.id!==null)node(b,'small','classic-price',equipmentAvailable(equipment,c.id)+' 個');
  }
  renderStatComparison(node(right,'div','equip-comparison'),v.comparison);
