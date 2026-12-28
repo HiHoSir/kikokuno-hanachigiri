@@ -18,23 +18,41 @@ try{
  const battle=async()=>JSON.parse(await page.locator('#game').getAttribute('data-party-battle'));
  const move=id=>page.locator('[data-move='+id+']:not([hidden])').tap({timeout:90000});
  const waitReady=()=>page.waitForFunction(()=>document.querySelector('#game').dataset.encounterState==='ready'&&JSON.parse(document.querySelector('#game').dataset.partyBattle).picker==='hizuki',{},{timeout:120000});
+ // Record each actual rendered line and its matching party state in the
+ // page, not in a later automation command. On slow software Chromium the
+ // next frame/actor may already have replaced the combat notification.
+ await page.evaluate(()=>{
+  const line=document.querySelector('#skirmish-line'),game=document.querySelector('#game');
+  window.__stormTrace=[];
+  new MutationObserver(()=>{
+   const c=line.cloneNode(true);c.querySelectorAll('rt,rp').forEach(n=>n.remove());
+   window.__stormTrace.push({log:c.textContent,mode:game.dataset.encounterState,party:JSON.parse(game.dataset.partyBattle)});
+  }).observe(line,{childList:true,subtree:true,characterData:true});
+ });
  for(const orientation of ['portrait','landscape']){
   if(orientation==='landscape')await page.setViewportSize({width:852,height:393});
   const initial=await battle();
   await move('spells');assert.match(await page.locator('[data-move=flowerStorm]').evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rt,rp').forEach(n=>n.remove());return c.textContent;}),/全体/);
   await move('flowerStorm');assert.equal((await battle()).picker,'white');
   assert.equal(await page.locator('[data-move=targetEnemy0]').isVisible(),false);
+  await page.evaluate(()=>{window.__stormTrace=[];});
   await move('guard');
   await page.waitForFunction(()=>document.querySelector('#game').dataset.flowerStorm==='2'&&document.querySelector('#game').dataset.encounterState==='heroCast',{},{timeout:120000});
   // Wait for actual painted alpha and the hit frame; use a short screenshot
   // capture while the existing canvas still contains the storm effect.
   await page.waitForFunction(()=>{let g=document.querySelector('#game'),c=document.querySelector('#leap-brush');if(g.dataset.flowerStorm!=='2'||c.hidden)return false;const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<a.length;i+=64)if(a[i]>36)n++;return n>25;},{},{timeout:120000});
-  await page.waitForFunction(mp=>JSON.parse(document.querySelector('#game').dataset.partyBattle).mp===mp-8,initial.mp,{timeout:120000});
-  const hit=await battle();assert.equal(hit.mp,initial.mp-8);assert.equal(hit.whiteMP,initial.whiteMP);
-  const log=await page.locator('#skirmish-line').evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rt,rp').forEach(n=>n.remove());return c.textContent;});assert.match(log,/化け狸.*11.*木霊.*11/);console.log(orientation,log);
   await page.screenshot({path:'test-results/'+engine+'-flower-storm-'+orientation+'.png'});
   await page.waitForFunction(()=>document.querySelector('#game').dataset.flowerStorm==='0'&&document.querySelector('#leap-brush').hidden,{},{timeout:120000});
   await waitReady();
+  // Deliberately inspect after the whole turn: the notification is no longer
+  // live, so the captured rendered event must prove both damage and MP.
+  const trace=await page.evaluate(()=>window.__stormTrace);
+  const hit=trace.find(x=>x.mode==='heroCast'&&/化け狸.*11.*木霊.*11/.test(x.log));
+  assert.ok(hit,'missing simultaneous hit notification: '+JSON.stringify(trace));
+  assert.match(hit.log,/花嵐！ 化け狸に 11 のダメージ。 木霊に 11 のダメージ。/);
+  assert.equal(hit.party.mp,initial.mp-8);assert.equal(hit.party.whiteMP,initial.whiteMP);
+  assert.equal((await battle()).mp,initial.mp-8);
+  console.log(orientation,hit.log+' / 技 '+initial.mp+'→'+hit.party.mp);
  }
  assert.equal(assetResponses.filter(x=>x===200).length,2);assert.deepEqual(errors,[]);
  assert.equal(await page.evaluate(key=>localStorage.getItem(key),mainSave),sentinel);
