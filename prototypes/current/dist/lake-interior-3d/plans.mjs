@@ -53,7 +53,7 @@ export function makePlans(fish,homes={}){
   tea:{id:'tea',exit:exitLine(tea.entry,.022),title:'湖畔の茶店',scale:.022,origin:[208,170],spawn:[tea.spawn.x,tea.spawn.y],bounds:[24,24,368,292],clear:tea.clear,move:tea.move,path:tea.path,level:tea.elevation,
    floors:[stamp('base',tea.room),stamp('stone',tea.entry),stamp('tatami',tea.platform,tea.riser),
     ...[0,1,2].flatMap(i=>[stamp('wood',[tea.steps[0],tea.steps[1]+i*tea.steps[3]/3,tea.steps[2],tea.steps[3]/3],9-i*3),stamp('wood',[tea.sideStep[0]+i*tea.sideStep[2]/3,tea.sideStep[1],tea.sideStep[2]/3,tea.sideStep[3]],3+i*3)])],
-   windows:[{x:283,w:34,y:48,h:58,cols:3,rows:4,kind:'paper'},{x:317,w:62,y:48,h:58,cols:1,rows:1,kind:'garden'}],
+   windows:[{x:283,w:34,y:48,h:44,cols:3,rows:4,kind:'paper'},{x:317,w:62,y:48,h:44,cols:1,rows:1,kind:'garden'}],
    walls:[[24,24,392,24,'window-wall'],[24,24,24,268,'side'],[392,24,392,268,'side'],[24,268,72,268,'low'],[172,268,392,268,'low']],
    props:[stamp('counter',tea.counter),stamp('shelf',tea.cabinet),stamp('grill',tea.grill),...tea.tables.map((r,i)=>stamp('tea-table',r,i?0:tea.riser)),stamp('stove',tea.stove),stamp('pot',tea.pot),...tea.benches.map(r=>stamp('bench',r)),stamp('lantern',tea.lanternFoot)],
    staff:[{x:tea.clerk.x,z:tea.clerk.y,atlas:'../tea-study/assets/tea-hostess-c2',name:'茶店の店員'},{x:tea.grillCook.x,z:tea.grillCook.y,single:'../tea-study/assets/dango-cook.png',name:'焼き場の店員'}],
