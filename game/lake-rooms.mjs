@@ -1,3 +1,4 @@
+import {launchMode} from './release-mode.mjs?v=releaseSplit1';
 import {createArrivalCaption} from './arrival-caption.mjs?v=sawaneQuality1';
 import {installFurigana} from './furigana.mjs?v=sawaneQuality1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
@@ -83,8 +84,8 @@ export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,ins
    inner.title=label;disposeRuby?.();disposeRuby=installFurigana(inner);
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
-  const url=new URL('./runtime/lake-interior-3d/',import.meta.url),parentParams=new URLSearchParams(doc.defaultView.location.search);
-  url.searchParams.set('live','lake');url.searchParams.set('v','runtimeBoundary1');
+  const url=new URL('./runtime/lake-interior-3d/',import.meta.url),parentParams=launchMode(doc.defaultView.location.search,doc.documentElement.dataset.releaseMode).params;
+  url.searchParams.set('live','lake');url.searchParams.set('v','releaseSplit1');
   if(parentParams.get('graphics')==='balanced')url.searchParams.set('graphics','balanced');
   if(parentParams.has('qa')){
    url.searchParams.set('qa','1');const roomView=parentParams.get('roomView');

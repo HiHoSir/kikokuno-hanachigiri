@@ -2,6 +2,8 @@
 
 [本編を遊ぶ](https://hihosir.github.io/kikokuno-hanachigiri/game/)
 
+[制作中の実機検査メニュー](https://hihosir.github.io/kikokuno-hanachigiri/game/debug.html)（戦闘・フィールド検査。本編のセーブとは分離）
+
 3D/2Dハイブリッドの和風RPG。緋月は天妖の社から水鏡を通って沢音の家へ渡り、八つの属性楽器を巡る旅に出ます。
 
 現在の実装範囲
@@ -50,4 +52,4 @@ node tools/verify-archive.mjs
 npm run build
 ```
 
-`dist/` には現行ランタイムのみを含める。`old/`、スキル、テスト、制作中の文書は配信しない。ローカル表示は `dist/` をHTTP配信する。GitHub ActionsではChromium/WebKitの検査後にPagesの成果物を配信する構成。公開先がブランチ配信であっても、ルートは本編への案内ページとして同じ動作にする。
+`npm run build` は従来の検査用 `dist/` と公開用 `dist-release/` を生成する。検査用には旧試作・エディタ・デバッグを残す。Pagesには、既存のChromium/WebKit全検査成功後に `dist-release/` のみ配信する。本編入口のURLに検査パラメータを付けても進行や遭遇率を変更しない。実機検査メニューと検査専用 `game/qa.html` は別入口で、本編セーブを読書きしない。制作中の検査入口は公開ホスト上でありアクセス制限ではない。検査不要の正式公開用には `node tools/build-site.mjs --production-only` で検査入口も除外できる。`old/`、スキル、テスト、制作中文書はどちらも配信しない。

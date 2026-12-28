@@ -1,3 +1,4 @@
+import {launchMode} from './release-mode.mjs?v=releaseSplit1';
 import {FOREST_SITES} from './forest-region.mjs?v=frontageFix1';
 import {INNER_PORTS,INNER_BOAT_SPEED,innerHullClear,innerPortAt,innerBoatFrame,innerPortTravel,steerInner} from './inner-sea-route.mjs?v=compactVillage2';
 import {VESSELS,canBoardVessel} from './sea-vessel-stage.mjs?v=compactVillage2';
@@ -32,7 +33,7 @@ import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migr
 import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=frontageFix1';
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=enemy3dFormation1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=battleCameraOriginal1';
-import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=frontageFix1';
+import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=releaseSplit1';
 import {debugBattleArena} from './debug-arena.mjs?v=frontageFix1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=enemy3dFormation1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
@@ -69,7 +70,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=enemy3dFormation1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=partyMenu1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemy3dFormation1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=frontageFix1';
-import {createLakeRooms} from './lake-rooms.mjs?v=innCourtyard1';
+import {createLakeRooms} from './lake-rooms.mjs?v=releaseSplit1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemy3dFormation1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=frontageFix1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=frontageFix1';
@@ -146,36 +147,37 @@ if(!renderer)renderer=makePaint3D(screen);game.dataset.renderer=renderer.isSoftw
 const graphicsContext=bindGraphicsContext(screen);
 const windPacer=createWorldFramePacer(renderer.isSoftware?null:renderer.getContext());
 if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
-const graphicsProfile=new URLSearchParams(location.search).get('graphics')==='balanced'?'balanced':'standard';
+const {params:launchParams,qaEntry}=launchMode(location.search,document.documentElement.dataset.releaseMode);
+const graphicsProfile=launchParams.get('graphics')==='balanced'?'balanced':'standard';
 let drawDpr=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
 renderer.setPixelRatio(drawDpr);renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
 const openingPick=true,openingStory=true;
-const debugConfig=readDebugConfig(location.search);
-const exploreDebug=readExploreDebug(location.search);
-const enableRandomEncounters=randomEncountersEnabled(location.search);
+const debugConfig=readDebugConfig(launchParams);
+const exploreDebug=readExploreDebug(launchParams);
+const enableRandomEncounters=randomEncountersEnabled(launchParams);
 if(exploreDebug)game.dataset.exploreDebug='no-encounters';
-if(new URLSearchParams(location.search).get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=frontageFix1');
+if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=frontageFix1');
 if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
-const boatPreview=new URLSearchParams(location.search).get('preview')==='boat';
-const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(new URLSearchParams(location.search).get('preview'))?new URLSearchParams(location.search).get('preview'):null;
-const tenyoPreview=new URLSearchParams(location.search).get('preview')==='tenyo';
+const boatPreview=launchParams.get('preview')==='boat';
+const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(launchParams.get('preview'))?launchParams.get('preview'):null;
+const tenyoPreview=launchParams.get('preview')==='tenyo';
 const previewStorageData=new Map(),previewStorage={getItem:k=>previewStorageData.get(k)??null,setItem:(k,v)=>previewStorageData.set(k,v)};
 game.dataset.storyControls='field';
 const atmosphere=true,elderVersion='astra';
 // Approved regional landscaping, lake exteriors and close-ups are now the
 // default. Keep all explicit trial modes and the previous garden baseline.
-const natureMode=new URLSearchParams(location.search).get('nature')||'lake-exteriors';
+const natureMode=launchParams.get('nature')||'lake-exteriors';
 const natureScenery=natureMode==='lakeshore',sawaneScenery=natureMode==='sawane';
 const lakeExteriorsPreview=natureMode==='lake-exteriors';
 const lakeJoineryPreview=natureMode==='lake-joinery'||lakeExteriorsPreview;
 const lakeCarpentryPreview=natureMode==='lake-carpentry'||lakeJoineryPreview;
 const regionalPreview=natureMode==='sawane-regions'||lakeCarpentryPreview;
-const canopyMode=new URLSearchParams(location.search).get('trees');
-const lakeCastParam=new URLSearchParams(location.search).get('lakeResidents');
+const canopyMode=launchParams.get('trees');
+const lakeCastParam=launchParams.get('lakeResidents');
 const useLakeResidents=['previous','unfit','prior-face'].includes(lakeCastParam)?lakeCastParam:lakeCastParam!=='legacy';
-const lakeInnDetail=showLakeInnDetail(natureMode,new URLSearchParams(location.search).get('lakeDetail'));
-const wideLakeCamera=new URLSearchParams(location.search).get('lakeCamera')==='wide';
-const readableCloseups=regionalPreview||new URLSearchParams(location.search).get('shots')==='clear';
+const lakeInnDetail=showLakeInnDetail(natureMode,launchParams.get('lakeDetail'));
+const wideLakeCamera=launchParams.get('lakeCamera')==='wide';
+const readableCloseups=regionalPreview||launchParams.get('shots')==='clear';
 const chooseCloseup=createSceneCloseups();
 const cameraFacingTrees=canopyMode==='camera'||(regionalPreview&&canopyMode!=='fixed');
 const sawaneGarden=natureMode==='sawane-garden'||regionalPreview;
@@ -187,7 +189,7 @@ const sawaneHarmony=natureMode==='sawane-harmony'||sawaneStyle;
 const sawaneComposed=(natureMode==='sawane-composed'||sawaneHarmony)&&!renderer.isSoftware;
 const sawanePaint=(natureMode==='sawane-painted'||sawaneComposed)&&!renderer.isSoftware;
 const naturePreview=natureMode==='polish'||natureMode==='craft'||natureMode==='cards'||natureScenery;
-const frameProbe=new URLSearchParams(location.search).get('qa')==='1'?[]:null;
+const frameProbe=launchParams.get('qa')==='1'?[]:null;
 const heroDefault='3d',keepLegacyEyes=false;
 let initial3d=heroDefault==='3d'?loadHizuki3D(renderer.isSoftware,keepLegacyEyes).catch(()=>null):null;
 const regionalWillow=regionalPreview&&!renderer.isSoftware?new T.TextureLoader()
@@ -437,7 +439,7 @@ function startCombat(event){
  const target=event.minGap?encounterRetreat(hero,event.center??event,event.minGap,walkCombatGround):hero;
  const moved=Math.hypot(target.x-hero.x,target.z-hero.z)>.035;
  if(moved)event={...event,originalPosition:before};
- const directional=Boolean(debugConfig&&frameProbe&&new URLSearchParams(location.search).get('sprites')==='1');
+ const directional=Boolean(debugConfig&&frameProbe&&launchParams.get('sprites')==='1');
  const requests=(event.enemies??[event]).map(e=>prepareBattleActor(e.enemy,directional));
  const spriteTask=Promise.all(requests);
  Promise.all([warmBattle(),spriteTask,moved?walkEncounterTo(target):Promise.resolve()]).then(([,sprite])=>beginLoadedCombat(event,sprite)).catch(error=>{
@@ -853,7 +855,7 @@ function updateConnection(now,dt){
 let cinema=openingPick?'waiting':'off', cinemaClock=0,cinemaDistance=0,titleClock=0,titleFrame=-Infinity;
 const music=createMusic([$('bgm'),$('title-bgm')],()=>cinemaClock);
 const suspendButton=$('suspend'),resumeButton=$('opening-resume'),recordButton=$('write-record'),continueButton=$('opening-record');
-const browserStorage=()=>{if(debugConfig||exploreDebug||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
+const browserStorage=()=>{if(qaEntry||debugConfig||exploreDebug||tenyoPreview||boatPreview||earthPreview)return previewStorage;try{return window.localStorage;}catch{return null;}};
 // All menus and recovery actions use the joined roster, including each
 // member's own progression, arts and current vitals.
 function activeFieldParty(){
@@ -1464,7 +1466,7 @@ screen.dataset.camera='fixed';game.dataset.variant='ink';loadRegion();
 $('status').hidden=true;game.dataset.ready='true';game.dataset.elders=elderVersion;game.dataset.atmosphere=atmosphere?'on':'off';
 // Drain only after the remaining module initializers have finished.
 queueMicrotask(()=>openingLaunch.flush());
-if(tenyoPreview){const recruitQA=frameProbe&&new URLSearchParams(location.search).get('windStory')==='1';applyCheckpoint({zone:'tenyo',...(recruitQA?{x:SHIROTAE_POSITION.x,z:SHIROTAE_POSITION.z+.9,face:[0,-1]}:SHRINE_START),gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss'],...(recruitQA?{earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,lakeCrossed:true,windFlags:1,handled:['mizuchi-boss','earth-guardian']}: {})});endOpening();}
+if(tenyoPreview){const recruitQA=frameProbe&&launchParams.get('windStory')==='1';applyCheckpoint({zone:'tenyo',...(recruitQA?{x:SHIROTAE_POSITION.x,z:SHIROTAE_POSITION.z+.9,face:[0,-1]}:SHRINE_START),gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss'],...(recruitQA?{earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,lakeCrossed:true,windFlags:1,handled:['mizuchi-boss','earth-guardian']}: {})});endOpening();}
 if(earthPreview){
  const healed=earthPreview.endsWith('healed'),movie=earthPreview==='earth-repair',bond=earthPreview==='earth-bond',cave=movie||bond||earthPreview.startsWith('earth-cave'),world=earthPreview.startsWith('earth-field')||earthPreview==='earth-mine';
  const point=world?(earthPreview==='earth-mine'?{x:38,z:-12.0}:EARTH_WORLD_CRACK):healed?EARTH_CRACK_LOOK:cave?({'earth-cave-fork':{x:0,z:18.75},'earth-cave-spring':{x:10,z:7.1},'earth-cave-mine':{x:-13.7,z:12},'earth-cave-guardian':{x:0,z:-14.60},'earth-cave-empty':{x:0,z:-15.0},'earth-bond':GUARDIAN_LOOK,'earth-repair':GUARDIAN_LOOK}[earthPreview]??CLAY_START):({'earth-story':{x:1.7,z:-3.75},'earth-kilns':{x:5.9,z:-7.0}}[earthPreview]??EARTH_START);
@@ -1474,7 +1476,7 @@ if(earthPreview){
  if(bond){earthAwake=true;dialogue(EARTH_AFTER_BATTLE_PAGES,beginEarthCutaway,true);}
 }
 if(boatPreview){
- const q=new URLSearchParams(location.search),joined=frameProbe&&q.get('windStory')==='3',returning=Boolean(joined&&q.get('return')==='1');
+ const q=launchParams,joined=frameProbe&&q.get('windStory')==='3',returning=Boolean(joined&&q.get('return')==='1');
  applyCheckpoint({zone:'lake',...(returning?FAR_LOOK:WEST_DOCK),face:[returning?-1:1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,handled:['mizuchi-boss'],...(joined?{earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,lakeCrossed:true,windFlags:3,shirotaeProgress:createShirotaeProgress(),handled:['mizuchi-boss','earth-guardian']}: {})});endOpening();
 }
 let debugArenaPlan=null;
@@ -1487,7 +1489,7 @@ function renderDebugStats(state=null){
 function prepareDebugBattle(){
  const v=debugBattleStats(debugConfig);
  const qaParty=debugConfig.party===true,qaWind=debugConfig.zone==='windfield';
- const qaTengu=debugConfig.enemy==='tengu',qaPinwheel=(qaParty||qaTengu)&&new URLSearchParams(location.search).get('whiteGear')==='windPinwheel';
+ const qaTengu=debugConfig.enemy==='tengu',qaPinwheel=(qaParty||qaTengu)&&launchParams.get('whiteGear')==='windPinwheel';
  const qaEquipment=qaPinwheel?selectEquipment({...equipmentEmpty(),bag:{windPinwheel:1}},'weapon','windPinwheel','shirotae'):undefined;
  const tenguPoint=qaTengu?toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)):null;
  const point=tenguPoint??(debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
@@ -1520,7 +1522,7 @@ function prepareDebugBattle(){
   }
  }
  endOpening();
- $('debug-hud').hidden=false;$('debug-back').href=debugMenuURL(debugConfig);$('debug-retry').href=debugGameURL(debugConfig);
+ $('debug-hud').hidden=false;$('debug-back').href=debugMenuURL(debugConfig);$('debug-retry').href=debugGameURL(debugConfig,qaEntry?'qa.html':'index.html');
  $('debug-launch').hidden=false;
  const button=$('debug-launch-button');
  if(!debugArenaPlan){$('debug-launch-note').textContent='このマップに安全な戦闘位置が見つかりません。検査メニューへ戻ってください。';button.disabled=true;return;}
@@ -1538,15 +1540,15 @@ function showDebugRestart(){
 }
 if(exploreDebug){
  $('exploration-debug-hud').hidden=false;
- if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&new URLSearchParams(location.search).get('exploreStart')==='world'){
+ if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&launchParams.get('exploreStart')==='world'){
   applyCheckpoint({zone:'world',...OVERLAND_START,face:[-.36,-.933],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true});endOpening();
  }
- const windDebug=new URLSearchParams(location.search).get('exploreStart');
+ const windDebug=launchParams.get('exploreStart');
  if(!tenyoPreview&&!boatPreview&&!earthPreview&&!debugConfig&&['westwind','windseam','earthland','windfield','windbridge','windisland','windcape','windtea','windmonument','winddosojin','winddosojinisland','bridgevillage','bridgehorizon','world-bridgehorizon','bridgevillage-south','bridgevillage-north','eastport','eastport-gate','eastport-dock','eastport-plaza','eastport-shrine','eastport-shrine-top','forest-west','forest-falls','forest-sacred','forest-junction','forest-east','forest-coast-north','forest-coast-shelf'].includes(windDebug)){
   const roadPreview={'forest-coast-north':toContinuousWorld({x:265,z:44.5}),'forest-coast-shelf':toContinuousWorld({x:299,z:74.5}),'forest-west':toContinuousWorld(INNER_PORTS.forest.land),'forest-falls':toContinuousWorld(FOREST_SITES.falls),'forest-sacred':toContinuousWorld(FOREST_SITES.clearing),'forest-junction':toContinuousWorld(FOREST_SITES.junction),'forest-east':toContinuousWorld(FOREST_SITES.eastPort),'eastport':EAST_PORT_GATE.inside,'eastport-gate':EAST_PORT_GATE.back,'eastport-dock':{x:230.5,z:53.44},'eastport-plaza':EAST_PORT.plaza,'eastport-shrine':{x:223.35,z:47.25},'eastport-shrine-top':EAST_PORT_SHRINE.approach,'bridgehorizon':{x:(WIND_BRIDGE.a.x+WIND_BRIDGE.b.x)/2,z:(WIND_BRIDGE.a.z+WIND_BRIDGE.b.z)/2},'world-bridgehorizon':toContinuousWorld({x:(WIND_BRIDGE.a.x+WIND_BRIDGE.b.x)/2,z:(WIND_BRIDGE.a.z+WIND_BRIDGE.b.z)/2}),'bridgevillage':{x:186.6,z:118.2},'bridgevillage-south':VILLAGE_GATES.southReturn,'bridgevillage-north':VILLAGE_GATES.northInside,'windcape':{x:181.1,z:154.7},'windtea':VILLAGE_GATES.southReturn,'windmonument':{x:189.5,z:109.1},'winddosojin':WIND_DOSOJIN[0].approach,'winddosojinisland':WIND_DOSOJIN[1].approach}[windDebug];
-  const qaDoor=frameProbe&&['bridgevillage','eastport'].includes(windDebug)?roomExteriorPoint(windDebug==='eastport'?'east-port':'bridge-village',new URLSearchParams(location.search).get('roomDoor')):null;
-  const qaWindFlags=windDebug.startsWith('forest-')?31:frameProbe&&Number(new URLSearchParams(location.search).get('windStory'))||0;
-  const qaNpc=frameProbe&&windDebug==='bridgevillage'?new URLSearchParams(location.search).get('npc'):null;
+  const qaDoor=frameProbe&&['bridgevillage','eastport'].includes(windDebug)?roomExteriorPoint(windDebug==='eastport'?'east-port':'bridge-village',launchParams.get('roomDoor')):null;
+  const qaWindFlags=windDebug.startsWith('forest-')?31:frameProbe&&Number(launchParams.get('windStory'))||0;
+  const qaNpc=frameProbe&&windDebug==='bridgevillage'?launchParams.get('npc'):null;
   const qaNear=qaNpc==='cloth'?{x:190.2,z:120.35}:qaNpc==='keeper'?{x:192.1,z:111.25}:null;
   const p=qaDoor??qaNear??roadPreview??(windDebug==='westwind'?EARTH_NEXT_RETURN:windDebug==='windseam'?WIND_JOIN_START:windDebug==='earthland'?WIND_LOCAL_BACK:windDebug==='windbridge'?VILLAGE_GATES.northReturn:windDebug==='windisland'?EAST_PORT_GATE.back:WIND_START);
   applyCheckpoint({zone:['eastport','eastport-dock','eastport-plaza','eastport-shrine','eastport-shrine-top'].includes(windDebug)?'east-port':windDebug==='bridgevillage'||windDebug==='bridgevillage-north'||windDebug==='windmonument'?'bridge-village':(windDebug==='westwind'||windDebug==='world-bridgehorizon'||windDebug.startsWith('forest-'))?'world':windDebug==='earthland'?'earthland':'windfield',...p,face:qaNear?[0,-1]:(windDebug==='earthland'||windDebug.startsWith('winddosojin'))?[0,-1]:windDebug==='windcape'?[0,-1]:windDebug==='windmonument'?[-1,0]:windDebug==='windtea'?[.8,-.6]:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100,...(windDebug.startsWith('forest-')?{innerVesselDock:'forest'}:{}),...([1,3,7,15,31].includes(qaWindFlags)?{windFlags:qaWindFlags,...(qaWindFlags&2?{shirotaeProgress:createShirotaeProgress()}: {}),...(qaWindFlags&8?{handled:['mizuchi-boss','earth-guardian','wind-tengu']}: {})}:{})});endOpening();

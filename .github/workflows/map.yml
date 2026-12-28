@@ -39,7 +39,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
-          path: dist
+          path: dist-release
   world-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

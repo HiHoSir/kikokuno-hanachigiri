@@ -1,6 +1,6 @@
 import {PARAMETER_NAMES,parameterText} from './parameter-labels.mjs?v=statNames1';
 import {ENEMIES} from './opening-encounters.mjs?v=frontageFix1';
-import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=frontageFix1';
+import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=releaseSplit1';
 import {setRubyText} from './furigana.mjs?v=sawaneQuality1';
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
 p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');
@@ -32,7 +32,7 @@ function render(){
  dl($('debug-enemy-stats'),[[PARAMETER_NAMES.hp,enemy.hp],[PARAMETER_NAMES.atk,enemy.atk],[PARAMETER_NAMES.def,enemy.def],[PARAMETER_NAMES.speed,enemy.speed],['技',enemy.mp],['術力',enemy.spellPower],['行動',enemy.actions.map(([a])=>a.name).join('／')||'通常攻撃'],['心',heartGain],['両',moneyGain],['回避率',percent(foeDodge)],['表示高',displayHeight===null?'3D固有':displayHeight.toFixed(2)]]);
  dl($('debug-hero-stats'),[['段位',hero.level],[PARAMETER_NAMES.hp,hero.hp],['技',hero.mp],[PARAMETER_NAMES.atk,hero.atk],[PARAMETER_NAMES.def,hero.def],[PARAMETER_NAMES.speed,hero.speed],['術力',hero.spellPower],['回避率',percent(heroDodge)],['モデル高','1.58']]);
  $('debug-rate').textContent='心の数 '+heart+'　次の段まで '+(hero.next??'上限')+(enemy.shell?'　甲羅に引っ込むターンあり':'');
- $('debug-start').href=debugGameURL(config);
+ $('debug-start').href=debugGameURL(config,document.documentElement.dataset.releaseMode==='qa'?'qa.html':'index.html');
 }
 rank.onchange=()=>{if(rank.value.trim()===''){render();return;}config={...config,rank:Math.max(1,Math.min(99,Math.trunc(Number(rank.value))||1))};if(config.rank===99)config.promotion=false;render()};
 promotion.onchange=()=>{config={...config,promotion:promotion.checked&&config.rank<99};render()};
