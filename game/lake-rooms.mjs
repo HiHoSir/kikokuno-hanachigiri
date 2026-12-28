@@ -85,7 +85,7 @@ export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,ins
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
   const url=new URL('./runtime/lake-interior-3d/',import.meta.url),parentParams=launchMode(doc.defaultView.location.search,doc.documentElement.dataset.releaseMode).params;
-  url.searchParams.set('live','lake');url.searchParams.set('v','flowerStorm1');
+  url.searchParams.set('live','lake');url.searchParams.set('v','flowerStorm2');
   if(parentParams.get('graphics')==='balanced')url.searchParams.set('graphics','balanced');
   if(parentParams.has('qa')){
    url.searchParams.set('qa','1');const roomView=parentParams.get('roomView');

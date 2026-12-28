@@ -1,6 +1,6 @@
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=frontageFix1';
 import {toContinuousWorld} from './wind-field-model.mjs?v=frontageFix1';
-import {DEBUG_ZONES} from './debug-battle.mjs?v=flowerStorm1';
+import {DEBUG_ZONES} from './debug-battle.mjs?v=flowerStorm2';
 import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=elementAffinity1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=elementAffinity1';
 import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=elementAffinity1';

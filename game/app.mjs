@@ -8,7 +8,7 @@ import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,windTenguAf
 import {mountWindBondScene} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=flowerStorm1';
-import {mountShirotae} from './tenyo-shirotae.mjs?v=shikigamiRide1';
+import {mountShirotae,SHIROTAE_MODEL} from './tenyo-shirotae.mjs?v=shikigamiRide1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=flowerStorm1';
@@ -33,8 +33,8 @@ import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migr
 import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=flowerStorm1';
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=flowerStorm1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=battleCameraOriginal1';
-import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=flowerStorm1';
-import {debugBattleArena} from './debug-arena.mjs?v=flowerStorm1';
+import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=flowerStorm2';
+import {debugBattleArena} from './debug-arena.mjs?v=flowerStorm2';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=flowerStorm1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=elementAffinity1';
@@ -70,15 +70,15 @@ import {fieldRecovery} from './field-recovery.mjs?v=flowerStorm1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=parameterLabels2';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=flowerStorm1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=frontageFix1';
-import {createLakeRooms} from './lake-rooms.mjs?v=flowerStorm1';
+import {createLakeRooms} from './lake-rooms.mjs?v=flowerStorm2';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=flowerStorm1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=frontageFix1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=flowerStorm1';
 import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=flowerStorm1';
 import {createBattleClock} from './runtime/combat-lab/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=flowerStorm1';
-import {flowerStormCue} from './flower-storm-fx.mjs?v=flowerStorm1';
-import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=flowerStorm1';
+import {flowerStormCue} from './flower-storm-fx.mjs?v=flowerStorm2';
+import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=flowerStorm2';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemyScale1';
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleCameraOriginal1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=frontageFix1';
@@ -131,7 +131,7 @@ import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flas
 import {ambience} from './ambience.mjs?v=audioToggle1';
 import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
 import {spawn,step} from './world.mjs?v=sawaneQuality1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=flowerStorm1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=flowerStorm2';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 const updateFieldCompass=createFieldCompass($('field-compass'));
@@ -158,7 +158,7 @@ const debugConfig=readDebugConfig(launchParams);
 const exploreDebug=readExploreDebug(launchParams);
 const enableRandomEncounters=randomEncountersEnabled(launchParams);
 if(exploreDebug)game.dataset.exploreDebug='no-encounters';
-if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=flowerStorm1');
+if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=flowerStorm2');
 if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
 const boatPreview=launchParams.get('preview')==='boat';
 const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(launchParams.get('preview'))?launchParams.get('preview'):null;
@@ -2074,6 +2074,15 @@ function frame(now){
  game.dataset.yaw=viewYaw.toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  const paceWind=(zone==='windfield'||zone==='world'&&inWindRegion(hero))&&!skirmish;if(!paceWind)windPacer.reset();
  if(!paceWind||windPacer.ready()){if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);if(paceWind){windPacer.submitted();if(frameProbe)game.dataset.windDrawn=String((Number(game.dataset.windDrawn)||0)+1);}}
+ // Protect current party positions using the existing shared screen-space
+ // subject projection. This does not alter either pose or the battle camera.
+ if(brushFrame?.storm){
+  const partySubjects=[
+   skirmish.state.hizuki>0&&hero3d.root.visible?{...hero3d.root.position,height:1.73,radius:.43}:null,
+   skirmish.state.white>0&&partyRig?.root.visible?{...partyRig.root.position,height:SHIROTAE_MODEL.height+.13,radius:.36}:null
+  ].filter(Boolean);
+  brushFrame.storm.allies=partySubjects;brushFrame.storm.inspect=Boolean(frameProbe);
+ }
  const fxPainted=leapBrush.paint(brushFrame,cam);
  if(frameProbe){
   game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';

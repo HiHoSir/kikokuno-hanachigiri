@@ -61,5 +61,5 @@ export function debugBattleRolls(config,hero,enemy,random=Math.random){
  };
 }
 const params=c=>new URLSearchParams({enemy:c.enemy,rank:String(c.rank),roll:c.roll,foeArt:c.foeArt??'normal',promotion:c.promotion?'1':'0',...(c.second?{second:c.second}:{}),...(c.party?{party:'1'}:{})});
-export const debugMenuURL=c=>'./debug.html?'+params(c)+'&v=enemy3dFormation1';
-export const debugGameURL=(c,entry='index.html')=>'./'+(entry==='qa.html'?'qa.html':'index.html')+'?debug=1&'+params(c)+'&v=releaseSplit1';
+export const debugMenuURL=c=>'./debug.html?'+params(c)+'&v=flowerStorm2';
+export const debugGameURL=(c,entry='index.html')=>'./'+(entry==='qa.html'?'qa.html':'index.html')+'?debug=1&'+params(c)+'&v=flowerStorm2';

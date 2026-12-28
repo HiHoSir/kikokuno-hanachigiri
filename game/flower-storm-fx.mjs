@@ -4,12 +4,50 @@ const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const smooth=n=>{const t=clamp(n);return t*t*(3-2*t);};
 const rnd=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);};
 export const STORM_START=-450,STORM_END=560;
+// The whole textured sprite, not just its center, must stay out of the
+// projected party envelopes. Fade individuals before they reach a hero;
+// never erase a character-shaped hole in the rendered effect.
+function spriteExtent(p,aspect){
+ const hw=p.size*(p.flip??1)/2,hh=p.size*aspect/2,c=Math.abs(Math.cos(p.angle)),s=Math.abs(Math.sin(p.angle));
+ return {rx:hw*c+hh*s+2,ry:hw*s+hh*c+2};
+}
+function guardGap(x,y,rx,ry,g){
+ const dx=Math.max(g.left-x-rx,x-rx-g.right),dy=Math.max(g.top-y-ry,y-ry-g.bottom);
+ return Math.max(dx,dy);
+}
+function keepPetal(p,guards){
+ const {rx,ry}=spriteExtent(p,1);
+ const gap=Math.min(...guards.map(g=>guardGap(p.x,p.y,rx,ry,g)));
+ return {...p,alpha:p.alpha*smooth(gap/12)};
+}
+function fitStroke(p,guards,w,h,aspect){
+ if(!guards.length)return p;
+ // Candidate centers at the edges of each protected subject plus the
+ // rotated sprite's full extents. Preserve size if there is nearby room;
+ // otherwise choose a smaller whole brush stroke in the enemy-side gap.
+ const unit=Math.min(w,h);
+ let best=null,cost=Infinity;
+ for(const turn of [0,-.85,.85])for(const scale of [1,.82,.64,.48,.35,.25]){
+  const q={...p,size:p.size*scale,angle:p.angle+turn},{rx,ry}=spriteExtent(q,aspect);
+  if(rx*2>w||ry*2>h)continue;
+  const xs=[p.x,...guards.flatMap(g=>[g.left-rx-3,g.right+rx+3])];
+  const ys=[p.y,...guards.flatMap(g=>[g.top-ry-3,g.bottom+ry+3])];
+  for(const cx of xs)for(const cy of ys){
+   const x=clamp(cx,rx,w-rx),y=clamp(cy,ry,h-ry);
+   if(guards.some(g=>guardGap(x,y,rx,ry,g)<1))continue;
+   const score=Math.hypot(x-p.x,y-p.y)+(1-scale)*unit*.22+Math.abs(turn)*unit*.045;
+   if(score<cost){cost=score;best={...q,x,y};}
+  }
+ }
+ return best;
+}
+
 export function flowerStormCue(state,age){
  if(state.mode!=='heroCast'||state.heroArt!=='flowerStorm'||age<STORM_START||age>=STORM_END)return null;
  const indices=state.acted?state.hitEnemyIndices??[]:state.enemies?state.enemies.flatMap((e,i)=>e.hp>0?[i]:[]):state.enemy>0?[0]:[];
  return indices.length?{age,indices}:null;
 }
-export function flowerStormLayout({age,points,source,w,h,reduced=false}){
+export function flowerStormLayout({age,points,source,w,h,reduced=false,guards=[],arcAspect=.42}){
  if(age<STORM_START||age>=STORM_END||!points.length)return {petals:[],strokes:[]};
  const unit=Math.min(w,h),time=clamp((age-STORM_START)/(STORM_END-STORM_START));
  const opacity=smooth((age-STORM_START)/180)*(1-smooth((age-220)/340));
@@ -40,7 +78,7 @@ export function flowerStormLayout({age,points,source,w,h,reduced=false}){
    size,angle:theta+v*2.3+(reduced?0:time*5*(i%2?-1:1)),alpha:opacity*(.57+.39*r),sprite:i%4,
    flip:.48+.52*Math.abs(Math.cos(theta*1.25))};
  });
- return {strokes,petals};
+ return guards.length?{strokes:strokes.map(p=>fitStroke(p,guards,w,h,arcAspect)).filter(Boolean),petals:petals.map(p=>keepPetal(p,guards))}:{strokes,petals};
 }
 export function createFlowerStormPainter(){
  // Preload two small compressed textures once. No fetch on the attack frame.
@@ -49,9 +87,9 @@ export function createFlowerStormPainter(){
  petals.src=new URL('./assets/fx/flower-storm-petals.webp',import.meta.url).href;
  const ready=img=>img.complete&&img.naturalWidth>0;
  return (ctx,input)=>{
-  const layout=flowerStormLayout(input);
+  const layout=flowerStormLayout({...input,arcAspect:ready(arc)?arc.naturalHeight/arc.naturalWidth:.42});
   const draw=(p,img,sx,sw,sh)=>{
-   if(!ready(img))return;
+   if(!ready(img)||p.alpha<=0)return;
    const h=p.size*sh/sw,w=p.size*(p.flip??1);
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.globalAlpha=p.alpha;
    ctx.drawImage(img,sx,0,sw,sh,-w/2,-h/2,w,h);ctx.restore();

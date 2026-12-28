@@ -3,7 +3,7 @@ import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTa
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
 import {roomLootTarget} from '../../exploration-loot.mjs?v=flowerStorm1';
 import * as T from '../../assets/three.mjs';
-import {loadHizuki3D} from '../../hizuki-3d.mjs?v=flowerStorm1';
+import {loadHizuki3D} from '../../hizuki-3d.mjs?v=flowerStorm2';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=partyPolish1';
 import {buildLakeside} from '../../lakeside-scene.mjs?v=flowerStorm1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';

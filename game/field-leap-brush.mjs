@@ -1,7 +1,8 @@
 // Fight FX for the single C2 attack. Trail follows the physical tip while the
 // brush flecks are projected from a fixed point beside the foe at contact.
 import * as T from './assets/three.mjs';
-import {createFlowerStormPainter} from './flower-storm-fx.mjs?v=flowerStorm1';
+import {dialogueSubjectBounds} from './dialogue-ui.mjs?v=battleCameraOriginal1';
+import {createFlowerStormPainter} from './flower-storm-fx.mjs?v=flowerStorm2';
 import {paintOchrePetal,drawMotionEffect} from './runtime/combat-lab/motion-effects.mjs?v=partyPolish1';
 const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
@@ -88,7 +89,7 @@ export function createLeapBrush(canvas){
   const cue=frame?.cue,hit=cue?.hit>0&&frame?.contact;
   const critical=frame?.criticalCue&&frame?.criticalTips?.length>=3;
   if(!cue||(!hit&&!critical&&cue.slash<=0&&!frame?.art&&!frame?.paper&&!frame?.storm)){
-   if(last){canvas.hidden=true;last=false;}
+   if(last){canvas.hidden=true;last=false;if(canvas.dataset.stormGuards)delete canvas.dataset.stormGuards;}
    return false;
   }
   canvas.hidden=false;last=true;
@@ -115,7 +116,11 @@ export function createLeapBrush(canvas){
   if(frame.paper?.from&&frame.paper?.to){
    drawMotionEffect(ctx,'paper',frame.paper.age,project(frame.paper.from),project(frame.paper.to),frame.reduced,{tint:frame.paper.tint,scale:clamp(size/31,.82,1.15),noGlow:true,skipImpact:true});
   }
-  if(frame.storm)paintStorm(ctx,{age:frame.storm.age,points:frame.storm.points.map(project),source:project(frame.storm.source),w,h,reduced:frame.reduced});
+  if(frame.storm){
+   const guards=(frame.storm.allies??[]).map(p=>dialogueSubjectBounds(camera,p,{width:w,height:h},v)).filter(Boolean);
+   paintStorm(ctx,{age:frame.storm.age,points:frame.storm.points.map(project),source:project(frame.storm.source),w,h,reduced:frame.reduced,guards});
+   if(frame.storm.inspect)canvas.dataset.stormGuards=JSON.stringify(guards);
+  }else if(canvas.dataset.stormGuards)delete canvas.dataset.stormGuards;
   if(frame.art){
    const [x,y]=project(frame.art.at),t=clamp(frame.art.age/560),heal=['heal','ally-heal'].includes(frame.art.kind),def=['guard','charge'].includes(frame.art.kind);
    const alpha=(1-t)*.88,r=size*(.55+t*1.25),color=artEffectColor(frame.art.kind,frame.art.tint);

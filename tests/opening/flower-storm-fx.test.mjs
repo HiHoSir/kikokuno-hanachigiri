@@ -27,3 +27,22 @@ test('offscreen opponent positions keep the visible gust inside the viewport wit
  assert.ok(out.strokes.every(p=>p.x>=393*.2&&p.x<=393*.78));
  assert.ok(out.petals.some(p=>p.x>0&&p.x<393&&p.y>0&&p.y<852));
 });
+test('storm sprites avoid every protected ally rectangle while keeping an expressive gust',()=>{
+ const guards=[
+  {left:36,right:172,top:278,bottom:618},
+  {left:116,right:254,top:285,bottom:644}
+ ];
+ const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+ for(const age of [-180,0,180,380]){
+  const frame=fx.flowerStormLayout({age,points:[[305,387],[440,375]],source:[110,425],w:393,h:852,guards});
+  assert.ok(frame.strokes.length>0,'at least one brush arc remains');
+  assert.ok(frame.petals.filter(p=>p.alpha>.1).length>=8,'visible petals remain');
+  for(const [sprites,aspect] of [[frame.strokes,.42],[frame.petals,1]]){
+   for(const p of sprites.filter(p=>p.alpha>0)){
+    const w=p.size*(p.flip??1)/2,h=p.size*aspect/2,c=Math.abs(Math.cos(p.angle)),s=Math.abs(Math.sin(p.angle));
+    const rx=w*c+h*s,ry=w*s+h*c,b={left:p.x-rx,right:p.x+rx,top:p.y-ry,bottom:p.y+ry};
+    assert.ok(!guards.some(g=>overlap(b,g)),JSON.stringify({p,b,guards}));
+   }
+  }
+ }
+});

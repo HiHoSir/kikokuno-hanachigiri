@@ -40,7 +40,23 @@ try{
   await page.waitForFunction(()=>document.querySelector('#game').dataset.flowerStorm==='2'&&document.querySelector('#game').dataset.encounterState==='heroCast',{},{timeout:120000});
   // Wait for actual painted alpha and the hit frame; use a short screenshot
   // capture while the existing canvas still contains the storm effect.
-  await page.waitForFunction(()=>{let g=document.querySelector('#game'),c=document.querySelector('#leap-brush');if(g.dataset.flowerStorm!=='2'||c.hidden)return false;const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<a.length;i+=64)if(a[i]>36)n++;return n>25;},{},{timeout:120000});
+  const painted=await (await page.waitForFunction(()=>{
+   const g=document.querySelector('#game'),c=document.querySelector('#leap-brush');
+   if(g.dataset.flowerStorm!=='2'||c.hidden||!c.dataset.stormGuards)return false;
+   const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   let n=0;for(let i=3;i<a.length;i+=64)if(a[i]>36)n++;
+   if(n<=25)return false;
+   const guards=JSON.parse(c.dataset.stormGuards),sx=c.width/c.clientWidth,sy=c.height/c.clientHeight;
+   let overlap=0;
+   for(const r of guards){
+    const x0=Math.max(0,Math.ceil(r.left*sx)),x1=Math.min(c.width,Math.floor(r.right*sx));
+    const y0=Math.max(0,Math.ceil(r.top*sy)),y1=Math.min(c.height,Math.floor(r.bottom*sy));
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(a[(y*c.width+x)*4+3]>0)overlap++;
+   }
+   return {guards:guards.length,overlap,visiblePixels:n,bounds:guards};
+  },{},{timeout:120000})).jsonValue();
+  assert.equal(painted.guards,2);assert.equal(painted.overlap,0);
+  console.log(orientation,'protected sprite pixels',painted);
   await page.screenshot({path:'test-results/'+engine+'-flower-storm-'+orientation+'.png'});
   await page.waitForFunction(()=>document.querySelector('#game').dataset.flowerStorm==='0'&&document.querySelector('#leap-brush').hidden,{},{timeout:120000});
   await waitReady();
