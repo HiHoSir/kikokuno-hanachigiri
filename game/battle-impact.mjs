@@ -1,10 +1,14 @@
-import {enemyArtAttacks} from './combat-arts.mjs?v=gearExplore1';
+import {enemyArtAttacks} from './combat-arts.mjs?v=tsukumo1';
 // Start from the approved trial's 8% evasion rate. Speed difference matters,
 // but even a fast opponent cannot turn a fight into repeated empty turns.
 export function evasionChance(attacker,defender){
  if(defender?.boss)return 0; // Large guardian bodies do not sidestep.
  const a=Number.isFinite(attacker?.speed)?attacker.speed:13,d=Number.isFinite(defender?.speed)?defender.speed:13;
- return Math.max(.03,Math.min(.13,.08+(d-a)*.003));
+ // Explicit enemy traits can opt into a wider evasion band. Keep ordinary
+ // enemies and allies on the original 3–13% band.
+ const bonus=Number.isFinite(defender?.evasionBonus)?defender.evasionBonus:0;
+ const cap=Math.max(.03,Math.min(.5,Number.isFinite(defender?.evasionCap)?defender.evasionCap:.13));
+ return Math.max(.03,Math.min(cap,.08+(d-a)*.003+bonus));
 }
 export const rollBattleEvasion=(attacker,defender,random=Math.random)=>random()<evasionChance(attacker,defender);
 export const BATTLE_SE=Object.freeze({

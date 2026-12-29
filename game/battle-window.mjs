@@ -1,8 +1,9 @@
-import {HERO_ARTS} from './combat-arts.mjs?v=gearExplore1';
+import {HERO_ARTS} from './combat-arts.mjs?v=tsukumo1';
 // Short action calls are presented before contact. Result text takes over at impact.
 export function battleCall(state,elapsed=Infinity){
  if(state.acted)return null;
  const {mode,setup}=state;
+ if(state.extraAttack&&['attack','paper'].includes(mode))return {side:'ally',text:'九十九神が力を貸した！ 追い撃ち！'};
  if(mode==='attack')return {side:'ally',text:'緋月の攻撃！'};
  if(setup?.white&&mode==='paper')return {side:'ally',text:'白妙の式神！'};
  if(setup?.white&&mode==='spell')return {side:'ally',text:state.whiteArt==='whiteHeal'?'白妙の回復術！':'白妙の風の術！'};
@@ -23,7 +24,7 @@ export function battleCall(state,elapsed=Infinity){
 
 export const ENEMY_ANTICIPATION=240;
 export const CRITICAL_CHANCE=.025;
-export const rollBattleCritical=(random=Math.random)=>random()<CRITICAL_CHANCE;
+export const rollBattleCritical=(random=Math.random,chance=CRITICAL_CHANCE)=>random()<chance;
 
 // Let the result settle before handing the turn over, without moving the impact.
 export function addBattleBreathingRoom(timing){

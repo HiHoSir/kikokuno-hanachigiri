@@ -1,12 +1,12 @@
-import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=localFences1';
-import {toContinuousWorld} from './wind-field-model.mjs?v=localFences1';
-import {DEBUG_ZONES} from './debug-battle.mjs?v=yokaiTwoMetres1';
-import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=yokaiTwoMetres1';
+import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=tsukumo1';
+import {toContinuousWorld} from './wind-field-model.mjs?v=tsukumo1';
+import {DEBUG_ZONES} from './debug-battle.mjs?v=tsukumo1';
+import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=tsukumo1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
 import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=yokaiTwoMetres1';
 import {foothillEncounterSite} from './random-foothill.mjs?v=yokaiTwoMetres1';
 import {overlandEncounterSite} from './overland-encounters.mjs?v=yokaiTwoMetres1';
-import {clayEncounterSite} from './clay-dungeon.mjs?v=yokaiTwoMetres1';
+import {clayEncounterSite} from './clay-dungeon.mjs?v=tsukumo1';
 import {FIELD_ROAD,fieldWalkable} from './northeast-field.mjs?v=localFences1';
 import {OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,overlandWalkable} from './overland.mjs?v=localFences1';
 import {CLAY_ROUTES} from './clay-layout.mjs?v=caveNetwork1';
@@ -15,6 +15,7 @@ import {MIZUCHI_POOL,MIZUCHI_LOOK} from './lakeside.mjs?v=localFences1';
 import {MIZUCHI_BOSS} from './mizuchi-story.mjs?v=mizuchiBoss1';
 export function debugBattleArena(id,stage,second=null){
  const zone=DEBUG_ZONES[id];
+ if(id==='warajiSpirit'){const a=debugBattleArena('weasel',stage);return a?{...a,event:{...a.event,id:'debug-warajiSpirit',enemy:id,repeatable:false}}:null;}
  if(zone==='windfield'){
   const known={weasel:[188,137,1,0,0],windWoman:[188,137,1,0,.6],gecko:[188,138,-1,0,0],kite:[188,138,-1,0,.6],hermit:[188,146,Math.SQRT1_2,Math.SQRT1_2,.6]};
   if(id==='bell'&&!second){

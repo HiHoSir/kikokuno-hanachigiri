@@ -1,6 +1,6 @@
 import {elementalDamage,affinityNotice,incomingElementalDamage} from '../../element-affinity.mjs?v=elementAffinity1';
 import {ITEM_DEFS,recoveryHP,canUseItem,useRecoveryItem,consumeItem,migrateInventory} from '../../inventory.mjs?v=gearExplore1';
-import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=gearExplore1';
+import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=tsukumo1';
 import {whiteRankLength} from './white-rank-data.mjs';
 import {rankUpAfter,rankUpLength} from './rank-up-timing.mjs';
 import {whiteGuardLength,whiteGuardHitAt,whiteGuardDamage} from './white-guard-timing.mjs';
@@ -163,23 +163,23 @@ function enemyTurn(s,now,index){
  const dodged=Boolean(mode==='enemy'&&enemyArtAttacks(enemyAction)&&enemyAction?.kind!=='spell'&&s.setup?.rollEvasion?.(s.setup.enemy,hasWhite(s)?statsFor(s,enemyTarget):s.setup.hero));
  return syncEnemy({...s,mode,phaseAt:now,enemyTarget,acted:false,dodged,log,enemyAction,enemyGuard:false,enemyGuardFactor:.55,enemyBarrier:false});
 }
-function nextAlly(s,i,now){
+function nextAlly(s,i,now,extraAttack=false){
  while(i<party.length&&(!s.queue[i]||s[party[i]]<=0))i++;
- if(i>=party.length)return enemyTurn(s,now);
+ if(i>=party.length)return enemyTurn({...s,extraAttack:false},now);
  const command=s.queue[i],actor=party[i];
  if(hasFormation(s)&&offensive(command))s=projectEnemy(syncEnemy(s),actingEnemyIndex(s,s.queueEnemyTargets[i]));
  const heroArt=s.setup&&i===0?HERO_ARTS[command]:null,whiteArt=hasWhite(s)&&i===1?WHITE_ARTS[command]:null;
  const strike=heroArt?strikes.heroCast:whiteArt?strikes.spell:strikes[command],item=isItem(command);
  const physical=command==='attack'||hasWhite(s)&&command==='paper';
- const critical=physical&&(hasWhite(s)?s.setup?.rollCritical?.(statsFor(s,actor),s.setup.enemy):s.setup?.rollCritical?.())===true;
+ const critical=physical&&s.setup?.rollCritical?.(statsFor(s,actor),s.setup.enemy)===true;
  const dodged=Boolean(physical&&!critical&&(s.setup?.rollEvasion?.(hasWhite(s)?statsFor(s,actor):s.setup.hero,s.setup.enemy)||(s[dazzleKey(actor)]>0&&(s.setup?.rollEnemyAction??Math.random)()<.25)));
- return {...s,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
+ return {...s,extraAttack,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
   log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が'+ITEM_DEFS[itemId(command)].name+'を取り出した。':'が防御に構えた。')};
 }
 const victoryLog=s=>(hasFormation(s)?formationNames(s):s.setup?.enemy.name??'土鈴の番人')+'は改心した。';
 function won(s,now){
  const rankActor=party.includes(s.rankTrial)&&s[s.rankTrial]>0?s.rankTrial:'';
- return {...s,...(hasFormation(s)?{queueEnemyTargets:[null,null]}:{}),mode:rankActor?'celebrate':'win',rankActor,rankTrial:'',victoryAt:now,phaseAt:now,
+ return {...s,...(hasFormation(s)?{queueEnemyTargets:[null,null]}:{}),mode:rankActor?'celebrate':'win',extraAttack:false,rankActor,rankTrial:'',victoryAt:now,phaseAt:now,
   log:victoryLog(s),picker:'',queue:[null,null],enemyTarget:'',...(hasWhite(s)?{queueTargets:[null,null]}:{})};
 }
 
@@ -335,7 +335,14 @@ export function dispatch(s,event,now){
  if(s.mode==='approach')return {...s,position:8,mode:'enter',phaseAt:now,log:'何かが道をふさいだ。'};
  if(s.mode==='enter')return nextInput(s,now,battleOpeningLog(s));
  if(s.mode==='leave')return {...start(s.originBiome),rankTrial:s.rankTrial,position:8,returnLog:s.returnLog,...(s.setup?{fieldResult:{outcome:s.exitResult,hp:s.hizuki,mp:s.mp,...(hasFormation(s)?{enemyIds:s.exitResult==='win'?s.enemies.map(e=>e.id):[]}:{}),...(hasWhite(s)?{white:{hp:s.white,mp:s.whiteMP}}:{}),...(Object.hasOwn(s.setup.vitals,'items')?{items:s.items}:{}),...(s.inventory?{inventory:s.inventory}:{})}}:{})};
- if(strike||s.mode==='prepareGuard'||s.mode==='useItem')return allEnemiesDefeated(s)?won(s,now):nextAlly(s,s.queueIndex+1,now);
+ if(strike||s.mode==='prepareGuard'||s.mode==='useItem'){
+  if(allEnemiesDefeated(s))return won(s,now);
+  const actor=party[s.queueIndex],chance=statsFor(s,actor)?.extraAttackChance??0;
+  if(!s.extraAttack&&['attack','paper'].includes(s.mode)&&chance>0&&(s.setup?.rollExtraAttack??Math.random)()<chance){
+   return nextAlly(s,s.queueIndex,now,true);
+  }
+  return nextAlly(s,s.queueIndex+1,now);
+ }
  return endEnemy(s,now);
 }
 export const phase=(s,now)=>Math.min(1,Math.max(0,(now-s.phaseAt)/timeFor(s)));

@@ -1,6 +1,6 @@
 import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=localFences1';
-import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=localFences1';
+import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=tsukumo1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';
@@ -16,7 +16,7 @@ import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=localFences1';
 import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=localFences1';
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=npcShared1';
 import {addLakesidePier} from './lakeside-pier.mjs?v=localFences1';
-import {placeShopSigns} from './shop-signs.mjs?v=rareGear1';
+import {placeShopSigns} from './shop-signs.mjs?v=tsukumo1';
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';

@@ -7,7 +7,7 @@ import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
-import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,FOREST_WATER_ROCKS,FOREST_SHRINE_LANTERN,forestBridgeHeight,forestStreamAt} from './forest-region.mjs?v=localFences1';
+import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,FOREST_WATER_ROCKS,FOREST_SHRINE_LANTERN,FOREST_WARAJI,forestBridgeHeight,forestStreamAt} from './forest-region.mjs?v=tsukumo1';
 const C=x=>new T.Color(x),quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),wood);m.name=name;return m;};
@@ -81,6 +81,45 @@ export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,uncon
  const {x:lx,z:lz,width,depth}=FOREST_SHRINE_LANTERN,ly=ground({x:lx,z:lz});
  box(h,lx,ly-.05,lz,width,.18,depth,0x878e76);box(h,lx,ly+.12,lz,.19,.52,.19,0x7a816e);box(h,lx,ly+.63,lz,.32,.28,.30,0x656b5f);box(h,lx,ly+.90,lz,.47,.10,.44,0x8f927b);
  const shrine=mesh(h,'forest-sacred-hokora');group.add(shrine);
+ // Foot-washing shrine: a roadside open wooden alcove, independent of the sacred tree.
+ const w=FOREST_WARAJI,at=w.shrine,wy=ground(at),hg=meshData();
+ const woodTone=0x795c3b,aged=0x9a7950;
+ box(hg,at.x,wy-.13,at.z,1.69,.25,1.26,0x777e67);
+ box(hg,at.x,wy+.10,at.z,1.48,.15,1.06,aged);
+ for(const dx of [-.64,.64])for(const dz of [-.44,.44])box(hg,at.x+dx,wy+.17,at.z+dz,.12,.96,.12,aged);
+ box(hg,at.x,wy+.23,at.z-.44,1.23,.72,.10,woodTone);
+ for(const dx of [-.61,.61])box(hg,at.x+dx,wy+.24,at.z-.19,.09,.66,.52,woodTone);
+ box(hg,at.x,wy+1.05,at.z,1.58,.13,1.14,aged);
+ for(const side of [-1,1])for(let j=0;j<9;j++){
+   const x=at.x-.89+j*.20,x2=x+.205,z=at.z+side*.73,ridge=wy+1.65,eave=wy+1.12;
+   const col=C(0x646650).multiplyScalar(.88+.14*Math.sin(j*2.7+side));
+   quad(hg,[x,eave,z],[x2,eave,z],[x2,ridge,at.z],[x,ridge,at.z],col);
+   if((j+side+10)%3!==0){
+    const t=.34+.18*Math.sin(j*1.6),z1=at.z+side*.73*t,z2=at.z+side*.73*(t+.18);
+    const y1=ridge-(ridge-eave)*t+.012,y2=ridge-(ridge-eave)*(t+.18)+.012;
+    quad(hg,[x+.035,y1,z1],[x2-.015,y1,z1],[x2-.022,y2,z2],[x+.018,y2,z2],C(0x71834a).multiplyScalar(.94+.09*Math.sin(j)));
+   }
+ }
+ box(hg,at.x,wy+1.64,at.z,1.86,.12,.16,0x776a4b);
+ rootBranch(hg,[[at.x-.62,wy+.99,at.z+.50],[at.x,wy+.90,at.z+.55],[at.x+.62,wy+.99,at.z+.50]],[.036,.045,.036],0xc0a572);
+ for(const dx of [-.30,0,.30]){const x=at.x+dx,z=at.z+.54;
+  quad(hg,[x-.045,wy+.91,z],[x+.045,wy+.91,z],[x+.023,wy+.73,z+.03],[x-.066,wy+.73,z+.03],C(0xe7dfc6));}
+ const effigy=new T.Mesh(new T.SphereGeometry(.17,12,8),celMaterial({color:0x888c78}));effigy.scale.set(.72,1.25,.78);effigy.position.set(at.x,wy+.47,at.z-.14);group.add(effigy);
+ const head=new T.Mesh(new T.SphereGeometry(.105,12,8),celMaterial({color:0xa0a18d}));head.position.set(at.x,wy+.69,at.z-.13);group.add(head);
+ box(hg,at.x,wy+.48,at.z+.015,.23,.10,.035,0xa94d3e);
+ for(const [i,p] of w.torii.entries()){
+  const y=ground(p);box(hg,p.x,y-.06,p.z,.34,.21,.34,0x81836c);
+  box(hg,p.x,y+.11,p.z,.18,1.81,.18,woodTone);
+ }
+ const [p1,p2]=w.torii,tx=(p1.x+p2.x)/2,tz=(p1.z+p2.z)/2,ty=Math.max(ground(p1),ground(p2));
+ for(const [height,width,col] of [[1.36,.13,0x8c6847],[1.89,.19,0x665b43]]){
+  const beam=new T.Mesh(new T.BoxGeometry(.22,width,2.86),celMaterial({color:col}));beam.position.set(tx,ty+height,tz);beam.rotation.y=Math.atan2(p2.x-p1.x,p2.z-p1.z);group.add(beam);}
+ const footShrine=mesh(hg,'foot-washing-hokora');group.add(footShrine);
+ const bowl=w.basin,by=ground(bowl);
+ const basin=new T.Mesh(new T.LatheGeometry([new T.Vector2(.13,0),new T.Vector2(.46,.02),new T.Vector2(.55,.18),new T.Vector2(.51,.35),new T.Vector2(.43,.39),new T.Vector2(.31,.35),new T.Vector2(.28,.16),new T.Vector2(0,.16)],24),celMaterial({color:0x747e69}));basin.position.set(bowl.x,by-.01,bowl.z);group.add(basin);
+ const basinWater=new T.Mesh(new T.CircleGeometry(.365,32),new T.MeshPhongMaterial({color:0x699d9c,shininess:65,transparent:true,opacity:.94}));basinWater.rotation.x=-Math.PI/2;basinWater.position.set(bowl.x,by+.29,bowl.z);group.add(basinWater);
+ const dipper=new T.Mesh(new T.CylinderGeometry(.085,.074,.075,12),celMaterial({color:0xa98254}));dipper.position.set(bowl.x-.12,by+.40,bowl.z+.20);group.add(dipper);
+ const handle=new T.Mesh(new T.BoxGeometry(.38,.025,.035),dipper.material);handle.position.set(bowl.x+.075,by+.40,bowl.z+.20);group.add(handle);
  const rocks=FOREST_WATER_ROCKS.map(p=>({...p,y:ground(p)-p.sink}));
  if(rocks.length)group.add(placeLibrary(inkRockLibrary(),rocks,soft,'forest-water-rocks'));
  const sprayPool=new T.Group();sprayPool.name='forest-fall-foam';group.add(sprayPool);
@@ -90,7 +129,7 @@ export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,uncon
   m.rotation.x=-Math.PI/2;m.position.set(impact.x+(i-1)*.29,impact.y+.035,impact.z+.20);m.renderOrder=4;sprayPool.add(m);rings.push(m);
  }
 
- const clearance=createForegroundClearance([tree,shrine,bridge],{soft});
+ const clearance=createForegroundClearance([tree,shrine,bridge,footShrine],{soft});
  bindDaylightWater(scene);
  return {group,update(t,hero,cam,height){updateRegionalWater(brookMat,t,true);updateRegionalWater(fallMat,t,true);
   for(let i=0;i<rings.length;i++){const p=(t*.84+i/3)%1;rings[i].scale.setScalar(.65+p*2.35);rings[i].material.opacity=(1-p)*.43;}

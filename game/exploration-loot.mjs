@@ -1,6 +1,6 @@
-import {LOOT} from './loot-locations.mjs?v=localFences1';
+import {LOOT} from './loot-locations.mjs?v=tsukumo1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=rareGear1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=tsukumo1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};

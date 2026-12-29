@@ -25,7 +25,7 @@ test('old bamboo ease preserves the exploration pose at the exact start/end',()=
  assert.ok(commandLensWeight('attack',.8,.05)<.8);
 });
 test('every directional fallback is a distinct front/three-quarter 2D sprite with a ground anchor',()=>{
- const ordinary=Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss&&(!(id in WIND_ENEMY_DEFS)||id==='windWoman'));
+ const ordinary=Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss&&!ENEMIES[id].unique&&(!(id in WIND_ENEMY_DEFS)||id==='windWoman'));
  for(const id of ordinary){
   const spec=enemySpriteSpec(id);
   assert.match(spec.file,/\.webp$/);

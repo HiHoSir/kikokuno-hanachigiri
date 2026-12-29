@@ -60,6 +60,7 @@ export function bridgeVillageGrade(p,y,mainRoad,shore){
 }
 
 export const BRIDGE_VILLAGE_PEOPLE=Object.freeze([
+ Object.freeze({id:'wind-traveler',x:189.4,z:123.55,r:1.65,asset:'fisher-indigo',wardrobe:'inn-traveller',yaw:-.72}),
  Object.freeze({id:'bridge-pinwheel-child',x:184.8,z:116.9,r:1.65,asset:'shore-boy',wardrobe:'bridge-pinwheel-child',yaw:.38,child:true}),
  Object.freeze({id:'bridge-cloth-woman',x:190.2,z:119.4,r:1.65,asset:'dyer-rust',wardrobe:'bridge-cloth-woman',yaw:-.8}),
  Object.freeze({id:'wind-bridge-keeper',x:192.1,z:110.35,r:1.8,asset:'mill-keeper',geometryAsset:'fisher-indigo',yaw:-.65}),

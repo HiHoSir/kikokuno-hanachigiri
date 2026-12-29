@@ -6,6 +6,7 @@ import * as T from './assets/three.mjs';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {createTenguModel} from './tengu-3d.mjs?v=tenguBond1';
+import {createWarajiSpirit} from './waraji-spirit.mjs?v=tsukumo1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
@@ -23,7 +24,7 @@ const specs=Object.freeze({
  mouse:{file:'sasa-mouse-cel.webp',views:{left:'mouse-left.webp',right:'mouse-right.webp',back:'mouse-back.webp'},anchor:[.5,.968]},
 });
 const sizedSpecs=Object.freeze(Object.fromEntries(Object.entries(specs).map(([id,s])=>[id,Object.freeze({...s,...WIND_DISPLAY[id],...ENEMY_SIZES[id]})])));
-export const enemySpriteSpec=id=>sizedSpecs[id]??WIND_DISPLAY[id];
+export const enemySpriteSpec=id=>id==='warajiSpirit'?{height:1.44,shadow:[.54,.30]}:sizedSpecs[id]??WIND_DISPLAY[id];
 // Only one encounter may be active at a time (app.startCombat guards this).
 // Keep the most recent species for consecutive encounters; retire its entire
 // bank before loading another species, including when switching to a 3D boss.
@@ -67,7 +68,7 @@ export async function prepareBattleActor(kind,directional=false){
 }
 export function prepareEncounterActor(kind){
  if(cachedKind!==kind)retireBank();
- if(kind==='mizuchi'||kind==='guardian'||kind==='tengu')return Promise.resolve(null);
+ if(kind==='mizuchi'||kind==='guardian'||kind==='tengu'||kind==='warajiSpirit')return Promise.resolve(null);
  if(cachedBank)return cachedBank;
  const {file,asset,views}=enemySpriteSpec(kind);
  loader??=new T.TextureLoader();
@@ -101,6 +102,7 @@ function selectView(fx,fz,dx,dz,previous){
 }
 export function createEncounterActor(kind,tex,soft=false){
  if(tex?.modelId)return makeEnemyModel(tex,soft);
+ if(kind==='warajiSpirit')return createWarajiSpirit({soft});
  if(kind==='tengu'){const model=createTenguModel({scale:.64,soft});const shadow=makeContactShadow(.62,.36,soft);model.root.add(shadow);return {...model,faceOpponent(target){const dx=target.x-model.root.position.x,dz=target.z-model.root.position.z;model.root.rotation.y=Math.atan2(dx,dz);},update(params){model.update(params);placeContactShadow(shadow,model.root.position.x,model.root.position.z,model.root.position.y,params.groundHeight,true);shadow.material.opacity=shadow.userData.contact.baseOpacity*.45*(params.reveal??1);},dispose(){shadow.geometry.dispose();shadow.material.dispose();model.dispose();}};}
  if(kind==='guardian')return createEarthGuardian({scale:.92,soft});
  if(kind==='mizuchi'){const model=createMizuchiModel({scale:.92,soft,formId:3});return {...model,framingBounds:new T.Box3().setFromObject(model.root),update:params=>model.update({...params,mode:'battle'})};}

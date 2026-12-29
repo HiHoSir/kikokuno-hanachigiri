@@ -1,6 +1,6 @@
 // Roll once on the victory screen, then apply exactly the displayed prize
 // when the actual battle result is settled. Unique gear remains unique.
-import {grantEquipment} from './equipment.mjs?v=rareGear1';
+import {grantEquipment} from './equipment.mjs?v=tsukumo1';
 export const RARE_EQUIPMENT=Object.freeze({
  crab:Object.freeze({id:'shellCharm',chance:.04}),
  kodama:Object.freeze({id:'seedCharm',chance:.03}),
@@ -15,14 +15,15 @@ export const RARE_EQUIPMENT=Object.freeze({
  // victory yields a unique reward; subsequent encounters cannot duplicate it.
  mirrorSpirit:Object.freeze({id:'mirrorCharm',chance:1}),
  stonePrincess:Object.freeze({id:'stoneFlowerCharm',chance:1}),
- bell:Object.freeze({id:'bellCharm',chance:1})
+ bell:Object.freeze({id:'bellCharm',chance:1}),
+ warajiSpirit:Object.freeze({id:'tsukumoWaraji',chance:1})
 });
-export function rollRareEquipment(enemies,outcome,equipment,random=Math.random){
+export function rollRareEquipment(enemies,outcome,equipment,random=Math.random,multiplier=1){
  if(outcome!=='win')return [];
  const earned=[];
  for(const enemy of Array.isArray(enemies)?enemies:[enemies]){
   const r=RARE_EQUIPMENT[enemy];
-  if(r&&!equipment.bag[r.id]&&!earned.includes(r.id)&&random()<r.chance)earned.push(r.id);
+  if(r&&!equipment.bag[r.id]&&!earned.includes(r.id)&&random()<Math.min(1,r.chance*multiplier))earned.push(r.id);
  }
  return earned;
 }

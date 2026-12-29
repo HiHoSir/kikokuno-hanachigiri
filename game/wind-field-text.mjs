@@ -1,5 +1,8 @@
 // New-region labels and authored readings shared by all existing ruby UI.
 export const WIND_TEXT_RUBY=Object.freeze({
+ '長いこと大切に履いてきた草鞋があったんだ。':[['長','なが'],['いこと',''],['大切','たいせつ'],['に',''],['履','は'],['いてきた',''],['草鞋','わらじ'],['があったんだ。','']],
+ '旅の途中で脱いで一休みしてたらな。ひとりでに駆け出していきおった。':[['旅','たび'],['の',''],['途中','とちゅう'],['で',''],['脱','ぬ'],['いで',''],['一休','ひとやす'],['みしてたらな。ひとりでに',''],['駆','か'],['け',''],['出','だ'],['していきおった。','']],
+ 'あんなに元気なら、まだ休まなくてもよかったかのう。':[['あんなに',''],['元気','げんき'],['なら、まだ',''],['休','やす'],['まなくてもよかったかのう。','']],
  '橋守の村':[['橋守','はしもり'],['の',''],['村','むら']],
  '橋守の家':[['橋守','はしもり'],['の',''],['家','いえ']],
  '橋守の宿':[['橋守','はしもり'],['の',''],['宿','やど']],
@@ -80,7 +83,7 @@ export const WIND_INSPECT_PAGES=Object.freeze({
  'forest-east-port':['東の港は、まだ船を出せないようだ。']
 });
 
-import {buyShopItem} from './lake-economy.mjs?v=gearExplore1';
+import {buyShopItem} from './lake-economy.mjs?v=tsukumo1';
 import {ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
 export const WIND_TEA_PRICE=6,WIND_TEA_HP=30,WIND_TEA_MP=8;
 export const WIND_TEA_CHOICES=Object.freeze({
@@ -101,7 +104,7 @@ export const WIND_ROAD_DIALOGUES=Object.freeze({
 
  'wind-sea-overlook':[['緋月','海が見える……。風が強くなってきた。']],
  'wind-tea-host':[['茶屋の主人','いらっしゃい。歩き通しだったろう？'],['茶屋の主人','お茶と団子はいかが？','wind-tea-choice']],
- 'wind-traveler':[['旅人','風鳴き橋を渡るつもりだったんだ。'],['旅人','最近は急に強い風が吹くから、ここで少し休んでいるよ。']],
+ 'wind-traveler':[['旅人','長いこと大切に履いてきた草鞋があったんだ。'],['旅人','旅の途中で脱いで一休みしてたらな。ひとりでに駆け出していきおった。'],['旅人','あんなに元気なら、まだ休まなくてもよかったかのう。']],
  'wind-bridge-monument':[['緋月','古い石碑だ。こちらと向こう岸、村の人々が橋を架けた記録が刻まれている。']],
  'wind-bridge-keeper':[['橋守','この橋は昔、両岸の人々が力を合わせて架けたものさ。'],['橋守','今は風が荒れていてな。橋は封鎖中だ。誰も渡ることはできない。']]
 });

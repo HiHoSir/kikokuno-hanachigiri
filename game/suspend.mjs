@@ -2,26 +2,26 @@ import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} 
 import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=earthThrough1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=localFences1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=localFences1';
-import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=localFences1';
-import {restorePreservedField} from './preserved-field-save.mjs?v=localFences1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=tsukumo1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=tsukumo1';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=tsukumo1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=tsukumo1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=localFences1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=rareGear1';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=localFences1';
-import {MAX_MONEY} from './lake-economy.mjs?v=gearExplore1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=localFences1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=tsukumo1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=tsukumo1';
+import {MAX_MONEY} from './lake-economy.mjs?v=tsukumo1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=tsukumo1';
 import {canWalk} from './world.mjs?v=sawaneQuality1';
 import {fieldWalkable} from './northeast-field.mjs?v=localFences1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=localFences1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=localFences1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=localFences1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=tsukumo1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';

@@ -39,7 +39,7 @@ test('every outdoor door is reachable with small ground-to-sill step',async()=>{
 test('villagers stand outside paths and doors without duplicate ids',async()=>{
  const {BRIDGE_VILLAGE_PEOPLE}=await import('../../game/wind-village-layout.mjs');
  const {windTerrain}=await import('../../game/wind-field-model.mjs');
- assert.equal(new Set(BRIDGE_VILLAGE_PEOPLE.map(n=>n.id)).size,4);
+ assert.equal(new Set(BRIDGE_VILLAGE_PEOPLE.map(n=>n.id)).size,5);
  for(const n of BRIDGE_VILLAGE_PEOPLE){
   assert.ok(windTerrain(n.x,n.z).shore>1);
   assert.ok(plots.every(p=>Math.abs(p.x-n.x)>p.w/2+.2||Math.abs(p.z-n.z)>p.d/2+.2),n.id);

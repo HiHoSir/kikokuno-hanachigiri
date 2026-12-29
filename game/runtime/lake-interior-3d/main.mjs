@@ -1,21 +1,21 @@
 import {bindPortraitSwipe} from '../../portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
-import {roomLootTarget} from '../../exploration-loot.mjs?v=rareGear1';
+import {roomLootTarget} from '../../exploration-loot.mjs?v=tsukumo1';
 import * as T from '../../assets/three.mjs';
 import {loadHizuki3D} from '../../hizuki-3d.mjs?v=flowerStorm2';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=localFences1';
-import {buildLakeside} from '../../lakeside-scene.mjs?v=rareGear1';
+import {buildLakeside} from '../../lakeside-scene.mjs?v=tsukumo1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=localFences1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=rareGear1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=tsukumo1';
 import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=innCourtyard1';
-import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=localFences1';
-import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=localFences1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=rareGear1';
+import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=tsukumo1';
+import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=tsukumo1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=tsukumo1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=localFences1';
 import {mountInteriorParty} from './party.mjs?v=localFences1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=rareGear1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=tsukumo1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -188,7 +188,7 @@ async function boot(){
   const P=plans[current],input=talk||morning||menuPaused||serviceDialog.open?null:movementIntent(stick,pressed),from={...p};
   if(exitPending){requestAnimationFrame(tick);return;}
   if(input){
-   route=[];const [dx,dz]=sharedView?interiorWalkingInput(input.x,input.z):[cos*input.x+sin*input.z,-sin*input.x+cos*input.z],distance=dt*input.speed;
+   route=[];const [dx,dz]=sharedView?interiorWalkingInput(input.x,input.z):[cos*input.x+sin*input.z,-sin*input.x+cos*input.z],distance=dt*input.speed*(live?.bridge.readRunMultiplier?.(input.fast)??1);
    if(P){walkRoom(P,dx*distance/P.scale,dz*distance/P.scale);}else stepLake(p,dx,dz,distance,stage.obstacles);
   }else if(P&&route.length&&!talk&&!morning&&!menuPaused&&!serviceDialog.open){
    const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz),d=Math.min(len,dt*1.35/P.scale);

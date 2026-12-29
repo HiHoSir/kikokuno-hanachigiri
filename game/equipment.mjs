@@ -1,6 +1,6 @@
 import {gear} from './runtime/gear-study/shop.mjs';
-import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=localFences1';
-import {heroGrowth} from './hero-growth.mjs?v=localFences1';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=tsukumo1';
+import {heroGrowth} from './hero-growth.mjs?v=tsukumo1';
 import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=gearExplore1';
 
 // First village stock: retain the approved study's identities/bonuses, price
@@ -52,6 +52,14 @@ const genericGear=[
  ].map(([id,name,slot,bonus,price])=>hizukiGear(id,name,slot,bonus,price,WIND,{allowedActors:Object.freeze(['shirotae'])}))
 ];
 const STARTER_GEAR_BY_ACTOR=Object.freeze({hizuki:Object.freeze(starterHizuki.map(g=>g.id)),shirotae:Object.freeze(starterGear.map(g=>g.id))});
+// Unique endgame set: only equipment worn by a single actor counts.
+export const TSUKUMO_PARTS=Object.freeze({weapon:'tsukumoBlade',armor:'tsukumoArmor',hands:'tsukumoGauntlet',feet:'tsukumoWaraji'});
+const tsukumoGear=[
+ {id:TSUKUMO_PARTS.weapon,name:'九十九の太刀',slot:'weapon',bonus:78,description:'攻撃力 +78・会心率4%・九十九の契り',criticalChance:.04,allowedActors:Object.freeze(['hizuki'])},
+ {id:TSUKUMO_PARTS.armor,name:'九十九の胴当て',slot:'armor',bonus:38,description:'守備力 +38・獲得心5%増・九十九の契り',heartMultiplier:1.05},
+ {id:TSUKUMO_PARTS.hands,name:'九十九の籠手',slot:'hands',bonus:18,description:'守備力 +18・通常レアドロップ率1.15倍・九十九の契り',dropMultiplier:1.15},
+ {id:TSUKUMO_PARTS.feet,name:'九十九の草鞋',slot:'feet',bonus:6,description:'素早さ +6・緋月の走行速度10%増・九十九の契り',runMultiplier:1.10}
+].map(g=>({...g,price:null,setId:'tsukumo'}));
 const treasureGear=[
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
@@ -70,7 +78,7 @@ const treasureGear=[
  {id:'stoneFlowerCharm',name:'石花の守り石',slot:'charm',bonus:3,description:'守備力 +3・戦闘中1度だけ致命傷を体力1で耐える',price:null,rareEffect:'lastStand'},
  {id:'bellCharm',name:'風除けの鈴',slot:'charm',bonus:2,description:'守備力 +2・素早さ +2・通常遭遇が約30%減',price:null,speedBonus:2,rareEffect:'windWard'}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['lake','earth'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...starterHizuki,...genericGear,...treasureGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['lake','earth'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...starterHizuki,...genericGear,...treasureGear,...tsukumoGear].map(Object.freeze));
 export const gearGoodsForRegion=region=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(region))&&!g.excludeShopRegions?.includes(region));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
@@ -81,6 +89,11 @@ export const equipmentEmpty=()=>({bag:{},equipped:emptySlots()});
 const byId=id=>GEAR_GOODS.find(item=>item.id===id);
 const record=value=>Boolean(value&&typeof value==='object'&&!Array.isArray(value));
 export const equipmentActorSlots=(state,actor='hizuki')=>({...emptySlots(),...(actor==='hizuki'?state?.equipped:state?.partyEquipped?.[actor])});
+export const tsukumoSetCount=(state,actor='hizuki')=>Object.entries(TSUKUMO_PARTS).filter(([slot,id])=>equipmentActorSlots(state,actor)[slot]===id).length;
+const slotEffect=(state,actor,slot,key,fallback)=>byId(equipmentActorSlots(state,actor)[slot])?.[key]??fallback;
+export const equipmentHeartMultiplier=(state,actor='hizuki')=>slotEffect(state,actor,'armor','heartMultiplier',1);
+export const equipmentRareDropMultiplier=(state,activeActorIds)=>Math.max(1,...activeActorIds.map(actor=>slotEffect(state,actor,'hands','dropMultiplier',1)));
+export const equipmentRunMultiplier=(state,fast)=>fast?slotEffect(state,'hizuki','feet','runMultiplier',1):1;
 export const canEquipGear=(actor,id)=>ACTOR_IDS.includes(actor)&&Boolean(byId(id))&&(!byId(id).allowedActors||byId(id).allowedActors.includes(actor));
 function wornCount(state,id){return ACTOR_IDS.reduce((n,actor)=>n+Object.values(equipmentActorSlots(state,actor)).filter(worn=>worn===id).length,0);}
 export const equipmentAvailable=(state,id)=>Math.max(0,(state?.bag?.[id]??0)-wornCount(state,id));
@@ -189,13 +202,14 @@ export function selectEquipment(state,slot,id,actor='hizuki'){
 export function equippedActor(base,state=equipmentEmpty(),actor='hizuki'){
  const worn=equipmentActorSlots(state,actor),bonus=slot=>byId(worn[slot])?.bonus??0;
  const weaponElement=byId(worn.weapon)?.element;
- const rareEffect=byId(worn.charm)?.rareEffect;
+ const rareEffect=byId(worn.charm)?.rareEffect,criticalChance=byId(worn.weapon)?.criticalChance;
+ const extraAttackChance=tsukumoSetCount(state,actor)===4?.2:undefined;
  // Only explicitly authored resistance effects on worn equipment contribute.
  const elementDefense={};
  for(const id of Object.values(worn))for(const [element,p] of Object.entries(byId(id)?.elementDefense??{})){
   if(Number.isFinite(p)&&p>=0&&p<=100)elementDefense[element]=(elementDefense[element]??100)*p/100;
  }
- return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')+(byId(worn.charm)?.speedBonus??0),...(weaponElement?{weaponElement}:{}),...(Object.keys(elementDefense).length?{elementDefense}:{}),...(rareEffect?{rareEffect}:{})};
+ return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')+(byId(worn.charm)?.speedBonus??0),...(weaponElement?{weaponElement}:{}),...(Object.keys(elementDefense).length?{elementDefense}:{}),...(rareEffect?{rareEffect}:{}),...(criticalChance?{criticalChance}:{}),...(extraAttackChance?{extraAttackChance}:{})};
 }
 // The wind ward changes ordinary distance-based encounters, never fixed or rare discovery checks.
 export const encounterPaceMultiplier=(state,activeActorIds)=>activeActorIds.some(actor=>byId(equipmentActorSlots(state,actor).charm)?.rareEffect==='windWard')? .7 : 1;

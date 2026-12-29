@@ -1,8 +1,8 @@
 // Existing physical command buttons are mapped to the currently selected
 // member's shared battle engine action; they do not create another engine.
 import {ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from './runtime/combat-lab/state.mjs?v=rareGear1';
-import {commandGroup} from './field-commands.mjs?v=gearExplore1';
+import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from './runtime/combat-lab/state.mjs?v=tsukumo1';
+import {commandGroup} from './field-commands.mjs?v=tsukumo1';
 const targetButton={targetHizuki:'hizuki',targetShirotae:'white'};
 const enemyButton={targetEnemy0:0,targetEnemy1:1};
 export function partyCommandValue(state,button){

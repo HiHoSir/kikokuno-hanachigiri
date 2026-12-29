@@ -14,7 +14,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -134,9 +134,37 @@ jobs:
         with:
           name: party-menu-browser-checks-${{ matrix.engine }}
           path: test-results/
+  tsukumo-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Nine-Nine set repeat attack and waraji shrine
+        env:
+          DROP_ENGINE: ${{ matrix.engine }}
+          MAP_TEST_URL: http://127.0.0.1:8772/
+        run: |
+          python3 -m http.server 8772 --directory dist-release > /tmp/tsukumo-server.log 2>&1 &
+          node tools/tsukumo-browser-smoke.mjs
+          node tools/waraji-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tsukumo-browser-checks-${{ matrix.engine }}
+          path: test-results/
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [test, world-browser, party-browser]
+    needs: [test, world-browser, party-browser, tsukumo-browser]
     runs-on: ubuntu-22.04
     environment:
       name: github-pages

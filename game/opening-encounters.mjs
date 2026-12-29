@@ -1,6 +1,6 @@
 import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
-import {LOOT_IDS} from './loot-locations.mjs?v=localFences1';
-import {enemyArts} from './combat-arts.mjs?v=gearExplore1';
+import {LOOT_IDS} from './loot-locations.mjs?v=tsukumo1';
+import {enemyArts} from './combat-arts.mjs?v=tsukumo1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
  ...Object.fromEntries(Object.entries(WIND_ENEMY_DEFS).map(([id,{radius,heart,money,...enemy}])=>[id,Object.freeze(enemy)])),
@@ -17,14 +17,15 @@ export const ENEMIES=Object.freeze({
  stonePrincess:{...enemyArts('stonePrincess'),element:'earth',name:'石花姫',hp:59,atk:38,def:12,speed:15,approach:'岩の花が光り、石花姫が姿を現した。',anticipation:'が石の花を掲げた……',attackName:'石花の舞',hit:'光の花びらが緋月を襲った。'},
  tengu:{...enemyArts('tengu'),element:'wind',boss:true,name:'天狗',hp:280,atk:80,def:25,spellPower:42,speed:24,anticipation:'が羽団扇を振り上げた……',attackName:'烈風',approach:'強い風と共に、天狗が舞い降りた。',hit:'激しい風が吹き荒れた。'},
  guardian:{...enemyArts('guardian'),element:'earth',boss:true,name:'土鈴の番人',hp:125,atk:64,def:22,speed:12,anticipation:'が胸の鈴を揺らした……',attackName:'地鳴り',approach:'土鈴の番人が重い足を踏み出した。',hit:'大地が揺れ、緋月は衝撃を受けた。'},
- mizuchi:{...enemyArts('mizuchi'),element:'water',boss:true,name:'蛟',hp:64,atk:40,def:12,speed:15,approach:'蛟が渦を巻き、緋月に向かってくる。',hit:'蛟の水撃が緋月を襲った。'}
+ mizuchi:{...enemyArts('mizuchi'),element:'water',boss:true,name:'蛟',hp:64,atk:40,def:12,speed:15,approach:'蛟が渦を巻き、緋月に向かってくる。',hit:'蛟の水撃が緋月を襲った。'},
+ warajiSpirit:{...enemyArts('warajiSpirit'),unique:true,name:'走り草鞋',hp:115,atk:47,def:15,speed:68,evasionBonus:.10,evasionCap:.38,approach:'古い草鞋がひとりでに駆け出した。',anticipation:'が足を踏み鳴らした……',attackName:'駆け足',hit:'走り草鞋が飛びかかった。'}
 });
 export const ENCOUNTERS=Object.freeze([
  {id:'old-road-frog',zone:'valley',enemy:'frog',x:-4.08,z:17.14,r:3.78}
 ]);
 // Prior versions stored wins on now-retired fixed mountain encounters.
 export const SAVED_ENCOUNTER_IDS=Object.freeze([
- ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu',...LOOT_IDS,'rare-mirror-spirit','rare-stone-princess',WIND_BELL_SITE.id
+ ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu',...LOOT_IDS,'rare-mirror-spirit','rare-stone-princess','rare-waraji-spirit','waraji-rumor',WIND_BELL_SITE.id
 ]);
 export function findEncounter(zone,pos,travel,dx,dz,handled){
  if(travel<=.001)return null;

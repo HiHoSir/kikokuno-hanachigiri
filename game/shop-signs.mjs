@@ -1,4 +1,4 @@
-import {furiganaEnabled} from './furigana.mjs?v=rareGear1';
+import {furiganaEnabled} from './furigana.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';

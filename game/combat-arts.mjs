@@ -15,6 +15,7 @@ const guard=(name,barrier=false)=>action('guard',name,{barrier});
 const charge=(name,heavyName)=>action('charge',name,{heavyName});
 export const ATTACK=action('attack','攻撃');
 const values=Object.freeze({
+ warajiSpirit:{mp:0,spellPower:5,actions:[[action('double','駆け足'),.30]]},
  frog:{mp:0,spellPower:2,actions:[]},
  mouse:{mp:0,spellPower:2,actions:[]},
  susuki:{mp:4,spellPower:5,actions:[[action('double','穂の連撃'),.28]]},
