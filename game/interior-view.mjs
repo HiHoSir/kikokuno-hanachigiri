@@ -1,4 +1,4 @@
-import {localExplorationPose} from './walking-camera.mjs?v=walkAssist1';
+import {localExplorationPose} from './walking-camera.mjs?v=waterRare2';
 import {relativeMotion,initialYaw} from './view.mjs?v=walkAssist1';
 // The playable interior uses exactly the shared village camera and input
 // basis. The archival overview study remains available outside the story.

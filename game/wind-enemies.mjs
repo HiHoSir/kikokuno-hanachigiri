@@ -23,7 +23,7 @@ const weights=entries=>Object.freeze(entries.map(Object.freeze));
 export const WIND_HABITAT_POOLS=Object.freeze({
  grass:weights([['weasel',46],['susuki',22],['tanuki',22],['windWoman',10]]),
  wood:weights([['weasel',31],['kodama',25],['windWoman',29],['tanuki',15]]),
- water:weights([['kite',43],['hermit',38],['kawahime',19]]),
+ water:weights([['kite',40],['hermit',30],['kawahime',30]]),
  cliff:weights([['gecko',43],['kite',26],['nurikabe',21],['windWoman',10]])
 });
 export const WIND_BELL_SITE=Object.freeze({id:'rare-wind-bell',enemy:'bell',zone:'windfield',at:Object.freeze({x:213.8,z:50.65}),radius:.60,forward:Object.freeze([-Math.SQRT1_2,-Math.SQRT1_2]),hint:'島の道祖神から北西の海を向いて歩くと、風に鈴の音が混じることがある。'});

@@ -1,5 +1,5 @@
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=walkAssist1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=waterRare2';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
@@ -15,11 +15,11 @@ import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=earthThrough1';
 import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=earthThrough1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=oldRoadHint1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=walkAssist1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=waterRare2';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=waterRare2';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=cameraClear1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=cameraClear1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=waterRare2';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=waterRare2';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=walkRead1';
@@ -28,7 +28,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=walkRead1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=walkAssist1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=waterRare2';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -236,7 +236,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
   if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r,policy);}
   return false;
  }};
- return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled:stops.setHandled,windTime:wind.time,windAirSnapshot:air.counts,windfield:true,isResolved:()=>true,
+ return {height,obstacles,spawnObstacles:obstacles,waterObstacles:windWaterObstacles,seaY:0,castPositions:[],residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled:stops.setHandled,windTime:wind.time,windAirSnapshot:air.counts,windfield:true,isResolved:()=>true,
   update(t,_opened,cam,hero){
    const nearWest=hero.x<205&&hero.z>104;
    if(nearWest&&!westGroup&&getWesternSource){west=getWesternSource();if(west){if(!west.stage.isResolved())west.stage.setResolved(true);westGroup=mountWesternNeighbor(scene,west,atlas,soft);}}
@@ -250,7 +250,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=walkAssist1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=waterRare2';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=walkAssist1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
@@ -320,7 +320,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
  }
  return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
- }},connectedWind:true,setInnerVessel,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
+ }},waterObstacles:{blocks(ox,oz,x,z,r){const a=shift(point(ox,oz)),b=shift(point(x,z));return windWaterObstacles.blocks(a.x,a.z,b.x,b.z,r);}},seaY:SEA,connectedWind:true,setInnerVessel,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
  update(t,opened,cam,hero,...args){
   west.update(t,opened,cam,hero,...args);
   field.update(hero);

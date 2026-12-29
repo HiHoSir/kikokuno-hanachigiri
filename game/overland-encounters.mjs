@@ -1,8 +1,8 @@
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE} from './earth-journey.mjs?v=localFences1';
-import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=walkAssist1';
+import {SEA,LAKE,geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=walkAssist1';
 import {NATURE_HINT} from './overland-nature.mjs?v=walkAssist1';
-import {createFoothillPace} from './random-foothill.mjs?v=cameraClear1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=cameraClear1';
+import {createFoothillPace} from './random-foothill.mjs?v=waterRare2';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead,waterEnemyCandidate} from './encounter-habitats.mjs?v=waterRare2';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
 const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...CLAY_WORLD_GATE,r:3.2},{...EARTH_WORLD_CRACK,r:3},{...EARTH_NEXT_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
@@ -20,6 +20,10 @@ export function overlandEncounterSite(hero,heading,{height,obstacles,spawnObstac
   const c=Math.cos(angle),s=Math.sin(angle),dx=ux*c-uz*s,dz=ux*s+uz*c;
   for(const gap of [3.7,3.45,3.2]){
    const x=hero.x+dx*gap,z=hero.z+dz*gap,p={x,z},h=height(x,z);
+   const aquatic=waterEnemyCandidate(x>=17?'east':'world','world',hero,p,null,{height,obstacles,spawnObstacles,safe,random,waterAt:(X,Z)=>{
+    const t=geography(X,Z,false,restored);return t.l<.15?LAKE:t.s<=0?SEA:null;
+   }});
+   if(aquatic)return {...aquatic,id:'overland-random-'+aquatic.enemy};
    if(isOverlandEncounterSafe(p,restored)||Math.abs(h-y)>.58||obstacles?.blocks(x,z,x,z,.40))continue;
    if([.25,.5,.75].some(t=>{
     const a=hero.x+dx*gap*t,b=hero.z+dz*gap*t;

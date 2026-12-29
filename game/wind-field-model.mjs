@@ -208,6 +208,17 @@ function propsBlock(p,r,field=true){
  }
  return false;
 }
+// Physical occupancy only: do not use the player's land-only walkability
+// when a water-dwelling enemy is placed on the sea surface.
+export const windWaterObstacles=Object.freeze({blocks(ox,oz,x,z,r=.16){
+ const n=Math.max(1,Math.ceil(Math.hypot(x-ox,z-oz)/.35));
+ for(let i=0;i<=n;i++){
+  const p={x:ox+(x-ox)*i/n,z:oz+(z-oz)*i/n};
+  if(propsBlock(p,r)||bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r)||
+    eastPortFieldOccupied(p,r)||bridgeVillageFieldOccupied(p,r)||fieldSettlementFence(EAST_PORT_FIELD_SITE,p,r)||fieldSettlementFence(BRIDGE_FIELD_SITE,p,r)||forestLandmarkBlocks(p,r))return true;
+ }
+ return false;
+}});
 // Match the same 1m triangle vertices used by the world terrain material.
 // Flat rocky shores remain walkable; only exposed mountain/cliff faces
 // produced by the slope-based bedrock layer are blocked.

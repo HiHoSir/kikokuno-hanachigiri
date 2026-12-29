@@ -1,6 +1,6 @@
-import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
+import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=waterRare2';
 import {LOOT_IDS} from './loot-locations.mjs?v=tsukumo1';
-import {enemyArts} from './combat-arts.mjs?v=tsukumo1';
+import {enemyArts} from './combat-arts.mjs?v=waterRare2';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
  ...Object.fromEntries(Object.entries(WIND_ENEMY_DEFS).map(([id,{radius,heart,money,...enemy}])=>[id,Object.freeze(enemy)])),

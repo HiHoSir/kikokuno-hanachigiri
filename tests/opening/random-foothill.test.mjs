@@ -28,7 +28,7 @@ test('dry travel and opposite directions select habitat from candidate, not from
  assert.equal(foothillHabitat(water),'water-edge');
  assert.equal(foothillHabitat(dry),'dry');
  for(const ink of [true,false]){
-  const s=buildNorthEastField(new T.Scene(),false,ink,true),o={obstacles:s.obstacles,height:s.height,safe:()=>false,handled:['rare-mirror-spirit'],random:()=>.10};
+  const s=buildNorthEastField(new T.Scene(),false,ink,true),o={obstacles:s.obstacles,height:s.height,safe:()=>false,handled:['rare-mirror-spirit'],random:()=>.20};
   const hero={x:-2.05,z:3.3};
   // In the ordinary-habitat regression the rare discovery is already cleared
   // and its repeat roll fails. The same candidate must still choose a crab.
@@ -40,7 +40,9 @@ test('dry travel and opposite directions select habitat from candidate, not from
   assert.equal(a?.enemy,'crab');
   assert.equal(b?.enemy,'mouse');
   for(const e of [a,b]){
-   assert.ok(e.repeatable&&fieldWalkable(e.x,e.z)&&!fieldBrook(e.x,e.z).wet);
+   assert.ok(e.repeatable);
+   if(Number.isFinite(e.waterY)){assert.ok(fieldBrook(e.x,e.z).wet);continue;}
+   assert.ok(fieldWalkable(e.x,e.z)&&!fieldBrook(e.x,e.z).wet);
    const dist=Math.hypot(e.x-hero.x,e.z-hero.z);
    assert.ok(dist>=3.2&&dist<=3.7);
    assert.ok(stepField({...hero},(e.x-hero.x)/dist,(e.z-hero.z)/dist,2.3,s.obstacles)>2.28);

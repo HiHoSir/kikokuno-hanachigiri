@@ -1,12 +1,12 @@
-import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=oldRoadHint1';
-import {toContinuousWorld} from './wind-field-model.mjs?v=walkAssist1';
-import {DEBUG_ZONES} from './debug-battle.mjs?v=tsukumo1';
-import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=cameraClear1';
-import {WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
-import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=cameraClear1';
-import {foothillEncounterSite} from './random-foothill.mjs?v=cameraClear1';
-import {overlandEncounterSite} from './overland-encounters.mjs?v=cameraClear1';
-import {clayEncounterSite} from './clay-dungeon.mjs?v=cameraClear1';
+import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=waterRare2';
+import {toContinuousWorld} from './wind-field-model.mjs?v=waterRare2';
+import {DEBUG_ZONES} from './debug-battle.mjs?v=waterRare2';
+import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=waterRare2';
+import {WIND_BELL_SITE} from './wind-enemies.mjs?v=waterRare2';
+import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=waterRare2';
+import {foothillEncounterSite} from './random-foothill.mjs?v=waterRare2';
+import {overlandEncounterSite} from './overland-encounters.mjs?v=waterRare2';
+import {clayEncounterSite} from './clay-dungeon.mjs?v=waterRare2';
 import {FIELD_ROAD,fieldWalkable} from './northeast-field.mjs?v=walkAssist1';
 import {OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,overlandWalkable} from './overland.mjs?v=walkAssist1';
 import {CLAY_ROUTES} from './clay-layout.mjs?v=caveNetwork1';
@@ -58,7 +58,7 @@ export function debugBattleArena(id,stage,second=null){
  if(id==='frog'){
   const at={x:-13.5,z:3.4},face=[Math.SQRT1_2,-Math.SQRT1_2];
   if(walkable(at.x,at.z,.24)&&!stage.obstacles?.blocks(at.x,at.z,at.x,at.z,.24)){
-   const event=seek(at,face,{...stage,handled:RARE_ENCOUNTERS.map(r=>r.id),random:()=>.7});
+   const event=seek(at,face,{...stage,handled:RARE_ENCOUNTERS.map(r=>r.id),random:()=>.50});
    if(event?.enemy===id)return {at,face,event};
   }
  }

@@ -1,8 +1,8 @@
 import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
-import {bindClassicShop} from '../../shop-menu.mjs?v=oldRoadHint1';
+import {bindClassicShop} from '../../shop-menu.mjs?v=waterRare2';
 import {itemDescription} from '../../inventory.mjs?v=gearExplore1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=oldRoadHint1';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=tsukumo1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=waterRare2';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=waterRare2';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=walkAssist1';
 
 const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home']);

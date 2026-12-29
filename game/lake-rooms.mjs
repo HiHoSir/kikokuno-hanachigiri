@@ -1,6 +1,6 @@
 import {launchMode} from './release-mode.mjs?v=releaseSplit1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=oldRoadHint1';
-import {installFurigana} from './furigana.mjs?v=oldRoadHint1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=waterRare2';
+import {installFurigana} from './furigana.mjs?v=waterRare2';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=walkAssist1';

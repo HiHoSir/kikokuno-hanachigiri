@@ -1,5 +1,5 @@
-import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=walkAssist1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent} from './encounter-habitats.mjs?v=cameraClear1';
+import {FIELD_BOUNDS,SHORE_LEVEL,fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=walkAssist1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=waterRare2';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;
@@ -13,8 +13,8 @@ export function createFoothillPace(random=Math.random,min=7,max=13){
 
 export function foothillHabitat(p){
  const t=fieldTerrain(p.x,p.z),b=t.brook;
- if(b.wet||!['path','grass'].includes(t.type))return null;
- return b.active&&b.distance-b.width<2?'water-edge':'dry';
+ if(b.wet||!['path','grass','shore'].includes(t.type))return null;
+ return (b.active&&b.distance-b.width<3.0||t.type==='shore')?'water-edge':'dry';
 }
 
 // Heading is measured from accepted movement, never the camera or input.
@@ -34,6 +34,11 @@ export function foothillEncounterSite(hero,heading,{obstacles,spawnObstacles,enc
    const x=hero.x+dx*gap,z=hero.z+dz*gap,p={x,z};
    const rare=encounterRareChoice('field',p,{handled,random,onlyRare,rolls});
    if(onlyRare&&!rare)continue;
+   const aquatic=waterEnemyCandidate('field','field',hero,p,rare,{height,obstacles,spawnObstacles,safe,random,waterAt:(X,Z)=>{
+    if(X<FIELD_BOUNDS.w||X>FIELD_BOUNDS.e||Z<FIELD_BOUNDS.n||Z>FIELD_BOUNDS.s)return null;
+    const t=fieldTerrain(X,Z);return t.brook.wet&&!t.brook.shallow?t.brook.y:t.type==='sea'?SHORE_LEVEL:null;
+   }});
+   if(aquatic)return aquatic;
    const habitat=foothillHabitat(p);
    if(!habitat||safe(p)||!fieldWalkable(x,z)||Math.abs(height(x,z)-y)>.66||
       obstacles?.blocks(x,z,x,z,.25))continue;

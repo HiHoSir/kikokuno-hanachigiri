@@ -1,10 +1,10 @@
-import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
+import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=waterRare2';
 import {enemySizeRadius} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
 // Ordinary and rare foes use the real spawn position in front of accepted movement.
 // Rare sites describe natural encounter regions, not a precise hero position or compass heading.
 const pools={
  wind:WIND_HABITAT_POOLS,
- field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',65],['frog',15],['kawahime',20]],cliff:[['mouse',70],['kodama',30]]},
+ field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',45],['frog',15],['kawahime',40]],cliff:[['mouse',70],['kodama',30]]},
  world:{grass:[['susuki',50],['tanuki',35],['mouse',15]],wood:[['kodama',45],['tanuki',40],['susuki',15]],water:[['crab',55],['kawahime',45]],cliff:[['nurikabe',70],['tanuki',30]]},
  east:{grass:[['tanuki',45],['moguri',40],['susuki',15]],wood:[['tanuki',55],['kodama',25],['moguri',20]],water:[['kawahime',70],['crab',30]],cliff:[['nurikabe',65],['moguri',35]]},
  clay:{clay:[['moguri',75],['nurikabe',25]],water:[['crab',45],['kawahime',55]],cliff:[['nurikabe',65],['moguri',35]]}
@@ -45,9 +45,9 @@ export function cliffAhead(p,heading,height,terrain){
  return false;
 }
 export const RARE_ENCOUNTERS=Object.freeze([
- {...WIND_BELL_SITE,spawnAt:{x:211.97,z:50.38},spawnRadius:2.25},
- {id:'rare-mirror-spirit',enemy:'mirrorSpirit',zone:'field',at:{x:-6,z:5},forward:[0,-1],spawnAt:{x:-6,z:3.2},spawnRadius:2.25,hint:'沢沿いの苔石から上流を見ると、水面に人影が映ることがある。'},
- {id:'rare-stone-princess',enemy:'stonePrincess',zone:'clay',at:{x:8.5,z:8.5},forward:[.7788768458515015,-.6271768960958434],spawnAt:{x:9.12,z:6.76},spawnRadius:2.25,hint:'採掘場の泉の西の岩場から斜め奥を向くと、淡い琥珀色の石花が光る。'}
+ {...WIND_BELL_SITE,spawnAt:{x:211.97,z:50.38},spawnRadius:4.5},
+ {id:'rare-mirror-spirit',enemy:'mirrorSpirit',zone:'field',at:{x:-6,z:5},forward:[0,-1],spawnAt:{x:-6,z:3.2},spawnRadius:4.5,hint:'沢沿いの苔石から上流を見ると、水面に人影が映ることがある。'},
+ {id:'rare-stone-princess',enemy:'stonePrincess',zone:'clay',at:{x:8.5,z:8.5},forward:[.7788768458515015,-.6271768960958434],spawnAt:{x:9.12,z:6.76},spawnRadius:4.0,hint:'採掘場の泉の西の岩場から斜め奥を向くと、淡い琥珀色の石花が光る。'}
 ]);
 export function rareEncounterCondition(zone,spawn){
  return RARE_ENCOUNTERS.find(r=>r.zone===zone&&Math.hypot(spawn.x-r.spawnAt.x,spawn.z-r.spawnAt.z)<=r.spawnRadius)??null;
@@ -57,15 +57,35 @@ export function rareEncounterNearby(zone,hero,reach,handled=[]){
  return RARE_ENCOUNTERS.some(r=>r.zone===zone&&!handled.includes(r.id)&&Math.hypot(hero.x-r.spawnAt.x,hero.z-r.spawnAt.z)<=reach+r.spawnRadius);
 }
 // Initial discovery is guaranteed at a safe spawn, repeat discovery remains
-// 5% per attempt, never 5% per candidate in the same swept search.
+// 15% per attempt, never 15% per candidate in the same swept search.
 export function encounterRareChoice(zone,spawn,{handled=[],random=Math.random,onlyRare=false,rolls=new Map()}={}){
  const rare=rareEncounterCondition(zone,spawn);if(!rare)return null;
  const seen=handled.includes(rare.id);
  if(seen){
   if(onlyRare)return null;
-  if(!rolls.has(rare.id))rolls.set(rare.id,random()<.05);
+  if(!rolls.has(rare.id))rolls.set(rare.id,random()<.15);
   if(!rolls.get(rare.id))return null;
  }
  return {...rare,repeatable:seen};
 }
 export const rareEvent=(r,p)=>({id:r.id,enemy:r.enemy,zone:r.zone,x:p.x,z:p.z,repeatable:r.repeatable});
+
+// Water is a valid enemy surface, not an extension of the player's walk mesh.
+// Only aquatic or flying spirits/animals qualify. Terrain, props and safe areas
+// remain real obstacles; a narrow brook may have dry banks under the model edge.
+const WATER_ENEMIES=new Set(['frog','crab','kawahime','mirrorSpirit','kite','bell']);
+export function waterEnemyCandidate(region,zone,hero,p,rare,{height,waterAt,obstacles,spawnObstacles,safe=()=>false,random=Math.random}){
+ const waterY=waterAt(p.x,p.z);
+ if(!Number.isFinite(waterY)||safe(p)||height(p.x,p.z)>waterY+.08||Math.abs(height(hero.x,hero.z)-waterY)>1.25)return null;
+ const entries=(pools[region]?.water??[]).filter(([id])=>WATER_ENEMIES.has(id));
+ let enemy=rare?.enemy;
+ if(!enemy){if(!entries.length)return null;let n=Math.max(0,Math.min(.999999,random()))*entries.reduce((sum,e)=>sum+e[1],0);for(const [id,w] of entries){enemy=id;if(n<w)break;n-=w;}}
+ if(!WATER_ENEMIES.has(enemy))return null;
+ const radius=encounterRadius(enemy);
+ if(obstacles?.blocks(hero.x,hero.z,p.x,p.z,.10)||obstacles?.blocks(p.x,p.z,p.x,p.z,radius)||spawnObstacles?.blocks(p.x,p.z,p.x,p.z,radius))return null;
+ for(const k of [.25,.5,.75]){const x=hero.x+(p.x-hero.x)*k,z=hero.z+(p.z-hero.z)*k;if(safe({x,z})||height(x,z)>Math.max(height(hero.x,hero.z),waterY)+.35)return null;}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,x=p.x+Math.cos(a)*radius,z=p.z+Math.sin(a)*radius;
+  if(safe({x,z})||height(x,z)>waterY+.65)return null;
+ }
+ return {...(rare?rareEvent(rare,p):{id:zone+'-random-'+enemy,enemy,zone,x:p.x,z:p.z,repeatable:true}),waterY};
+}
