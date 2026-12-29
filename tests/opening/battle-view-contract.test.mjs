@@ -25,8 +25,8 @@ test('original battle shot and enemy framing contract is restored',()=>{
  assert.equal(gitBlob(Buffer.from(plan)),'0b1e3613ae98dee83340034ef2890c5a5c41430b');
  const canonical=read('runtime/world-study/springs-encounter.mjs').toString().replace('../combat-lab/review/','../../../combat-lab/dist/review/');
  assert.equal(gitBlob(Buffer.from(canonical)),gitBlob(readFileSync(new URL('../../prototypes/current/dist/world-study/springs-encounter.mjs',import.meta.url))));
- // 2026-12-29: user-approved larger humanoid yokai; camera implementation above remains byte-identical.
- assert.equal(gitBlob(read('enemy-sizes.mjs')),'89fd2bfa0d2cd9f31e7844678bc0557b8f2594b8');
+ // 2026-12-29: user-approved two-metre humanoid yokai; camera implementation above remains byte-identical.
+ assert.equal(gitBlob(read('enemy-sizes.mjs')),'bff2ff2e73cf34cd0bc062ac01d2cd58b15b6a71');
  const app=read('app.mjs').toString();
  assert.match(app,/enemySpriteFrame\(event\.enemy,\{x:fx,y,z:fz\}\)/);
  assert.doesNotMatch(read('style.css').toString(),/\[data-battle-layout[^\]]*\][^{\n]*#view/);

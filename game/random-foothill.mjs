@@ -1,5 +1,5 @@
 import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=localFences1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=largeYokai1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=yokaiTwoMetres1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;

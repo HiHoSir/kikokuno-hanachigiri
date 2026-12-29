@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from '../../game/assets/three.mjs';
 import {prepareBattleActor,prepareEncounterActor,createEncounterActor,enemySpriteSpec} from '../../game/opening-encounter-actor.mjs';
-import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=largeYokai1';
+import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=yokaiTwoMetres1';
 import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 import {WIND_ENEMY_DEFS} from '../../game/wind-enemies.mjs';
@@ -26,7 +26,7 @@ test('real GLB loaders, independent transforms, clock sync and lease disposal',a
   assert.equal(left.root.userData.motion,'attack');
   if(['windWoman','kawahime','stonePrincess'].includes(id)){
    a.asset.geometry.computeBoundingBox();
-   assert.ok(Math.abs(a.asset.geometry.boundingBox.max.y*a.asset.scale-2.37)<.001,id+' actual model height');
+   assert.ok(Math.abs(a.asset.geometry.boundingBox.max.y*a.asset.scale-2.00)<.001,id+' actual model height');
    const mat=left.root.children[1].material;
    const attack=mat.uniforms.rig.value[0].clone();
    left.update({time:.80,reveal:1});
@@ -56,7 +56,7 @@ test('directional fallback survives concurrent bank replacement including 3D win
  a.bank.front.addEventListener('dispose',()=>disposed++);
  const w=createEncounterActor('windWoman',a),f=createEncounterActor('frog',b);
  assert.equal(hasEnemyModel('windWoman'),true);
- assert.equal(enemySpriteSpec('windWoman').height,2.37);
+ assert.equal(enemySpriteSpec('windWoman').height,2.00);
  assert.equal(typeof f.updateView,'function');assert.equal(typeof w.updateView,'function');
  w.update({time:1,reveal:1});const y=w.root.children[1].position.y;
  w.update({time:3,reveal:1});assert.ok(w.root.children[1].position.y<y);

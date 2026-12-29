@@ -4,7 +4,7 @@ import {GLTFLoader} from './assets/gltf/GLTFLoader.mjs';
 import {mergeGeometries} from './assets/gltf/BufferGeometryUtils.mjs';
 import {actorLightProfile,makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {ACTOR_ALPHA} from './character-cel.mjs';
-import {ENEMY_SIZES} from './enemy-sizes.mjs?v=largeYokai1';
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
 
 export const WIND_DISPLAY=Object.freeze({
  weasel:{height:.91,shadow:[.26,.39]},kite:{height:1.35,shadow:[.31,.22],air:true},

@@ -2,7 +2,7 @@
 // Image dimensions describe the approved cutouts, not a second rendered scale.
 // Animals remain small; human spirits and the wall yokai have real stature.
 const size=(height,sourceWidth,sourceHeight,shadow,minRadius)=>Object.freeze({height,sourceWidth,sourceHeight,aspect:sourceWidth/sourceHeight,shadow:Object.freeze(shadow),minRadius});
-export const HUMANOID_YOKAI_HEIGHT=2.37; // 1.50x the unchanged 1.58m Hizuki
+export const HUMANOID_YOKAI_HEIGHT=2.00; // User-approved two-metre humanoid yokai
 export const ENEMY_SIZES=Object.freeze({
  frog:size(.73,508,430,[.37,.25],.52),
  mouse:size(.57,506,407,[.23,.15],.42),
@@ -11,10 +11,10 @@ export const ENEMY_SIZES=Object.freeze({
  tanuki:size(1.04,599,740,[.36,.24],.60),
  kodama:size(1.23,410,448,[.43,.28],.65),
  moguri:size(1.12,478,400,[.45,.30],.69),
- kawahime:size(HUMANOID_YOKAI_HEIGHT,494,449,[.61,.39],.73),
+ kawahime:size(HUMANOID_YOKAI_HEIGHT,494,449,[.51,.33],.73),
  mirrorSpirit:size(1.78,490,502,[.44,.28],.78),
- stonePrincess:size(HUMANOID_YOKAI_HEIGHT,428,504,[.62,.39],.77),
- windWoman:size(HUMANOID_YOKAI_HEIGHT,512,600,[.54,.32],.76),
+ stonePrincess:size(HUMANOID_YOKAI_HEIGHT,428,504,[.52,.33],.77),
+ windWoman:size(HUMANOID_YOKAI_HEIGHT,512,600,[.46,.27],.76),
  nurikabe:size(1.82,457,381,[.80,.47],.78)
 });
 // A sprite can face any battle camera. Reserve its full width, brief squash,
