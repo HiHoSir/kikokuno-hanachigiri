@@ -10,7 +10,7 @@ import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from
 import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=cameraClear1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=walkRead1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';

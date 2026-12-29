@@ -1,3 +1,5 @@
+import {dryPathPaint,mountTrailMarker,walkingFootprintShade,applyWalkingFootprintShade} from './walkability-visual-cues.mjs?v=walkRead1';
+import {playerObstaclePolicy} from './player-walk.mjs?v=walkAssist1';
 import {cameraBuildingVolume} from './exploration-camera-clearance.mjs?v=cameraClear1';
 import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
@@ -124,7 +126,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const a=ox+Math.floor((x-ox)/cell)*cell,b=oz+Math.floor((z-oz)/cell)*cell,u=(x-a)/cell,v=(z-b)/cell,A=terrain(a,b).y,C=terrain(a+cell,b+cell).y;
   return u>=v?A*(1-u)+terrain(a+cell,b).y*(u-v)+C*v:A*(1-v)+terrain(a,b+cell).y*(v-u)+C*u;
  };
- const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.39,.82)*.86,pathPaint(p.oldTrail,.72,1.52)*.96,x>-1.66&&x<PIER.start+.22?pathPaint(Math.abs(z-PIER.z),.19,.54)*.60:0);return v;}));
+ const groundGrid=Array.from({length:D},(_,j)=>Array.from({length:W},(_,i)=>{const x=ox+i*cell,z=oz+j*cell;const p=terrain(x,z),v=[x,p.y,z];if(rich)v.dirt=Math.max(pathPaint(p.road,.6,.88)*.93,pathPaint(p.access,.32,.49)*.87,pathPaint(p.detour,.39,.82)*.86,pathPaint(p.oldTrail,.72,1.52)*.96,x>-1.66&&x<PIER.start+.22?pathPaint(Math.abs(z-PIER.z),.19,.54)*.60:0);if(rich)v.dirt=dryPathPaint(v.dirt,Math.min(p.edge,p.stream-p.width));return v;}));
  for(let j=0;j<D-1;j++)for(let i=0;i<W-1;i++){
   const a=groundGrid[j][i],b=groundGrid[j][i+1],c=groundGrid[j+1][i+1],d=groundGrid[j+1][i];
   for(const [A,B,C] of [[a,c,b],[a,d,c]]){
@@ -288,8 +290,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  for(const k of [-1,1]){
   const span=front?1.74:1.25,x=gate.x+k*span*side[0],z=gate.z+k*span*side[1];
   const y=h(x,z);
-  cube(built,x,y-.11,z,.23,.98,.25,0x695238);
-  cube(built,x,y+.79,z,.31,.12,.32,0x8c7554);
+  mountTrailMarker(scene,{x,y,z,kind:'wood',primary:true});
   bodies.push({x,z,rx:.20,rz:.19});
  }
  // Two carved petals repeat the valley motif with no UI mark.
@@ -491,6 +492,9 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const verts=glint.geometry.getAttribute('position');verts.setUsage(T.DynamicDrawUsage);glint.frustumCulled=false;scene.add(glint);
  const waterStrike=mountMizuchiWaterStrike(scene),pool=mountMizuchiPool(scene,h,soft),bond=mountFlowerBond(scene,streamY(MIZUCHI_POOL.x),MIZUCHI_POOL);
  const staticObstacles=buildObstacleIndex(bodies);
+ const visualPolicy=playerObstaclePolicy();
+ const cue=walkingFootprintShade(bodies,(x,z)=>{const t=terrain(x,z);return Math.min(t.road,t.access,t.detour,t.oldTrail);},(x,z)=>walkable(x,z,.16,false)&&walkable(x,z,.16,true)&&!staticObstacles.blocks(x,z,x,z,.16,visualPolicy));
+ applyWalkingFootprintShade(earth.geometry,cue);
  const canPatrol=(a,b)=>walkable(b.x,b.z,.21)&&!staticObstacles.blocks(a.x,a.z,b.x,b.z,.21);
  const obstacles={size:staticObstacles.size,blocks(ax,az,x,z,r,policy){
   return staticObstacles.blocks(ax,az,x,z,r,policy)||Boolean(town?.blocks(ax,az,x,z,r,policy));

@@ -11,7 +11,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=cameraClear1';
-import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=cameraClear1';
+import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=walkRead1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=waterPresence2';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {canopyShade} from './nature-polish.mjs?v=waterSky1';

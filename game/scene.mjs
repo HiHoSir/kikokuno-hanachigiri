@@ -1,3 +1,5 @@
+import {mountTrailMarker,walkingFootprintShade,applyWalkingFootprintShade} from './walkability-visual-cues.mjs?v=walkRead1';
+import {playerObstaclePolicy} from './player-walk.mjs?v=walkAssist1';
 import {cameraBuildingVolume} from './exploration-camera-clearance.mjs?v=cameraClear1';
 import {SAWANE_PRIMARY,SAWANE_PARTITION,SAWANE_PORCH} from './sawane-house-layout.mjs?v=sawaneEngawa1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
@@ -13,7 +15,7 @@ import {spawn} from './world.mjs?v=walkAssist1';
 import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=walkAssist1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=walkAssist1';
-import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=cameraClear1';
+import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=walkRead1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=walkAssist1';
 import {embedDryStone,offPathGrovePlants} from './sawane-harmony.mjs?v=walkAssist1';
 import {streamsideComposition,sawaneYardWeight,composedRootShade,groveBudget} from './sawane-composed.mjs?v=walkAssist1';
@@ -128,8 +130,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  // A low pair of weathered stones flanks the narrow path, not a gate around the mirror.
  for(const [x,z,k] of [[VALLEY_EXIT.x-.79,VALLEY_EXIT.z-.12,1],[VALLEY_EXIT.x+.75,VALLEY_EXIT.z+.18,-1]]){
   const y=surfaceHeight(x,z,cell);
-  const m=box(scene,x,y+.14,z,.23,.43,.24,0x787564);
-  m.rotation.z=k*.11;m.rotation.y=.38*k;
+  mountTrailMarker(scene,{x,y,z,kind:'stone',primary:k===1});
   solid.push({x,z,rx:.14,rz:.14});
  }
  const solidStone=(x,z,a,b,c,angle)=>{
@@ -670,5 +671,8 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  },soft);
  const foamMat=basic.clone();foamMat.transparent=true;foamMat.depthWrite=false;const foam=mesh(gateFoam,foamMat);foam.visible=false;scene.add(foam);
  let gateLift=0,lastUpdate=null;const obstacles=buildObstacleIndex(solid);
+ const visualPolicy=playerObstaclePolicy();
+ const cue=walkingFootprintShade(solid,pathDistance,(x,z)=>canWalk(x,z,.16,Boolean(scene.userData.sawaneGarden))&&!obstacles.blocks(x,z,x,z,.16,visualPolicy));
+ for(const o of [groundMesh,trail])applyWalkingFootprintShade(o.geometry,cue);
  return {height:(x,z)=>surfaceHeight(x,z,cell),castPositions,architectureBounds:clearance,cameraVolumes,obstacles,elderRoutineStatus:()=>people.map(m=>({role:m.routine?.id,active:m.active,action:m.routine?.action,x:m.root.position.x,z:m.root.position.z,harvest:harvest?.state,goal:m.routine?.goal,blocked:m.blockReason??null,settle:m.settle})),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null,_lakeClock=null,_paused=false,_mizuchi=false,_boat=null,context={}){buildingFade(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),(x,z)=>surfaceHeight(x,z,cell));const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift,context,delta);}};
 }

@@ -5,7 +5,7 @@ import {roomLootTarget} from '../../exploration-loot.mjs?v=tsukumo1';
 import * as T from '../../assets/three.mjs';
 import {loadHizuki3D} from '../../hizuki-3d.mjs?v=flowerStorm2';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=walkAssist1';
-import {buildLakeside} from '../../lakeside-scene.mjs?v=cameraClear1';
+import {buildLakeside} from '../../lakeside-scene.mjs?v=walkRead1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=walkAssist1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=cameraClear1';

@@ -1,3 +1,4 @@
+import {dryPathPaint} from './walkability-visual-cues.mjs?v=walkRead1';
 import * as T from './assets/three.mjs';
 import {naturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {maps} from './materials.mjs?v=naturalForest1';
@@ -45,6 +46,8 @@ export function createValleyFinish({terrain,pathDistance,shore,rootShade}){
   const grassBoundary=(softBroad-.5)*.22+(fine-.5)*.08;
   let path=Math.max(1-ramp(.76,1.24,pathDistance(x,z)+grassBoundary),rectangular(x,z)*.95);
   path*=1-Math.max(garden,paddy,sandyShore*.88);
+  path=dryPathPaint(path,shoreDistance);
+  if(center.type==='paddy'||center.type==='berm')path*=.20;
   const brown=C.path.clone().lerp(C.pathLight,ramp(.12,.89,softBroad)*.76);
   const base=dryGrass.lerp(C.berm,berm*.7).lerp(brown,path).lerp(C.bank,sandyShore*.68).lerp(C.wet,sandyShore*.36);
   // Wet cultivated clay is bare soil, not a grass texture under the clear water.
