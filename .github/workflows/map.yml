@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -23,11 +23,11 @@ jobs:
       - run: npm test
       - run: node tools/verify-archive.mjs
       - run: npm run build
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium webkit
       - run: |
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
-          node tools/map-browser-smoke.mjs
+          DEBUG=pw:browser node tools/map-browser-smoke.mjs
           node tools/hozuki-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -74,7 +74,7 @@ jobs:
           name: world-traversal-browser-checks-${{ matrix.engine }}
           path: test-results/
   party-browser:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -86,7 +86,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm run build
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - name: Joined party menu and battle regression
         env:
@@ -106,7 +106,7 @@ jobs:
           SAVE_ENGINE: ${{ matrix.engine }}
         run: |
           python3 -m http.server 8766 --directory dist-release > /tmp/save-server.log 2>&1 &
-          node tools/save-slots-browser-smoke.mjs
+          DEBUG=pw:browser node tools/save-slots-browser-smoke.mjs
       - name: Leader defeat and inn hardship recovery
         env:
           DEFEAT_ENGINE: ${{ matrix.engine }}
