@@ -36,7 +36,7 @@ import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=waterRare
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=waterRare2';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
 import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=waterRare2';
-import {debugBattleArena} from './debug-arena.mjs?v=waterRare2';
+import {debugBattleArena} from './debug-arena.mjs?v=waterRare3';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=waterRare2';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=waterRare2';
@@ -161,7 +161,7 @@ const debugConfig=readDebugConfig(launchParams);
 const exploreDebug=readExploreDebug(launchParams);
 const enableRandomEncounters=randomEncountersEnabled(launchParams);
 if(exploreDebug)game.dataset.exploreDebug='no-encounters';
-if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=waterRare2');
+if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=waterRare3');
 if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
 const boatPreview=launchParams.get('preview')==='boat';
 const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(launchParams.get('preview'))?launchParams.get('preview'):null;

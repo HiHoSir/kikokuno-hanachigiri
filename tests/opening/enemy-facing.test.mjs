@@ -115,3 +115,17 @@ test('optional texture fault falls back to front; primary failure disposes parti
   await prepareEncounterActor('guardian');
  }finally{T.TextureLoader.prototype.loadAsync=old;}
 });
+
+test('kawahime camera review keeps the established dry trail fixture when habitat probabilities change',async()=>{
+ const {debugBattleArena}=await import('../../game/debug-arena.mjs'),{buildNorthEastField}=await import('../../game/northeast-field-scene.mjs');
+ for(const soft of [true,false]){
+  const scene=new T.Scene();scene.userData.sawaneRegional=!soft;
+  const arena=debugBattleArena('kawahime',buildNorthEastField(scene,soft,true,true));
+  assert.deepEqual(arena.at,{x:-13.5,z:3.4});
+  assert.deepEqual(arena.face,[1,0]);
+  assert.equal(arena.event.enemy,'kawahime');
+  assert.equal(arena.event.x,-9.85);
+  assert.equal(arena.event.z,3.4);
+  assert.equal(arena.event.waterY,undefined);
+ }
+});

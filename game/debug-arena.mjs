@@ -55,11 +55,12 @@ export function debugBattleArena(id,stage,second=null){
  // The old first frog review site is beside a foreground boulder. Prefer
  // the existing open foothill trail for this art review, not a new camera;
  // keep real encounter validation and fall back to the original search.
- if(id==='frog'){
-  const at={x:-13.5,z:3.4},face=[Math.SQRT1_2,-Math.SQRT1_2];
+ if(id==='frog'||id==='kawahime'){
+  // Keep the dry camera-review fixture independent of changing encounter weights.
+  const at={x:-13.5,z:3.4},face=id==='frog'?[Math.SQRT1_2,-Math.SQRT1_2]:[1,0];
   if(walkable(at.x,at.z,.24)&&!stage.obstacles?.blocks(at.x,at.z,at.x,at.z,.24)){
-   const event=seek(at,face,{...stage,handled:RARE_ENCOUNTERS.map(r=>r.id),random:()=>.50});
-   if(event?.enemy===id)return {at,face,event};
+   const event=seek(at,face,{...stage,handled:RARE_ENCOUNTERS.map(r=>r.id),random:()=>id==='frog'?.50:.98});
+   if(event?.enemy===id&&!Number.isFinite(event.waterY))return {at,face,event};
   }
  }
  const points=zone==='field'?FIELD_ROAD:zone==='world'?[...OVERLAND_ROAD,...EAST_ROAD,...CLAY_ROAD]:CLAY_ROUTES.flatMap(route=>route.points);
