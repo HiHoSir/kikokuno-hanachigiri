@@ -1,14 +1,15 @@
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=localFences1';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=rareGear1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=gearExplore1';
-import {renderStatComparison} from './shop-menu.mjs?v=gearExplore1';
-import {setRubyText} from './furigana.mjs?v=gearExplore1';
+import {renderStatComparison} from './shop-menu.mjs?v=rareGear1';
+import {setRubyText} from './furigana.mjs?v=rareGear1';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
  const slot=EQUIPMENT_SLOTS.find(s=>s.id===selection.slot)??EQUIPMENT_SLOTS[0];
  const worn=equipmentActorSlots(equipment,actor.id);
  const candidates=equipmentCandidates(equipment,slot.id,actor.id);
  const selected=candidates.find(c=>c.id===selection.id)??candidates.find(c=>c.id===worn[slot.id]);
- return {actor,slot,worn,candidates,selected,comparison:selected?previewGear(actor.base,equipment,selected.id,actor.id,slot.id):null,
+ const selectedEffect=selected&&(selected.elementDefense||selected.rareEffect||selected.speedBonus)?selected.description:null;
+ return {actor,slot,worn,candidates,selected,selectedEffect,comparison:selected?previewGear(actor.base,equipment,selected.id,actor.id,slot.id):null,
   parts:EQUIPMENT_SLOTS.map(s=>({id:s.id,label:s.label,name:GEAR_GOODS.find(g=>g.id===worn[s.id])?.name??equipmentBaseName(actor.id,s.id)}))};
 }
 export function inventoryTransferTargets(vitals,party,source,id){
@@ -40,6 +41,7 @@ export function renderEquipmentPage(container,{equipment,party,selection,onSelec
   b.dataset.equipChoice=c.id??'none';b.replaceChildren();node(b,'strong','',c.name);if(c.element)node(b,'small','classic-desc',c.description);if(worn)node(b,'small','classic-price','装備中');
   else if(c.id!==null)node(b,'small','classic-price',equipmentAvailable(equipment,c.id)+' 個');
  }
+ if(v.selectedEffect)node(right,'small','classic-desc','効果：'+v.selectedEffect);
  renderStatComparison(node(right,'div','equip-comparison'),v.comparison);
  const apply=btn(right,v.selected?.id===null&&v.actor.id==='shirotae'&&v.slot.id==='weapon'?'元に戻す':v.selected?.id===null?'外す':'装備する',()=>onEquip({actor:v.actor.id,slot:v.slot.id,id:v.selected.id,name:v.selected.name}),false,!v.selected||v.selected.id===v.worn[v.slot.id],'equip-confirm classic-primary');
  apply.dataset.equipConfirm='';

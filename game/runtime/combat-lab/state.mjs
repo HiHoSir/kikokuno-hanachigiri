@@ -316,10 +316,17 @@ export function dispatch(s,event,now){
     const base=incomingElementalDamage(raw,art?.element,recipient?.elementDefense,s.activeElementDefense?.[target]);
     const dodged=s.mode==='enemy'&&s.dodged;
     const reduced=s[hasWhite(s)?guardKey(target):'guardTurns']>0?Math.ceil(base*.7):base;
-    const damage=Math.min(s[target],dodged?0:s.mode==='guard'?(s.setup?Math.ceil(reduced/2):guardDamage):s.mode==='whiteGuard'?(hasWhite(s)?Math.ceil(reduced/2):whiteGuardDamage):reduced);
+    let damage=Math.min(s[target],dodged?0:s.mode==='guard'?(s.setup?Math.ceil(reduced/2):guardDamage):s.mode==='whiteGuard'?(hasWhite(s)?Math.ceil(reduced/2):whiteGuardDamage):reduced);
+    // Resolve the equipped wearer's one use before the ordinary KO check.
+    // This state belongs to the battle, not to the persisted character.
+    const lastStand=recipient?.rareEffect==='lastStand'&&s[target]>0&&damage>=s[target]&&!s.rareLastStandUsed?.[target];
+    if(lastStand)damage=s[target]-1;
+    const afterHP=s[target]-damage,key=mpKey(target);
+    const restore=recipient?.rareEffect==='waterRestore'&&art?.element==='water'&&damage>0&&afterHP>0?Math.max(0,Math.min(2,recipient.mp-s[key])):0;
     const log=(s.mode==='whiteGuard'?'紙人形の盾が攻撃を受け止めた。':guarded?'緋月が攻撃を受け止めた。':names[target]+'が衝撃を受けた。')+'ダメージ '+damage+'。';
     const hit=hasWhite(s)&&target==='white'?names[target]+'が'+e?.name+'の攻撃を受けた。':kind==='attack'?e?.hit:e?.name+'の'+art?.name+'が当たった。';
-    s={...s,...spend,[target]:s[target]-damage,[hasWhite(s)?dazzleKey(target):'heroDazzle']:kind==='dazzle'&&!dodged?3:s[hasWhite(s)?dazzleKey(target):'heroDazzle'],acted:true,log:dodged?names[target]+'は攻撃をかわした。':e&&!guarded?hit+' ダメージ '+damage+'。'+(kind==='dazzle'?' '+names[target]+'は幻に惑わされた。':''):log};
+    const impactLog=dodged?names[target]+'は攻撃をかわした。':e&&!guarded?hit+' ダメージ '+damage+'。'+(kind==='dazzle'?' '+names[target]+'は幻に惑わされた。':''):log;
+    s={...s,...spend,[target]:afterHP,...(lastStand?{rareLastStandUsed:{...s.rareLastStandUsed,[target]:true}}:{}),...(restore?{[key]:s[key]+restore}:{}),[hasWhite(s)?dazzleKey(target):'heroDazzle']:kind==='dazzle'&&!dodged?3:s[hasWhite(s)?dazzleKey(target):'heroDazzle'],acted:true,log:impactLog+(lastStand?'　石花の守り石が'+names[target]+'を守った。':restore?'　水鏡の勾玉で技が '+restore+' 回復した。':'')};
    }
   }
  }

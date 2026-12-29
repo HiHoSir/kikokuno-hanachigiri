@@ -60,7 +60,15 @@ const treasureGear=[
  {id:'shellCharm',name:'甲羅のお守り',slot:'charm',bonus:3,description:'守備力 +3',price:null},
  {id:'seedCharm',name:'木の実のお守り',slot:'charm',bonus:2,description:'守備力 +2・水属性の被害を20%軽減',price:null,elementDefense:Object.freeze({water:80})},
  {id:'galeClaw',name:'疾風の爪',slot:'charm',bonus:0,description:'素早さ +5',price:null,speedBonus:5},
- {id:'featherCharm',name:'風切羽のお守り',slot:'charm',bonus:2,description:'守備力 +2・風属性の被害を20%軽減',price:null,elementDefense:Object.freeze({wind:80})}
+ {id:'featherCharm',name:'風切羽のお守り',slot:'charm',bonus:2,description:'守備力 +2・風属性の被害を20%軽減',price:null,elementDefense:Object.freeze({wind:80})},
+ {id:'bambooKnot',name:'笹結びのお守り',slot:'charm',bonus:1,description:'守備力 +1・素早さ +2',price:null,speedBonus:2},
+ {id:'susukiLegWrap',name:'すすきの脚絆',slot:'feet',bonus:4,description:'素早さ +4',price:null},
+ {id:'waterTabi',name:'水紋の足袋',slot:'feet',bonus:3,description:'素早さ +3・水属性の被害を20%軽減',price:null,elementDefense:Object.freeze({water:80})},
+ {id:'clayGauntlet',name:'土もぐりの手甲',slot:'hands',bonus:5,description:'守備力 +5・大地属性の被害を15%軽減',price:null,elementDefense:Object.freeze({earth:85}),allowedActors:Object.freeze(['hizuki'])},
+ {id:'windSilkBrace',name:'風織の腕飾り',slot:'hands',bonus:6,description:'守備力 +6・風属性の被害を15%軽減',price:null,elementDefense:Object.freeze({wind:85}),allowedActors:Object.freeze(['shirotae'])},
+ {id:'mirrorCharm',name:'水鏡の勾玉',slot:'charm',bonus:2,description:'守備力 +2・水属性の被害を25%軽減・水属性の被弾時に技を2回復',price:null,elementDefense:Object.freeze({water:75}),rareEffect:'waterRestore'},
+ {id:'stoneFlowerCharm',name:'石花の守り石',slot:'charm',bonus:3,description:'守備力 +3・戦闘中1度だけ致命傷を体力1で耐える',price:null,rareEffect:'lastStand'},
+ {id:'bellCharm',name:'風除けの鈴',slot:'charm',bonus:2,description:'守備力 +2・素早さ +2・通常遭遇が約30%減',price:null,speedBonus:2,rareEffect:'windWard'}
 ];
 export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['lake','earth'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...starterHizuki,...genericGear,...treasureGear].map(Object.freeze));
 export const gearGoodsForRegion=region=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(region))&&!g.excludeShopRegions?.includes(region));
@@ -181,13 +189,16 @@ export function selectEquipment(state,slot,id,actor='hizuki'){
 export function equippedActor(base,state=equipmentEmpty(),actor='hizuki'){
  const worn=equipmentActorSlots(state,actor),bonus=slot=>byId(worn[slot])?.bonus??0;
  const weaponElement=byId(worn.weapon)?.element;
+ const rareEffect=byId(worn.charm)?.rareEffect;
  // Only explicitly authored resistance effects on worn equipment contribute.
  const elementDefense={};
  for(const id of Object.values(worn))for(const [element,p] of Object.entries(byId(id)?.elementDefense??{})){
   if(Number.isFinite(p)&&p>=0&&p<=100)elementDefense[element]=(elementDefense[element]??100)*p/100;
  }
- return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')+(byId(worn.charm)?.speedBonus??0),...(weaponElement?{weaponElement}:{}),...(Object.keys(elementDefense).length?{elementDefense}:{})};
+ return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')+(byId(worn.charm)?.speedBonus??0),...(weaponElement?{weaponElement}:{}),...(Object.keys(elementDefense).length?{elementDefense}:{}),...(rareEffect?{rareEffect}:{})};
 }
+// The wind ward changes ordinary distance-based encounters, never fixed or rare discovery checks.
+export const encounterPaceMultiplier=(state,activeActorIds)=>activeActorIds.some(actor=>byId(equipmentActorSlots(state,actor).charm)?.rareEffect==='windWard')? .7 : 1;
 export function equippedHero(heart,state=equipmentEmpty()){return equippedActor(heroGrowth(heart),state);}
 export function previewGear(base,state,id,actor='hizuki',slot=byId(id)?.slot){
  if(!equipmentValid(state)||!ACTOR_IDS.includes(actor)||!slots.some(s=>s.id===slot)||id!==null&&(!canEquipGear(actor,id)||byId(id)?.slot!==slot))return null;

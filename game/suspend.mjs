@@ -11,7 +11,7 @@ import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=localFences1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=rareGear1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=localFences1';
 import {MAX_MONEY} from './lake-economy.mjs?v=gearExplore1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=localFences1';

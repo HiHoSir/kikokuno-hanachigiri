@@ -1,5 +1,5 @@
 import {heroGrowth} from './hero-growth.mjs?v=localFences1';
-import {areaCaptionName} from './arrival-caption.mjs?v=localFences1';
+import {areaCaptionName} from './arrival-caption.mjs?v=rareGear1';
 import {roomPlotFor} from './room-entrances.mjs?v=localFences1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';

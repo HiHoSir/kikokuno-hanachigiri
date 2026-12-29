@@ -1,11 +1,21 @@
 // Roll once on the victory screen, then apply exactly the displayed prize
 // when the actual battle result is settled. Unique gear remains unique.
-import {grantEquipment} from './equipment.mjs?v=localFences1';
+import {grantEquipment} from './equipment.mjs?v=rareGear1';
 export const RARE_EQUIPMENT=Object.freeze({
  crab:Object.freeze({id:'shellCharm',chance:.04}),
  kodama:Object.freeze({id:'seedCharm',chance:.03}),
  weasel:Object.freeze({id:'galeClaw',chance:.025}),
- kite:Object.freeze({id:'featherCharm',chance:.025})
+ kite:Object.freeze({id:'featherCharm',chance:.025}),
+ mouse:Object.freeze({id:'bambooKnot',chance:.035}),
+ susuki:Object.freeze({id:'susukiLegWrap',chance:.03}),
+ kawahime:Object.freeze({id:'waterTabi',chance:.025}),
+ moguri:Object.freeze({id:'clayGauntlet',chance:.03}),
+ windWoman:Object.freeze({id:'windSilkBrace',chance:.03}),
+ // These rare-site species are already difficult to discover. Their first
+ // victory yields a unique reward; subsequent encounters cannot duplicate it.
+ mirrorSpirit:Object.freeze({id:'mirrorCharm',chance:1}),
+ stonePrincess:Object.freeze({id:'stoneFlowerCharm',chance:1}),
+ bell:Object.freeze({id:'bellCharm',chance:1})
 });
 export function rollRareEquipment(enemies,outcome,equipment,random=Math.random){
  if(outcome!=='win')return [];

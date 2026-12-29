@@ -1,6 +1,6 @@
 import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=frontageFix1';
 import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=localFences1';
-import {setRubyText} from './furigana.mjs?v=gearExplore1';
+import {setRubyText} from './furigana.mjs?v=rareGear1';
 
 export const ARRIVAL_CAPTION_MS=2350;
 const areaNames={
