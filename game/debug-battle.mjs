@@ -1,11 +1,11 @@
 // Debug settings are carried in the URL only; never mutate a player's save.
 import {WIND_DISPLAY} from './enemy-models.mjs?v=enemy3dFormation1';
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=treasure1';
-import {ENEMIES} from './opening-encounters.mjs?v=flowerStorm1';
-import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=flowerStorm1';
-import {travelProceeds} from './lake-economy.mjs?v=flowerStorm1';
-import {evasionChance,rollBattleEvasion} from './battle-impact.mjs?v=flowerStorm1';
-import {rollBattleCritical} from './battle-window.mjs?v=flowerStorm1';
+import {ENEMIES} from './opening-encounters.mjs?v=gearExplore1';
+import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=gearExplore1';
+import {travelProceeds} from './lake-economy.mjs?v=gearExplore1';
+import {evasionChance,rollBattleEvasion} from './battle-impact.mjs?v=gearExplore1';
+import {rollBattleCritical} from './battle-window.mjs?v=gearExplore1';
 export const DEBUG_ZONES=Object.freeze({weasel:'windfield',kite:'windfield',gecko:'windfield',hermit:'windfield',bell:'windfield',windWoman:'windfield',frog:'field',mouse:'field',crab:'field',kodama:'field',kawahime:'field',susuki:'world',tanuki:'world',nurikabe:'world',moguri:'clay',mirrorSpirit:'field',stonePrincess:'clay',mizuchi:'lake',guardian:'clay',tengu:'windbridge'});
 export const DEBUG_RANKS=Object.freeze({weasel:10,kite:10,gecko:10,hermit:10,bell:10,windWoman:10,frog:1,mouse:1,crab:2,kodama:2,kawahime:3,susuki:3,tanuki:4,nurikabe:5,moguri:6,mirrorSpirit:3,stonePrincess:7,mizuchi:5,guardian:8,tengu:11});
 export const DEBUG_AREAS=Object.freeze({field:'山裾',world:'フィールド',clay:'粘土の洞窟',lake:'蛟の淵',windbridge:'風鳴き橋',windfield:'風鳴き地域'});

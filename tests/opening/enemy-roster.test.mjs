@@ -7,7 +7,7 @@ import {travelProceeds} from '../../game/lake-economy.mjs';
 import {battleCall} from '../../game/battle-window.mjs';
 import {rubySegments,plainText} from '../../game/furigana.mjs';
 import {existsSync} from 'node:fs';
-const roster={kodama:['木霊','こだま',19,16,4,10,8,7],kawahime:['川姫','かわひめ',23,18,4,15,10,10],tanuki:['化け狸','ばけだぬき',27,21,5,16,12,13],nurikabe:['ぬりかべ','ぬりかべ',30,22,10,7,13,14],moguri:['土もぐり','つちもぐり',34,24,7,12,16,15],mirrorSpirit:['水鏡の精','みずかがみのせい',26,19,5,17,18,24],stonePrincess:['石花姫','せっかひめ',42,28,9,15,28,32]};
+const roster={kodama:['木霊','こだま',24,21,4,10,8,7],kawahime:['川姫','かわひめ',29,23,4,15,10,10],tanuki:['化け狸','ばけだぬき',34,26,5,16,12,13],nurikabe:['ぬりかべ','ぬりかべ',42,32,13,7,13,14],moguri:['土もぐり','つちもぐり',48,34,10,12,16,15],mirrorSpirit:['水鏡の精','みずかがみのせい',33,24,6,17,18,24],stonePrincess:['石花姫','せっかひめ',59,38,12,15,28,32]};
 const pronunciation=s=>rubySegments(s).map(([a,b])=>b||a).join('');
 test('approved 7 foes use their own names, stats and rewards',()=>{
  for(const [id,[name,kana,hp,atk,def,speed,heart,money]] of Object.entries(roster)){

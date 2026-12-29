@@ -1,6 +1,6 @@
 import {elementalDamage,affinityNotice,incomingElementalDamage} from '../../element-affinity.mjs?v=elementAffinity1';
-import {ITEM_DEFS,canUseItem,useRecoveryItem,consumeItem,migrateInventory} from '../../inventory.mjs?v=treasure1';
-import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=flowerStorm1';
+import {ITEM_DEFS,recoveryHP,canUseItem,useRecoveryItem,consumeItem,migrateInventory} from '../../inventory.mjs?v=gearExplore1';
+import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=gearExplore1';
 import {whiteRankLength} from './white-rank-data.mjs';
 import {rankUpAfter,rankUpLength} from './rank-up-timing.mjs';
 import {whiteGuardLength,whiteGuardHitAt,whiteGuardDamage} from './white-guard-timing.mjs';
@@ -16,7 +16,7 @@ export const biomes={
 };
 export const turnChoices={hizuki:['attack','heroCast','flowerBlade','flowerStorm','itemH','guard'],white:['paper','spell','itemW','whiteGuard']};
 export const actionLabels={attack:'攻撃',guard:'防御',heroCast:'術',paper:'式神',whiteGuard:'防御',spell:'術',itemH:'道具',itemW:'道具'};
-export const itemHeal=25;
+export const itemHeal=recoveryHP('dumpling',100); // legacy lab at maximum HP 100 only
 export const tsumugiCost=5;
 export const tsumugiHeal=spellHealing;
 const isItem=command=>command==='itemH'||command==='itemW'||typeof command==='string'&&command.startsWith('item:')&&Object.hasOwn(ITEM_DEFS,command.slice(5));
@@ -291,7 +291,7 @@ export function dispatch(s,event,now){
     s={...s,acted:true,[who]:next.hp,mp:next.mp,inventory:next.inventory,items:next.items,guardTurns:def.guard??s.guardTurns,log:def.guard?'守り札で身を守った。':names[who]+'の'+(hp?'体力が '+hp:'技が '+mp)+' 回復。'};
    }else s={...s,acted:true,log:def.name+'は使わなかった。'};
   }else{
-   const heal=s.items>0?Math.min(itemHeal,(s.setup?.hero.hp??100)-s[who]):0;
+   const heal=s.items>0?Math.min(recoveryHP(id,s.setup?.hero.hp??100),(s.setup?.hero.hp??100)-s[who]):0;
    s={...s,acted:true,[who]:s[who]+heal,items:s.items-Number(heal>0),log:heal>0?names[who]+'の体力が '+heal+' 回復。':'回復団子は使わなかった。'};
   }
  }

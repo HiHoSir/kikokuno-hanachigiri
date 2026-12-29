@@ -6,7 +6,7 @@ test('six fixed enemies with meaningful specialties and bounded recovery',()=>{
  assert.deepEqual(Object.keys(e).sort(),['weasel','kite','gecko','hermit','windWoman','bell'].sort());
  for(const v of Object.values(e)){
   for(const k of ['hp','mp','atk','def','speed','spellPower','heart','money','radius'])assert(Number.isFinite(v[k])&&v[k]>=0,k);
-  assert(v.hp>=32&&v.hp<=64);assert(v.heart>=16);
+  assert(v.hp>=48&&v.hp<=76);assert(v.heart>=16);
  }
  assert(e.weasel.speed>e.gecko.speed);assert(e.kite.speed>e.hermit.speed);
  assert(e.gecko.def>=16&&e.hermit.def>=16);assert(e.windWoman.spellPower>=20);

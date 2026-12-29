@@ -6,17 +6,17 @@ const heal=name=>art('heal',name,{cost:4});
 const guard=(name,barrier=false)=>art('guard',name,{barrier});
 const def=(e)=>Object.freeze({...e,actions:Object.freeze(e.actions)});
 export const WIND_ENEMY_DEFS=Object.freeze({
- weasel:def({element:'wind',name:'鎌鼬',hp:36,mp:4,atk:32,def:7,speed:29,spellPower:8,heart:19,money:17,radius:.73,
+ weasel:def({element:'wind',name:'鎌鼬',hp:50,mp:4,atk:40,def:11,speed:29,spellPower:8,heart:19,money:17,radius:.73,
   actions:[odds(art('double','風切り',{element:'wind'}),.30)],approach:'草が揺れ、鎌鼬が飛び出した。',anticipation:'が身を低くした……',attackName:'風切り',hit:'鎌鼬がすばやく飛びかかった。'}),
- kite:def({element:'wind',name:'潮鳶',hp:34,mp:8,atk:33,def:8,speed:27,spellPower:14,heart:20,money:19,radius:.80,
+ kite:def({element:'wind',name:'潮鳶',hp:48,mp:8,atk:41,def:12,speed:27,spellPower:14,heart:20,money:19,radius:.80,
   actions:[odds(spell('羽風',.75,3),.24)],approach:'風に乗り、潮鳶が舞い降りた。',anticipation:'が翼を大きく広げた……',attackName:'急降下',hit:'潮鳶が空から飛びかかった。'}),
- gecko:def({element:'earth',name:'岩守ヤモリ',hp:46,mp:0,atk:30,def:21,speed:11,spellPower:4,heart:23,money:20,radius:.79,
+ gecko:def({element:'earth',name:'岩守ヤモリ',hp:64,mp:0,atk:38,def:25,speed:11,spellPower:4,heart:23,money:20,radius:.79,
   actions:[odds(guard('岩肌の構え'),.30),odds(art('charge','身をかがめる',{heavyName:'岩尾打ち'}),.20)],approach:'岩肌が動いた。岩守ヤモリだ。',anticipation:'が尾をしならせた……',attackName:'尾打ち',hit:'岩のような尾が振り下ろされた。'}),
- hermit:def({name:'宿借りの妖',hp:48,mp:0,atk:31,def:18,speed:9,spellPower:5,heart:24,money:22,radius:.78,shell:true,
+ hermit:def({name:'宿借りの妖',hp:67,mp:0,atk:39,def:22,speed:9,spellPower:5,heart:24,money:22,radius:.78,shell:true,
   actions:[odds(guard('殻にこもる'),.22)],approach:'浜辺の大きな貝が動き出した。宿借りの妖だ。',anticipation:'がはさみを振り上げた……',attackName:'貝殻の一撃',hit:'宿借りの妖がはさみを振った。'}),
- windWoman:def({element:'wind',name:'風女',hp:41,mp:16,atk:25,def:9,speed:21,spellPower:23,heart:26,money:22,radius:.76,
+ windWoman:def({element:'wind',name:'風女',hp:57,mp:16,atk:33,def:13,speed:21,spellPower:23,heart:26,money:22,radius:.76,
   actions:[odds(heal('風の癒やし'),.62),odds(spell('風刃',.8,3),.33)],approach:'風の中から風女が現れた。',anticipation:'が袖を広げた……',attackName:'風刃',hit:'風が鋭く吹きつけた。'}),
- bell:def({element:'wind',name:'風鈴の精',hp:54,mp:20,atk:25,def:13,speed:22,spellPower:24,heart:42,money:45,radius:.70,
+ bell:def({element:'wind',name:'風鈴の精',hp:76,mp:20,atk:33,def:17,speed:22,spellPower:24,heart:42,money:45,radius:.70,
   actions:[odds(heal('鈴音の癒やし'),.55),odds(guard('鈴音の結界',true),.28),odds(spell('響風',.85,4),.33)],approach:'涼やかな鈴の音と共に、風鈴の精が現れた。',anticipation:'が鈴を鳴らした……',attackName:'響風',hit:'鈴の音と風が押し寄せた。'})
 });
 const weights=entries=>Object.freeze(entries.map(Object.freeze));

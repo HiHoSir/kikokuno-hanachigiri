@@ -2,6 +2,9 @@ import {bridgeVillageBlocks,bridgeVillageClearance,bridgeVillageGrade,bridgeVill
 // All points use the existing wind atlas metres. Render and collision share
 // these anchors; the unified world converts them with a pure translation.
 const p=(x,z)=>Object.freeze({x,z});
+// A narrow northwest detour, on the existing corridor coast; not a new map.
+export const WIND_NORTHWEST_TRAIL=Object.freeze([p(184.9,139.5),p(182.2,139.0),p(179.0,138.1),p(176.0,139.3),p(173.6,137.7),p(171.8,135.0),p(170.3,132.5),p(169.6,130.4),p(169.35,128.6)]);
+export const WIND_NORTHWEST_TREASURE=p(169.2,127.7);
 const solid=(id,x,z,w,d)=>Object.freeze({id,x,z,w,d});
 const stop=(id,name,x,z,y,pad,path,approach,solids,people=[])=>Object.freeze({
  id,name,x,z,y,pad:Object.freeze(pad),path:Object.freeze(path),approach,solids:Object.freeze(solids),people:Object.freeze(people)

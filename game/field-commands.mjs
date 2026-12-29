@@ -1,10 +1,10 @@
-import {migrateInventory,canUseItem,ITEM_DEFS} from './inventory.mjs?v=treasure1';
-import {artAvailable} from './combat-arts.mjs?v=flowerStorm1';
+import {migrateInventory,canUseItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
+import {artAvailable} from './combat-arts.mjs?v=gearExplore1';
 export const OPENING_ITEMS=2;
 export const openingVitals=hero=>migrateInventory({hp:hero.hp,mp:hero.mp,items:OPENING_ITEMS});
 export const ITEM_NAME='回復団子';
 export const SPELL_NAME='つむぎ';
-export const commandGroup=Object.freeze({attack:'root',spells:'root',items:'root',guard:'root',flee:'root',heal:'spells',flowerBlade:'spells',flowerStorm:'spells',dumpling:'items',herb:'items',medicine:'items',spiritWater:'items',guardCharm:'items',back:'child'});
+export const commandGroup=Object.freeze({attack:'root',spells:'root',items:'root',guard:'root',flee:'root',heal:'spells',flowerBlade:'spells',flowerStorm:'spells',...Object.fromEntries(Object.keys(ITEM_DEFS).map(id=>[id,'items'])),back:'child'});
 export function commandEnabled(state,command){
  const damaged=state.hizuki<state.setup.hero.hp;
  if(command==='flee'&&state.boss)return false;

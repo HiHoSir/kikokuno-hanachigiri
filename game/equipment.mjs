@@ -1,13 +1,13 @@
 import {gear} from './runtime/gear-study/shop.mjs';
-import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=flowerStorm1';
-import {heroGrowth} from './hero-growth.mjs?v=flowerStorm1';
-import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=treasure1';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=gearExplore1';
+import {heroGrowth} from './hero-growth.mjs?v=gearExplore1';
+import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=gearExplore1';
 
 // First village stock: retain the approved study's identities/bonuses, price
 // for the early journey economy (6–9 ryo per ordinary encounter).
 const prices={steel:48,indigo:44,guard:24};
 const traditionalGear=Object.freeze(['steel','indigo','guard']);
-const earthHizukiGear=Object.freeze({id:'earthBlade',name:'土守の太刀',slot:'weapon',bonus:8,description:'攻撃力 +8・大地属性',price:56,swatch:'steel',element:'earth',allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['earth'])});
+const earthHizukiGear=Object.freeze({id:'earthBlade',name:'土守の太刀',slot:'weapon',bonus:14,description:'攻撃力 +14・大地属性',price:165,swatch:'steel',element:'earth',allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['earth'])});
 const windHizukiGear=[
  {id:'windCutter',name:'風切の太刀',slot:'weapon',bonus:13,description:'攻撃力 +13',price:96,swatch:'steel'},
  {id:'windArmor',name:'風渡りの胴',slot:'armor',bonus:10,description:'守備力 +10',price:82,swatch:'indigo'},
@@ -23,13 +23,46 @@ const starterGear=[
  {id:'whitePaper',name:'白紙の形代',slot:'weapon',bonus:2,description:'攻撃力 +2',price:null},
  {id:'cottonMiko',name:'木綿の巫女衣',slot:'armor',bonus:2,description:'守備力 +2',price:null}
 ].map(item=>({...item,allowedActors:Object.freeze(['shirotae'])}));
-const STARTER_GEAR_BY_ACTOR=Object.freeze({shirotae:Object.freeze(starterGear.map(g=>g.id))});
+const hizukiGear=(id,name,slot,bonus,price,regions,extra={})=>({id,name,slot,bonus,price,description:(slot==='weapon'?'攻撃力':slot==='feet'?'素早さ':'守備力')+' +'+bonus,swatch:slot==='weapon'?'steel':'indigo',allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(regions),...extra});
+const starterHizuki=[
+ hizukiGear('woodBlade','木刀','weapon',1,null,[]),
+ hizukiGear('plainTravelWear','木綿の旅装束','armor',1,null,[])
+];
+const LAKE=['lake'],EARTH=['earth'],WIND=['bridge-village'],LAKE_EARTH=['lake','earth'],EARTH_WIND=['earth','bridge-village'];
+const genericGear=[
+ hizukiGear('plainBlade','無銘の刀','weapon',6,30,LAKE),
+ hizukiGear('katana','刀','weapon',10,88,LAKE_EARTH),
+ hizukiGear('uchigatana','打刀','weapon',16,190,EARTH_WIND),
+ hizukiGear('tachi','太刀','weapon',20,460,WIND),
+ hizukiGear('cottonWear','木綿の胴','armor',4,24,LAKE),
+ hizukiGear('leatherWear','革の胴','armor',8,78,LAKE_EARTH),
+ hizukiGear('ironWear','鉄の胴','armor',12,164,EARTH_WIND),
+ hizukiGear('platedWear','鉄板の胴','armor',16,320,WIND),
+ hizukiGear('leatherHands','革の籠手','hands',2,14,LAKE),
+ hizukiGear('hardHands','硬革の籠手','hands',4,48,LAKE_EARTH),
+ hizukiGear('ironHands','鉄の籠手','hands',6,94,EARTH_WIND),
+ hizukiGear('platedHands','重ねの籠手','hands',8,170,WIND),
+ ...[
+  ['strawSandals','草履',1,10,LAKE],['waraji','草鞋',2,22,LAKE_EARTH],['clothTabi','足袋',3,42,EARTH_WIND],['legWraps','脚絆',5,96,WIND]
+ ].map(([id,name,bonus,price,regions])=>hizukiGear(id,name,'feet',bonus,price,regions,{allowedActors:Object.freeze(['hizuki','shirotae','ainagi'])})),
+ ...[
+  ['foldedPaper','折り紙の形代','weapon',4,30],['silkPaper','絹紙の形代','weapon',10,150],
+  ['hempMiko','麻の巫女衣','armor',4,32],['windMiko','風織の巫女衣','armor',9,136],
+  ['cottonKnot','木綿の腕飾り','hands',2,14],['silkKnot','絹紐の腕飾り','hands',5,72]
+ ].map(([id,name,slot,bonus,price])=>hizukiGear(id,name,slot,bonus,price,WIND,{allowedActors:Object.freeze(['shirotae'])}))
+];
+const STARTER_GEAR_BY_ACTOR=Object.freeze({hizuki:Object.freeze(starterHizuki.map(g=>g.id)),shirotae:Object.freeze(starterGear.map(g=>g.id))});
 const treasureGear=[
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
- {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5・素早さ -2',price:null}
+ {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5',price:null},
+ {id:'tideCharm',name:'潮守りのお守り',slot:'charm',bonus:3,description:'守備力 +3・水属性の被害を25%軽減',price:null,elementDefense:Object.freeze({water:75})},
+ {id:'shellCharm',name:'甲羅のお守り',slot:'charm',bonus:3,description:'守備力 +3',price:null},
+ {id:'seedCharm',name:'木の実のお守り',slot:'charm',bonus:2,description:'守備力 +2・水属性の被害を20%軽減',price:null,elementDefense:Object.freeze({water:80})},
+ {id:'galeClaw',name:'疾風の爪',slot:'charm',bonus:0,description:'素早さ +5',price:null,speedBonus:5},
+ {id:'featherCharm',name:'風切羽のお守り',slot:'charm',bonus:2,description:'守備力 +2・風属性の被害を20%軽減',price:null,elementDefense:Object.freeze({wind:80})}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),excludeShopRegions:Object.freeze(['bridge-village'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...treasureGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['lake','earth'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...starterHizuki,...genericGear,...treasureGear].map(Object.freeze));
 export const gearGoodsForRegion=region=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(region))&&!g.excludeShopRegions?.includes(region));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;
@@ -153,7 +186,7 @@ export function equippedActor(base,state=equipmentEmpty(),actor='hizuki'){
  for(const id of Object.values(worn))for(const [element,p] of Object.entries(byId(id)?.elementDefense??{})){
   if(Number.isFinite(p)&&p>=0&&p<=100)elementDefense[element]=(elementDefense[element]??100)*p/100;
  }
- return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')-(worn.charm==='stoneBrace'?2:0),...(weaponElement?{weaponElement}:{}),...(Object.keys(elementDefense).length?{elementDefense}:{})};
+ return {...base,atk:base.atk+bonus('weapon'),def:base.def+bonus('armor')+bonus('hands')+bonus('charm'),speed:base.speed+bonus('feet')+(byId(worn.charm)?.speedBonus??0),...(weaponElement?{weaponElement}:{}),...(Object.keys(elementDefense).length?{elementDefense}:{})};
 }
 export function equippedHero(heart,state=equipmentEmpty()){return equippedActor(heroGrowth(heart),state);}
 export function previewGear(base,state,id,actor='hizuki',slot=byId(id)?.slot){

@@ -13,7 +13,7 @@ const ready=(enemy,hero=OPENING_HERO,vitals={hp:42,mp:15,items:2},rollEnemyActio
 test('all live enemies have fixed technique and spell power attributes',()=>{
  for(const e of Object.values(ENEMIES)){assert.ok(Number.isInteger(e.mp)&&e.mp>=0,e.name);assert.ok(Number.isInteger(e.spellPower)&&e.spellPower>=0,e.name);}
  assert.ok(ENEMIES.kawahime.spellPower>ENEMIES.crab.spellPower);
- assert.equal(ENEMIES.guardian.hp,105);assert.equal(ENEMIES.guardian.atk,40);assert.equal(ENEMIES.guardian.def,18);
+ assert.equal(ENEMIES.guardian.hp,125);assert.equal(ENEMIES.guardian.atk,64);assert.equal(ENEMIES.guardian.def,22);
 });
 test('offensive arts use spell power, bypass physical armor, spend MP only on impact and are offered in the real menu',()=>{
  const target={...ENEMIES.nurikabe,hp:200};

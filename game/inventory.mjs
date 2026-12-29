@@ -1,12 +1,17 @@
 // Shared bag and individual carried items. The legacy dumpling counter is a
 // mirror for older combat/save callers; inventory is authoritative when present.
 export const ITEM_DEFS=Object.freeze({
- dumpling:Object.freeze({name:'回復団子',hp:50,price:16}),
- herb:Object.freeze({name:'薬草',hp:30,price:8}),
- medicine:Object.freeze({name:'上薬',hp:100,price:36}),
+ herb:Object.freeze({name:'薬草',hpPercent:20,price:8}),
+ dumpling:Object.freeze({name:'回復団子',hpPercent:35,price:16}),
+ medicine:Object.freeze({name:'上薬',hpPercent:50,price:36}),
+ fineMedicine:Object.freeze({name:'特上薬',hpPercent:75,price:96}),
+ divineMedicine:Object.freeze({name:'霊薬',hpPercent:100,price:240}),
  spiritWater:Object.freeze({name:'霊水',mp:20,price:28}),
  guardCharm:Object.freeze({name:'守り札',guard:3,price:24})
 });
+// Future regions must explicitly opt into higher tiers; do not leak them into existing shops.
+export const itemsForRegion=region=>Object.entries(ITEM_DEFS).filter(([id])=>id==='fineMedicine'?['fire','ice','thunder','light','final'].includes(region):id==='divineMedicine'?['thunder','light','final'].includes(region):id==='medicine'?region!=='lake'&&region!=='valley':true);
+export const recoveryHP=(id,maxHP)=>Math.ceil(maxHP*(ITEM_DEFS[id]?.hpPercent??0)/100);
 export const CARRY_LIMIT=8,BAG_LIMIT=99;
 // Reserve the fourth storage ID independently of the character's name or
 // recruitment. Empty legacy saves keep their original three storage rows.
@@ -55,13 +60,13 @@ export function transferItem(v,from,to,id){
 export const consumeItem=(v,location,id)=>change(v,location,id,-1);
 export function canUseItem(v,hero,id,location='hizuki',battle=false){
  const d=ITEM_DEFS[id];
- return Boolean(d&&countItem(v,location,id)>0&&(!battle||location!=='bag')&&(d.hp&&v.hp<hero.hp||d.mp&&v.mp<hero.mp||battle&&d.guard));
+ return Boolean(d&&countItem(v,location,id)>0&&(!battle||location!=='bag')&&(d.hpPercent&&v.hp<hero.hp||d.mp&&v.mp<hero.mp||battle&&d.guard));
 }
 export function useRecoveryItem(v,hero,id,location='hizuki'){
  if(!canUseItem(v,hero,id,location,false))return null;
  const d=ITEM_DEFS[id],next=consumeItem(v,location,id);
- return {...next,hp:Math.min(hero.hp,v.hp+(d.hp??0)),mp:Math.min(hero.mp,v.mp+(d.mp??0))};
+ return {...next,hp:Math.min(hero.hp,v.hp+recoveryHP(id,hero.hp)),mp:Math.min(hero.mp,v.mp+(d.mp??0))};
 }
 export function itemDescription(id){
- const d=ITEM_DEFS[id];return d.hp?'体力 '+d.hp+' 回復':d.mp?'技 '+d.mp+' 回復':'3ターンの間、被ダメージ軽減';
+ const d=ITEM_DEFS[id];return d.hpPercent?'最大体力の '+d.hpPercent+'% 回復':d.mp?'技 '+d.mp+' 回復':'3ターンの間、被ダメージ軽減';
 }

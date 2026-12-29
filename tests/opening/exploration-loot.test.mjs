@@ -27,14 +27,14 @@ test('battle cannot reach the bag, consumption works after carrying and returns 
  let s=ready(v);assert.equal(commandEnabled(s,'medicine'),false);assert.equal(commandChoice('items','medicine',s),null);
  v=C.transferItem(v,'bag','hizuki','medicine');s=ready(v);
  const event=commandChoice('items','medicine',s).event;s=dispatch(s,event,s.phaseAt+1);s=tick(s,405);
- assert.equal(s.hizuki,42);assert.equal(C.countItem(s,'hizuki','medicine'),0);assert.equal(s.items,2);
+ assert.equal(s.hizuki,31);assert.equal(C.countItem(s,'hizuki','medicine'),0);assert.equal(s.items,2);
  s=tick(s,760);s=tick(s,timing.enemy.length);
  s=dispatch(s,{type:'flee'},s.phaseAt+1);s=tick(s,timing.leave.length);
  assert.equal(C.countItem(s.fieldResult,'hizuki','medicine'),0);
 });
 test('field recovery may use bag or held, clamps recovery and never consumes at full health',()=>{
  let v=C.grantItem(C.grantItem(openingVitals(OPENING_HERO),'herb',1),'spiritWater',1);v={...v,hp:1,mp:0};
- const a=fieldRecovery('herb',OPENING_HERO,v,'bag');assert.equal(a.hp,31);assert.equal(C.countItem(a,'bag','herb'),0);
+ const a=fieldRecovery('herb',OPENING_HERO,v,'bag');assert.equal(a.hp,10);assert.equal(C.countItem(a,'bag','herb'),0);
  const b=fieldRecovery('spiritWater',OPENING_HERO,a,'bag');assert.equal(b.mp,15);assert.equal(C.countItem(b,'bag','spiritWater'),0);
  assert.equal(fieldRecovery('items',OPENING_HERO,{...v,hp:42}),null);
 });
@@ -55,10 +55,10 @@ test('room rewards attach to existing reachable furniture and include a pot and 
  const homes=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
  const plans=makePlans(homes.fish,homes);
  for(const [id,l] of Object.entries(LOOT).filter(([,l])=>l.room)){
-  const plan=plans[l.room];assert.ok(plan,id);const prop=plan.props.find(p=>p[0]===l.prop);assert.ok(prop,id);
+  const plan=plans[l.template??l.room];assert.ok(plan,id);const prop=plan.props.find(p=>p[0]===l.prop);assert.ok(prop,id);
   const [,,z,w,d]=prop;
   let found=false;for(let x=prop[1]-35;x<prop[1]+w+35;x+=5)for(let y=z-35;y<z+d+35;y+=5){
-   if(plan.clear(x,y)&&plan.path(...plan.spawn,x,y).length&&roomLootTarget(plan,{x,z:y},undefined,l.zone)?.lootId===id)found=true;
+   if(plan.clear(x,y)&&plan.path(...plan.spawn,x,y).length&&roomLootTarget(plan,{x,z:y},undefined,l.zone,l.room)?.lootId===id)found=true;
   }
   assert.ok(found,id);
  }

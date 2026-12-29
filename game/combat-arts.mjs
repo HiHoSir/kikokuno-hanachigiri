@@ -1,4 +1,4 @@
-import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=elementAffinity1';
+import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=gearExplore1';
 // Shared technique economy and spell power, for allies and yokai.
 export const HERO_ARTS=Object.freeze({
  heroCast:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),

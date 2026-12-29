@@ -11,7 +11,7 @@ import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=frontageFix1';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
-import {WIND_STOPS,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=frontageFix1';
+import {WIND_STOPS,WIND_NORTHWEST_TRAIL,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=gearExplore1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -60,11 +60,14 @@ export const WIND_ROADS=Object.freeze([
  WIND_JOIN_ROAD,
  Object.freeze([WIND_START,pt(168,164),pt(175,156),pt(184,146),pt(186,126),pt(191,111),pt(195,101),BRIDGE_FIELD_SITE.south]),
  Object.freeze([pt(198.65,85.5),b,pt(211.1,59),EAST_PORT_GATE.back,EAST_PORT_GATE.field]),
- Object.freeze([pt(211.1,59),pt(207.7,57.8),WIND_LOOKOUT])
+ Object.freeze([pt(211.1,59),pt(207.7,57.8),WIND_LOOKOUT]),
+ WIND_NORTHWEST_TRAIL
 ]);
 const fieldRoads=WIND_ROADS;
 const fieldSegments=fieldRoads.flatMap(row=>row.slice(1).map((p,i)=>[row[i],p]));
 const fieldRoadDistance=p=>Math.min(...fieldSegments.map(([a,b])=>segment(p,a,b)));
+const northwestSegments=WIND_NORTHWEST_TRAIL.slice(1).map((q,i)=>[WIND_NORTHWEST_TRAIL[i],q]);
+const northwestDistance=p=>p.x<160||p.x>194||p.z<119||p.z>149?Infinity:Math.min(...northwestSegments.map(([a,b])=>segment(p,a,b)));
 const segments=[...allRoads, ...ORIGINAL_GRADE_ROADS].flatMap(row=>row.slice(1).map((p,i)=>[row[i],p]));
 function roadDistance(p){let d=Infinity;for(const [a,b] of segments)d=Math.min(d,segment(p,a,b));return d;}
 const [bu,bv]=unit(a,b),length=dist(a,b);
@@ -88,7 +91,7 @@ const oldBounds=p=>p.x>=27&&p.x<=175&&p.z>=109&&p.z<=214;
 const oldSample=p=>{if(!oldBounds(p))return null;return oldGeography(p.x-WEST_REGION_OFFSET.x,p.z-WEST_REGION_OFFSET.z,false,true);};
 function rawWindTerrain(x,z){
  const p={x,z},near=p.x>=140&&p.x<=245&&p.z>=28&&p.z<=185;
- const mainRoad=near&&!(p.x>214.9&&p.x<242&&p.z>33&&p.z<71)?roadDistance(p):Infinity,road=Math.min(mainRoad,near?stopPathDistance(p):Infinity,near?bridgeVillagePathDistance(p):Infinity,near?eastPortPathDistance(p):Infinity),bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
+ const mainRoad=near&&!(p.x>214.9&&p.x<242&&p.z>33&&p.z<71)?roadDistance(p):Infinity,oldRoad=Math.min(mainRoad,near?stopPathDistance(p):Infinity,near?bridgeVillagePathDistance(p):Infinity,near?eastPortPathDistance(p):Infinity),trail=near?northwestDistance(p):Infinity,road=Math.min(oldRoad,trail),bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
  const joining=join<4.0&&x>=WIND_JOIN_GATE.x-1&&x<=WIND_START.x;
  const c=near?polyDistance(p,corridor):-40,i=near?polyDistance(p,island):-40;
  const detail=.38*Math.sin(.69*x+.53*z)+.18*Math.cos(1.12*z-.36*x);
@@ -106,8 +109,14 @@ function rawWindTerrain(x,z){
  }
  if(shore<=0)return {x,z,shore,region:'sea',kind:'sea',y:Math.max(-5,shore*.38-.025),road,forest:0,ridge:0,crack:0,ravine:0,bridge};
  let hill=region==='wind'?Math.max(0,A.terrain(x,z,2).y-.9):ridge(x,z);
- const path=1-smooth(.9,3.4,road),wave=.28*Math.sin(x*.29+z*.17)+.20*Math.cos(z*.38-x*.21),low=.78+.18*Math.sin(x*.12-z*.09);
- let y=(.45+low+wave+hill*(1-path*.90))*smooth(0,3.2,shore)+shore*.10*(1-smooth(0,3.2,shore));
+ const path=1-smooth(.9,3.4,road),oldPath=1-smooth(.9,3.4,oldRoad),wave=.28*Math.sin(x*.29+z*.17)+.20*Math.cos(z*.38-x*.21),low=.78+.18*Math.sin(x*.12-z*.09);
+ // The secluded NW trail follows a broad, shallow saddle rather than a
+ // narrow trench between tall ground walls. Preserve the original profile
+ // outside the detour and the existing land/sea contour at the beach.
+ const saddle=(1-smooth(1.7,8.8,trail))*Number(region==='corridor');
+ const hillProfile=hill*(1-oldPath*.90);
+ const shapedHill=hillProfile*(1-saddle)+Math.min(.78,hillProfile)*saddle;
+ let y=(.45+low+wave+shapedHill)*smooth(0,3.2,shore)+shore*.10*(1-smooth(0,3.2,shore));
  // Near the entry and bridge, terrain grades to the walkable built deck.
  const bank=Math.min(dist(p,a),dist(p,b));
  const grade=(1-smooth(1.15,6.5,bank))*smooth(.35,1.5,shore);

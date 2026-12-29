@@ -1,23 +1,23 @@
-import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=elementAffinity1';
-import {LOOT_IDS} from './loot-locations.mjs?v=frontageFix1';
-import {enemyArts} from './combat-arts.mjs?v=flowerStorm1';
+import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
+import {LOOT_IDS} from './loot-locations.mjs?v=gearExplore1';
+import {enemyArts} from './combat-arts.mjs?v=gearExplore1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
  ...Object.fromEntries(Object.entries(WIND_ENEMY_DEFS).map(([id,{radius,heart,money,...enemy}])=>[id,Object.freeze(enemy)])),
  frog:{...enemyArts('frog'),name:'いたずら蛙',hp:10,atk:11,def:2,speed:10,approach:'水たまりから、いたずら蛙が跳ね出した。',hit:'蛙が水をはねかけた。'},
- mouse:{...enemyArts('mouse'),name:'笹ねずみ',hp:13,atk:14,def:2,speed:15,approach:'笹が揺れ、笹ねずみが飛び出した。',hit:'笹ねずみが足元に飛びかかった。'},
- susuki:{...enemyArts('susuki'),name:'すすきかぶり',hp:23,atk:18,def:4,speed:16,approach:'草の穂が揺れ、すすきかぶりが跳ね出した。',hit:'すすきかぶりが身をひねって飛びかかった。'},
- crab:{...enemyArts('crab'),shell:true,name:'石背がに',hp:17,atk:17,def:4,speed:7,approach:'水辺の石が動いた。石背がにだ。',hit:'石背がにがはさみを振った。'},
- kodama:{...enemyArts('kodama'),element:'wood',name:'木霊',hp:19,atk:16,def:4,speed:10,approach:'葉が揺れ、木霊が姿を現した。',anticipation:'が枝をしならせた……',attackName:'枝打ち',hit:'枝が緋月を打った。'},
- kawahime:{...enemyArts('kawahime'),element:'water',name:'川姫',hp:23,atk:18,def:4,speed:15,approach:'川面から川姫が現れた。',anticipation:'が水をすくい上げた……',attackName:'水しぶき',hit:'水しぶきが緋月を襲った。'},
- tanuki:{...enemyArts('tanuki'),name:'化け狸',hp:27,atk:21,def:5,speed:16,approach:'化け狸が道に現れた。',anticipation:'が葉っぱを手に取った……',attackName:'葉っぱ投げ',hit:'葉っぱが緋月に飛んできた。'},
- nurikabe:{...enemyArts('nurikabe'),element:'earth',name:'ぬりかべ',hp:30,atk:22,def:10,speed:7,approach:'岩陰からぬりかべが現れた。',anticipation:'が大きく身を起こした……',attackName:'岩押し',hit:'ぬりかべが体当たりした。'},
- moguri:{...enemyArts('moguri'),element:'earth',name:'土もぐり',hp:34,atk:24,def:7,speed:12,approach:'土の中から土もぐりが顔を出した。',anticipation:'が土をかき集めた……',attackName:'土かけ',hit:'土が緋月に飛び散った。'},
- mirrorSpirit:{...enemyArts('mirrorSpirit'),element:'water',name:'水鏡の精',hp:26,atk:19,def:5,speed:17,approach:'水面の影が揺れ、水鏡の精が現れた。',anticipation:'が鏡をかざした……',attackName:'水鏡の波',hit:'鏡から波が広がった。'},
- stonePrincess:{...enemyArts('stonePrincess'),element:'earth',name:'石花姫',hp:42,atk:28,def:9,speed:15,approach:'岩の花が光り、石花姫が姿を現した。',anticipation:'が石の花を掲げた……',attackName:'石花の舞',hit:'光の花びらが緋月を襲った。'},
- tengu:{...enemyArts('tengu'),element:'wind',boss:true,name:'天狗',hp:168,atk:45,def:21,speed:24,anticipation:'が羽団扇を振り上げた……',attackName:'烈風',approach:'強い風と共に、天狗が舞い降りた。',hit:'激しい風が吹き荒れた。'},
- guardian:{...enemyArts('guardian'),element:'earth',boss:true,name:'土鈴の番人',hp:105,atk:40,def:18,speed:12,anticipation:'が胸の鈴を揺らした……',attackName:'地鳴り',approach:'土鈴の番人が重い足を踏み出した。',hit:'大地が揺れ、緋月は衝撃を受けた。'},
- mizuchi:{...enemyArts('mizuchi'),element:'water',boss:true,name:'蛟',hp:48,atk:30,def:12,speed:15,approach:'蛟が渦を巻き、緋月に向かってくる。',hit:'蛟の水撃が緋月を襲った。'}
+ mouse:{...enemyArts('mouse'),name:'笹ねずみ',hp:16,atk:19,def:2,speed:15,approach:'笹が揺れ、笹ねずみが飛び出した。',hit:'笹ねずみが足元に飛びかかった。'},
+ susuki:{...enemyArts('susuki'),name:'すすきかぶり',hp:29,atk:23,def:4,speed:16,approach:'草の穂が揺れ、すすきかぶりが跳ね出した。',hit:'すすきかぶりが身をひねって飛びかかった。'},
+ crab:{...enemyArts('crab'),shell:true,name:'石背がに',hp:21,atk:22,def:4,speed:7,approach:'水辺の石が動いた。石背がにだ。',hit:'石背がにがはさみを振った。'},
+ kodama:{...enemyArts('kodama'),element:'wood',name:'木霊',hp:24,atk:21,def:4,speed:10,approach:'葉が揺れ、木霊が姿を現した。',anticipation:'が枝をしならせた……',attackName:'枝打ち',hit:'枝が緋月を打った。'},
+ kawahime:{...enemyArts('kawahime'),element:'water',name:'川姫',hp:29,atk:23,def:4,speed:15,approach:'川面から川姫が現れた。',anticipation:'が水をすくい上げた……',attackName:'水しぶき',hit:'水しぶきが緋月を襲った。'},
+ tanuki:{...enemyArts('tanuki'),name:'化け狸',hp:34,atk:26,def:5,speed:16,approach:'化け狸が道に現れた。',anticipation:'が葉っぱを手に取った……',attackName:'葉っぱ投げ',hit:'葉っぱが緋月に飛んできた。'},
+ nurikabe:{...enemyArts('nurikabe'),element:'earth',name:'ぬりかべ',hp:42,atk:32,def:13,speed:7,approach:'岩陰からぬりかべが現れた。',anticipation:'が大きく身を起こした……',attackName:'岩押し',hit:'ぬりかべが体当たりした。'},
+ moguri:{...enemyArts('moguri'),element:'earth',name:'土もぐり',hp:48,atk:34,def:10,speed:12,approach:'土の中から土もぐりが顔を出した。',anticipation:'が土をかき集めた……',attackName:'土かけ',hit:'土が緋月に飛び散った。'},
+ mirrorSpirit:{...enemyArts('mirrorSpirit'),element:'water',name:'水鏡の精',hp:33,atk:24,def:6,speed:17,approach:'水面の影が揺れ、水鏡の精が現れた。',anticipation:'が鏡をかざした……',attackName:'水鏡の波',hit:'鏡から波が広がった。'},
+ stonePrincess:{...enemyArts('stonePrincess'),element:'earth',name:'石花姫',hp:59,atk:38,def:12,speed:15,approach:'岩の花が光り、石花姫が姿を現した。',anticipation:'が石の花を掲げた……',attackName:'石花の舞',hit:'光の花びらが緋月を襲った。'},
+ tengu:{...enemyArts('tengu'),element:'wind',boss:true,name:'天狗',hp:280,atk:80,def:25,spellPower:42,speed:24,anticipation:'が羽団扇を振り上げた……',attackName:'烈風',approach:'強い風と共に、天狗が舞い降りた。',hit:'激しい風が吹き荒れた。'},
+ guardian:{...enemyArts('guardian'),element:'earth',boss:true,name:'土鈴の番人',hp:125,atk:64,def:22,speed:12,anticipation:'が胸の鈴を揺らした……',attackName:'地鳴り',approach:'土鈴の番人が重い足を踏み出した。',hit:'大地が揺れ、緋月は衝撃を受けた。'},
+ mizuchi:{...enemyArts('mizuchi'),element:'water',boss:true,name:'蛟',hp:64,atk:40,def:12,speed:15,approach:'蛟が渦を巻き、緋月に向かってくる。',hit:'蛟の水撃が緋月を襲った。'}
 });
 export const ENCOUNTERS=Object.freeze([
  {id:'old-road-frog',zone:'valley',enemy:'frog',x:-4.08,z:17.14,r:3.78}

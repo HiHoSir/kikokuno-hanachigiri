@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {rollRareEquipment,settleRareEquipment} from '../../game/rare-equipment-drops.mjs';
+import {equipmentEmpty,gearGoodsForRegion,equippedHero,selectEquipment} from '../../game/equipment.mjs';
+test('only eligible defeated enemies have low probability unique gear; no reward on defeat or escape',()=>{
+ const start=equipmentEmpty(),ids=['crab','kodama','weasel','kite','frog','crab'];
+ assert.deepEqual(rollRareEquipment(ids,'lose',start,()=>0),[]);
+ assert.deepEqual(rollRareEquipment(ids,'flee',start,()=>0),[]);
+ assert.deepEqual(rollRareEquipment(ids,'win',start,()=>.1),[]);
+ const rolled=rollRareEquipment(ids,'win',start,()=>0);
+ assert.deepEqual(rolled,['shellCharm','seedCharm','galeClaw','featherCharm']);
+ const after=settleRareEquipment(start,rolled,'win');
+ assert.ok(rolled.every(x=>after.bag[x]===1));
+ assert.deepEqual(rollRareEquipment(ids,'win',after,()=>0),[]);
+ assert.deepEqual(settleRareEquipment(after,rolled,'win'),after);
+ assert.deepEqual(settleRareEquipment(start,rolled,'lose'),start);
+ assert.ok(rolled.every(id=>!gearGoodsForRegion('bridge-village').some(g=>g.id===id)));
+ const equipped=selectEquipment(after,'charm','featherCharm');
+ assert.equal(equippedHero(0,equipped).elementDefense.wind,80);
+});

@@ -1,21 +1,21 @@
 import {bindPortraitSwipe} from '../../portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
-import {roomLootTarget} from '../../exploration-loot.mjs?v=flowerStorm1';
+import {roomLootTarget} from '../../exploration-loot.mjs?v=gearExplore1';
 import * as T from '../../assets/three.mjs';
 import {loadHizuki3D} from '../../hizuki-3d.mjs?v=flowerStorm2';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=partyPolish1';
-import {buildLakeside} from '../../lakeside-scene.mjs?v=defeatRules1';
+import {buildLakeside} from '../../lakeside-scene.mjs?v=gearExplore1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=innCourtyard1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=defeatRules1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=gearExplore1';
 import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=innCourtyard1';
-import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=sharedInterior1';
-import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=frontageFix1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=defeatRules1';
+import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=gearExplore1';
+import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=gearExplore1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=gearExplore1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=defeatRules1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=gearExplore1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -110,7 +110,7 @@ async function boot(){
   if(current==='outside')return null;
   const existing=roomTarget(plans[current],p,rooms.get(current).residents.cast,heading);
   if(existing?.resident||atService(existing))return existing;
-  return (live?roomLootTarget(plans[current],p,heading,live.bridge.zone):null)??existing;
+  return (live?roomLootTarget(plans[current],p,heading,live.bridge.zone,live.bridge.instanceId):null)??existing;
  }
  const snapshot=()=>({x:p.x,z:p.z,heading});
  live?.bridge.connectMenu?.(()=>{
@@ -209,7 +209,7 @@ async function boot(){
   roomMenuButton.disabled=!live||!ready||!presented||blockedByInteraction||menuPaused;
   if(captionId!==current){captionId=current;const title=document.createElement('span'),small=document.createElement('small');setRubyText(title,P?.title??'湖畔の村');setRubyText(small,P?compareTitle[current]:helpers.outside);caption.replaceChildren(title,small);}
   if(talk){const subjects=[{x:X,y:Y,z:Z}];if(P&&talkSubject?.resident){const n=talkSubject.resident,[x,z]=toWorld(P,n.x,n.z);subjects.push({x,y:P.level(n.x,n.z)*P.scale,z});}placeDialogue(speech,view,cam,subjects,hit);}
-  const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&!t.lootId&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
+  const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
   let staffPose=null,partyPose=[];
   if(P){
    const {room,staff,residents,party}=rooms.get(current);

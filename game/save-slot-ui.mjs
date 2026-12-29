@@ -1,6 +1,6 @@
-import {heroGrowth} from './hero-growth.mjs?v=flowerStorm1';
-import {areaCaptionName} from './arrival-caption.mjs?v=defeatRules1';
-import {roomPlotFor} from './room-entrances.mjs?v=sawaneEngawa1';
+import {heroGrowth} from './hero-growth.mjs?v=gearExplore1';
+import {areaCaptionName} from './arrival-caption.mjs?v=gearExplore1';
+import {roomPlotFor} from './room-entrances.mjs?v=gearExplore1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';
 const writable=row=>['record','suspend'].every(k=>!['unavailable','unsupported'].includes(row[k].status));

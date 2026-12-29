@@ -1,4 +1,4 @@
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=frontageFix1';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=gearExplore1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -15,7 +15,7 @@ import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=sawaneQuality1';
-import {placeShopSigns} from './shop-signs.mjs?v=defeatRules1';
+import {placeShopSigns} from './shop-signs.mjs?v=gearExplore1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=npcShared1';

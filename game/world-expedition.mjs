@@ -9,7 +9,7 @@ import {loadComposedCrowns} from './sawane-composed.mjs';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=flowerStorm2';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=frontageFix1';
-import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=frontageFix1';
+import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=gearExplore1';
 import {relativeMotion} from './view.mjs';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';

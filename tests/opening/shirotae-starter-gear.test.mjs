@@ -21,7 +21,8 @@ test('Shirotae joins at rank one wearing genuinely owned weak equipment',()=>{
  assert.equal(E.canEquipGear('hizuki','cottonMiko'),false);
  assert.equal(E.gearSellPrice('cottonMiko'),null);
  assert.ok(!E.gearGoodsForRegion('bridge-village').some(g=>['whitePaper','cottonMiko'].includes(g.id)));
- assert.deepEqual(E.ensureStarterGear(fresh,'hizuki'),fresh);
+ assert.equal(E.ensureStarterGear(fresh,'hizuki').equipped.weapon,'woodBlade');
+ assert.equal(E.ensureStarterGear(fresh,'hizuki').equipped.armor,'plainTravelWear');
 });
 test('existing upgraded equipment is preserved, starter equipment stays owned after removing and rejoining',()=>{
  const old=E.selectEquipment({...E.equipmentEmpty(),bag:{windPinwheel:1,shrineSilk:1}},'weapon','windPinwheel','shirotae');

@@ -173,7 +173,7 @@ test('equipment page limits current members and previews a selected slot without
  assert.equal(view.selected.id,'stoneBrace');
  assert.equal(view.worn.charm,null);
  assert.equal(view.comparison.next.def,12);
- assert.equal(view.comparison.next.speed,7);
+ assert.equal(view.comparison.next.speed,9);
  assert.deepEqual(E.equipmentCopy(s),s);
  const absent=P.equipmentPageView(s,party.slice(0,1),{actor:'shirotae',slot:'charm',id:'stoneBrace'});
  assert.equal(absent.actor.id,'hizuki');

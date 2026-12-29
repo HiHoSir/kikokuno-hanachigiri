@@ -1,13 +1,13 @@
 // One set of purchase/sale rules for all settlements. No DOM or mutable
 // shopping state here; the parent game owns money, inventory and equipment.
-import {ITEM_DEFS,ACTOR_IDS,BAG_LIMIT,CARRY_LIMIT,countItem,carriedTotal,grantItemTo,removeItemQuantity,itemDescription} from './inventory.mjs?v=classicShop1';
-import {GEAR_GOODS,gearGoodsForRegion,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment} from './equipment.mjs?v=flowerStorm1';
+import {ITEM_DEFS,itemsForRegion,ACTOR_IDS,BAG_LIMIT,CARRY_LIMIT,countItem,carriedTotal,grantItemTo,removeItemQuantity,itemDescription} from './inventory.mjs?v=gearExplore1';
+import {GEAR_GOODS,gearGoodsForRegion,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment} from './equipment.mjs?v=gearExplore1';
 export const SHOP_MONEY_LIMIT=99999;
 const actors=s=>(Array.isArray(s.party)?s.party:[]).filter(p=>ACTOR_IDS.includes(p.id)&&p.base&&typeof p.name==='string');
 const places=s=>['bag',...actors(s).map(p=>p.id)];
 const validMoney=m=>Number.isSafeInteger(m)&&m>=0&&m<=SHOP_MONEY_LIMIT;
 const qty=q=>Number.isSafeInteger(q)&&q>0&&q<=BAG_LIMIT;
-const boughtItems=s=>Object.entries(ITEM_DEFS).filter(([id])=>s.roadTea?id==='dumpling':s.region==='earth'||id!=='medicine').map(([id,item])=>({id,...item,description:itemDescription(id)}));
+const boughtItems=s=>itemsForRegion(s.region).filter(([id])=>!s.roadTea||id==='dumpling').map(([id,item])=>({id,...item,description:itemDescription(id)}));
 const gearItems=s=>gearGoodsForRegion(s.region);
 const buyGoods=s=>s.kind==='gear'?gearItems(s):s.kind==='item'?boughtItems(s):[];
 const itemSellPrice=id=>Object.hasOwn(ITEM_DEFS,id)?Math.max(1,Math.floor(ITEM_DEFS[id].price/2)):null;

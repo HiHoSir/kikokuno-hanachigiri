@@ -13,7 +13,7 @@ let saved;
 const storage={setItem(_,value){saved=value},getItem(){return saved}};
 const gear=equipmentEmpty();gear.bag.windPinwheel=1;
 assert.ok(writeSuspend(storage,{zone:'bridge-village',x:186.6,z:118.2,face:[1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100,combatVitals:{hp:20,mp:10,items:2,inventory:{bag:{herb:1,spiritWater:1},held:{hizuki:{dumpling:2},shirotae:{},ainagi:{}}}},equipment:gear,windFlags:3,shirotaeProgress:{heart:8,hp:10,mp:15}}));
-const h=heroGrowth(150),w=shirotaeGrowth(8);
+const h=heroGrowth(150),w=shirotaeGrowth(8),whiteRecovered=Math.min(w.hp,10+8+Math.floor(h.spellPower*.5)+Math.ceil(w.hp*.20));
 const engines=[['chromium',chromium],['webkit',webkit]],selected=process.env.PARTY_ENGINE;
 if(selected&&!engines.some(([name])=>name===selected))throw Error('Unsupported party browser '+selected);
 for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):engines)){
@@ -66,10 +66,10 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   await panel.locator('[data-inventory-tab=shirotae]').tap();await panel.locator('[data-item-id=herb]').tap();await panel.locator('[data-inventory-use]').tap();await panel.locator('[data-inventory-destination=shirotae]').tap();
   assert.equal(await panel.locator('[data-item-id=herb]').count(),0);
   await panel.locator('[data-inventory-tab=bag]').tap();await panel.locator('[data-item-id=spiritWater]').tap();await panel.locator('[data-inventory-use]').tap();await panel.locator('[data-inventory-destination=shirotae]').tap();
-  await back();await choose('status');await select('shirotae');assert.equal(await status('hp'),w.hp+' / '+w.hp);assert.equal(await status('mp'),w.mp+' / '+w.mp);
+  await back();await choose('status');await select('shirotae');assert.equal(await status('hp'),whiteRecovered+' / '+w.hp);assert.equal(await status('mp'),w.mp+' / '+w.mp);
   await select('hizuki');assert.equal(await status('mp'),'5 / '+h.mp);
   await back();await choose('suspend');await panel.locator('#suspend').tap();await page.locator('#opening-resume').waitFor({state:'visible',timeout:60000});await page.locator('#opening-resume').tap();
-  await open();await choose('status');await select('shirotae');assert.equal(await status('hp'),w.hp+' / '+w.hp);assert.equal(await status('atk'),String(w.atk+7));assert.equal(await status('def'),String(w.def+2));assert.deepEqual(errors,[]);
+  await open();await choose('status');await select('shirotae');assert.equal(await status('hp'),whiteRecovered+' / '+w.hp);assert.equal(await status('atk'),String(w.atk+7));assert.equal(await status('def'),String(w.def+2));assert.deepEqual(errors,[]);
   // The same party's battle UI must return to the first member and charge
   // the actual healer, while the debug session leaves the normal save intact.
   await page.setViewportSize({width:393,height:852});

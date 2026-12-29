@@ -1,11 +1,12 @@
-import {WIND_STOPS} from './wind-road-stops.mjs?v=frontageFix1';
+import {WIND_STOPS,WIND_NORTHWEST_TREASURE} from './wind-road-stops.mjs?v=gearExplore1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
 const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');
 // Stable identities: never recycle a collected id. The physical prop itself
 // is the clue. Ordinary visible cave chests retain their existing interaction.
 export const LOOT=Object.freeze({
- 'wind-cape-chest':{zone:'world',x:capeChest.x-WEST_REGION_OFFSET.x,z:capeChest.z-WEST_REGION_OFFSET.z,kind:'item',item:'medicine',amount:1},
- 'foothill-stone':{zone:'field',x:11.85,z:-2.22,kind:'gear',gear:'trailTabi'},
+ 'wind-cape-chest':{zone:'world',x:capeChest.x-WEST_REGION_OFFSET.x,z:capeChest.z-WEST_REGION_OFFSET.z,kind:'item',item:'medicine',amount:1,visible:true},
+ 'wind-northwest-shell':{zone:'world',x:WIND_NORTHWEST_TREASURE.x-WEST_REGION_OFFSET.x,z:WIND_NORTHWEST_TREASURE.z-WEST_REGION_OFFSET.z,kind:'gear',gear:'tideCharm'},
+ 'foothill-stone':{zone:'field',x:11.85,z:-2.22,kind:'gear',gear:'trailTabi',visible:true},
  'clay-money':{zone:'clay',kind:'money',amount:24},
  'clay-dumpling':{zone:'clay',kind:'item',item:'dumpling',amount:1},
  'clay-water':{zone:'clay',kind:'item',item:'spiritWater',amount:2},
@@ -15,6 +16,12 @@ export const LOOT=Object.freeze({
  'farm-chest':{zone:'lake',room:'cedar-home',prop:'chest',title:'タンス',kind:'item',item:'herb',amount:2},
  'weave-cabinet':{zone:'lake',room:'plaster-home',prop:'thread',title:'糸の棚',kind:'item',item:'guardCharm',amount:1},
  'fish-floatbox':{zone:'lake',room:'home',prop:'washTub',title:'洗い桶',kind:'description',text:'網や漁具を洗うための桶。'},
+ 'bridge-home-a-jar':{zone:'bridge-village',room:'bridge-home-a',template:'cedar-home',prop:'storageJar',title:'壺',kind:'money',amount:48},
+ 'bridge-home-a-chest':{zone:'bridge-village',room:'bridge-home-a',template:'cedar-home',prop:'chest',title:'タンス',kind:'gear',gear:'clothTabi'},
+ 'bridge-home-b-thread':{zone:'bridge-village',room:'bridge-home-b',template:'plaster-home',prop:'thread',title:'糸の棚',kind:'item',item:'medicine',amount:1},
+ 'east-port-home-a-jar':{zone:'east-port',room:'east-port-home-a',template:'cedar-home',prop:'storageJar',title:'壺',kind:'item',item:'spiritWater',amount:2},
+ 'east-port-home-d-chest':{zone:'east-port',room:'east-port-home-d',template:'cedar-home',prop:'chest',title:'タンス',kind:'money',amount:72},
+ 'east-port-home-e-chest':{zone:'east-port',room:'east-port-home-e',template:'home',prop:'plainChest',title:'タンス',kind:'gear',gear:'legWraps'},
  'earth-inn-shelf':{zone:'earth',room:'inn',prop:'shelf',title:'棚',kind:'description',text:'旅人が忘れた品を保管している。'}
 });
 export const LOOT_IDS=Object.freeze(Object.keys(LOOT));

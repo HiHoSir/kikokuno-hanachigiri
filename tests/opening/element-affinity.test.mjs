@@ -36,16 +36,16 @@ function encounter(hero,enemy=ENEMIES.tengu,party=false,extra={}){
  return tick(dispatch(start(),{type:'encounter',setup},0));
 }
 const earthGear=()=>E.selectEquipment(E.gearPurchase(300,E.equipmentEmpty(),'earthBlade').equipment,'weapon','earthBlade');
-const bridgeGear=()=>E.selectEquipment(E.gearPurchase(300,E.equipmentEmpty(),'windCutter').equipment,'weapon','windCutter');
-test('three bosses retain base stats and gain water, earth and wind identities',()=>{
+const bridgeGear=()=>E.selectEquipment(E.gearPurchase(500,E.equipmentEmpty(),'tachi').equipment,'weapon','tachi');
+test('three bosses use the current challenge-tuned stats and retain their identities',()=>{
  assert.equal(ENEMIES.mizuchi.element,'water');assert.equal(ENEMIES.guardian.element,'earth');assert.equal(ENEMIES.tengu.element,'wind');
- assert.equal(ENEMIES.mizuchi.hp,48);assert.equal(ENEMIES.guardian.hp,105);assert.equal(ENEMIES.tengu.hp,168);
+ assert.equal(ENEMIES.mizuchi.hp,64);assert.equal(ENEMIES.guardian.hp,125);assert.equal(ENEMIES.tengu.hp,280);
 });
 test('earth sword is sold exclusively at earth village, equipped by Hizuki and not by Shirotae',()=>{
  const p=[{id:'hizuki',name:'緋月',base:actor},{id:'shirotae',name:'白妙',base:white}];
  const s={region:'earth',kind:'gear',money:300,equipment:E.equipmentEmpty(),party:p};
  const g=shopTradeView(s).goods.find(x=>x.id==='earthBlade');
- assert.equal(g.bonus,8);assert.equal(g.price,56);assert.match(g.description,/大地属性/);assert.equal(g.limits.hizuki,1);assert.equal(g.limits.shirotae,0);
+ assert.equal(g.bonus,14);assert.equal(g.price,165);assert.match(g.description,/大地属性/);assert.equal(g.limits.hizuki,1);assert.equal(g.limits.shirotae,0);
  for(const region of ['lake','bridge-village','east-port'])assert.ok(!E.gearGoodsForRegion(region).some(g=>g.id==='earthBlade'));
  const bought=commitTrade(s,{mode:'buy',id:g.id,location:'hizuki'});assert.equal(bought.changed,true);
  const equipped=equipTrade(bought,'hizuki',g.id);assert.equal(equipped.changed,true);assert.ok(E.equipmentValid(equipped.equipment));
@@ -60,9 +60,9 @@ test('earth sword beats the stronger ordinary sword slightly against Tengu but l
  assert.ok(earth.atk<wind.atk);
  const dealt=(hero,enemy)=>{const hit=impact(action(encounter(hero,enemy),'attack'),slashHitAt);return {amount:enemy.hp-hit.enemy,log:hit.log};};
  const a=dealt(earth,ENEMIES.tengu),b=dealt(wind,ENEMIES.tengu);
- assert.equal(a.amount,18);assert.equal(b.amount,17);assert.match(a.log,/弱点/);
+ assert.equal(a.amount,21);assert.equal(b.amount,19);assert.match(a.log,/弱点/);
  const neutral={...ENEMIES.tengu,element:undefined};assert.ok(dealt(earth,neutral).amount<dealt(wind,neutral).amount);
- const guard={...encounter(earth),enemyGuard:true,enemyGuardFactor:.55};assert.equal(ENEMIES.tengu.hp-tick(action(guard,'attack')).enemy,10);
+ const guard={...encounter(earth),enemyGuard:true,enemyGuardFactor:.55};assert.equal(ENEMIES.tengu.hp-tick(action(guard,'attack')).enemy,12);
 });
 test('Shirotae wind spell is resisted by Tengu, costs the same MP, and neutral spells remain unchanged',()=>{
  assert.equal(WHITE_ARTS.spell.element,'wind');
@@ -75,8 +75,8 @@ test('two-enemy target uses its own element rather than the first enemy or the f
  const hero=E.equippedActor(actor,earthGear()),e={...ENEMIES.weasel,hp:100,def:21},other={...ENEMIES.gecko,hp:100,def:21};
  const base=encounter(hero,e,false,{enemies:[{id:'wind',enemy:e},{id:'earth',enemy:other}]});
  const hit0=tick(action(base,'attack',0)),hit1=tick(action(base,'attack',1));
- assert.equal(hit0.enemies[0].hp,82);assert.equal(hit0.enemies[1].hp,100);
- assert.equal(hit1.enemies[0].hp,100);assert.equal(hit1.enemies[1].hp,90);
+ assert.equal(hit0.enemies[0].hp,78);assert.equal(hit0.enemies[1].hp,100);
+ assert.equal(hit1.enemies[0].hp,100);assert.equal(hit1.enemies[1].hp,88);
 });
 test('ally damage has no innate elemental resistance; only explicit defenses apply',()=>{
  assert.equal(A.incomingElementalDamage(30,'wind',undefined,undefined),30);
@@ -86,8 +86,8 @@ test('ally damage has no innate elemental resistance; only explicit defenses app
  assert.equal(A.incomingElementalDamage(30,'water',{wind:70}),30);
  const e={...ENEMIES.tengu,actions:[[ENEMIES.tengu.actions[1][0],1]]};
  const after=hero=>tick(tick(action(encounter(hero,e,false,{rollEnemyAction:()=>0}),'guard'))).hizuki;
- assert.equal(actor.hp-after(actor),13);
+ assert.equal(actor.hp-after(actor),21);
  assert.equal(after({...actor,element:'wind'}),after(actor));
- assert.equal(actor.hp-after({...actor,elementDefense:{wind:70}}),9);
+ assert.equal(actor.hp-after({...actor,elementDefense:{wind:70}}),15);
  assert.equal(after({...actor,elementDefense:{earth:70}}),after(actor));
 });

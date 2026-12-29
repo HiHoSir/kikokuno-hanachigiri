@@ -1,4 +1,4 @@
-import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=elementAffinity1';
+import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
 import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyScale1';
 // Ordinary foes use geography in front of the player; rare foes require BOTH a
 // small mapped footing and the direction of actual accepted movement.

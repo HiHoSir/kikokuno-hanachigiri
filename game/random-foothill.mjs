@@ -1,5 +1,5 @@
 import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=frontageFix1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=elementAffinity1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=gearExplore1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;

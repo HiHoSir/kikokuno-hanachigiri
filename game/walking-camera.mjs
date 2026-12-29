@@ -47,8 +47,8 @@ export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspe
 // Only the physical site proximity blends the two existing shared poses.
 import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=frontageFix1';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=frontageFix1';
-import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=frontageFix1';
-import {WIND_STOPS} from './wind-road-stops.mjs?v=frontageFix1';
+import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=gearExplore1';
+import {WIND_STOPS} from './wind-road-stops.mjs?v=gearExplore1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;

@@ -1,4 +1,4 @@
-import {enemyArtAttacks} from './combat-arts.mjs?v=flowerStorm1';
+import {enemyArtAttacks} from './combat-arts.mjs?v=gearExplore1';
 // Start from the approved trial's 8% evasion rate. Speed difference matters,
 // but even a fast opponent cannot turn a fight into repeated empty turns.
 export function evasionChance(attacker,defender){
