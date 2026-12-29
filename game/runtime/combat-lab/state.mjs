@@ -131,11 +131,16 @@ export const start=(biome='grass')=>({biome,originBiome:biome,position:0,mode:'f
  victoryAt:null,boss:false,items:2,rankTrial:'',rankActor:'',rankUpAt:null,enemy:100,hizuki:100,white:100,turn:0,log:'',returnLog:'',
  picker:'',queue:[null,null],queueIndex:-1,acted:false,dodged:false,enemyTarget:'',enemyMP:0,enemyGuard:false,enemyGuardFactor:.55,enemyBarrier:false,enemyCharge:null,enemyHealCount:0,lastEnemyKind:null,enemyAction:null,heroArt:null,heroDazzle:0,guardTurns:0});
 
+function leaderDefeated(s,now){
+ return {...s,mode:'lose',phaseAt:now,picker:'',queue:[null,null],enemyTarget:'',acted:false,log:'緋月は戦闘不能になった。'};
+}
 function nextInput(s,now,log=s.log){
+ if(s.setup&&s.hizuki<=0)return leaderDefeated(s,now);
  return {...s,mode:s.hizuki||s.white?'ready':'lose',phaseAt:now,
    picker:s.hizuki>0?'hizuki':s.white>0?'white':'',queue:[null,null],...(hasWhite(s)?{queueTargets:[null,null]}:{}),...(hasFormation(s)?{queueEnemyTargets:[null,null],enemyTurnIndex:-1}:{}),queueIndex:-1,acted:false,dodged:false,enemyTarget:'',log};
 }
 function endEnemy(s,now){
+ if(s.setup&&s.hizuki<=0)return leaderDefeated(syncEnemy(s),now);
  if(hasFormation(s)){
   s=syncEnemy(s);
   const next=liveEnemies(s).find(i=>i>s.enemyTurnIndex);

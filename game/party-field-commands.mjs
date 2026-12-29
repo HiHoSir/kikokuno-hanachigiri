@@ -1,7 +1,7 @@
 // Existing physical command buttons are mapped to the currently selected
 // member's shared battle engine action; they do not create another engine.
 import {ITEM_DEFS} from './inventory.mjs?v=classicShop1';
-import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from './runtime/combat-lab/state.mjs?v=flowerStorm1';
+import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from './runtime/combat-lab/state.mjs?v=defeatRules1';
 import {commandGroup} from './field-commands.mjs?v=flowerStorm1';
 const targetButton={targetHizuki:'hizuki',targetShirotae:'white'};
 const enemyButton={targetEnemy0:0,targetEnemy1:1};

@@ -18,11 +18,14 @@ test('invalid party flags or invalid companion vital values are rejected',()=>{
  assert.equal(writeSuspend(store(),{...base,windFlags:1,shirotaeProgress:createShirotaeProgress()}),false);
  assert.equal(writeSuspend(store(),{...base,windFlags:3,shirotaeProgress:{heart:0,hp:999,mp:2}}),false);
 });
-test('save accepts a single defeated ally, rejects two defeated allies',()=>{
+test('legacy leader-KO save with a living companion revives leader to 1 without penalty; new writes reject leader KO',()=>{
  let s=store();const buddy=createShirotaeProgress();
- assert.ok(writeSuspend(s,{...base,windFlags:3,shirotaeProgress:buddy,combatVitals:{...base.combatVitals,hp:0}}));
- assert.equal(loadSuspend(s).combatVitals.hp,0);
- assert.equal(writeSuspend(store(),{...base,windFlags:3,shirotaeProgress:{...buddy,hp:0},combatVitals:{...base.combatVitals,hp:0}}),false);
+ const state={...base,windFlags:3,shirotaeProgress:buddy};
+ assert.ok(writeSuspend(s,state));
+ for(const [k,v] of s.m){let row=JSON.parse(v);if(row?.version===1){row.combatVitals.hp=0;s.m.set(k,JSON.stringify(row));}}
+ const recovered=loadSuspend(s);assert.equal(recovered.combatVitals.hp,1);assert.equal(recovered.combatVitals.mp,state.combatVitals.mp);assert.equal(recovered.money,100);
+ assert.equal(writeSuspend(store(),{...state,combatVitals:{...base.combatVitals,hp:0}}),false);
+ assert.ok(writeSuspend(store(),{...state,shirotaeProgress:{...buddy,hp:0}}));
 });
 test('Tengu win flags and saved battle identity agree',()=>{
  const buddy=createShirotaeProgress(),s=store();

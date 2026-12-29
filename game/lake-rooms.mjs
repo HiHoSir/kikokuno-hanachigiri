@@ -1,11 +1,11 @@
 import {launchMode} from './release-mode.mjs?v=releaseSplit1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=flowerStorm1';
-import {installFurigana} from './furigana.mjs?v=flowerStorm1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=defeatRules1';
+import {installFurigana} from './furigana.mjs?v=defeatRules1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=sawaneEngawa1';
 const styles='.lake-room__night{position:absolute;inset:0;z-index:2;background:#000;visibility:hidden;opacity:0;pointer-events:none}.lake-room__night[data-stage]{visibility:visible;pointer-events:auto;transition:opacity '+INN_MORNING.fade+'ms linear}.lake-room__night[data-stage=out]{opacity:1}@media(prefers-reduced-motion:reduce){.lake-room__night[data-stage]{transition:none}}.lake-room{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;box-sizing:border-box;background:#080b09;color:#f4ead0;overflow:hidden;z-index:60}.lake-room[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}.lake-room[data-in-room][open]{grid-template-rows:minmax(0,1fr)}.lake-room[data-in-room] .lake-room__bar{display:none}.lake-room>.arrival-caption{position:absolute;pointer-events:none;z-index:3}.lake-room::backdrop{background:#080b09}.lake-room__bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) 4px max(8px,env(safe-area-inset-left,0px));min-height:52px;box-sizing:border-box;background:#111713}.lake-room__bar button{margin-left:auto;min-height:44px;padding:0 12px;border:1px solid #aaa27e;border-radius:7px;background:#304237;color:#f4ead0;white-space:nowrap;font:inherit;pointer-events:auto}.lake-room__frame{display:block;width:100%;height:100%;min-height:0;border:0;background:#080b09;visibility:hidden;opacity:0;transition:opacity 170ms ease-out}.lake-room[data-transition=ready] .lake-room__frame{visibility:visible;opacity:1}.lake-room[data-transition=leaving] .lake-room__frame{visibility:visible;opacity:0}.lake-room__veil{position:fixed;inset:0;background:#080b09;z-index:59;pointer-events:none}.lake-room__veil[data-fade]{animation:lake-uncover 170ms ease-out both}@keyframes lake-uncover{from{opacity:1}to{opacity:0}}@media(prefers-reduced-motion:reduce){.lake-room__frame{transition:none}.lake-room__veil[data-fade]{animation:none}}';
-export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,inspectLoot,readGear,transactGear,readTrade,commitTrade,equipTrade,innPrice,rest,restTea,crow,hasRecord,listSlots,currentSlot,record,openMenu,onClose}){
+export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,inspectLoot,readGear,transactGear,readTrade,commitTrade,equipTrade,innPrice,rest,restTea,crow,hasRecord,listSlots,currentSlot,record,openMenu,onClose,onVisitInn}){
  const doc=host.ownerDocument,dlg=doc.createElement('dialog'),bar=doc.createElement('div'),title=doc.createElement('p'),exit=doc.createElement('button'),style=doc.createElement('style');
  style.textContent=styles;dlg.className='lake-room';dlg.setAttribute('aria-label','湖畔の村の建物');bar.className='lake-room__bar';exit.type='button';exit.textContent='村へ戻る';title.className='arrival-caption';title.hidden=true;title.setAttribute('aria-live','polite');bar.append(exit);dlg.append(bar,title);host.append(style,dlg);
  const arrivalCaption=createArrivalCaption(title);
@@ -33,7 +33,7 @@ export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,ins
   setTimeout(finish,duration());
  };
  exit.onclick=close;dlg.addEventListener('cancel',e=>{e.preventDefault();if(!exit.hidden)close();});dlg.addEventListener('close',()=>{if(!dlg.open)finish();});
- function open(room,{rescueLoss=null,saveNotice='',interior=null,label:overrideLabel=null,travellerDeparted=false,zone='lake',entryPortal='primary'}={}){
+ function open(room,{rescueLoss=null,rescueBy="traveller",saveNotice='',interior=null,label:overrideLabel=null,travellerDeparted=false,zone='lake',entryPortal='primary'}={}){
   const plot=roomPlotFor(zone,room),template=roomTemplateFor(zone,room);
   if(id||!plot)return false;
   veil?.remove();veil=null;
@@ -64,7 +64,7 @@ export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,ins
   },presented:(failed=false)=>{
    if(!stillOpen()||dlg.dataset.transition!=='loading')return;
    dlg.dataset.transition='ready';
-   if(!failed){arrivalCaption.show(label);exit.hidden=true;dlg.dataset.inRoom="";f.focus({preventScroll:true});}
+   if(!failed){if(template==="inn")onVisitInn?.(zone,room);arrivalCaption.show(label);exit.hidden=true;dlg.dataset.inRoom="";f.focus({preventScroll:true});}
   }};
   // Each bridge captures the actual room instance. UI actions are ignored if
   // the room is no longer ready, including stale confirmations after leaving.
@@ -77,7 +77,7 @@ export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,ins
   if(template==='gear')Object.assign(bridge,{readGear:()=>ready()?readGear?.():null,transactGear:(id,mode)=>ready()?transactGear?.(id,mode):'店は閉まっています。'});
   if(template==='tea'){bridge.buyDumpling=()=>stillOpen()?buyDumpling():'店は閉まっています。';bridge.buyItem=id=>ready()?buyItem?.(id):'店は閉まっています。';}
   if(isWindTeaRoom(zone,room)&&restTea)bridge.restTea=()=>ready()?restTea():'今は休めません。';
-  if(template==='inn')Object.assign(bridge,{price:innPrice,rescueLoss,saveNotice,hasRecord,listSlots:()=>ready()?listSlots?.():[],currentSlot,record:(snapshot,slot)=>ready()&&!morning.busy?record({...snapshot,id:room},slot):'今は記録できません。',rest:wake=>morning.run(()=>{if(ready())wake();})});
+  if(template==='inn')Object.assign(bridge,{price:innPrice,rescueLoss,rescueBy,saveNotice,hasRecord,listSlots:()=>ready()?listSlots?.():[],currentSlot,record:(snapshot,slot)=>ready()&&!morning.busy?record({...snapshot,id:room},slot):'今は記録できません。',rest:wake=>morning.run(()=>{if(ready())wake();})});
   Object.defineProperty(f,'lakeRoomBridge',{value:Object.freeze(bridge)});
   f.addEventListener('load',()=>{
    if(!stillOpen())return;const inner=f.contentDocument;if(!inner)return;
@@ -85,7 +85,7 @@ export function createLakeRooms(host,{readParty,readShop,buyDumpling,buyItem,ins
    inner.addEventListener('keydown',e=>{if(e.key==='Escape'&&!exit.hidden&&!inner.querySelector('dialog[open]')){e.preventDefault();close();}});
   });
   const url=new URL('./runtime/lake-interior-3d/',import.meta.url),parentParams=launchMode(doc.defaultView.location.search,doc.documentElement.dataset.releaseMode).params;
-  url.searchParams.set('live','lake');url.searchParams.set('v','flowerStorm2');
+  url.searchParams.set('live','lake');url.searchParams.set('v','defeatRules1');
   if(parentParams.get('graphics')==='balanced')url.searchParams.set('graphics','balanced');
   if(parentParams.has('qa')){
    url.searchParams.set('qa','1');const roomView=parentParams.get('roomView');

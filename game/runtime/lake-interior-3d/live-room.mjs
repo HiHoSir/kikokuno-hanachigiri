@@ -1,7 +1,7 @@
 import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
-import {bindClassicShop} from '../../shop-menu.mjs?v=flowerStorm1';
+import {bindClassicShop} from '../../shop-menu.mjs?v=defeatRules1';
 import {itemDescription} from '../../inventory.mjs?v=classicShop1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=flowerStorm1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=defeatRules1';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=flowerStorm1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=partyPolish1';
 
@@ -81,8 +81,14 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
     }
    }
   }else{
-   title.textContent='宿の仲居';details.textContent=`一泊 ${bridge.price}両。体力と技が全快します。`;
-   confirm.textContent='泊まる';confirm.disabled=state.money<bridge.price;
+   title.textContent='宿の仲居';
+   if(state.money<bridge.price){
+    details.textContent='お代が足りないようですね。賄いでよければお出ししましょう。体力と技が半分まで回復します。';
+    confirm.textContent='賄いをいただく';confirm.disabled=!state.reliefAvailable;
+   }else{
+    details.textContent=`一泊 ${bridge.price}両。体力と技が全快します。`;
+    confirm.textContent='泊まる';confirm.disabled=false;
+   }
   }
  }
  dialog.addEventListener('cancel',e=>{if(staying)e.preventDefault();});

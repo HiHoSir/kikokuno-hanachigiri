@@ -5,17 +5,17 @@ import {roomLootTarget} from '../../exploration-loot.mjs?v=flowerStorm1';
 import * as T from '../../assets/three.mjs';
 import {loadHizuki3D} from '../../hizuki-3d.mjs?v=flowerStorm2';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=partyPolish1';
-import {buildLakeside} from '../../lakeside-scene.mjs?v=flowerStorm1';
+import {buildLakeside} from '../../lakeside-scene.mjs?v=defeatRules1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=innCourtyard1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=flowerStorm1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=defeatRules1';
 import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=innCourtyard1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=sharedInterior1';
 import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=frontageFix1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=flowerStorm1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=defeatRules1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=eastPort1';
 import {mountInteriorParty} from './party.mjs?v=interiorStructure1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=flowerStorm1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=defeatRules1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -235,7 +235,7 @@ async function boot(){
  }));
  go(live?.room??'outside');
  if(live?.rescued){
-  openSpeech('宿の仲居','道で倒れていたところを、旅の方が運んでくださったんです。体力と技は全快しています。'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':'')+(live.bridge.saveNotice?' '+live.bridge.saveNotice:''));
+  openSpeech('宿の仲居',(live.bridge.rescueBy==='companion'?'あなたが倒れたので、仲間が担いで来てくれました。':'道で倒れていたところを、旅人が運んでくださったんです。')+'体力はまだ十分ではありません。'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':'')+(live.bridge.saveNotice?' '+live.bridge.saveNotice:''));
  }
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }

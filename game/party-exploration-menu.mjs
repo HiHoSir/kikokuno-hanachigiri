@@ -3,6 +3,7 @@
 import {equippedActor} from './equipment.mjs?v=flowerStorm1';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
 import {spellHealing} from './combat-arts.mjs?v=flowerStorm1';
+import {villagerRelief} from './lake-economy.mjs?v=flowerStorm1';
 export function partyStatusView(party,equipment,selected){
  const member=party.find(m=>m.id===selected)??party[0];
  if(!member)return null;
@@ -33,5 +34,13 @@ export function partyRestView(party,equipment,hp,mp){
   const max=equippedActor(member.base,equipment,member.id),v=member.vitals;
   const next={hp:Math.min(max.hp,v.hp+hp),mp:Math.min(max.mp,v.mp+mp)};
   return next.hp===v.hp&&next.mp===v.mp?[]:[[member.id,next]];
+ }));
+}
+
+// Same existing hardship floor, shared by every inn and the joined roster.
+export function innReliefPatches(money,party,equipment){
+ return Object.fromEntries(party.flatMap(member=>{
+  const v=member.vitals,next=villagerRelief(money,v,equippedActor(member.base,equipment,member.id));
+  return next===v?[]:[[member.id,{hp:next.hp,mp:next.mp}]];
  }));
 }

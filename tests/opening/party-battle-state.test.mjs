@@ -76,8 +76,8 @@ test('healing targets either party member and checks caster MP and live recipien
  assert.equal(after.white,white.hp);assert.equal(after.hizuki,30);assert.equal(after.mp,10);assert.equal(after.whiteMP,18);
  const full=encounter({whiteVitals:{hp:white.hp,mp:18}});
  assert.equal(action(action(full,'guard'),'whiteHeal','white').mode,'ready');
- const dead=encounter({vitals:{hp:0,mp:15,inventory:inv()}});
- assert.equal(dead.picker,'white');assert.equal(action(dead,'whiteHeal','hizuki'),dead);
+ const dead=encounter({whiteVitals:{hp:0,mp:18}});
+ assert.equal(dead.picker,'hizuki');assert.equal(action(dead,'heroCast','white'),dead);
 });
 
 test('each actor consumes only their own carried item, never bag or another actor',()=>{
@@ -114,9 +114,9 @@ test('enemy targets alternating living members using actual defence and evasion'
  next=round(pair(noDodge,'guard','whiteGuard'));
  let guarded=round(pair(next,'guard','whiteGuard'));
  assert.equal(guarded.white,30-Math.ceil(Math.max(1,Math.floor(enemy.atk/2-white.def/4))/2));
- const knocked=encounter({vitals:{hp:0,mp:3,inventory:inv()}});
- const enemyTurn=tick(action(knocked,'paper'));
- assert.equal(enemyTurn.enemyTarget,'white');
+ const knocked=encounter({whiteVitals:{hp:0,mp:18}});
+ const enemyTurn=tick(action({...knocked,turn:1},'guard'));
+ assert.equal(enemyTurn.enemyTarget,'hizuki');
 });
 
 test('battle result preserves both actors, inventory and legacy mirrors',()=>{

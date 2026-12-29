@@ -1,7 +1,7 @@
 import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=compactVillage2';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=flowerStorm1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=defeatRules1';
 import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=sawaneQuality1';
 import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=frontageFix1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=frontageFix1';
@@ -20,7 +20,7 @@ import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.m
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=frontageFix1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=frontageFix1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=defeatRules1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -45,7 +45,7 @@ const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overla
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==SAVE_VERSION)return null;
- const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,earthBriefed,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,interior,windFlags,shirotaeProgress,innerSail,innerVesselDock}=record;
+ const {zone,face,gateStory,thanked,teaState,stoneSeen,lakeClues,mizuchiSeen,mizuchiResolved,shirotaeFlags,lakeCrossed,farStoneSeen,earthSeen,earthResolved,earthTrace,earthBell,earthBriefed,combatVitals,handled,heart,money,equipment,lastInn,rescueLoss,rescueBy,interior,windFlags,shirotaeProgress,innerSail,innerVesselDock}=record;
  let {x,z}=record;
  const seaPermit=Boolean(windFlags&WIND_FLAGS.bond);
  if(innerVesselDock!==undefined&&(!seaPermit||!['wind','forest'].includes(innerVesselDock)))return null;
@@ -147,6 +147,7 @@ function validate(record,restore=false,garden=false){
  if(lastInn!==undefined&&!inn)return null;
  if(rescueLoss!==undefined&&(!Number.isSafeInteger(rescueLoss)||rescueLoss<0||rescueLoss>Math.floor(MAX_MONEY/4)
      ||!inn||zone!==inn.zone||x!==inn.x||z!==inn.z))return null;
+ if(rescueBy!==undefined&&(rescueLoss===undefined||!['companion','traveller'].includes(rescueBy)||rescueBy==='companion'&&(!joined||shirotaeProgress.hp<=0)))return null;
  if(interior!==undefined&&(
   rescueLoss!==undefined||!roomPlotFor(zone,interior?.id)||
   ![interior.x,interior.z,interior.heading].every(Number.isFinite)||
@@ -157,11 +158,11 @@ function validate(record,restore=false,garden=false){
   if(!lakeCrossed||!earthResolved||Math.hypot(x-door.x,z-door.z)>.50)return null;
  }
  const limits=heroGrowth(heart);
- if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<(joined&&shirotaeProgress.hp>0?0:1)||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
+ if(combatVitals!==undefined&&(!Number.isInteger(combatVitals?.hp)||combatVitals.hp<1||combatVitals.hp>limits.hp||!Number.isInteger(combatVitals.mp)||combatVitals.mp<0||combatVitals.mp>limits.mp))return null;
  if(combatVitals?.items!==undefined&&(!Number.isInteger(combatVitals.items)||combatVitals.items<0||combatVitals.items>CARRY_LIMIT))return null;
  if(combatVitals?.inventory!==undefined&&(!validInventory(combatVitals.inventory)||combatVitals.items!==countItem(combatVitals,'hizuki','dumpling')))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
- return {zone,x,z,face:[...face],...(innerSail?{innerSail:{x:innerSail.x,z:innerSail.z,yaw:innerSail.yaw}}:{}),...(innerVesselDock==='forest'?{innerVesselDock}:{}),gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(windFlags?{windFlags}:{}),...(joined?{shirotaeProgress:{...shirotaeProgress}}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss}:{}),...(handled?.length?{handled:[...handled]}:{})};
+ return {zone,x,z,face:[...face],...(innerSail?{innerSail:{x:innerSail.x,z:innerSail.z,yaw:innerSail.yaw}}:{}),...(innerVesselDock==='forest'?{innerVesselDock}:{}),gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(windFlags?{windFlags}:{}),...(joined?{shirotaeProgress:{...shirotaeProgress}}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss,...(rescueBy!==undefined?{rescueBy}:{})}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 // Migrate only old outdoor coordinates and retired room IDs, never grant a story flag.
 export function migrateBridgeVillageSave(record,journey=false){
@@ -223,6 +224,9 @@ function read(storage,kind,garden=false,slot=1){
    const safe=restorePreservedField(raw,backup);if(!safe)return null;
    raw={...raw,...safe};delete raw.worldAtlas;
   }
+  // Older builds allowed the surviving companion to finish a fight while
+  // Hizuki was unconscious. Do not invalidate or charge another penalty.
+  if(raw.combatVitals?.hp===0&&(raw.windFlags&WIND_FLAGS.joined)&&raw.shirotaeProgress?.hp>0)raw={...raw,combatVitals:{...raw.combatVitals,hp:1}};
   if(raw?.equipment)raw={...raw,equipment:migrateLegacyEquipment(raw.equipment)};
   const value=validate(migrateBridgeVillageSave(raw,kind==='record'),true,garden);
   return value&&(kind!=='record'||canRecordAt(value.zone,value.interior?.id??null))?value:null;

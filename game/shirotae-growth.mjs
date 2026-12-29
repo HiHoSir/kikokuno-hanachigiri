@@ -22,5 +22,5 @@ export function validShirotaeProgress(p){
 export function settleShirotaeGrowth(progress,enemy,outcome){
  const gain=Math.min(SHIROTAE_MAX_HEART-progress.heart,battleReward(0,enemy,outcome).gain);
  const heart=progress.heart+gain,before=shirotaeGrowth(progress.heart),after=shirotaeGrowth(heart),promotedTo=after.level>before.level?after.level:null;
- return {heart,hp:promotedTo?after.hp:progress.hp,mp:promotedTo?after.mp:progress.mp,gain,promotedTo};
+ return {heart,hp:promotedTo?after.hp:outcome==='lose'?progress.hp:Math.max(1,progress.hp),mp:promotedTo?after.mp:progress.mp,gain,promotedTo};
 }

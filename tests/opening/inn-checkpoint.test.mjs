@@ -13,9 +13,9 @@ test('a successful stay registers even at full health; an unaffordable stay does
  const rested=restAtLakeInn(INN_PRICE,fresh,grown);
  assert.equal(rested.stayed,true);assert.equal(rested.money,0);
 });
-test('defeat loses the floor of 25% of money, heals, and uses a real door or existing safe spawn',()=>{
+test('defeat loses the floor of 25% of money, restores only one HP and uses the real door',()=>{
  const spent={hp:0,mp:1,items:0};
- assert.deepEqual(settleDefeat(31,spent,grown),{money:24,lost:7,vitals:fresh});
+ assert.deepEqual(settleDefeat(31,spent,grown),{money:24,lost:7,vitals:{hp:1,mp:1,items:0}});
  assert.equal(settleDefeat(3,spent,grown).lost,0);
  const inn=innCheckpoint(LAKE_INN);
  assert.equal(inn.zone,'lake');assert.equal(inn.room,'inn');
@@ -27,9 +27,10 @@ test('defeat loses the floor of 25% of money, heals, and uses a real door or exi
 test('inn identity and rescue survive suspend, while old saves stay valid',()=>{
  const storage={getItem(){return this.data;},setItem(k,data){this.data=data;}};
  assert.ok(writeSuspend(storage,slot));assert.equal(loadSuspend(storage).lastInn,undefined);
- const record={...slot,...innCheckpoint(LAKE_INN),lastInn:LAKE_INN,rescueLoss:7};
+ const record={...slot,...innCheckpoint(LAKE_INN),lastInn:LAKE_INN,rescueLoss:7,rescueBy:"traveller"};
  assert.ok(writeSuspend(storage,record));const restored=loadSuspend(storage);
- assert.equal(restored.lastInn,LAKE_INN);assert.equal(restored.rescueLoss,7);
+ assert.equal(restored.lastInn,LAKE_INN);assert.equal(restored.rescueLoss,7);assert.equal(restored.rescueBy,"traveller");
+ assert.equal(writeSuspend(storage,{...record,rescueBy:"invalid"}),false);
  assert.equal(writeSuspend(storage,{...slot,lastInn:'unrecognized'}),false);
  assert.equal(writeSuspend(storage,{...slot,lastInn:LAKE_INN,rescueLoss:7}),false);
 });

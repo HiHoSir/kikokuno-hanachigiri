@@ -7,17 +7,17 @@ import {hizukiBattlePose} from './hizuki-battle-pose.mjs?v=hizukiPose1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,windTenguAftermathEvent,windTenguSurvivesVictory,windTenguAftermathPose,windChildrenAt,windKitePose,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER,WIND_TENGU_CRANE,WIND_TENGU_CHILDREN,WIND_TENGU_RECONCILE} from './wind-tengu-event.mjs?v=frontageFix1';
 import {mountWindBondScene} from './wind-tengu-bond-scene.mjs?v=tenguBond1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
-import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=flowerStorm1';
+import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=defeatRules1';
 import {mountShirotae,SHIROTAE_MODEL} from './tenyo-shirotae.mjs?v=shikigamiRide1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
-import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=flowerStorm1';
+import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=defeatRules1';
 import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=sawaneEngawa1';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=frontageFix1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=localCastShadow1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=flowerStorm1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=defeatRules1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=frontageFix1';
 import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=elementAffinity1';
 import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=flowerStorm1';
@@ -39,7 +39,7 @@ import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.m
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=elementAffinity1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=flowerStorm1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=defeatRules1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=tenguBond1';
 import {walkingTransition} from './map-transitions.mjs?v=frontageFix1';
@@ -47,15 +47,15 @@ import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=frontageFix1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=flowerStorm1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=frontageFix1';
 import {loadClayTextures} from './clay-scenery.mjs?v=frontageFix1';
-import {buildEarthScene} from './earth-scene.mjs?v=flowerStorm1';
+import {buildEarthScene} from './earth-scene.mjs?v=defeatRules1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=flowerStorm1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=defeatRules1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=flowerStorm1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=defeatRules1';
 import {equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear} from './equipment.mjs?v=flowerStorm1';
 import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=flowerStorm1';
-import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=flowerStorm1';
+import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=defeatRules1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=settlementPolish1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=inspectReach1';
 import {mirrorJourney} from './mirror-journey.mjs?v=inspectReach1';
@@ -66,15 +66,15 @@ import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=rea
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=frontageFix1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=sawaneStyle1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=treeUnity1';
-import {fieldRecovery} from './field-recovery.mjs?v=flowerStorm1';
+import {fieldRecovery} from './field-recovery.mjs?v=defeatRules1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=parameterLabels2';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=flowerStorm1';
-import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,settleDefeat} from './inn-checkpoint.mjs?v=frontageFix1';
-import {createLakeRooms} from './lake-rooms.mjs?v=flowerStorm2';
+import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=defeatRules1';
+import {createLakeRooms} from './lake-rooms.mjs?v=defeatRules1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=flowerStorm1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=frontageFix1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=flowerStorm1';
-import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=flowerStorm1';
+import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=defeatRules1';
 import {createBattleClock} from './runtime/combat-lab/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=flowerStorm1';
 import {flowerStormCue} from './flower-storm-fx.mjs?v=flowerStorm2';
@@ -88,15 +88,15 @@ import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=
 import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=tenguBond1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
-import {partyStatusView,partyArtView,partyRecovery,partyRestView} from './party-exploration-menu.mjs?v=flowerStorm1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=flowerStorm1';
-import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=flowerStorm1';
+import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches} from './party-exploration-menu.mjs?v=defeatRules1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=defeatRules1';
+import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=defeatRules1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=frontageFix1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=frontageFix1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=frontageFix1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
-import {buildLakeside} from './lakeside-scene.mjs?v=flowerStorm1';
+import {buildLakeside} from './lakeside-scene.mjs?v=defeatRules1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=frontageFix1';
 import {residentTalk} from './lake-residents.mjs?v=compactVillage2';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
@@ -359,7 +359,7 @@ function showCombat(){
  if(state.mode==='win')skirmish.promoted=Boolean(reward?.promotedTo);
  const proceeds=preview?travelProceeds(money,rewardIds,'win').gain:0;
  const rescue=state.mode==='lose'?innCheckpoint(lastInn):null;
- const lost=state.mode==='lose'?settleDefeat(money,spent,state.setup.hero).lost:0;
+ const lost=state.mode==='lose'?settleDefeat(money,spent).lost:0;
  const defeatLine=state.mode==='lose'&&lost?'　'+lost+'両を失った。':'';
  const loot=[reward?.gain?'心 '+reward.gain:'',proceeds?proceeds+' 両':''].filter(Boolean).join('と');
  const companionReward=state.mode==='win'&&hasShirotae()?settleShirotaeGrowth({heart:shirotaeProgress.heart,hp:state.white,mp:state.whiteMP},rewardIds,'win'):null;
@@ -622,21 +622,21 @@ function resolveCombat(result,now){
 }
 function returnAfterDefeat(){
  earthEmergence=null;earthAwake=false;
- const settled=settleDefeat(money,combatVitals,heroGrowth(heart));
- money=settled.money;combatVitals=settled.vitals;partyHealthFull();
+ const recovery=settleRescueParty(activeFieldParty()),settled=settleDefeat(money,combatVitals);
+ money=settled.money;combatVitals=settled.vitals;applyPartyPatches(recovery.patches);
  const inn=innCheckpoint(lastInn);
- const destination=inn??(isEarthZone(zone)?{...EARTH_START,zone:'earth',face:[0,-1]}:zone==='world'?{...OVERLAND_START,zone:'world',face:[-.36,-.933]}:zone==='windfield'?{...WIND_START,zone:'windfield',face:[1,0]}:(zone==='field'||zone==='lake')?{...FIELD_SPAWN,zone:'field',face:[.945,-.327]}:{...spawn,zone:'valley',face:[Math.sin(initialYaw),-Math.cos(initialYaw)]});
- zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
+ const destination=inn??{...roomExteriorPoint('valley','sawane-home'),zone:'valley',face:[0,-1]};
+ innerSail=null;voyage=null;zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
  loadRegion();
  let saveNotice='';
- if(!writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost}:{}),gardenOpen,activeSaveSlot))saveNotice=AUTO_SAVE_FAILURE;
- if(inn){wakeAtInn(inn,settled.lost,saveNotice);return;}
+ if(!writeSuspend(browserStorage(),checkpointState(inn?{rescueLoss:settled.lost,rescueBy:recovery.rescueBy}:{}),gardenOpen,activeSaveSlot))saveNotice=AUTO_SAVE_FAILURE;
+ if(inn){wakeAtInn(inn,settled.lost,recovery.rescueBy,saveNotice);return;}
  if(saveNotice)showSaveNotice(document,saveNotice);
  showAreaArrival();
- dialog('緋月',['……なんとか安全な場所まで戻れた。',settled.lost+'両を失った。体力と技は全快した。']);
+ dialog('緋月',[recovery.rescueBy==='companion'?'……仲間が沢音の家まで運んでくれたんだ。':'……通りすがりの旅人が沢音の家まで運んでくれたようだ。',settled.lost+'両を失った。体力が1で復活した。']);
 }
-function wakeAtInn(inn,rescueLoss,saveNotice=''){
- if(lakeRooms.open(inn.room,{zone:inn.zone,rescueLoss,saveNotice,label:inn.name,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=inn.room;}
+function wakeAtInn(inn,rescueLoss,rescueBy='traveller',saveNotice=''){
+ if(lakeRooms.open(inn.room,{zone:inn.zone,rescueLoss,rescueBy,saveNotice,label:inn.name,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=inn.room;}
 }
 function advanceCombat(event,now){
  if(graphicsContext.lost)return;
@@ -891,6 +891,7 @@ function applyShopResult(next){
  return {changed:next.changed,notice:next.notice};
 }
 const lakeRooms=createLakeRooms(game,{
+ onVisitInn:(zone,id)=>{const inn=innIdentity(zone,id);if(inn)lastInn=inn;},
  readParty:()=>activeFieldParty().map(member=>member.id),
  readTrade:(kind,location)=>shopTradeView(liveShopState(kind,location)),
  commitTrade:(kind,request,location)=>applyShopResult(settleShopTrade(liveShopState(kind,location),request)),
@@ -903,7 +904,7 @@ const lakeRooms=createLakeRooms(game,{
   money=next.money;equipment=next.equipment;return next.notice;
  },
  readShop:()=>{const heroStats=heroGrowth(heart);return {
-  money,hp:combatVitals.hp,maxHp:heroStats.hp,mp:combatVitals.mp,maxMp:heroStats.mp,
+  money,hp:combatVitals.hp,maxHp:heroStats.hp,mp:combatVitals.mp,maxMp:heroStats.mp,reliefAvailable:Object.keys(innReliefPatches(money,activeFieldParty(),equipment)).length>0,
   items:countItem(combatVitals,'bag','dumpling'),itemName:ITEM_NAME,price:ITEM_DEFS.dumpling.price,itemRecovery:ITEM_DEFS.dumpling.hp,maxItems:BAG_LIMIT,goods:(zone==='world'||zone==='windfield')&&lakeRooms.active!=='bridge-tool-shop'?shopItems(combatVitals,zone).filter(i=>i.id==='dumpling'):shopItems(combatVitals,zone)
  };},
  buyDumpling:()=>{
@@ -920,12 +921,18 @@ const lakeRooms=createLakeRooms(game,{
  record:(interior,slot)=>saveRecord(interior,slot),
  openMenu:(interior,release)=>openFieldMenu({interior,release}),
  rest:()=>{
+  if(money<INN_PRICE){
+   const patches=innReliefPatches(money,activeFieldParty(),equipment);
+   if(!Object.keys(patches).length)return {stayed:false,notice:'もう十分に元気ですね。'};
+   applyPartyPatches(patches);
+   return {stayed:false,notice:'宿の人が賄いを分けてくれた。体力と技が半分まで回復した。'};
+  }
   const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart),lakeRooms.active===EAST_PORT_INN?'橋守の宿・東':lakeRooms.active===BRIDGE_INN?'橋守の宿':zone==='earth'?'土鈴の宿':'湖畔の宿');
   money=rested.money;combatVitals=rested.vitals;
   let saveNotice='';
   if(rested.stayed){
    partyHealthFull();
-   lastInn=lakeRooms.active===EAST_PORT_INN?EAST_PORT_INN:lakeRooms.active===BRIDGE_INN?BRIDGE_INN:zone==='earth'?EARTH_INN:LAKE_INN;
+   lastInn=innIdentity(zone,lakeRooms.active);
    if(!writeSuspend(browserStorage(),checkpointState(innCheckpoint(lastInn)),gardenOpen,activeSaveSlot))saveNotice=AUTO_SAVE_FAILURE;
   }
   return {stayed:rested.stayed,notice:rested.notice,saveNotice};
@@ -1172,7 +1179,7 @@ function resumeJourney(read,slotNumber){
  try{applyCheckpoint(slot);}
  catch(error){console.error('Could not restore saved journey',error);showOpeningStatus('再開できませんでした。中断データは残っています。ページを再読み込みしてください。');refreshResume();return;}
  activeSaveSlot=slotNumber;endOpening();
- if(slot.rescueLoss!==undefined)wakeAtInn(innCheckpoint(lastInn),slot.rescueLoss);
+ if(slot.rescueLoss!==undefined)wakeAtInn(innCheckpoint(lastInn),slot.rescueLoss,slot.rescueBy);
  else if(slot.interior&&lakeRooms.open(slot.interior.id,{zone,interior:slot.interior,travellerDeparted:lakeCrossed})){arrivalCaption.hide();game.dataset.lakeRoom=slot.interior.id;}
 }
 async function chooseTitleSlot(mode){
@@ -1329,6 +1336,12 @@ function action(){
  const s=actionTarget();
  if(cinema!=='off')return;
  actionPartner=s?.id??null;try{
+ // Before any inn is available, the people at Sawane offer the same
+ // bounded meal so an exhausted, penniless first-time traveller can recover.
+ if(zone==='valley'&&!lastInn&&openingStory&&gateStory==='helped'&&['heard','examined'].includes(teaState)&&['host','farmer'].includes(s?.id)){
+  const patches=innReliefPatches(0,activeFieldParty(),equipment);
+  if(Object.keys(patches).length){applyPartyPatches(patches);dialog(s.id==='host'?'おばあさん':'おじいさん',['お腹も空いたじゃろう。これを食べていきなさい。','体力と技が半分まで回復した。']);return;}
+ }
  const tea=openingStory&&gateStory==='helped'&&teaBeat(s?.id,teaState);
  if(tea){
   if(s.id==='tea'){void startTea(tea);return;}

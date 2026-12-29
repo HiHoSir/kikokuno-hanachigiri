@@ -75,7 +75,7 @@ jobs:
           path: test-results/
   party-browser:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -107,6 +107,13 @@ jobs:
         run: |
           python3 -m http.server 8766 --directory dist-release > /tmp/save-server.log 2>&1 &
           node tools/save-slots-browser-smoke.mjs
+      - name: Leader defeat and inn hardship recovery
+        env:
+          DEFEAT_ENGINE: ${{ matrix.engine }}
+          DEFEAT_TEST_URL: http://127.0.0.1:8768/game/
+        run: |
+          python3 -m http.server 8768 --directory dist-release > /tmp/defeat-server.log 2>&1 &
+          node tools/party-defeat-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
