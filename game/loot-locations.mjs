@@ -4,7 +4,7 @@ const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');
 // Stable identities: never recycle a collected id. The physical prop itself
 // is the clue. Ordinary visible cave chests retain their existing interaction.
 export const LOOT=Object.freeze({
- 'wind-cape-chest':{zone:'world',x:capeChest.x-WEST_REGION_OFFSET.x,z:capeChest.z-WEST_REGION_OFFSET.z,kind:'item',item:'medicine',amount:1,visible:true},
+ 'wind-cape-chest':{zone:'world',x:capeChest.x-WEST_REGION_OFFSET.x,z:capeChest.z-WEST_REGION_OFFSET.z,kind:'item',item:'medicine',amount:1,visible:true,reinspect:true},
  'wind-northwest-shell':{zone:'world',x:WIND_NORTHWEST_TREASURE.x-WEST_REGION_OFFSET.x,z:WIND_NORTHWEST_TREASURE.z-WEST_REGION_OFFSET.z,kind:'gear',gear:'tideCharm'},
  'foothill-stone':{zone:'field',x:11.85,z:-2.22,kind:'gear',gear:'trailTabi',visible:true},
  'clay-money':{zone:'clay',kind:'money',amount:24},

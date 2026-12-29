@@ -48,6 +48,7 @@ test('cape treasure uses the same physical coordinates and persistent handled id
  const first=claimLoot('wind-cape-chest',[],v,e,10);
  assert.equal(first.status,'opened');
  assert.equal(countItem(first.vitals,'bag','medicine'),1);
+ assert.equal(fieldLootTarget('world',{x:p.x,z:p.z+1},[0,-1],first.handled)?.id,'wind-cape-chest');
  const second=claimLoot('wind-cape-chest',first.handled,first.vitals,e,10);
  assert.equal(countItem(second.vitals,'bag','medicine'),1);assert.equal(second.status,'taken');
  const full=claimLoot('wind-cape-chest',[],grantItem(v,'medicine',99),e,10);

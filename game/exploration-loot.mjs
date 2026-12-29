@@ -1,6 +1,6 @@
-import {LOOT} from './loot-locations.mjs?v=gearExplore1';
+import {LOOT} from './loot-locations.mjs?v=cliffPass1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=gearExplore1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=cliffPass1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};
@@ -21,7 +21,7 @@ export function claimLoot(id,handled,vitals,equipment,money){
 }
 export function fieldLootTarget(zone,p,face,handled=[]){
  for(const [id,l] of Object.entries(LOOT)){
-  if(zone!==l.zone||l.room||!Number.isFinite(l.x)||handled.includes(id))continue;
+  if(zone!==l.zone||l.room||!Number.isFinite(l.x)||(handled.includes(id)&&!l.reinspect))continue;
   const dx=l.x-p.x,dz=l.z-p.z,d=Math.hypot(dx,dz);
   if(d<(l.visible?1.8:1.45)&&(!face||d<.25||(dx*face[0]+dz*face[1])/d>.25))return {id,label:'調べる',hiddenLoot:true,visibleLoot:Boolean(l.visible)};
  }

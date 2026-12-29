@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {naturalBedrockTexture} from './natural-bedrock.mjs?v=natureAir1';
+import {naturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {maps} from './materials.mjs?v=naturalForest1';
 import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
 

@@ -1,3 +1,4 @@
+import {naturalBedrockExposure,ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
 import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
 import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=compactVillage2';
 import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=frontageFix1';
@@ -202,6 +203,27 @@ function propsBlock(p,r,field=true){
  }
  return false;
 }
+// Match the same 1m triangle vertices used by the world terrain material.
+// Flat rocky shores remain walkable; only exposed mountain/cliff faces
+// produced by the slope-based bedrock layer are blocked.
+const rockVertexCache=new Map();
+function rockVertex(x,z){
+ const key=x+','+z;if(rockVertexCache.has(key))return rockVertexCache.get(key);
+ const t=windFieldTerrain(x,z);
+ let weight=0;
+ if(t.kind==='land'&&['wind','corridor','forest'].includes(t.region)){
+  const dx=(windFieldTerrain(x+1,z).y-windFieldTerrain(x-1,z).y)/2,dz=(windFieldTerrain(x,z+1).y-windFieldTerrain(x,z-1).y)/2;
+  weight=naturalBedrockExposure({x:x-WEST_REGION_OFFSET.x,z:z-WEST_REGION_OFFSET.z,y:t.y,dx,dz,road:t.road,shore:t.shore});
+ }
+ if(rockVertexCache.size>=4096)rockVertexCache.delete(rockVertexCache.keys().next().value);
+ rockVertexCache.set(key,weight);return weight;
+}
+export function windRockFaceWeight(x,z){
+ const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b;
+ const A=rockVertex(a,b),B=rockVertex(a+1,b),C=rockVertex(a,b+1),D=rockVertex(a+1,b+1);
+ return u+v<=1?A*(1-u-v)+B*u+C*v:D*(u+v-1)+B*(1-v)+C*(1-u);
+}
+const windRockFace=(x,z)=>windRockFaceWeight(x,z)>=ROCK_FACE_BLOCK_THRESHOLD;
 export function windWalkable(x,z,r=.16){
  const p={x,z};
  if(!Number.isFinite(x)||!Number.isFinite(z)||x<WIND_JOIN_GATE.x-.75||x>249||z<28||z>181)return false;
@@ -214,7 +236,7 @@ export function windWalkable(x,z,r=.16){
   const X=x+dx,Z=z+dz,t=windTerrain(X,Z);if(windBridgeAt({x:X,z:Z})||windPierAt({x:X,z:Z}))return true;
   if(t.region==='preserved')return joinDistance({x:X,z:Z})<2.55&&overlandWalkable(X-WEST_REGION_OFFSET.x,Z-WEST_REGION_OFFSET.z,0,false,true);
   if(!['wind','corridor'].includes(t.region)||t.kind!=='land'||t.tidePool||t.shore<.32)return false;
-  return t.y<8.2||t.road<2.2;
+  return !windRockFace(X,Z)&&(t.y<8.2||t.road<2.2);
  });
 }
 export function walkWind(p,u,v,len,obstacles){
@@ -307,7 +329,7 @@ export function forestWalkable(p,r=.16){
  if(propsBlock(p,r)||forestLandmarkBlocks(p,r))return false;
  const center=windTerrain(p.x,p.z);if(center.region!=='forest'||center.kind!=='land'||center.tidePool||center.shore<.5)return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{
-  const q={x:p.x+dx,z:p.z+dz},t=windTerrain(q.x,q.z);return forestBridgeAt(q)||t.region==='forest'&&t.kind==='land'&&!t.tidePool&&t.shore>.42&&(t.y<7.8||t.road<1.8);
+  const q={x:p.x+dx,z:p.z+dz},t=windTerrain(q.x,q.z);return forestBridgeAt(q)||t.region==='forest'&&t.kind==='land'&&!t.tidePool&&t.shore>.42&&!windRockFace(q.x,q.z)&&(t.y<7.8||t.road<1.8);
  });
 }
 export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forestUnlocked=false){
@@ -338,6 +360,15 @@ export function restoreWindRoadPosition(p,legacy=false){
   const {side}=rail.coordinates(q),offset=side-Math.sign(side)*(rail.inner-.16-.025);
   const safe={x:q.x+offset*rail.uz,z:q.z-offset*rail.ux};
   if(rail===WIND_RAIL?windWalkable(safe.x,safe.z,.16):!legacy&&forestWalkable(safe,.16))return legacy?safe:toContinuousWorld(safe);
+ }
+ // Existing saves standing on newly impassable bedrock recover on the
+ // nearest valid ground in the same region, never across a settlement gate.
+ if([[0,0],[.16,0],[-.16,0],[0,.16],[0,-.16]].some(([dx,dz])=>windRockFace(q.x+dx,q.z+dz))){
+  const region=windTerrain(q.x,q.z).region,valid=t=>windTerrain(t.x,t.z).region===region&&(region==='forest'?!legacy&&forestWalkable(t):windWalkable(t.x,t.z));
+  for(let d=.15;d<=8;d+=.15)for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,t={x:q.x+d*Math.cos(a),z:q.z+d*Math.sin(a)};
+   if(valid(t))return legacy?t:toContinuousWorld(t);
+  }
  }
  if(!bridgeVillagePrecinct(q)&&!bridgeVillageClearance(q)&&!WIND_STOPS.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<7)&&!WIND_DOSOJIN.some(s=>Math.hypot(q.x-s.x,q.z-s.z)<2))return null;
  for(let d=.10;d<=4.0;d+=.10)for(let i=0;i<24;i++){

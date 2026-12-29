@@ -1,5 +1,5 @@
 import {launchMode} from './release-mode.mjs?v=releaseSplit1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=gearExplore1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=cliffPass1';
 import {installFurigana} from './furigana.mjs?v=gearExplore1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 

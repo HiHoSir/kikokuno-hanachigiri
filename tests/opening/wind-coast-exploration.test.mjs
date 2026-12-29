@@ -34,3 +34,12 @@ test('northwestern cove is a real, continuous, returnable walking detour on exis
  assert.equal(fieldLootTarget('world',p,[0,-1],r.handled),null);
  assert.equal(claimLoot(found.id,r.handled,r.vitals,r.equipment,r.money).status,'taken');
 });
+test('exposed mountain face is not walkable below the old height limit, while paths and beaches remain accessible',async()=>{
+ const W=await import('../../game/wind-field-model.mjs');
+ const rock={x:179,z:125};
+ assert.equal(W.windWalkable(rock.x,rock.z),false);
+ assert.equal(W.continuousWalkable(...Object.values(W.toContinuousWorld(rock)),.16,true,true,true),false);
+ assert.ok(WIND_NORTHWEST_TRAIL.every(p=>W.windWalkable(p.x,p.z)),'preserve the new beach detour');
+ const safe=W.restoreWindRoadPosition(rock,true);
+ assert.ok(safe&&W.windWalkable(safe.x,safe.z)&&Math.hypot(safe.x-rock.x,safe.z-rock.z)<8,'old saves on a cliff recover nearby');
+});

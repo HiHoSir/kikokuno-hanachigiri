@@ -1,4 +1,4 @@
-import {naturalBedrock} from './natural-bedrock.mjs?v=natureAir1';
+import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {createForegroundClearance,createBatchedForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
@@ -10,7 +10,7 @@ import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=natureAir1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=cliffPass1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs?v=sawaneQuality1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
