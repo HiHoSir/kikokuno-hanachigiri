@@ -2,12 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from '../../game/assets/three.mjs';
-import {prepareBattleActor,createEncounterActor,enemySpriteSpec} from '../../game/opening-encounter-actor.mjs';
-import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=enemy3dFormation1';
+import {prepareBattleActor,prepareEncounterActor,createEncounterActor,enemySpriteSpec} from '../../game/opening-encounter-actor.mjs';
+import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=humanEnemy1';
 import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 import {WIND_ENEMY_DEFS} from '../../game/wind-enemies.mjs';
-const ids='frog mouse crab susuki tanuki kodama nurikabe moguri weasel kite gecko hermit bell'.split(' ');
+const ids='frog mouse crab susuki tanuki kodama nurikabe moguri weasel kite gecko hermit bell windWoman kawahime stonePrincess'.split(' ');
 test('real GLB loaders, independent transforms, clock sync and lease disposal',async t=>{
  const fetch=globalThis.fetch;
  globalThis.self=globalThis;
@@ -24,6 +24,17 @@ test('real GLB loaders, independent transforms, clock sync and lease disposal',a
   left.root.position.set(-2,0,0);left.faceOpponent({x:0,z:0});
   left.update({motion:{mode:'enemy',elapsed:840,anticipation:400,timing:{impact:840,length:1400}}});
   assert.equal(left.root.userData.motion,'attack');
+  if(['windWoman','kawahime','stonePrincess'].includes(id)){
+   const mat=left.root.children[1].material;
+   const attack=mat.uniforms.rig.value[0].clone();
+   left.update({time:.80,reveal:1});
+   assert.notDeepEqual(mat.uniforms.rig.value[0].elements,attack.elements,id+' cast differs from idle');
+   const idle=mat.uniforms.rig.value[0].clone();
+   left.update({time:2.4,reveal:1});
+   assert.notDeepEqual(mat.uniforms.rig.value[0].elements,idle.elements,id+' idle moves');
+   if(id==='windWoman')assert.ok(mat.uniforms.rig.value[0].elements[13]>.10,'wind woman floats above ground');
+   left.update({motion:{mode:'enemy',elapsed:840,anticipation:400,timing:{impact:840,length:1400}}});
+  }
   assert.equal(right.root.userData.motion,'idle');
   assert.equal(left.root.rotation.y,Math.PI/2);
   assert.equal(left.root.children.length,2);
@@ -33,7 +44,7 @@ test('real GLB loaders, independent transforms, clock sync and lease disposal',a
   assert.deepEqual(modelUsage().leases,[]);assert.ok(modelUsage().buffers.length<=2);
  }
 });
-test('directional fallback survives concurrent bank replacement and windWoman stays 2D',async t=>{
+test('directional fallback survives concurrent bank replacement including 3D windWoman fallback',async t=>{
  clearModelCache();
  t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));
  t.mock.method(T.TextureLoader.prototype,'loadAsync',async()=>new T.Texture({width:512,height:600}));
@@ -42,12 +53,25 @@ test('directional fallback survives concurrent bank replacement and windWoman st
  let disposed=0;
  a.bank.front.addEventListener('dispose',()=>disposed++);
  const w=createEncounterActor('windWoman',a),f=createEncounterActor('frog',b);
- assert.equal(hasEnemyModel('windWoman'),false);
+ assert.equal(hasEnemyModel('windWoman'),true);
  assert.equal(enemySpriteSpec('windWoman').height,1.68);
  assert.equal(typeof f.updateView,'function');assert.equal(typeof w.updateView,'function');
  w.update({time:1,reveal:1});const y=w.root.children[1].position.y;
  w.update({time:3,reveal:1});assert.ok(w.root.children[1].position.y<y);
+ await prepareEncounterActor('guardian'); // Either concurrent fallback can be last in the cache. Retire whichever bank is current.
  assert.equal(disposed,0);w.dispose();assert.equal(disposed,1);f.dispose();
+});
+test('approved human models use a bounded single-texture rig and reserve fire art without changing the roster',async()=>{
+ for(const id of ['windWoman','kawahime','stonePrincess','fireWoman']){
+  const b=await readFile(new URL('../../game/assets/opponents/'+id+'.glb',import.meta.url));
+  assert.ok(b.length<2_500_000, id+' mobile asset budget');
+  assert.equal(b.toString('ascii',0,4),'glTF');
+  const j=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+  assert.equal(j.images.length,1,id);assert.equal(j.animations.length,2,id);
+  assert.ok(j.meshes.length<=8,id);
+  assert.ok(j.meshes.reduce((n,m)=>n+m.primitives.reduce((s,p)=>s+j.accessors[p.indices].count/3,0),0)<=36000,id+' triangle budget');
+ }
+ assert.equal(hasEnemyModel('fireWoman'),false,'reserve art only until fire encounters are designed');
 });
 test('new rewards are accumulated per slot and never granted on flee',()=>{
  for(const [id,e] of Object.entries(WIND_ENEMY_DEFS)){

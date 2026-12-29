@@ -1,5 +1,5 @@
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
-import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=enemy3dFormation1';
+import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=humanEnemy1';
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyScale1';
 import * as T from './assets/three.mjs';

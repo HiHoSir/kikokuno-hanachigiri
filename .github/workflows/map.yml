@@ -94,6 +94,14 @@ jobs:
         run: |
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           node tools/party-menu-browser-smoke.mjs
+      - name: Humanoid enemy models in a real battle
+        env:
+          HUMAN_ENGINE: ${{ matrix.engine }}
+          MAP_TEST_URL: http://127.0.0.1:8770/
+          MAP_TEST_ENTRY: game/qa.html
+        run: |
+          python3 -m http.server 8770 --directory dist-release > /tmp/humanoid-server.log 2>&1 &
+          DEBUG=pw:browser node tools/humanoid-enemy-browser-smoke.mjs
       - name: Flower storm full-party combat effect
         env:
           STORM_ENGINE: ${{ matrix.engine }}

@@ -12,7 +12,7 @@ export const WIND_DISPLAY=Object.freeze({
  bell:{height:1.42,shadow:[.29,.167],air:true},
  windWoman:{height:1.68,sourceWidth:512,sourceHeight:600,aspect:512/600,shadow:[.38,.23],air:true}
 });
-const names=new Set(['frog','mouse','crab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell']);
+const names=new Set(['frog','mouse','crab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
 export const hasEnemyModel=id=>names.has(id);
 const active=new Map(),raw=new Map();
 export function modelUsage(){return {buffers:[...raw.keys()],leases:[...active].map(([id,r])=>[id,r.count])};}
@@ -37,7 +37,7 @@ async function load(id){
   if(!texture)throw Error('No enemy texture '+id);
   texture.anisotropy=2;
   const height=new T.Box3().setFromObject(scene).max.y;
-  const scale=ENEMY_SIZES[id]?ENEMY_SIZES[id].height/height:1;
+  const scale=ENEMY_SIZES[id]?ENEMY_SIZES[id].height/height:id==='windWoman'?WIND_DISPLAY[id].height/height:1;
   let part=0;
   function copyNode(node){
    const copy=new T.Group();
