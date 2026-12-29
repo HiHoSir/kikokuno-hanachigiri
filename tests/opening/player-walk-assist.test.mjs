@@ -38,3 +38,19 @@ test('valley contact can pass an ordinary resident only after held movement, ter
  assert.ok(canWalk(q.x,q.z,.16,true));
  assert.ok(q.x<streamX(q.z)-1);
 });
+
+test('exact input-path foot positions stay outside the stream over varying frame sizes, while hundredth rounding can cross the margin',()=>{
+ const rounded={x:12.93,z:3.98};
+ assert.equal(canWalk(rounded.x,rounded.z,.16,false),false);
+ assert.equal(canWalk(rounded.x-.0049,rounded.z,.16,false),true);
+ assert.equal(canWalk(rounded.x,rounded.z,.16-Math.SQRT2*.0051,false),true);
+ for(const startZ of [3.94,3.96,3.98,4,4.02,4.04,4.06])for(const frame of [.013,.02,.033,.047,.076,.133]){
+  const p={x:streamX(startZ)-3.2,z:startZ};assert.ok(canWalk(p.x,p.z,.16,false));
+  const move=(q,u,v,l)=>step(q,u,v,l,'ink',null,[],false,playerObstaclePolicy());
+  for(let i=0;i<140;i++){
+   walkWithAssist(p,1,0,frame,move);
+   assert.ok(canWalk(p.x,p.z,.16,false),JSON.stringify({p,startZ,frame}));
+  }
+  assert.ok(p.x<streamX(p.z)-1);
+ }
+});

@@ -9,6 +9,11 @@ const engine=process.env.WALK_ENGINE??'chromium',driver=engine==='webkit'?webkit
 const base=process.env.MAP_TEST_URL??'http://127.0.0.1:8782/game/';
 const browser=await driver.launch(process.env.WALK_CHROMIUM_PATH&&engine==='chromium'?{executablePath:process.env.WALK_CHROMIUM_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']}:{});fs.mkdirSync('test-results',{recursive:true});
 const [hostX,hostZ]=inkCast[1];
+// The public position is rounded to centimetres. The exact movement
+// predicate is tested in the unit sweep; do not turn a 4mm display rounding
+// at the protected shoreline into a false browser failure.
+const roundedSafe=p=>canWalk(p.x,p.z,.16-Math.SQRT2*.0051,false);
+
 function saveAt(x,z){let saved;assert.ok(writeSuspend({getItem:()=>null,setItem:(_k,v)=>saved=v},{zone:'valley',x,z,face:[0,-1],gateStory:'unmet',thanked:false,teaState:'ready',stoneSeen:false,heart:0,money:0}),JSON.stringify({x,z}));return saved;}
 async function load(viewport,p){
  const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});
@@ -31,7 +36,7 @@ try{
  try {
   await p.aim(0,-1);
   await p.page.waitForFunction(z=>Number(document.querySelector('#game').dataset.z)<z-.035,hostZ,{timeout:90000});
-  await p.page.mouse.up();const q=await p.xy();assert.ok(canWalk(q.x,q.z,.16,false));
+  await p.page.mouse.up();const q=await p.xy();assert.ok(roundedSafe(q));
   assert.ok(Math.abs(q.x-hostX)<.16,JSON.stringify(q));
   await p.page.screenshot({path:'test-results/'+engine+'-walk-assist-portrait.png'});
   assert.deepEqual(p.errors,[]);assert.equal(await p.page.evaluate(()=>localStorage.getItem('hanachigiri:story:suspend')),p.saved);
@@ -42,7 +47,7 @@ try{
  const z=4,x=streamX(z)-3.2,q=await load({width:852,height:393},{x,z});
  try{
   await q.aim(1,0);await q.page.waitForTimeout(3000);await q.page.mouse.up();
-  const after=await q.xy();assert.ok(after.x>x+.10,JSON.stringify(after));assert.ok(canWalk(after.x,after.z,.16,false),JSON.stringify(after));assert.ok(after.x<streamX(after.z)-1,JSON.stringify(after));
+  const after=await q.xy();assert.ok(after.x>x+.10,JSON.stringify(after));assert.ok(roundedSafe(after),JSON.stringify(after));assert.ok(after.x<streamX(after.z)-1,JSON.stringify(after));
   await q.page.screenshot({path:'test-results/'+engine+'-walk-assist-landscape.png'});assert.deepEqual(q.errors,[]);
   console.log(engine,'landscape stick, stream boundary remains safe',after);
  }finally{await q.context.close();}
