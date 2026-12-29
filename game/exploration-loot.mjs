@@ -1,6 +1,6 @@
-import {LOOT} from './loot-locations.mjs?v=cliffPass1';
+import {LOOT} from './loot-locations.mjs?v=settlementArea1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=cliffPass1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=settlementArea1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};

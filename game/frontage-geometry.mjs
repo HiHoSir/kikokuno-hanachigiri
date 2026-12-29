@@ -1,4 +1,4 @@
-import {localExplorationPose} from './walking-camera.mjs?v=cliffPass1';
+import {localExplorationPose} from './walking-camera.mjs?v=settlementArea1';
 // Shared physical entrance reservation. Use the actual authored south-facing
 // door and contact line, not a visually approximated building center.
 export const FRONTAGE_HALF_WIDTH=.72,FRONTAGE_DEPTH=2.25;

@@ -1,11 +1,11 @@
 import {SAWANE_HOUSE_PLOT} from './sawane-house-layout.mjs?v=sawaneEngawa1';
-import {EAST_PORT} from './east-port-layout.mjs?v=compactVillage2';
+import {EAST_PORT} from './east-port-layout.mjs?v=settlementArea1';
 // One room registry for outdoor door contacts, leaving, and indoor saves.
 // Existing village poses are data, not new camera or interaction modes.
 import {BRIDGE_VILLAGE} from './wind-village-layout.mjs?v=frontageFix1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=frontageFix1';
-import {EARTH_HOUSES,WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
+import {EARTH_HOUSES,WEST_REGION_OFFSET} from './earth-journey.mjs?v=settlementArea1';
 import {WIND_STOPS} from './wind-road-stops.mjs?v=gearExplore1';
 
 const roomTemplates=Object.freeze({'bridge-keeper-home':'home','bridge-home-a':'cedar-home','bridge-home-b':'plaster-home','bridge-inn':'inn','bridge-gear-shop':'gear','bridge-tool-shop':'tea'});

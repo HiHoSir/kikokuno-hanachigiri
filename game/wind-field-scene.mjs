@@ -1,33 +1,33 @@
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=cliffPass1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=settlementArea1';
 import {appendSettlementFence} from './architecture.mjs?v=sawaneQuality1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=frontageFix1';
-import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
-import {littleGate} from './field-settlement-art.mjs?v=compactVillage2';
-import {localSettlementTerrain} from './field-settlement.mjs?v=compactVillage2';
+import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=settlementArea1';
+import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settlementArea1';
+import {localSettlementTerrain} from './field-settlement.mjs?v=settlementArea1';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=compactVillage2';
-import {forestLandmarkBlocks} from './forest-region.mjs?v=frontageFix1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=frontageFix1';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=settlementArea1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=settlementArea1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
-import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=frontageFix1';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=settlementArea1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
-import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=compactVillage2';
-import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=compactVillage2';
+import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=settlementArea1';
+import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=settlementArea1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=cliffPass1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=cliffPass1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=settlementArea1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=settlementArea1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=cliffPass1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=cliffPass1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=settlementArea1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=settlementArea1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=gearExplore1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=cliffPass1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=settlementArea1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
-import {regionalGroundSample} from './sawane-regional-art.mjs?v=cliffPass1';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=settlementArea1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=cliffPass1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=settlementArea1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -255,8 +255,8 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=cliffPass1';
-import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=frontageFix1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=settlementArea1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=settlementArea1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
  const edge=WORLD_EAST_LIMIT;
@@ -352,6 +352,15 @@ function villageGate(root,p,local=false,overhead=true){
 }
 function mountVillageFieldGate(root){
  for(const site of FIELD_SETTLEMENT_SITES){
+  const feature=site.feature;
+  if(feature){
+   const [rx,z0,z1]=(feature.style==='wind'?[.55,-.08,.08]:[.70,-.75,.75]).map(v=>v*feature.scale);
+   const ys=[-rx,rx].flatMap(dx=>[z0,z1].map(dz=>windFloor({x:feature.x+dx,z:feature.z+dz})));
+   const Y=Math.max(windFloor(feature),...ys)+.01,low=Math.min(...ys),g=meshData();
+   if(Y-low>.075)box(g,feature.x,low-.08,feature.z+(z0+z1)/2,rx*2+.02,Y-low+.08,z1-z0+.02,0x90836b);
+   fieldHamletFeature(g,{...feature,y:Y});
+   const trade=mesh(g);trade.name=site.id+'-field-trade';root.add(trade);
+  }
   const fence=meshData();
   for(const {a,b} of fieldSettlementFenceSegments(site)){
    const length=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(length/.32);

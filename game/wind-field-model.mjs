@@ -1,17 +1,17 @@
 import {naturalBedrockExposure,ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
-import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance} from './field-settlement.mjs?v=compactVillage2';
+import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance,FIELD_SETTLEMENT_SITES,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=settlementArea1';
 import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=compactVillage2';
-import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=frontageFix1';
+import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=settlementArea1';
 import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=compactVillage2';
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=frontageFix1';
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=compactVillage2';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=settlementArea1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=settlementArea1';
 import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=frontageFix1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
-import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=frontageFix1';
-import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
+import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=settlementArea1';
+import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=settlementArea1';
 import {WIND_STOPS,WIND_NORTHWEST_TRAIL,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=gearExplore1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
@@ -144,7 +144,8 @@ function rawWindTerrain(x,z){
 export function windTerrain(x,z){
  const t=rawWindTerrain(x,z);
  // The preserved west already applies the shared marine relief in geography.
- return t.region==='preserved'?t:marineTerrain(t);
+ if(t.region==='preserved')return t;
+ const coast=marineTerrain(t);return coast.kind==='land'&&coast.shore>.8&&!windBridgeAt({x,z},-.25)?{...coast,y:fieldSettlementBench(FIELD_SETTLEMENT_SITES,{x,z},coast.y)}:coast;
 }
 export const WIND_GRID_CHUNK=25,WIND_GRID_SEGMENTS=25;
 export function windGroundFloor(p){
@@ -353,6 +354,11 @@ export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false,
 // to another island or bypassing a story gate.
 export function restoreWindRoadPosition(p,legacy=false){
  const q=legacy?p:toWindAtlas(p);
+ // Old layout-2 border saves stay on the field outside the new whole-site
+ // boundary rather than unexpectedly enter a village.
+ const settlement=restoreFieldSettlementPosition(FIELD_SETTLEMENT_SITES,q,t=>windWalkable(t.x,t.z,.16));
+ if(settlement)return legacy?settlement:toContinuousWorld(settlement);
+
  // Older saves could stand in the railing. Recover on the interior at
  // the same longitudinal position (and never cross a village story gate).
  for(const rail of [WIND_RAIL,FOREST_RAIL]){

@@ -1,13 +1,14 @@
-import {hamletHouse,littleGate} from './field-settlement-art.mjs?v=compactVillage2';
+import {WEST_FIELD_SETTLEMENT_SITES,fieldSettlementContains,fieldSettlementFenceSegments} from './field-settlement.mjs?v=settlementArea1';
+import {hamletHouse,fieldHamletHouse,fieldHamletFeature,littleGate} from './field-settlement-art.mjs?v=settlementArea1';
 import {marineCoastPaint,marinePlantAllowed,marineReefSurface,marineReefRocks,marineShoreStoneSite,MARINE_STONE_SPACING} from './marine-coast.mjs?v=compactVillage2';
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=settlementArea1';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
-import {createFissureRepair} from './earth-repair.mjs?v=frontageFix1';
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=frontageFix1';
+import {createFissureRepair} from './earth-repair.mjs?v=settlementArea1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_NEXT_GATE} from './earth-journey.mjs?v=settlementArea1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=partyPolish1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
@@ -16,15 +17,15 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=frontageFix1';
-import {buildOverlandNature} from './overland-nature.mjs?v=frontageFix1';
+import {addHanagasumino} from './hanagasumino.mjs?v=settlementArea1';
+import {buildOverlandNature} from './overland-nature.mjs?v=settlementArea1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
-import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=frontageFix1';
+import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=settlementArea1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const marineAt=(x,z,s)=>marinePlantAllowed(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z,s);
 const reefAt=(x,z)=>marineReefSurface(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z);
@@ -67,10 +68,62 @@ function box(g,x,y,z,w,h,d,k){
 export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connected=false){
  let restored=false;
  const step=overlandGrid(soft),h=(x,z)=>overlandFloor(x,z,step,restored),terrain=meshData(),fissured=meshData(),mended=meshData(),waters=meshData(),pond=meshData(),objects=meshData(),islands=meshData();
- const solids=[],trees=[],rocks=[];
+ const solids=[],trees=[],rocks=[],settlementObjects=[];
  // Keep small landmark geometry and its grounded footprint together.
  const groundBox=(x,y,z,w,H,d,k)=>{box(objects,x,y,z,w,H,d,k);solids.push({x,z,rx:w*.5,rz:d*.5});};
- const gate=(x,y,z,w,k)=>{littleGate(objects,x,y,z,w,k);for(const side of [-1,1])solids.push({x:x+side*w*.50,z,rx:.125,rz:.115});};
+ const occupied=(x,z,r=0)=>WEST_FIELD_SETTLEMENT_SITES.some(s=>fieldSettlementContains(s,{x,z},r));
+ // Geometry follows the same conceptual footprint and entrance line as
+ // walking. Per-house ellipses are not the field settlement boundary.
+ const placeRotated=(g,emit,x,y,z,yaw)=>{
+  const start=g.p.length;emit(g);
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  for(let i=start;i<g.p.length;i+=3){
+   const X=g.p[i],Z=g.p[i+2];g.p[i]=x+c*X+s*Z;g.p[i+1]+=y;g.p[i+2]=z-s*X+c*Z;
+  }
+ };
+ function placeSettlement(site){
+  for(const [variant,house] of site.houses.entries()){
+   const {x,z,w,d,h:H,wall,roof}=house,posts=[-1,1].flatMap(a=>[-1,1].map(b=>h(x+a*w*.51,z+b*d*.51)));
+   const y=Math.max(h(x,z),...posts)+.02,foot=Math.max(.36,y-Math.min(...posts)+.08);
+   fieldHamletHouse(objects,{x,y,z,w,d,h:H,foot,style:site.id,variant});
+  }
+  const f=site.feature;
+  if(f){
+   const extent={lake:[.57,-.30,.30],earth:[.40,-1.40,.05]}[f.style].map(v=>v*f.scale);
+   const [rx,z0,z1]=extent,ys=[-rx,rx].flatMap(dx=>[z0,z1].map(dz=>h(f.x+dx,f.z+dz))),Y=Math.max(h(f.x,f.z),...ys)+.01;
+   const low=Math.min(...ys);
+   if(Y-low>.075)box(objects,f.x,low-.08,f.z+(z0+z1)/2,rx*2+.02,Y-low+.08,z1-z0+.02,0x90836b);
+   fieldHamletFeature(objects,{...f,y:Y});
+  }
+  const fence=meshData();
+  for(const {a,b} of fieldSettlementFenceSegments(site)){
+   const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),n=Math.ceil(L/.32),yaw=Math.atan2(-dz,dx);
+   for(let i=0;i<n;i++){
+    const f=(i+.5)/n,x=a.x+dx*f,z=a.z+dz*f,y=h(x,z)-.035;
+    // The edge meets the real lakeshore; never plant posts in deep water.
+    const t=geography(x,z);if(t.l<.25||t.s<.4)continue;
+    box(fence,x,y,z,.105,.58,.105,0x8c7352);
+    placeRotated(fence,g=>box(g,0,.25,0,L/n+.025,.058,.09,0x786647),x,y,z,yaw);
+   }
+  }
+  const wall=mesh(fence);wall.name=site.id+'-field-fence';scene.add(wall);settlementObjects.push(wall);
+  for(const p of [site.south,site.north,site.west,site.east].filter(Boolean)){
+   const yaw=site.frame?Math.atan2(-site.frame.u,-site.frame.v):0;
+   const g=meshData();
+   // The diagonal pottery entry has a narrow base on the through-road
+   // side, leaving the existing east route beside the gate unobstructed.
+   if(site.frame){
+    const gateWidth=1.99;
+    for(const s of [-1,1]){
+     box(g,s*gateWidth*.50,-.29,0,.13,1.34,.11,0x806747);
+     box(g,s*gateWidth*.50,-.28,0,.16,.33,.17,0x898570);
+    }
+    box(g,0,.84,0,gateWidth+.35,.13,.13,0x806747);
+    box(g,0,1.02,0,gateWidth+.49,.15,.26,0x685a4d);
+   }else littleGate(g,0,0,0,p.halfWidth*2+.30,0x806747);
+   const obj=mesh(g);obj.name=site.id+'-field-entrance';obj.position.set(p.x,h(p.x,p.z),p.z);obj.rotation.y=yaw;scene.add(obj);settlementObjects.push(obj);
+  }
+ }
  scene.background=col(0xd6e0cc);scene.fog=new T.FogExp2(0xb9cdd2,.0101);scene.userData.ink=ink;
  mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(0xfff7dd,0x61765c,1.18));
@@ -172,7 +225,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  // Never mount local-map scenic ridge meshes here: their independent range
  // crosses actual coastlines and the connected wind region.
  // Readable, small landmark models on the zoomed-out world, not building interiors.
- gate(VILLAGE_GATE.x,h(VILLAGE_GATE.x,VILLAGE_GATE.z),VILLAGE_GATE.z,2.1,0x806747);
+ for(const site of WEST_FIELD_SETTLEMENT_SITES)placeSettlement(site);
  // A small lakeshore landing marks the new approach at the same scale
  // as the village icon, connected by the short dirt spur.
  const bankDock=meshData(),dz=-13;
@@ -185,13 +238,6 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  }
  for(const sign of [-1,1]){const x=FAR_WORLD.x+sign*.85,z=FAR_WORLD.z;box(bankDock,x,h(x,z)-.03,z,.13,.54,.13,0x806747);}
  const landing=mesh(bankDock);landing.name='far-bank-field-landing';scene.add(landing);
- // A small pottery settlement marks the eastern road's actual destination.
- for(const [dx,dz,w,d,H] of [[-1.35,-2.15,1.45,1.0,.73],[.40,-2.90,1.12,.94,.72],[1.7,.95,1.30,.96,.75]]){
-  const x=EARTH_WORLD_GATE.x+dx,z=EARTH_WORLD_GATE.z+dz,y=h(x,z);
-  hamletHouse(objects,x,y,z,w,d,H,0xc0a47b,0x82614a,.34,regional);solids.push({x,z,rx:w*.61,rz:d*.63});
- }
- const kx=EARTH_WORLD_GATE.x+2.1,kz=EARTH_WORLD_GATE.z-2.1,ky=h(kx,kz);
- groundBox(kx,ky,kz,.52,.94,.55,0xa66d4b);box(objects,kx,ky+.90,kz,.38,.48,.38,0x80513e);
  // The mine stands in the mountain, independently of the village.
  const cave=meshData(),M=CLAY_WORLD_GATE,Y=h(M.x,M.z),front=M.z-.10;
  const ring=(a,depth,outer)=>{
@@ -220,26 +266,6 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  const mouth=mesh(cave);mouth.name='field-clay-mine-volumetric-mouth';scene.add(mouth);
  // A small stack of transport baskets at the real mine path.
  for(let i=0;i<3;i++){const x=M.x+2.3+i*.36,z=M.z+1.1+i*.20;groundBox(x,h(x,z),z,.32,.32,.30,0x866342);}
- // The far side of the pottery village has a short local road; it is
- // closed by fallen clay slabs until the same flower bond repairs the land.
- const N=EARTH_WORLD_NORTH;
- gate(N.x,h(N.x,N.z),N.z,1.96,0x806747);
- const debris=placeLibrary(inkRockLibrary(),[-.56,0,.56].map((dx,i)=>({kind:'bank',x:N.x+dx,z:N.z,y:h(N.x+dx,N.z)-.08,sx:.62,sy:.73+i*.12,sz:.57,angle:i*.91,tone:.85})),soft,'earth-north-fallen-clay');
- scene.add(debris);
- const roofs=[[-3.9,-19.64,1.53,1.12,1.03,0xccb58c,0x785747],[-5.49,-18.43,1.29,1.16,1.06,0xd6bd94,0x8a6954],[-.92,-20.14,1.34,1.13,.84,0xd3bb94,0x7a5c4e],[-4.6,-21.31,1.77,1.23,1.11,0xc9b092,0x855e4b]];
- for(const [x,z,w,d,H,k,t] of roofs){
-  let y=h(x,z)+.02,foot=.36;
-  if(regional){
-   const posts=[-1,1].flatMap(a=>[-1,1].map(b=>h(x+a*w*.51,z+b*d*.51)));
-   y=Math.max(y,...posts)+.02;foot=Math.max(foot,y-Math.min(...posts)+.08);
-  }
-  hamletHouse(objects,x,y,z,w,d,H,k,t,foot,regional);solids.push({x,z,rx:w*.65,rz:d*.70});
- }
- for(const s of [-1,1])for(let i=0;i<8;i++){
-  const x=VILLAGE_GATE.x+s*(1.2+i*.27),z=-16.33-.13*i;
-  groundBox(x,h(x,z)-.035,z,.105,.58,.105,0x8c7352);
-  if(i<7)groundBox(x+s*.14,h(x,z)+.25,z-.07,.33,.058,.09,0x786647);
- }
  // The compact landmark hints at the valley behind the pass; it is not another entrance.
  const {x:homeX,z:homeZ,w:W,d:D}=RETURN_FARM.house;
  const cornerHeights=(x,z,w,d)=>[-1,1].flatMap(a=>[-1,1].map(b=>h(x+a*w*.5,z+b*d*.5)));
@@ -279,7 +305,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  }
  for(let i=0;i<(soft?288:448);i++){
   const x=-48+hash(i,1)*115,z=-55+hash(i,3)*77,t=geography(x,z);
-  if(!marineAt(x,z,t.s)||t.s<2.7||t.l<1.38||Math.min(t.road,t.side,t.east)<2.0||worldCrackDist(x,z)<2.0||Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)<4.3||Math.hypot(x-EARTH_WORLD_GATE.x,z-EARTH_WORLD_GATE.z)<4.4||Math.hypot(x+3.45,z+18.8)<5.4||Math.hypot(x-9.1,z-16.3)<5.4)continue;
+  if(occupied(x,z,1.1)||!marineAt(x,z,t.s)||t.s<2.7||t.l<1.38||Math.min(t.road,t.side,t.east)<2.0||worldCrackDist(x,z)<2.0||Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)<4.3||Math.hypot(x-EARTH_WORLD_GATE.x,z-EARTH_WORLD_GATE.z)<4.4||Math.hypot(x+3.45,z+18.8)<5.4||Math.hypot(x-9.1,z-16.3)<5.4)continue;
   if(x>-6&&x<9&&z<16&&z>-16&&hash(i,8)<.63)continue;
   if(trees.some(p=>Math.hypot(x-p.x,z-p.z)<1.53))continue;
   const distant=x<-25||x>WORLD_EAST_LIMIT||z<-28,k=['cedar','pine','cedar','maple','amber'][i%5],size=2.05+hash(i,2)*2.48;
@@ -288,7 +314,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  }
  for(let i=0;i<102;i++){
   const x=-29+hash(i,21)*95,z=-32+hash(i,22)*53,t=geography(x,z);
-  if(t.s<1.74||t.l<.42||Math.min(t.road,t.side,t.east)<1.47||worldCrackDist(x,z)<1.9||Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)<3.8||Math.hypot(x-EARTH_WORLD_GATE.x,z-EARTH_WORLD_GATE.z)<3.9||Math.hypot(x+3.45,z+19)<4.7||Math.hypot(x-11.2,z-16.6)<3.3)continue;
+  if(occupied(x,z,.7)||t.s<1.74||t.l<.42||Math.min(t.road,t.side,t.east)<1.47||worldCrackDist(x,z)<1.9||Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)<3.8||Math.hypot(x-EARTH_WORLD_GATE.x,z-EARTH_WORLD_GATE.z)<3.9||Math.hypot(x+3.45,z+19)<4.7||Math.hypot(x-11.2,z-16.6)<3.3)continue;
   const size=.32+hash(i,23)**1.75*1.2;
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
   if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
@@ -324,7 +350,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  scene.add(landmarkObjects,forest,bankRocks);
  if(regional)mountDenseForest(scene,{bounds:[-54,72,-58,22],spacing:2.4,limit:WOODLAND_LIMITS.world,seed:21,existing:trees,height:h,eligible:(x,z)=>{
   const t=geography(x,z,false,true);
-  return marineAt(x,z,t.s)&&t.s>3.2&&t.l>2.2&&Math.max(t.hills,t.ridge,t.foothill)>3.0&&Math.min(t.road,t.side,t.east)>3.2&&worldCrackDist(x,z)>2.2&&t.mineRise<1.8&&!overlandWalkable(x,z,.16,false,true)&&[PASS_GATE,VILLAGE_GATE,EARTH_WORLD_GATE,CLAY_WORLD_GATE].every(p=>Math.hypot(x-p.x,z-p.z)>5.0);
+  return !occupied(x,z,1.1)&&marineAt(x,z,t.s)&&t.s>3.2&&t.l>2.2&&Math.max(t.hills,t.ridge,t.foothill)>3.0&&Math.min(t.road,t.side,t.east)>3.2&&worldCrackDist(x,z)>2.2&&t.mineRise<1.8&&!overlandWalkable(x,z,.16,false,true)&&[PASS_GATE,VILLAGE_GATE,EARTH_WORLD_GATE,CLAY_WORLD_GATE].every(p=>Math.hypot(x-p.x,z-p.z)>5.0);
  }},'overland-dense-forest');
  if(regional){
   const margin=meshData();fieldMargins(margin,h);
@@ -333,7 +359,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
 
  addRegionalForestDepth(scene,[[-15,-28,13,10,128,3.4],[22,-25,13,12,141,3.8],[29,9,12,11,91,3.33],[-17,10,9,10,81,3.0],[42,-21,12,9,95,3.3],[43,9,9,7,70,3.1],[62,-24,9,7,65,3.3]],(x,z)=>{
   const t=geography(x,z);
-  return Math.max(t.hills,t.ridge)>4.1&&t.s>4&&t.l>2.3&&worldCrackDist(x,z)>2&&Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)>4.5&&Math.min(t.road,t.side,t.east)>4.4?h(x,z):null;
+  return !occupied(x,z,1.1)&&Math.max(t.hills,t.ridge)>4.1&&t.s>4&&t.l>2.3&&worldCrackDist(x,z)>2&&Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)>4.5&&Math.min(t.road,t.side,t.east)>4.4?h(x,z):null;
  },trees,soft);
  addRegionalUnderstory(scene,[[-3,-13,5.3,3.3,24,'flower'],[10,-11,3.1,4.1,24,'reed'],[8,10,4.7,4,24,'fern'],[-12,0,5,4,20,'fern']],(x,z,kind)=>{
   const t=geography(x,z);
@@ -368,10 +394,8 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   });pos.needsUpdate=true;
  }
  update(0);
- const staticObstacles=buildObstacleIndex(solids);
- const debrisObstacles=buildObstacleIndex([{x:N.x,z:N.z,rx:.96,rz:.60}]);
- const obstacles={get size(){return staticObstacles.size+(restored?0:debrisObstacles.size);},blocks(...args){return staticObstacles.blocks(...args)||!restored&&debrisObstacles.blocks(...args);}};
- const setResolved=value=>{restored=Boolean(value);broken.visible=!restored;scar.visible=!restored;healed.visible=restored;debris.visible=!restored;};
+ const obstacles=buildObstacleIndex(solids);
+ const setResolved=value=>{restored=Boolean(value);broken.visible=!restored;scar.visible=!restored;healed.visible=restored;};
  const repair=createFissureRepair(scene,broken,healed,scar,(x,z,r)=>overlandFloor(x,z,step,r),setResolved);
- return {neighborObjects:[landmarkObjects,bankRocks,landing,mouth,house,fields],height:h,obstacles,spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...trees.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:trees,castPositions:[],update,showHanagasumino,isResolved:()=>restored,setResolved(value){repair.reset();setResolved(value);},setRepairProgress:repair.progress};
+ return {neighborObjects:[landmarkObjects,bankRocks,landing,mouth,house,fields,...settlementObjects],height:h,obstacles,spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...trees.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:trees,castPositions:[],update,showHanagasumino,isResolved:()=>restored,setResolved(value){repair.reset();setResolved(value);},setRepairProgress:repair.progress};
 }

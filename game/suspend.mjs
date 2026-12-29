@@ -1,26 +1,27 @@
+import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=settlementArea1';
 import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
-import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=compactVillage2';
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=settlementArea1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=cliffPass1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=gearExplore1';
-import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=cliffPass1';
-import {restorePreservedField} from './preserved-field-save.mjs?v=cliffPass1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=settlementArea1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=settlementArea1';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=settlementArea1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=settlementArea1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
-import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=frontageFix1';
+import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=settlementArea1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=cliffPass1';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=cliffPass1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=settlementArea1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=settlementArea1';
 import {MAX_MONEY} from './lake-economy.mjs?v=gearExplore1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=cliffPass1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=settlementArea1';
 import {canWalk} from './world.mjs?v=sawaneQuality1';
 import {fieldWalkable} from './northeast-field.mjs?v=frontageFix1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=frontageFix1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=settlementArea1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=frontageFix1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=gearExplore1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=settlementArea1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -98,6 +99,11 @@ function validate(record,restore=false,garden=false){
    const a=i*Math.PI/10,xx=oldX+d*Math.cos(a),zz=oldZ+d*Math.sin(a);
    if(walkable(xx,zz)){x=xx;z=zz;break;}
   }
+ }
+ // The former pottery north exit is now a natural boundary, recover old
+ // saves on its slope to the nearest repaired local ground.
+ if(restore&&zone==='earth'&&earthResolved&&!walkable(x,z)&&x>=-17&&x<=17&&z>=-27&&z<=-23.15){
+  const a=x,b=z;for(let d=.10;d<=5&&!walkable(x,z);d+=.10)for(let i=0;i<24;i++){const a0=i*Math.PI/12,xx=a+d*Math.cos(a0),zz=b+d*Math.sin(a0);if(walkable(xx,zz)){x=xx;z=zz;break;}}
  }
  // Old cave saves were placed in a wider chamber. Restore the nearest
  // walkable spot if a newly thickened wall now occupies that position.
@@ -201,13 +207,13 @@ export function migrateBridgeVillageSave(record,journey=false){
  const oldLayout=record.settlementLayout!==2;
  const legacyEast=oldLayout&&p.x>214.9&&p.x<242&&p.z>33&&p.z<71;
  const legacyBridge=oldLayout&&p.x>174&&p.x<206&&p.z>96&&p.z<128.8;
- if(eastPortFieldOccupied(p)||legacyEast){
+ if(previousFieldSettlementOccupied(EAST_PORT_FIELD_SITE,p)||legacyEast){
   if(journey)return {...record,...toContinuousWorld(EAST_PORT_GATE.back),zone:'world'};
   let safe=eastPortWalkable(p.x,p.z)?p:null;
   for(let d=.1;!safe&&d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)};if(eastPortWalkable(q.x,q.z)){safe=q;break;}}
   return {...record,...(safe??EAST_PORT_GATE.inside),zone:'east-port'};
  }
- if(!bridgeVillageFieldOccupied(p)&&!legacyBridge)return record;
+ if(!previousFieldSettlementOccupied(BRIDGE_FIELD_SITE,p)&&!legacyBridge)return record;
  if(journey)return {...record,...toContinuousWorld((record.windFlags&4)&&p.z<94?VILLAGE_GATES.northReturn:VILLAGE_GATES.southReturn),zone:'world'};
  let safe=bridgeVillageWalkable(p.x,p.z)?p:null;
  for(let d=.1;!safe&&d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)};if(bridgeVillageWalkable(q.x,q.z)){safe=q;break;}}

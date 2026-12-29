@@ -1,4 +1,5 @@
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=frontageFix1';
+import {LAKE_FIELD_SITE,WEST_FIELD_SETTLEMENT_SITES,fieldSettlementOccupied,fieldSettlementFence,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=settlementArea1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=settlementArea1';
 import {marineTerrain} from './marine-coast.mjs?v=compactVillage2';
 import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
@@ -7,7 +8,7 @@ import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRO
 // (93.6,11.62) is the forest lake. Approximately five game meters per study unit.
 export const OVERLAND_START={x:7.25,z:15.25},PASS_GATE={x:8.46,z:17.15};
 export const OVERLAND_PASS=mountainPass(PASS_GATE,OVERLAND_START);
-export const VILLAGE_GATE={x:-2.2,z:-16.15};
+export const VILLAGE_GATE={x:LAKE_FIELD_SITE.south.x,z:LAKE_FIELD_SITE.south.z};
 const villageApproach=[.34-VILLAGE_GATE.x,-10.47-VILLAGE_GATE.z],villageLength=Math.hypot(...villageApproach);
 export const VILLAGE_OUT=villageApproach.map(v=>v/villageLength);
 export const VILLAGE_RETURN={x:VILLAGE_GATE.x+1.95*VILLAGE_OUT[0],z:VILLAGE_GATE.z+1.95*VILLAGE_OUT[1]};
@@ -21,7 +22,8 @@ const PREVIOUS_EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8
 export const EAST_ROAD=[[17.1,-7.02],[21,-8.4],[28.2,-8.06],[31.6,-1.0],[36.7,1.5],[41.8,-1.45],[45,-3.2]];
 export const CLAY_ROAD=[[36.7,1.5],[35.4,-4.7],[36.1,-9.2],[38,-13.4],[38,-15.9]];
 export const NEXT_ROAD=[[41.8,-1.45],[46.4,-6.6],[48.5,-8.05],[52.8,-9.0],[56.7,-10.2],[61.5,-10],[64,-11]];
-export const NORTH_ROAD=[[46.4,-6.6],[47.1,-9.1],[47.7,-10.6],[47.65,-12.1]];
+// The former detached pottery north gate is retired; the existing NEXT_ROAD continues east.
+const RETIRED_NORTH_ROAD=[[46.4,-6.6],[47.1,-9.1],[47.7,-10.6],[47.65,-12.1]];
 export const WORLD_EAST_LIMIT=65;
 export const worldCrackCenter=z=>52.8+.42*(z+9)+.95*Math.sin(z*.21)+.46*Math.cos(z*.69);
 export const worldCrackHalf=z=>2.25+.35*Math.sin(z*.63)+.23*Math.cos(z*.26);
@@ -69,7 +71,7 @@ export function deepLake(x,z){
  return (Math.hypot(a,b)-1-.09*Math.sin(k*3+1.1)-.05*Math.cos(k*6))*7.1;
 }
 export function geography(x,z,legacy=false,restored=false){
- const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,legacy?PREVIOUS_EAST_ROAD:EAST_ROAD),lane(x,z,FAR_ROAD),...(legacy?[]:[lane(x,z,CLAY_ROAD),lane(x,z,NEXT_ROAD),lane(x,z,NORTH_ROAD)]));
+ const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,legacy?PREVIOUS_EAST_ROAD:EAST_ROAD),lane(x,z,FAR_ROAD),...(legacy?[]:[lane(x,z,CLAY_ROAD),lane(x,z,NEXT_ROAD)]));
  const hills=8.8*bell(x,z,-15,-31,11,16)+10.4*bell(x,z,25,-29,13,18)+11.5*bell(x,z,44,-44,19,22)+6.6*bell(x,z,-30,-17,14,16)+6.8*bell(x,z,35,13,14,13)*(legacy?1:1-.20*ease(28,37,x))+(legacy?0:(5.5*bell(x,z,42,-20,8.3,9.3)+2.8*bell(x,z,48,8,7.3,8.7)+5.6*bell(x,z,61,-24,8,10)));
  const knoll=1.86*bell(x,z,6,12,10,8)+1.35*bell(x,z,-9,4,13,9);
  const low=1.21+.15*Math.sin(x*.38+z*.22)+.16*Math.cos(z*.41-x*.23)+knoll;
@@ -99,7 +101,8 @@ export function geography(x,z,legacy=false,restored=false){
  const crack=legacy||restored||s<0?0:1-ease(-.35,.48,worldCrackDist(x,z));
  y-=crack*4.8;
  const marine=l<.15?null:marineTerrain({x:x+WEST_REGION_OFFSET.x,z:z+WEST_REGION_OFFSET.z,shore:s,y,kind:s>0?'land':'sea',road:Math.min(road,east,side)});
- return {s,l,road,side,east,hills,foothill,ridge,pass,y:marine?.y??y,crack,mineRise,tidePool:marine?.tidePool??false,reefFeature:marine?.reefFeature??false};
+ const surface=marine?.y??y,bench=s>1.5&&l>.6&&!legacy&&crack<.1?fieldSettlementBench(WEST_FIELD_SETTLEMENT_SITES,{x,z},surface):surface;
+ return {s,l,road,side,east,hills,foothill,ridge,pass,y:bench,crack,mineRise,tidePool:marine?.tidePool??false,reefFeature:marine?.reefFeature??false};
 }
 export const overlandGrid=soft=>soft?.89:.66, overlandOrigin=[-61,-68];
 export function overlandFloor(x,z,d,restored=false){
@@ -107,7 +110,7 @@ export function overlandFloor(x,z,d,restored=false){
  const u=(x-a)/d,v=(z-b)/d,A=geography(a,b,false,restored).y,C=geography(a+d,b+d,false,restored).y;
  return u>=v?A*(1-u)+geography(a+d,b,false,restored).y*(u-v)+C*v:A*(1-v)+geography(a,b+d,false,restored).y*(v-u)+C*u;
 }
-export function overlandWalkable(x,z,r=.16,legacy=false,restored=false){
+function baseOverlandWalkable(x,z,r=.16,legacy=false,restored=false){
  if(x<-25+r||x>(legacy?31:WORLD_EAST_LIMIT)-r||z<-29+r||z>21-r)return false;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const X=x+a,Z=z+b,t=geography(X,Z,legacy,restored);
@@ -116,12 +119,33 @@ export function overlandWalkable(x,z,r=.16,legacy=false,restored=false){
  }
  return true;
 }
+export function overlandWalkable(x,z,r=.16,legacy=false,restored=false){
+ if(!baseOverlandWalkable(x,z,r,legacy,restored))return false;
+ return legacy||!WEST_FIELD_SETTLEMENT_SITES.some(s=>fieldSettlementOccupied(s,{x,z},r)||fieldSettlementFence(s,{x,z},r));
+}
 // Both journey record and suspend data written before the mountain divide
 // may point to old paths. Preserve progress and return to safe reachable land.
+const resolvedNorthSave=(x,z,restored)=>restored&&lane(x,z,RETIRED_NORTH_ROAD)<2.4&&x>43&&x<51&&z>-15&&z<-5;
 export function restoreOverlandPosition(x,z,crossed,restored=false){
  const far=isFarRegion(x,z);
  if(overlandWalkable(x,z,.16,false,restored)&&(!far||crossed))return {x,z};
+ // The adopted eastern region lies outside the older western legacy bounds.
+ // Recover newly closed settlement footprints against the pre-area terrain,
+ // rather than reject them using the obsolete legacy coordinate validator.
+ if((!far||crossed)&&baseOverlandWalkable(x,z,.16,false,restored)){
+  const safe=restoreFieldSettlementPosition(WEST_FIELD_SETTLEMENT_SITES,{x,z},p=>isFarRegion(p.x,p.z)===far&&overlandWalkable(p.x,p.z,.16,false,restored));
+  if(safe)return safe;
+ }
+
  if(crossed&&!restored&&x>worldCrackCenter(z)-worldCrackHalf(z)-.65&&x<WORLD_EAST_LIMIT&&z>=-29&&z<=21)return {x:48.5,z:-8.05};
+ // A save may occupy the former north gate's now undressed side spur.
+ // Recover only its previously graded narrow corridor, not unrelated land.
+ if(crossed&&resolvedNorthSave(x,z,restored)){
+  for(let d=.10;d<=5;d+=.10)for(let i=0;i<24;i++){
+   const a=i*Math.PI/12,xx=x+d*Math.cos(a),zz=z+d*Math.sin(a);
+   if(isFarRegion(xx,zz)===far&&overlandWalkable(xx,zz,.16,false,restored))return {x:xx,z:zz};
+  }
+ }
  if(!overlandWalkable(x,z,.16,true))return null;
  if(far&&!crossed)return {...VILLAGE_RETURN};
  for(let d=.12;d<=5;d+=.12)for(let i=0;i<24;i++){

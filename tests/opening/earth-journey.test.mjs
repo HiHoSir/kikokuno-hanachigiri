@@ -12,7 +12,9 @@ test('pottery settlement is reachable only after the lake crossing and cave entr
 test('the whole fissure physically divides both sides until restoration, then the same road continues',()=>{
  for(let x=-16;x<=16;x+=.25){assert(!E.earthWalkable('earth',x,-19.25,.18,false));assert(!E.earthWalkable('earth',x,-23,.18,false));}
  assert(!E.earthTravelAt('earth',E.EARTH_EXIT,true,[0,-1],true,false));
- assert.equal(E.earthTravelAt('earth',E.EARTH_EXIT,true,[0,-1],true,true).map,'world');
+ assert(!E.earthTravelAt('earth',E.EARTH_EXIT,true,[0,-1],true,true));
+ assert(!E.earthWalkable('earth',E.EARTH_EXIT.x,E.EARTH_EXIT.z,.18,true));
+ assert.equal(E.earthTravelAt('earth',E.EARTH_ENTRY,true,[0,1],true,true).map,'world');
  assert(E.earthWalkable('earth',3.5,-19.25,.18,true));
  assert(E.earthTerrain('earth',3.5,-19.25,true).y-E.earthTerrain('earth',3.5,-19.25,false).y>3);
  let p={...E.EARTH_CRACK_LOOK}; assert(E.walkEarth('earth',p,0,-1,9,undefined,true)>8.9);
@@ -34,7 +36,8 @@ test('actual village and cave collision allow all required doorways and no fissu
    if(zone==='earth'){
     for(const p of [E.EARTH_ENTRY,E.EARTH_CRACK_LOOK,...E.EARTH_HOUSES.map(p=>p.door),...E.EARTH_RESIDENTS])assert(near(p),JSON.stringify(p));
     for(const bank of E.KILNS)for(const {x,z} of E.kilnCenters(bank))assert(near({x,z:z+1.5,r:.85}),'kiln access '+x+','+z);
-    assert.equal(near(E.EARTH_EXIT),healed);
+    assert.equal(near(E.EARTH_RETURN),healed);
+    assert.equal(near(E.EARTH_EXIT),false);
    }else if(zone==='clay')for(const p of [E.CLAY_ENTRY,E.GUARDIAN_LOOK,E.CLAY_TRACE,E.CLAY_WORKSITE])assert(near(p));
    else assert(near(E.EAST_ENTRY));
   }

@@ -30,7 +30,8 @@ test('the boat is the only connection between the two connected land networks',(
  assert(!east(OVERLAND_START),'no land shortcut to the mountain pass');
 });
 test('existing west paths remain walkable and far-bank ridge has real terrain height',()=>{
- for(const [x,z] of OVERLAND_ROAD)assert(overlandWalkable(x,z));
+ for(const [x,z] of OVERLAND_ROAD.slice(0,-1))assert(overlandWalkable(x,z));
+ assert(!overlandWalkable(...OVERLAND_ROAD.at(-1)),'the field route ends at the actual village entrance, not inside its miniature footprint');
  assert(overlandWalkable(FAR_WORLD.x,FAR_WORLD.z));
  assert(overlandWalkable(FAR_WORLD_START.x,FAR_WORLD_START.z));
  for(const z of [-28,-5,0,8,17]){

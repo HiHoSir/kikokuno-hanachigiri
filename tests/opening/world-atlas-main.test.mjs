@@ -6,6 +6,7 @@ import {crossedRoute} from '../../game/contact-line.mjs';
 
 test('proposed atlas field gates and return positions use the approved geography',()=>{
  for(const [id,g] of Object.entries(GATES)){
+  if(id==='earth-north-enter'){assert(!atlasRoutes('world',{lakeCrossed:true,earthResolved:true}).some(r=>r.id===id));continue;} // legacy anchor, no live route
   for(const l of [-g.halfWidth*.8,0,g.halfWidth*.8]){
    const a={x:g.at.x-g.through[0]*.25-g.through[1]*l,z:g.at.z-g.through[1]*.25+g.through[0]*l};
    const b={x:a.x+g.through[0]*.5,z:a.z+g.through[1]*.5};
@@ -50,7 +51,7 @@ test('the fissure has the same real chunk geometry before and after restoration'
 });
 test('trial atlas local exits have corresponding proposed world entries',()=>{
  const progress={lakeCrossed:true,earthResolved:true,front:true};
- const pairs=[['field','ridge-enter','overland-return'],['lake','village-exit','village-enter'],['lake','far-field','far-bank'],['earth','earth-return','earth-enter'],['earth','earth-east','earth-north-enter'],['clay','clay-return','clay-enter'],['earthland','earthland-return','earth-next']];
+ const pairs=[['field','ridge-enter','overland-return'],['lake','village-exit','village-enter'],['lake','far-field','far-bank'],['earth','earth-return','earth-enter'],['clay','clay-return','clay-enter'],['earthland','earthland-return','earth-next']];
  for(const [zone,id,gate] of pairs){
   const route=atlasRoutes(zone,progress).find(r=>r.id===id);
   assert.ok(route,id);

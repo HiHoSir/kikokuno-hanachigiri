@@ -1,11 +1,11 @@
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_WORLD_NORTH,EARTH_NEXT_GATE} from './earth-journey.mjs?v=frontageFix1';
-import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=frontageFix1';
-import {NATURE_HINT} from './overland-nature.mjs?v=frontageFix1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE} from './earth-journey.mjs?v=settlementArea1';
+import {geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=settlementArea1';
+import {NATURE_HINT} from './overland-nature.mjs?v=settlementArea1';
 import {createFoothillPace} from './random-foothill.mjs?v=gearExplore1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=gearExplore1';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
-const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...CLAY_WORLD_GATE,r:3.2},{...EARTH_WORLD_CRACK,r:3},{...EARTH_WORLD_NORTH,r:2.4},{...EARTH_NEXT_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
+const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...CLAY_WORLD_GATE,r:3.2},{...EARTH_WORLD_CRACK,r:3},{...EARTH_NEXT_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
 const safe=p=>safeSites.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<s.r);
 export const createOverlandPace=random=>createFoothillPace(random,12,19);
 export const isOverlandEncounterSafe=(p,restored=false)=>safe(p)||!overlandWalkable(p.x,p.z,.24,false,restored);

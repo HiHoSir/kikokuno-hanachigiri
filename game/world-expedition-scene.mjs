@@ -1,5 +1,5 @@
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
-import {hamletHouse} from './field-settlement-art.mjs?v=compactVillage2';
+import {fieldHamletHouse} from './field-settlement-art.mjs?v=settlementArea1';
 import {marineCoastPaint} from './marine-coast.mjs?v=compactVillage2';
 import {VESSELS} from './sea-vessel-stage.mjs?v=compactVillage2';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
@@ -215,7 +215,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
     else if(q.id.includes('-proxy-')){
      const corners=[-1,1].flatMap(a=>[-1,1].map(b=>floor({x:q.x+a*q.w*.51,z:q.z+b*q.d*.51},stage)));
      const base=Math.max(y,...corners)+.02,foot=Math.max(.36,base-Math.min(...corners)+.08);
-     hamletHouse(g,q.x,base,q.z,q.w,q.d,q.h,0xd3bb94,0x785747,foot,true);
+     fieldHamletHouse(g,{x:q.x,y:base,z:q.z,w:q.w,d:q.d,h:q.h,foot,style:q.id.startsWith('bridge-village-')?'wind':'ship',variant:q.id.charCodeAt(q.id.length-1)-97});
     }
     else{
      cube(g,q.x,low-.15,q.z,q.w+.1,Math.max(.15,y-low+.15),q.d+.08,0x8e8874);

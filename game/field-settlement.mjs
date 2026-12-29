@@ -8,8 +8,8 @@ const HOUSE_SIZES=Object.freeze([
 ]);
 export const FIELD_HOUSE_LIMIT=Object.freeze({w:1.77,d:1.23,h:1.11});
 export function fieldSettlementHouses(id,points){
- return Object.freeze(points.map(([x,z],i)=>Object.freeze({
-  id:id+'-'+String.fromCharCode(97+i),kind:'fisher',x,z,...HOUSE_SIZES[i%HOUSE_SIZES.length]
+ return Object.freeze(points.map(([x,z,padY],i)=>Object.freeze({
+  id:id+'-'+String.fromCharCode(97+i),kind:'fisher',x,z,padY,...HOUSE_SIZES[i%HOUSE_SIZES.length]
  })));
 }
 // Field land is not a scaled copy of a local map. Whole footprints, contact
@@ -21,30 +21,79 @@ const gate=(x,z,edge,halfWidth=1.25)=>Object.freeze({x,z,edge,halfWidth});
 export const BRIDGE_FIELD_SITE=Object.freeze({
  id:'bridge-village',bounds:Object.freeze({minX:192,maxX:200,minZ:86.5,maxZ:96}),
  south:gate(195,96,'south'),north:gate(198.22,86.5,'north'),
- houses:fieldSettlementHouses('bridge-village-proxy',[[193.3,93.8],[197.25,94.0],[193.5,91.4],[195.1,89.6]])
+ feature:Object.freeze({x:196.8,z:91.4,style:'wind',scale:1}),
+ houses:fieldSettlementHouses('bridge-village-proxy',[[193.75,93.8,1.95],[197.25,94.0,1.53],[193.5,91.4,1.80],[195.1,89.6,1.59]])
 });
 export const EAST_PORT_FIELD_SITE=Object.freeze({
  id:'east-port',bounds:Object.freeze({minX:214.4,maxX:221,minZ:54.6,maxZ:61.0}),
  west:gate(214.4,57.8,'west',1.05),
- houses:fieldSettlementHouses('east-port-proxy',[[216.5,55.8],[216.5,59.9],[219.1,57.75]])
+ feature:Object.freeze({x:219.4,z:59.9,style:'ship',scale:.75}),
+ houses:fieldSettlementHouses('east-port-proxy',[[216.5,55.8,1.41],[216.5,59.9,1.34],[219.1,57.75,1.42]])
 });
+// The western field uses the same whole-site protocol in its own coordinate
+// system. The pottery entrance retains its established diagonal contact.
+export const LAKE_FIELD_SITE=Object.freeze({
+ id:'lake',bounds:Object.freeze({minX:-6.65,maxX:.35,minZ:-22.4,maxZ:-16.15}),
+ south:gate(-2.2,-16.15,'south',.90),
+ feature:Object.freeze({x:-4.25,z:-17.2,style:'lake',scale:1}),
+ houses:Object.freeze([
+  {x:-3.9,z:-19.64,padY:1.73,w:1.53,d:1.12,h:1.03,wall:0xccb58c,roof:0x785747},
+  {x:-5.49,z:-18.43,padY:2.13,w:1.29,d:1.16,h:1.06,wall:0xd6bd94,roof:0x8a6954},
+  {x:-.92,z:-20.14,padY:1.83,w:1.34,d:1.13,h:.84,wall:0xd3bb94,roof:0x7a5c4e},
+  {x:-4.5,z:-21.12,padY:2.18,w:1.77,d:1.23,h:1.11,wall:0xc9b092,roof:0x855e4b}
+ ].map(Object.freeze))
+});
+const D=Math.hypot(.87,.48),earthFrame=Object.freeze({x:45,z:-3.2,u:.87/D,v:-.48/D});
+const fromFrame=(f,x,z)=>f?pt(f.x-f.v*x+f.u*z,f.z+f.u*x+f.v*z):pt(x,z);
+const earthProp=(x,z,p)=>Object.freeze({...fromFrame(earthFrame,x,z),...p});
+export const EARTH_FIELD_SITE=Object.freeze({
+ id:'earth',frame:earthFrame,bounds:Object.freeze({minX:-1.0,maxX:3.65,minZ:0,maxZ:4.7}),
+ north:gate(earthFrame.x,earthFrame.z,'north',1.0),
+ feature:Object.freeze({x:49.6,z:-1.95,style:'earth',scale:.75}),
+ houses:Object.freeze([
+  earthProp(.2,1.76,{padY:1.61,w:1.45,d:1.0,h:.73,wall:0xc0a47b,roof:0x82614a}),
+  earthProp(2.6,1.45,{padY:2.08,w:1.12,d:.94,h:.72,wall:0xc0a47b,roof:0x82614a}),
+  earthProp(1.4,3.6,{padY:2.16,w:1.30,d:.96,h:.75,wall:0xc0a47b,roof:0x82614a})
+ ])
+});
+export const WEST_FIELD_SETTLEMENT_SITES=Object.freeze([LAKE_FIELD_SITE,EARTH_FIELD_SITE]);
 export const BRIDGE_FIELD_HOUSES=BRIDGE_FIELD_SITE.houses;
 export const EAST_PORT_FIELD_HOUSES=EAST_PORT_FIELD_SITE.houses;
 export const FIELD_SETTLEMENT_SITES=Object.freeze([BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE]);
+const local=(site,p)=>site.frame?{x:-(p.x-site.frame.x)*site.frame.v+(p.z-site.frame.z)*site.frame.u,z:(p.x-site.frame.x)*site.frame.u+(p.z-site.frame.z)*site.frame.v}:p;
+const edges=site=>[site.south,site.north,site.west,site.east].filter(Boolean);
+export function fieldSettlementContains(site,p,r=0){
+ const {minX,maxX,minZ,maxZ}=site.bounds,{x,z}=local(site,p);
+ return x>=minX-r&&x<=maxX+r&&z>=minZ-r&&z<=maxZ+r;
+}
+// A village is one inaccessible field footprint, with only short directed
+// entrance throats. There is no walkable strip between fence and buildings.
 export function fieldSettlementOccupied(site,p,r=0){
- const {minX,maxX,minZ,maxZ}=site.bounds;
- // Leave a short throat for actual line crossing on each edge, without
- // opening a path through the compressed town interior.
- return p.x>minX+.50-r&&p.x<maxX-.50+r&&p.z>minZ+.50-r&&p.z<maxZ-.50+r;
+ if(!fieldSettlementContains(site,p,r))return false;
+ const q=local(site,p);
+ return !edges(site).some(g=>{
+  const a=local(site,g),side=g.edge==='south'||g.edge==='north',cross=side?q.x-a.x:q.z-a.z;
+  const depth=g.edge==='north'?q.z-a.z:g.edge==='south'?a.z-q.z:g.edge==='west'?q.x-a.x:a.x-q.x;
+  return depth>=-r-.001&&depth<=.50-r+.001&&Math.abs(cross)<=g.halfWidth-r+.001;
+ });
+}
+// Legacy layout-2 saves may lie inside the old core or along its
+// formerly-permeable rim. Keep those cases distinguishable for migration.
+export function previousFieldSettlementOccupied(site,p){
+ const {minX,maxX,minZ,maxZ}=site.bounds,{x,z}=local(site,p);
+ return x>minX+.50&&x<maxX-.50&&z>minZ+.50&&z<maxZ-.50;
 }
 const fenceCache=new WeakMap();
 export function fieldSettlementFenceSegments(site){
  if(fenceCache.has(site))return fenceCache.get(site);
  const {minX,maxX,minZ,maxZ}=site.bounds,out=[];
+ const world=(x,z)=>fromFrame(site.frame,x,z);
  for(const [edge,fixed,lo,hi,axis] of [['south',maxZ,minX,maxX,'x'],['north',minZ,minX,maxX,'x'],['west',minX,minZ,maxZ,'z'],['east',maxX,minZ,maxZ,'z']]){
-  const g=site[edge],center=g?.[axis];
-  for(const [a,b] of g?[[lo,center-g.halfWidth],[center+g.halfWidth,hi]]:[[lo,hi]]){
-   if(b>a)out.push({a:axis==='x'?pt(a,fixed):pt(fixed,a),b:axis==='x'?pt(b,fixed):pt(fixed,b)});
+  const g=site[edge],center=g?local(site,g)[axis]:null;
+  // The fence runs up to the physical gate posts, a little outside the
+  // usable contact interval; never place its last rail across the throat.
+  for(const [a,b] of g?[[lo,center-g.halfWidth-.06],[center+g.halfWidth+.06,hi]]:[[lo,hi]]){
+   if(b>a)out.push({a:axis==='x'?world(a,fixed):world(fixed,a),b:axis==='x'?world(b,fixed):world(fixed,b)});
   }
  }
  const result=Object.freeze(out);fenceCache.set(site,result);return result;
@@ -56,11 +105,38 @@ export function fieldSettlementFence(site,p,r=0){
  });
 }
 export function fieldSettlementClearance(p,r=0){
- return FIELD_SETTLEMENT_SITES.some(s=>{const b=s.bounds;return p.x>b.minX-r&&p.x<b.maxX+r&&p.z>b.minZ-r&&p.z<b.maxZ+r;});
+ return FIELD_SETTLEMENT_SITES.some(s=>fieldSettlementContains(s,p,r));
+}
+// Restore a previously allowed rim/core save to the nearest clear point
+// outside its footprint (not inside a gate throat). No story flags change.
+export function restoreFieldSettlementPosition(sites,p,valid,r=.16){
+ const site=sites.find(s=>fieldSettlementContains(s,p,r+.08));
+ if(!site)return null;
+ for(let d=.10;d<=8.01;d+=.10)for(let i=0;i<32;i++){
+  const a=i*Math.PI/16,q={x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)};
+  if(!sites.some(s=>fieldSettlementContains(s,q,r+.08))&&valid(q))return q;
+ }
+ return null;
 }
 // Reusable local terrain window. Atlas coordinates support the coast and
 // terrain seamlessly, but this output is a distinct, bounded scene.
 export function localSettlementTerrain(model,{minI,maxI,minJ,maxJ},bedrockPaint){
  return {...model,STRUCTURES:[],LANDMARKS:[],localSettlement:true,
   delta:(a,b)=>a-b,includeChunk:(i,j)=>i>=minI&&i<=maxI&&j>=minJ&&j<=maxJ,bedrockPaint};
+}
+
+// Compact house pads only within their non-walkable settlement footprint.
+// Never reshape an approach, gate, bridge deck, coast or the wider field.
+export function fieldSettlementBench(sites,p,height){
+ let strength=0,target=height;
+ for(const site of sites){
+  if(!fieldSettlementContains(site,p,.01)||!fieldSettlementOccupied(site,p))continue;
+  for(const q of site.houses){
+   if(!Number.isFinite(q.padY))continue;
+   const d=Math.max(Math.abs(p.x-q.x)-q.w*.5,Math.abs(p.z-q.z)-q.d*.5);
+   const t=Math.max(0,Math.min(1,(d-.45)/.42)),w=1-t*t*(3-2*t);
+   if(w>strength){strength=w;target=q.padY;}
+  }
+ }
+ return height+(target-height)*strength;
 }

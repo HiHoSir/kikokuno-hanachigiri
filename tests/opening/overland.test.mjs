@@ -17,7 +17,8 @@ test('field travel only links to the overworld, not directly to the village',()=
  }
 });
 test('the road can be walked from end to end and the lake and sea cannot be walked across',()=>{
- for(const p of OVERLAND_ROAD)assert.ok(overlandWalkable(p[0],p[1]),JSON.stringify(p));
+ for(const p of OVERLAND_ROAD.slice(0,-1))assert.ok(overlandWalkable(p[0],p[1]),JSON.stringify(p));
+ assert.equal(overlandWalkable(...OVERLAND_ROAD.at(-1)),false,'miniature village road ends at the entry contact, not inside the footprint');
  assert.equal(overlandWalkable(6,-15),false);
  assert.equal(overlandWalkable(-21,21),false);
  const p={...OVERLAND_START};
@@ -52,20 +53,36 @@ test('actual rendered field props leave the village, mountain gate and headland 
  }
 });
 
-test('western world landmark gate posts, fences and kiln match solid footprints while entrances remain open',async()=>{
+test('western world settlement gates and continuous perimeters render on the same shared footprint, while entrances and actual eastern road remain open',async()=>{
  const T=await import('../../game/assets/three.mjs'),{buildOverland}=await import('../../game/overland-scene.mjs');
- const {EARTH_WORLD_GATE,EARTH_WORLD_NORTH}=await import('../../game/earth-journey.mjs');
- const stage=buildOverland(new T.Scene(),true,true);stage.setResolved(true);
- for(const [x,z] of [
-  [EARTH_WORLD_GATE.x+2.1,EARTH_WORLD_GATE.z-2.1],
-  ...[-1,1].flatMap(s=>Array.from({length:8},(_,i)=>[VILLAGE_GATE.x+s*(1.2+i*.27),-16.33-.13*i])),
-  ...[-1,1].map(s=>[VILLAGE_GATE.x+s*1.05,VILLAGE_GATE.z]),
-  ...[-1,1].map(s=>[EARTH_WORLD_NORTH.x+s*.98,EARTH_WORLD_NORTH.z])
- ])assert.ok(stage.obstacles.blocks(x,z+.8,x,z,.16),JSON.stringify({x,z}));
- for(const [gate,width] of [[VILLAGE_GATE,.52],[EARTH_WORLD_NORTH,.26]])for(const offset of [-width,0,width]){
-  const p={x:gate.x+offset,z:gate.z+.70},q={x:gate.x+offset*.45,z:gate.z-.30};
-  const d=Math.hypot(q.x-p.x,q.z-p.z);
-  assert.ok(walkOverland(p,(q.x-p.x)/d,(q.z-p.z)/d,d,stage.obstacles,true)>d-.001,JSON.stringify(q));
-  assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.001);
+ const {EARTH_FIELD_SITE,LAKE_FIELD_SITE,fieldSettlementFenceSegments}=await import('../../game/field-settlement.mjs');
+ const {NEXT_ROAD}=await import('../../game/overland.mjs');
+ const {walkingRoutes,walkingTransition}=await import('../../game/map-transitions.mjs');
+ for(const soft of [true,false]){
+  const scene=new T.Scene(),stage=buildOverland(scene,soft,true);stage.setResolved(true);
+  for(const site of [EARTH_FIELD_SITE,LAKE_FIELD_SITE]){
+   assert(scene.getObjectByName(site.id+'-field-fence'));assert(scene.getObjectByName(site.id+'-field-entrance'));
+   for(const {a,b} of fieldSettlementFenceSegments(site))for(let t=.1;t<1;t+=.1){
+    const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;assert.equal(overlandWalkable(x,z,.16,false,true),false,site.id+' boundary');
+   }
+   for(const p of [...site.houses,...(site.feature?[site.feature]:[])])assert.equal(overlandWalkable(p.x,p.z,.16,false,true),false,site.id+' structure');
+  }
+  assert(!scene.getObjectByName('earth-north-fallen-clay'));
+  const progress={lakeCrossed:true,earthResolved:true,front:true};
+  for(const r of walkingRoutes('world',progress).filter(q=>q.id==='village-enter'||q.id==='earth-enter')){
+   const n=Math.hypot(...r.through),u=r.through[0]/n,v=r.through[1]/n;
+   for(const side of [-.75,0,.75]){
+    const s=side*r.halfWidth,p={x:r.at.x-u*.55-v*s,z:r.at.z-v*.55+u*s},from={...p};
+    walkOverland(p,u,v,.83,stage.obstacles,true);
+    assert.equal(walkingTransition('world',from,p,progress)?.id,r.id,JSON.stringify({soft,id:r.id,side,p}));
+   }
+  }
+  // Actual scene obstacle index as well as the base terrain/area model
+  // must leave the existing eastern road continuously walkable.
+  let p={x:NEXT_ROAD[0][0],z:NEXT_ROAD[0][1]};
+  for(const [x,z] of NEXT_ROAD.slice(1)){
+   const d=Math.hypot(x-p.x,z-p.z),dx=(x-p.x)/d,dz=(z-p.z)/d;
+   assert.ok(walkOverland(p,dx,dz,d,stage.obstacles,true)>d-.01,JSON.stringify({x,z,p,soft}));
+  }
  }
 });

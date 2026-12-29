@@ -7,14 +7,15 @@ import {clayTerrain,CLAY_TORCHES,CLAY_SPRING} from '../../game/clay-layout.mjs';
 import {cavePaint} from '../../game/clay-scenery.mjs';
 
 // Exact expected counts and sampled traversable cells taken before surface-only
-// changes. Collision counts/cells updated only for the measured workshop wall
-// and calcite footprint repairs (frontageFix1). The source terrain, prop placement, restoration state and collision
+// changes. Collision counts/cells updated for the measured workshop wall
+// and calcite footprint repairs (frontageFix1), and the retired pottery north exit
+// becomes a real terrain bank (settlementArea1). The unchanged centre height, vertex count, prop placement, restoration state and collision
 // must continue to agree in both rendering modes.
 const baseline={
- 'earth:true:false':[45360,1580,139,.3992909285295273],
- 'earth:true:true':[45360,2225,139,.3992909285295273],
- 'earth:false:false':[107586,1575,146,.3994657788933277],
- 'earth:false:true':[107586,2218,146,.3994657788933277],
+ 'earth:true:false':[45360,1580,138,.3992909285295273],
+ 'earth:true:true':[45360,2035,138,.3992909285295273],
+ 'earth:false:false':[107586,1575,144,.3994657788933277],
+ 'earth:false:true':[107586,2029,144,.3994657788933277],
  'earthland:true:false':[27972,968,36,.3292379565379119],
  'earthland:false:false':[67620,960,41,.33079696859640995],
  'clay:true:false':[58056,1421,77,.4955242310882615],

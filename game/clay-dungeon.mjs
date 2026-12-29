@@ -1,4 +1,4 @@
-import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=frontageFix1';
+import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=settlementArea1';
 import {createFoothillPace} from './random-foothill.mjs?v=gearExplore1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=gearExplore1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';

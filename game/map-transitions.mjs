@@ -1,8 +1,8 @@
-import {windTravelOptions,bridgeVillageRoutes,eastPortRoutes} from './wind-field-model.mjs?v=cliffPass1';
+import {windTravelOptions,bridgeVillageRoutes,eastPortRoutes} from './wind-field-model.mjs?v=settlementArea1';
 import {crossedRoute} from './contact-line.mjs?v=contactLine1';
-import {earthTravelOptions} from './earth-journey.mjs?v=frontageFix1';
+import {earthTravelOptions} from './earth-journey.mjs?v=settlementArea1';
 import {farTravelOptions} from './lake-voyage.mjs?v=partyPolish1';
-import {travelOptions} from './overland.mjs?v=frontageFix1';
+import {travelOptions} from './overland.mjs?v=settlementArea1';
 import {trailTravelOptions} from './northeast-field.mjs?v=frontageFix1';
 
 // Normal map connections and their story locks use one crossing contract.
