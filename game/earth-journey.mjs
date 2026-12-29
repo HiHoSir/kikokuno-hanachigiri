@@ -1,4 +1,4 @@
-import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=settlementArea1';
+import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=earthThrough1';
 import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
@@ -11,8 +11,9 @@ export const EARTH_START=Object.freeze({x:0,z:12.1});
 // World landmarks share coordinates with the actual field terrain.
 export const CLAY_WORLD_GATE=Object.freeze({x:38,z:-15,r:.90});
 export const CLAY_WORLD_RETURN=Object.freeze({x:38,z:-13.45});
-export const EARTH_WORLD_NORTH=Object.freeze({x:47.7,z:-10.6,r:.85});
-export const EARTH_WORLD_NORTH_RETURN=Object.freeze({x:47.65,z:-12.1});
+const rear=EARTH_FIELD_SITE.south,dir=EARTH_FIELD_SITE.frame;
+export const EARTH_WORLD_NORTH=Object.freeze({x:rear.x,z:rear.z,r:.85});
+export const EARTH_WORLD_NORTH_RETURN=Object.freeze({x:rear.x+dir.u*1.55,z:rear.z+dir.v*1.55});
 export const EARTH_WORLD_CRACK=Object.freeze({x:48.8,z:-8.15,r:1.4});
 export const EARTH_NEXT_GATE=Object.freeze({x:61.5,z:-10,r:.90});
 export const EARTH_NEXT_RETURN=Object.freeze({x:59.95,z:-10});
@@ -90,7 +91,7 @@ function distance(x,z,line){
  }
  return best;
 }
-const ROAD=[[0,16],[0,11],[-.8,5.6],[.3,0],[1,-6],[3.5,-12],[3.5,-23.2]];
+const ROAD=[[0,16],[0,11],[-.8,5.6],[.3,0],[1,-6],[3.5,-12],[3.5,-29.0]];
 const LEFT_TRAIL=[[1,-6],[-3,-7],[-6.1,-8.2],[-6.5,-12.2]];
 const EAST_ROAD=[[0,11],[0,7],[1.8,2],[4,-6],[6,-11]];
 const kilnPaths=KILNS.map((bank,i)=>[[i?3.5:1,i?-12:-6],[i?5.0:5.6,i?-11.6:-6.9],...kilnCenters(bank).map(p=>[p.x,p.z+1.55])]);
@@ -101,7 +102,7 @@ export const crackDist=(x,z)=>Math.abs(z-crackCenter(x))-crackHalf(x);
 export const isEarthZone=zone=>['earth','clay','earthland'].includes(zone);
 export const earthBounds=zone=>zone==='clay'?{w:-18.2,e:18.2,n:-28.2,s:26.8}:zone==='earthland'?{w:-14,e:14,n:-13,s:12.8}:{w:-17,e:17,n:-27,s:16.2};
 export function earthTerrain(zone,x,z,restored=false){
- let path,y,wall=0,clay=0,crack=0,northBank=0;
+ let path,y,wall=0,clay=0,crack=0;
  if(zone==='clay'){
   return clayTerrain(x,z);
  }else if(zone==='earthland'){
@@ -123,17 +124,16 @@ export function earthTerrain(zone,x,z,restored=false){
   y+=(padY-y)*pad;
   crack=restored?0:1-ease(-.20,.31,crackDist(x,z));y-=crack*3.85;
   clay=.38+.25*Math.sin(x*.43-z*.16)**2;
-  // The repaired road now ends in an actual natural bank. No invisible exit.
-  northBank=4.7*ease(-23.15,-26.5,z);y+=northBank;wall+=northBank;
+
  }
- return {y,path,wall,clay,crack,northBank};
+ return {y,path,wall,clay,crack};
 }
 export function earthWalkable(zone,x,z,r=.18,restored=false){
  const b=earthBounds(zone);
  if(x<b.w+r||x>b.e-r||z<b.n+r||z>b.s-r)return false;
  for(const [a,c] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const X=x+a,Z=z+c,t=earthTerrain(zone,X,Z,restored);
-  if(zone==='earth'&&(!restored&&(Z<crackCenter(X)||crackDist(X,Z)<.59)||t.northBank>1.4))return false;
+  if(zone==='earth'&&!restored&&(Z<crackCenter(X)||crackDist(X,Z)<.59))return false;
   if(t.wall>2.4&&t.path>2.15)return false;
   if(zone==='clay'&&(t.wall>1.7||springRadius(X,Z)<1.03))return false;
  }
@@ -170,8 +170,10 @@ export function earthTravelOptions(zone,crossed=false,resolved=false){
  if(!crossed)return [];
  return zone==='world'?[
  route('earth-enter',EARTH_WORLD_GATE,'earth',EARTH_START,[.87,-.48],[0,-1],'土鈴の里',EARTH_FIELD_SITE.north.halfWidth),
- route('clay-enter',CLAY_WORLD_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟',0.92)]:
- zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-.87,.48],'北東の大陸・フィールド',1.35)]:
+ route('clay-enter',CLAY_WORLD_GATE,'clay',CLAY_START,[0,-1],[0,-1],'粘土の洞窟',0.92),
+ ...(resolved?[route('earth-north-enter',EARTH_WORLD_NORTH,'earth',EARTH_RETURN,[-dir.u,-dir.v],[0,1],'土鈴の里',rear.halfWidth)]:[])]: 
+ zone==='earth'?[route('earth-return',EARTH_ENTRY,'world',EARTH_WORLD_RETURN,[0,1],[-.87,.48],'北東の大陸・フィールド',1.35),
+ ...(resolved?[route('earth-east',EARTH_EXIT,'world',EARTH_WORLD_NORTH_RETURN,[0,-1],[dir.u,dir.v],'北東の大陸・フィールド',1.35)]:[])]: 
  zone==='clay'?[route('clay-return',CLAY_ENTRY,'world',CLAY_WORLD_RETURN,[0,1],[0,1],'北東の大陸・フィールド',1.35)]:
  zone==='earthland'&&resolved?[route('earthland-return',EAST_ENTRY,'world',EARTH_NEXT_RETURN,[0,1],[-1,0],'北東の大陸・フィールド',1.25)]:[];
 }

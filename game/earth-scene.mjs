@@ -1,4 +1,4 @@
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=regionalRock1';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=earthThrough1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -22,7 +22,7 @@ import {loadLakeResidentModel} from './lake-residents.mjs?v=npcShared1';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=settlementArea1';
+import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,EARTH_EXIT,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=earthThrough1';
 import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=frontageFix1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
@@ -221,6 +221,24 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   // weathered-rock albedo projection so the exposed trim is not flat bands.
   trim.uv=[];for(let i=0;i<trim.p.length;i+=3){const [x,y,z]=trim.p.slice(i,i+3);trim.uv.push(x*.47+z*.09,y*.64+z*.16);}
   fissureTrim=add(scene,trim,'exposed-fissure-rock-and-branching-cracks',rockPaintMaterial());
+  // Repaired rear lane leads to a real field exit. The gate and
+  // roadside wing rails describe its boundary without adding a mountain wall.
+  const rear=meshData(),gx=EARTH_EXIT.x,gz=EARTH_EXIT.z,gy=height(gx,gz);
+  for(const sign of [-1,1]){
+   const x=gx+sign*1.63,y=height(x,gz);
+   box(rear,x,y,gz,.20,2.04,.23,0x806747);
+   box(rear,x,y-.035,gz,.30,.32,.32,0x898570);
+   solids.push({x,z:gz,rx:.14,rz:.16});
+   for(let i=0;i<8;i++){
+    const px=gx+sign*(1.82+i*.40),py=height(px,gz);
+    box(rear,px,py,gz,.105,.78,.11,0x8c7352);
+    box(rear,px,py+.32,gz,.43,.08,.09,0x786647);
+    solids.push({x:px,z:gz,rx:.23,rz:.10});
+   }
+  }
+  box(rear,gx,gy+1.80,gz,3.55,.18,.19,0x806747);
+  box(rear,gx,gy+2.02,gz,3.72,.17,.34,0x685a4d);
+  add(scene,rear,'earth-rear-through-gate');
   const signUpdates=[];
   for(const p of EARTH_HOUSES){const y=height(p.x,p.z),house=meshData();lakeCarpentry(house,{...p,y,detailed:true,exterior:true});
    const structure=add(scene,house,'earth-building-'+p.id);buildings.push(structure);

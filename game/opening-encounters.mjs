@@ -1,5 +1,5 @@
 import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
-import {LOOT_IDS} from './loot-locations.mjs?v=settlementArea1';
+import {LOOT_IDS} from './loot-locations.mjs?v=earthThrough1';
 import {enemyArts} from './combat-arts.mjs?v=gearExplore1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({

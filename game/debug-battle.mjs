@@ -1,8 +1,8 @@
 // Debug settings are carried in the URL only; never mutate a player's save.
 import {WIND_DISPLAY} from './enemy-models.mjs?v=enemy3dFormation1';
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=treasure1';
-import {ENEMIES} from './opening-encounters.mjs?v=settlementArea1';
-import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=settlementArea1';
+import {ENEMIES} from './opening-encounters.mjs?v=earthThrough1';
+import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=earthThrough1';
 import {travelProceeds} from './lake-economy.mjs?v=gearExplore1';
 import {evasionChance,rollBattleEvasion} from './battle-impact.mjs?v=gearExplore1';
 import {rollBattleCritical} from './battle-window.mjs?v=gearExplore1';

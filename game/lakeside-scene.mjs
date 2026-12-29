@@ -1,4 +1,4 @@
-import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=regionalRock1';
+import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=earthThrough1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';

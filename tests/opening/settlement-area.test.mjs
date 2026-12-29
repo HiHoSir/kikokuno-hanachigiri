@@ -39,11 +39,11 @@ test('all field village contact lines remain walkable through the centre and bot
   }
  }
 });
-test('north pottery gate and dead-end transition are retired; normal exit and eastern field road remain',()=>{
- assert(!walkingRoutes('world',progress).some(r=>r.id==='earth-north-enter'));
- assert(!walkingRoutes('earth',progress).some(r=>r.id==='earth-east'));
+test('pottery north gate is connected beyond the fissure; normal exit and eastern field road remain',()=>{
+ assert(walkingRoutes('world',progress).some(r=>r.id==='earth-north-enter'));
+ assert(walkingRoutes('earth',progress).some(r=>r.id==='earth-east'));
  assert(walkingRoutes('earth',progress).some(r=>r.id==='earth-return'));
- assert(!E.earthWalkable('earth',E.EARTH_EXIT.x,E.EARTH_EXIT.z,.18,true),'the old northern destination is now a grounded barrier rather than an invisible map edge');
+ assert(E.earthWalkable('earth',E.EARTH_EXIT.x,E.EARTH_EXIT.z,.18,true),'the repaired northern road remains passable');
  for(const [x,z] of O.NEXT_ROAD)assert.ok(O.overlandWalkable(x,z,.16,false,true),x+','+z);
  // Check normal eastern road continuously, not just authored vertices.
  for(let i=1;i<O.NEXT_ROAD.length;i++){

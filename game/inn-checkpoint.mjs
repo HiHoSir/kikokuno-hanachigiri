@@ -1,5 +1,5 @@
-import {roomExteriorPoint} from './room-entrances.mjs?v=settlementArea1';
-import {EARTH_HOUSES} from './earth-journey.mjs?v=settlementArea1';
+import {roomExteriorPoint} from './room-entrances.mjs?v=earthThrough1';
+import {EARTH_HOUSES} from './earth-journey.mjs?v=earthThrough1';
 import {LAKE_PLOTS} from './lakeside.mjs?v=frontageFix1';
 
 export const LAKE_INN='lakeside';

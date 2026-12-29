@@ -8,14 +8,15 @@ import {cavePaint} from '../../game/clay-scenery.mjs';
 
 // Exact expected counts and sampled traversable cells taken before surface-only
 // changes. Collision counts/cells updated for the measured workshop wall
-// and calcite footprint repairs (frontageFix1), and the retired pottery north exit
-// becomes a real terrain bank (settlementArea1). The unchanged centre height, vertex count, prop placement, restoration state and collision
+// and calcite footprint repairs (frontageFix1), and the restored pottery north
+// through-route (earthRear1): 19 rear gate/rail colliders and formerly blocked
+// far shore walkable after restoration. The unchanged centre height, vertex count, prop placement, restoration state and collision
 // must continue to agree in both rendering modes.
 const baseline={
- 'earth:true:false':[45360,1580,138,.3992909285295273],
- 'earth:true:true':[45360,2035,138,.3992909285295273],
- 'earth:false:false':[107586,1575,144,.3994657788933277],
- 'earth:false:true':[107586,2029,144,.3994657788933277],
+ 'earth:true:false':[45360,1580,157,.3992909285295273],
+ 'earth:true:true':[45360,2215,157,.3992909285295273],
+ 'earth:false:false':[107586,1575,163,.3994657788933277],
+ 'earth:false:true':[107586,2209,163,.3994657788933277],
  'earthland:true:false':[27972,968,36,.3292379565379119],
  'earthland:false:false':[67620,960,41,.33079696859640995],
  'clay:true:false':[58056,1421,77,.4955242310882615],

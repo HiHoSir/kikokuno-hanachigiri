@@ -1,10 +1,10 @@
 // Recovery for saves made during the December 25 replacement-field trial.
 // The adopted original regional terrain remains the production field.
-import {GATES,ATLAS_VISTA,ATLAS_CRACK,atlasWalkable,migrateWorldPosition} from './world-atlas-connections.mjs?v=regionalRock1';
+import {GATES,ATLAS_VISTA,ATLAS_CRACK,atlasWalkable,migrateWorldPosition} from './world-atlas-connections.mjs?v=earthThrough1';
 import {DOCKS} from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {OVERLAND_START,VILLAGE_RETURN,isFarRegion,overlandWalkable,restoreOverlandPosition} from './overland.mjs?v=regionalRock1';
+import {OVERLAND_START,VILLAGE_RETURN,isFarRegion,overlandWalkable,restoreOverlandPosition} from './overland.mjs?v=earthThrough1';
 import {FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
-import {EARTH_WORLD_RETURN,CLAY_WORLD_RETURN,EARTH_WORLD_NORTH_RETURN,EARTH_WORLD_CRACK} from './earth-journey.mjs?v=settlementArea1';
+import {EARTH_WORLD_RETURN,CLAY_WORLD_RETURN,EARTH_WORLD_NORTH_RETURN,EARTH_WORLD_CRACK} from './earth-journey.mjs?v=earthThrough1';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function restorePreservedField(record,backup=null){
  const crossed=record.lakeCrossed===true,resolved=record.earthResolved===true,p={x:record.x,z:record.z};
@@ -19,7 +19,7 @@ export function restorePreservedField(record,backup=null){
  }
  const choices=far?[
   [GATES['far-bank'].back,FAR_WORLD_START],[GATES['earth-enter'].back,EARTH_WORLD_RETURN],[GATES['clay-enter'].back,CLAY_WORLD_RETURN],[ATLAS_CRACK,EARTH_WORLD_CRACK],
-  ...(resolved?[[GATES['earth-north-enter'].back,EARTH_WORLD_NORTH_RETURN],[GATES['earth-next'].back,{x:59.95,z:-10}]]:[])
+  ...(resolved?[[GATES['earth-north-enter'].back,{x:47.65,z:-12.1}],[GATES['earth-next'].back,{x:59.95,z:-10}]]:[])
  ]:[[GATES['overland-return'].back,OVERLAND_START],[GATES['village-enter'].back,VILLAGE_RETURN],[ATLAS_VISTA,{x:-8.62,z:3.12}]];
  choices.sort((a,b)=>dist(p,a[0])-dist(p,b[0]));
  for(const [,old] of choices){

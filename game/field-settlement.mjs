@@ -47,7 +47,12 @@ const D=Math.hypot(.87,.48),earthFrame=Object.freeze({x:45,z:-3.2,u:.87/D,v:-.48
 const fromFrame=(f,x,z)=>f?pt(f.x-f.v*x+f.u*z,f.z+f.u*x+f.v*z):pt(x,z);
 const earthProp=(x,z,p)=>Object.freeze({...fromFrame(earthFrame,x,z),...p});
 export const EARTH_FIELD_SITE=Object.freeze({
- id:'earth',frame:earthFrame,bounds:Object.freeze({minX:-1.0,maxX:3.65,minZ:0,maxZ:4.7}),
+ id:'earth',frame:earthFrame,bounds:Object.freeze({minX:-1.0,maxX:3.65,minZ:0,maxZ:13.0}),
+ // One continuous village including its narrow clay-road extension. The
+ // west-side field road remains outside this stepped outline.
+ parts:Object.freeze([{minX:-1.0,maxX:3.65,minZ:0,maxZ:4.7},{minX:.55,maxX:3.65,minZ:4.7,maxZ:13.0}].map(Object.freeze)),
+ outline:Object.freeze([[-1,0],[3.65,0],[3.65,13],[.55,13],[.55,4.7],[-1,4.7]].map(Object.freeze)),
+ south:Object.freeze({...fromFrame(earthFrame,2.1,13),edge:'south',halfWidth:1.0}),
  north:gate(earthFrame.x,earthFrame.z,'north',1.0),
  feature:Object.freeze({x:49.6,z:-1.95,style:'earth',scale:.75}),
  houses:Object.freeze([
@@ -64,7 +69,7 @@ const local=(site,p)=>site.frame?{x:-(p.x-site.frame.x)*site.frame.v+(p.z-site.f
 const edges=site=>[site.south,site.north,site.west,site.east].filter(Boolean);
 export function fieldSettlementContains(site,p,r=0){
  const {minX,maxX,minZ,maxZ}=site.bounds,{x,z}=local(site,p);
- return x>=minX-r&&x<=maxX+r&&z>=minZ-r&&z<=maxZ+r;
+ return (site.parts??[site.bounds]).some(b=>x>=b.minX-r&&x<=b.maxX+r&&z>=b.minZ-r&&z<=b.maxZ+r);
 }
 // A village is one inaccessible field footprint, with only short directed
 // entrance throats. There is no walkable strip between fence and buildings.
@@ -80,7 +85,7 @@ export function fieldSettlementOccupied(site,p,r=0){
 // Legacy layout-2 saves may lie inside the old core or along its
 // formerly-permeable rim. Keep those cases distinguishable for migration.
 export function previousFieldSettlementOccupied(site,p){
- const {minX,maxX,minZ,maxZ}=site.bounds,{x,z}=local(site,p);
+ const {minX,maxX,minZ,maxZ}=site.parts?.[0]??site.bounds,{x,z}=local(site,p);
  return x>minX+.50&&x<maxX-.50&&z>minZ+.50&&z<maxZ-.50;
 }
 const fenceCache=new WeakMap();
@@ -88,10 +93,13 @@ export function fieldSettlementFenceSegments(site){
  if(fenceCache.has(site))return fenceCache.get(site);
  const {minX,maxX,minZ,maxZ}=site.bounds,out=[];
  const world=(x,z)=>fromFrame(site.frame,x,z);
- for(const [edge,fixed,lo,hi,axis] of [['south',maxZ,minX,maxX,'x'],['north',minZ,minX,maxX,'x'],['west',minX,minZ,maxZ,'z'],['east',maxX,minZ,maxZ,'z']]){
-  const g=site[edge],center=g?local(site,g)[axis]:null;
-  // The fence runs up to the physical gate posts, a little outside the
-  // usable contact interval; never place its last rail across the throat.
+ const segments=site.outline?site.outline.map((p,i)=>{
+  const q=site.outline[(i+1)%site.outline.length],axis=p[0]===q[0]?'z':'x',k=axis==='x'?0:1,fixed=p[1-k];
+  const edge=axis==='x'?(fixed===minZ?'north':fixed===maxZ?'south':null):(fixed===minX?'west':fixed===maxX?'east':null);
+  return [edge,fixed,Math.min(p[k],q[k]),Math.max(p[k],q[k]),axis];
+ }):[['south',maxZ,minX,maxX,'x'],['north',minZ,minX,maxX,'x'],['west',minX,minZ,maxZ,'z'],['east',maxX,minZ,maxZ,'z']];
+ for(const [edge,fixed,lo,hi,axis] of segments){
+  const g=edge?site[edge]:null,center=g?local(site,g)[axis]:null;
   for(const [a,b] of g?[[lo,center-g.halfWidth-.06],[center+g.halfWidth+.06,hi]]:[[lo,hi]]){
    if(b>a)out.push({a:axis==='x'?world(a,fixed):world(fixed,a),b:axis==='x'?world(b,fixed):world(fixed,b)});
   }
