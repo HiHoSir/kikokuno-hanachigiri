@@ -75,11 +75,12 @@ jobs:
           path: test-results/
   party-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
+        suite: [combat, rewards, recovery]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,12 +90,14 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - name: Joined party menu and battle regression
+        if: matrix.suite == 'combat'
         env:
           PARTY_ENGINE: ${{ matrix.engine }}
         run: |
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           node tools/party-menu-browser-smoke.mjs
       - name: Humanoid enemy models in a real battle
+        if: matrix.suite == 'combat'
         env:
           HUMAN_ENGINE: ${{ matrix.engine }}
           MAP_TEST_URL: http://127.0.0.1:8770/
@@ -103,6 +106,7 @@ jobs:
           python3 -m http.server 8770 --directory dist-release > /tmp/humanoid-server.log 2>&1 &
           DEBUG=pw:browser node tools/humanoid-enemy-browser-smoke.mjs
       - name: Rare equipment victory and settlement
+        if: matrix.suite == 'rewards'
         env:
           DROP_ENGINE: ${{ matrix.engine }}
           MAP_TEST_URL: http://127.0.0.1:8770/
@@ -110,6 +114,7 @@ jobs:
           python3 -m http.server 8771 --directory dist-release > /tmp/rare-drop-server.log 2>&1 &
           MAP_TEST_URL=http://127.0.0.1:8771/ node tools/rare-drop-browser-smoke.mjs
       - name: Flower storm full-party combat effect
+        if: matrix.suite == 'rewards'
         env:
           STORM_ENGINE: ${{ matrix.engine }}
           STORM_RELEASE: '1'
@@ -117,12 +122,14 @@ jobs:
           python3 -m http.server 8767 --directory dist-release > /tmp/storm-server.log 2>&1 &
           MAP_TEST_URL=http://127.0.0.1:8767/ node tools/flower-storm-browser-smoke.mjs
       - name: Save slots against the public build
+        if: matrix.suite == 'recovery'
         env:
           SAVE_ENGINE: ${{ matrix.engine }}
         run: |
           python3 -m http.server 8766 --directory dist-release > /tmp/save-server.log 2>&1 &
           DEBUG=pw:browser node tools/save-slots-browser-smoke.mjs
       - name: Leader defeat and inn hardship recovery
+        if: matrix.suite == 'recovery'
         env:
           DEFEAT_ENGINE: ${{ matrix.engine }}
           DEFEAT_TEST_URL: http://127.0.0.1:8768/game/
@@ -132,7 +139,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: party-menu-browser-checks-${{ matrix.engine }}
+          name: party-menu-browser-checks-${{ matrix.engine }}-${{ matrix.suite }}
           path: test-results/
   tsukumo-browser:
     runs-on: ubuntu-24.04
