@@ -3,11 +3,13 @@ import {initialYaw} from './view.mjs?v=walkAssist1';
 import {clayLight} from './clay-layout.mjs';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 
-// User-approved static, camera-side projected shadows only for local villages
-// and the clay cave. Do not install on the world, foothill or wind field.
+// User-approved static, camera-side projected shadows for local villages,
+// foothill and the clay cave. Broad world and wind field remain excluded.
+const outdoorProfile=Object.freeze({extent:23,mapSize:1024,step:8,strength:.40,elevation:.55});
 const profiles=Object.freeze({
- lake:Object.freeze({extent:23,mapSize:1024,step:8,strength:.40,elevation:.55}),
- earth:Object.freeze({extent:23,mapSize:1024,step:8,strength:.40,elevation:.55}),
+ lake:outdoorProfile,
+ earth:outdoorProfile,
+ field:outdoorProfile,
  clay:Object.freeze({extent:15,mapSize:512,step:6,strength:.31,elevation:.60})
 });
 const lightYaw=initialYaw-.24;
@@ -18,6 +20,7 @@ export const shadowAnchor=(p,profile)=>({x:Math.round(p.x/profile.step)*profile.
 export const caveShadowWeight=(x,z)=>1-.78*clayLight(x,z);
 const forbidden=/(?:water|foam|glint|splash|flame|smoke|resident|foreground|fade-|vault|ceiling|submerged|sky|horizon|understory|guardian|ripple|petal|marker)/i;
 const casters={
+ field:/^(mainland-(?:woodland|rock)|foothill-(?:dense-forest|riparian|painterly-banks))/,
  lake:/^(lakeside-(?:carpentry|cottages|structures|grove|dense-forest)|shore-rocks|far-bank-two-petals|willow-|lakeside-willow)/,
  earth:/^(earth-(?:building-|workshop-|woodland|dense-forest|clay-rocks|architecture-and-objects)|climbing-kiln-chamber-|pottery-fired-clay-)/,
  clay:/^(clay-(?:torch-fixtures|painted-floor-stones|cache-base-|cache-lid-|mining-|mine-|natural-sacred-arch)|cave-(?:floor-rocks|calcite-formations)|earth-architecture-and-objects|spring-mineral-flowers)/
@@ -27,7 +30,7 @@ export function shadowCasterRole(area,names){
 }
 export function shadowReceiverRole(area,obj){
  if(!profiles[area]||obj.userData?.water||forbidden.test(obj.name))return false;
- if(area==='lake')return obj.userData?.surface===true;
+ if(area==='lake'||area==='field')return obj.userData?.surface===true;
  if(area==='clay'&&/^(cave-solid-rock-|clay-rock-shelf-)/.test(obj.name))return true;
  return obj.name==='earth-broken-terrain'||obj.name==='earth-healed-terrain';
 }
@@ -85,7 +88,10 @@ export function installLocalDirectionalShadows(scene,area,soft=false){
  light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.00025;light.shadow.normalBias=.024;light.shadow.intensity=.78;light.shadow.radius=1;
  if(!light.target.parent)scene.add(light.target);
  const uniforms={localCastDepth:{value:null},localCastMatrix:{value:light.shadow.matrix},localCastTexel:{value:1/profile.mapSize},localCastStrength:{value:profile.strength},localCastReady:{value:0}};
- for(const o of receivers)bindPaintedGround(o,light,uniforms,area==='clay');
+ for(const o of receivers){
+  if(o.material?.isMeshBasicMaterial)bindPaintedGround(o,light,uniforms,area==='clay');
+  else o.receiveShadow=true;
+ }
  for(const o of casters){
   o.castShadow=true;o.receiveShadow=!o.material.isMeshBasicMaterial;
   if(o.userData.canopyCameraFacing&&o.material.map){

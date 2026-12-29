@@ -25,7 +25,7 @@ import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=walkRead1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
-import {regionalGroundSample} from './sawane-regional-art.mjs?v=walkRead1';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=foothillLife1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=waterRare2';

@@ -5,7 +5,8 @@ import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=walkRead1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundNoise,regionalSlope,regionalRockInputs} from './regional-bedrock.mjs?v=regionalRock1';
-import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=walkAssist1';
+import {fieldTerrain,SHORE_LEVEL,BROOK_SURFACE_REACH} from './northeast-field.mjs?v=foothillLife1';
+import {foothillSeepDistance} from './foothill-spring-layout.mjs?v=foothillLife1';
 import {geography,SEA,RETURN_FARM} from './overland.mjs?v=walkAssist1';
 import {forestSurface} from './natural-forest.mjs?v=cameraClear1';
 import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=walkAssist1';
@@ -13,6 +14,14 @@ import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mask=(value,lo,hi,noise)=>1-ramp(lo,hi,value+noise);
 const mix=(a,b,t)=>a+(b-a)*t;
+// At terrain vertices t.y is the actual rendered bank height. Darken the
+// narrow exposed wet band above the sloping brook surface, not the path at
+// higher elevations or an unrelated strip at the nominal channel width.
+function foothillBankMoisture(t){
+ const b=t.brook;if(!b.active||t.shore<.2)return 0;
+ const height=t.y-b.y;
+ return ramp(-.08,.025,height)*(1-ramp(.09,.43,height))*(1-ramp(b.width*BROOK_SURFACE_REACH,b.width*BROOK_SURFACE_REACH+.38,b.distance));
+}
 const profiles={
  field:{read:fieldTerrain,water:SHORE_LEVEL,colors:[0x84974e,0xa0a55a,0x6a8054,0x67827a,0xc4a46f,0xd1b180,0x8f835f,0x777969],width:1},
  world:{read:(x,z)=>geography(x,z,false,true),water:SEA,colors:[0x82954f,0x9aa865,0x6a8156,0x678278,0xc4a66f,0xd2b47e,0x9b8b67,0x7a7d6d],width:2.1},
@@ -42,8 +51,9 @@ export function regionalGroundSample(area,x,z,shade=1){
  const hills=ramp(.05,1.26,grade)*.44+ramp(1.6*width,10.5*width,t.y-water)*.43;
  const {wash,fine,noise}=regionalGroundNoise(area,x,z);
  let {path,wet,brook,rock}=weights(area,t,noise);const damp=Math.max(wet,brook*.92);
- let ground,protectedLand=0,roadDist=Infinity,shoreDist=Infinity;
+ let ground,protectedLand=0,roadDist=Infinity,shoreDist=Infinity,dampBank=0;
  if(area==='field'){
+  dampBank=Math.max(foothillBankMoisture(t),1-ramp(.03,.27,foothillSeepDistance(x,z)));
   const road=Math.max((1-t.pass.taper)*mask(t.road,.64,1.34,noise),t.pass.dust*.78);
   const track=mask(t.lookout,.33,.83,noise);
   path=Math.max(road,track*.64);
@@ -70,8 +80,14 @@ export function regionalGroundSample(area,x,z,shade=1){
  const facing=.99+.15*Math.tanh(dx*.49-dz*.74);
  out.multiplyScalar(facing*(.96+.14*(wash-.5)+.055*(fine-.5))*mix(shade,1,path*.25));
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:roadDist,shore:shoreDist,forest:ground.forest,soil:Math.max(path,damp*.60),protectedLand,moisture:Math.max(damp*.65,ground.moss*.50),color:out});
+ if(dampBank>0){
+  // Wet earth is a darker, less grassy pigment on the original ground;
+  // retain geological paint, no floating overlay or extra material pass.
+  finish.color.lerp(new T.Color(0x565747),dampBank*.30).multiplyScalar(1-.16*dampBank);
+  finish.forest*=1-.48*dampBank;finish.soil=Math.max(finish.soil,dampBank*.48);
+ }
  const painted=area==='world'&&t.l>.15?marineCoastPaint({x:x+WEST_REGION_OFFSET.x,z:z+WEST_REGION_OFFSET.z,shore:t.s,y:t.y,kind:t.s>0?'land':'sea',reefFeature:t.reefFeature,road:roadDist},dx,dz,{...finish,cover:finish.forest}):{...finish,cover:finish.forest};
- return {rgb:[painted.color.r,painted.color.g,painted.color.b],mix:painted.soil,forest:painted.cover,rock:painted.rock};
+ return {rgb:[painted.color.r,painted.color.g,painted.color.b],mix:painted.soil,forest:painted.cover,rock:painted.rock,dampBank};
 }
 
 function rootShade(scene){

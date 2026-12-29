@@ -1,4 +1,4 @@
-import {FIELD_BOUNDS,SHORE_LEVEL,fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=walkAssist1';
+import {FIELD_BOUNDS,SHORE_LEVEL,fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=foothillLife1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=waterRare2';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){

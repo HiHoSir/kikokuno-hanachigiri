@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {regionalGroundSample,finishRegionalGround} from '../../game/sawane-regional-art.mjs';
+import {installLocalDirectionalShadows} from '../../game/local-directional-shadow.mjs';
 import {buildNorthEastField} from '../../game/northeast-field-scene.mjs';
 import {fieldTerrain,fieldWalkable,fieldGround,fieldGrid,FIELD_ROAD,LOOKOUT,BROOK_FORD} from '../../game/northeast-field.mjs';
 import {createValleyFinish} from '../../game/sawane-ground-finish.mjs';
@@ -42,9 +43,15 @@ test('dense foothill planting is on inaccessible slopes, bounded, and never chan
   assert.equal(a.stage.obstacles.blocks(x,z,x+.08,z+.06),b.stage.obstacles.blocks(x,z,x+.08,z+.06),'decoration must not introduce walk blockers');
  }
  const under=b.scene.getObjectByName('foothill-forest-understory');
- assert.ok(under?.userData.plantCount>75&&under.userData.plantCount<=190);
+ assert.ok(under?.userData.plantCount>=200&&under.userData.plantCount<=220,under?.userData.plantCount);
  finishRegionalGround(b.scene,'field');
  let g; b.scene.traverse(o=>{if(o.userData.surface)g=o.geometry;});
  const cover=g.getAttribute('forestCover');
  assert.ok(cover?.count===g.attributes.position.count&&cover.array.some(v=>v>.8));
+ const update=installLocalDirectionalShadows(b.scene,'field');
+ assert.ok(update,'real painted foothill scene has a shadow receiver');
+ assert.ok(b.scene.userData.localDirectionalShadow.casters>0);
+ for(const name of ['mainland-woodland','mainland-rock','foothill-dense-forest','foothill-riparian']){
+  let found=false;b.scene.getObjectByName(name).traverse(o=>{if(o.castShadow)found=true;});assert.ok(found,name);
+ }
 });

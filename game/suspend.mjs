@@ -5,7 +5,7 @@ import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=waterRare2';
 import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=walkAssist1';
 import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=waterRare2';
-import {restorePreservedField} from './preserved-field-save.mjs?v=waterRare2';
+import {restorePreservedField} from './preserved-field-save.mjs?v=foothillLife1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=localFences1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
@@ -16,7 +16,7 @@ import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=waterRare2';
 import {MAX_MONEY} from './lake-economy.mjs?v=waterRare2';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=waterRare2';
 import {canWalk} from './world.mjs?v=walkAssist1';
-import {fieldWalkable} from './northeast-field.mjs?v=walkAssist1';
+import {fieldWalkable} from './northeast-field.mjs?v=foothillLife1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=walkAssist1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=walkAssist1';
 

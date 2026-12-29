@@ -1,7 +1,7 @@
 import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=waterRare2';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=walkAssist1';
 import {deepLake,shore as coastEdge} from './overland.mjs?v=walkAssist1';
-import {fieldShore,fieldBrook} from './northeast-field.mjs?v=walkAssist1';
+import {fieldShore,fieldBrook} from './northeast-field.mjs?v=foothillLife1';
 import {streamX,bands,paddyGauge} from './world.mjs?v=walkAssist1';
 import {CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';
 import {islandSample} from './hanagasumino-return.mjs?v=inspectReach1';

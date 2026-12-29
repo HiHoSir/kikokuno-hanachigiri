@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {localShadowProfile,shadowAnchor,shadowCasterRole,shadowReceiverRole,installLocalDirectionalShadows,caveShadowWeight} from '../../game/local-directional-shadow.mjs';
 import {CLAY_TORCHES} from '../../game/clay-layout.mjs';
-test('only the approved villages and cave receive the new directional shadows',()=>{
- for(const area of ['world','windfield','earthland','field','valley','tenyo','island','room'])assert.equal(localShadowProfile(area),null,area);
- for(const area of ['lake','earth','clay'])assert.ok(localShadowProfile(area));
+test('only the approved villages, foothill and cave receive directional shadows',()=>{
+ for(const area of ['world','windfield','earthland','valley','tenyo','island','room'])assert.equal(localShadowProfile(area),null,area);
+ for(const area of ['lake','earth','clay','field'])assert.ok(localShadowProfile(area));
  assert.equal(localShadowProfile('lake',true),null);
 });
 test('bounded static light is on the exploration camera side; refresh is snapped',()=>{
@@ -43,4 +43,21 @@ test('leaving a local area releases its cached GPU shadow texture and permits re
  const update=installLocalDirectionalShadows(scene,'lake');update({x:0,z:0});const map=new T.WebGLRenderTarget(1024,1024);light.shadow.map=map;light.shadow.needsUpdate=false;
  let disposed=false;map.addEventListener('dispose',()=>{disposed=true;});releaseLocalDirectionalShadow(scene);
  assert.equal(disposed,true);assert.equal(light.shadow.map,null);assert.equal(light.shadow.needsUpdate,true);update({x:0,z:0});assert.ok(light.shadow.needsUpdate);
+});
+
+test('foothill uses the village shadow rig for original terrain, trees, rock and banks only',()=>{
+ const scene=new T.Scene(),light=new T.DirectionalLight();
+ const mesh=(name)=>{const obj=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());obj.name=name;scene.add(obj);return obj;};
+ const ground=mesh('');ground.userData.surface=true;
+ const water=mesh('walking-sea');water.userData.surface=true;water.userData.water=true;
+ const trees=mesh('mainland-woodland-cedars'),rock=mesh('mainland-rock-bank-stone'),forest=mesh('foothill-dense-forest-branches'),bank=mesh('foothill-riparian');
+ const fade=mesh('mainland-woodland-cedars-fade-color'),sky=mesh('distant-ridges'),actor=mesh('resident');
+ scene.add(light);
+ const update=installLocalDirectionalShadows(scene,'field');
+ assert.deepEqual(localShadowProfile('field'),localShadowProfile('lake'));
+ assert.ok(update);assert.equal(scene.userData.localDirectionalShadow.receivers,1);
+ for(const o of [trees,rock,forest,bank])assert.equal(o.castShadow,true,o.name);
+ for(const o of [water,fade,sky,actor,ground])assert.equal(o.castShadow,false,o.name);
+ update({x:-6,z:6});assert.equal(light.shadow.needsUpdate,true);
+ assert.equal(localShadowProfile('field',true),null);
 });

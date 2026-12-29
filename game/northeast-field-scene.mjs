@@ -10,7 +10,7 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=walkAssist1';
-import {addFieldBrook} from './foothill-brook-render.mjs?v=walkAssist1';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=foothillLife1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
@@ -21,7 +21,7 @@ import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
-import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=walkAssist1';
+import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=foothillLife1';
 
 const C=n=>new T.Color(n), points=()=>({p:[],c:[]});
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -151,7 +151,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  if(regional&&scene.userData.regionalTreeAtlas){
   mountDenseForest(scene,{bounds:[-32,33,-26,12],spacing:1.55,limit:WOODLAND_LIMITS.foothill,seed:8,
    existing:nature,height:yAt,eligible:(x,z)=>{const t=fieldTerrain(x,z);return t.type==='slope'&&t.road>=3&&t.lookout>=2.2&&t.shore>2.6&&!t.brook.wet&&Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)>5.4&&Math.hypot(x-18.7,z+9.91)>5.4;}},'foothill-dense-forest');
-  mountForestUnderstory(scene,{bounds:[-17,24,-14,13],spacing:.60,limit:WOODLAND_LIMITS.understory,seed:11,height:yAt,eligible:(x,z)=>{const t=fieldTerrain(x,z);return !t.brook.wet&&t.shore>1.75&&t.road>1.12&&t.lookout>.67&&Math.min(t.road,t.lookout)<5.4&&Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)>2;}},'foothill-forest-understory');
+  mountForestUnderstory(scene,{bounds:[-17,24,-14,13],spacing:.60,limit:WOODLAND_LIMITS.understory+30,seed:11,height:yAt,eligible:(x,z)=>{const t=fieldTerrain(x,z);return !t.brook.wet&&t.shore>1.75&&t.road>1.12&&t.lookout>.67&&Math.min(t.road,t.lookout)<5.4&&Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)>2;}},'foothill-forest-understory');
  }
  if(!regional||!scene.userData.regionalTreeAtlas)addForestDepth(scene,[[-17,-16.5,11,8.2,102,3.3],[3,-19,12,7.4,126,3.75],[20,-14,9,10,78,3.6]],(x,z)=>{
   const p=fieldTerrain(x,z);return p.type==='slope'&&p.road>4.1&&p.shore>5.0&&!p.brook.wet?yAt(x,z):null;
@@ -173,6 +173,12 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  // Exposed rock shoulders make the arrival cut read as the other end of a pass.
  for(const p of [[-16.0,1.7,1.2,2.05,1.0,'moss'],[-16.0,6.02,1.20,1.63,.84,'bank'],[-16.85,1.03,2.1,3.16,1.55,'bank'],[-16.93,6.85,2.0,2.68,1.63,'moss'],[1.63,9.59,.64,.75,.61,'moss'],[2.31,9.82,.93,.42,.64,'bank'],[11.85,-2.22,.83,1.1,.74,'moss']])rock(...p);
+ // The brook issues from an actual clustered rock source; the original
+ // upstream end is concealed below these rooted boulders. They share the
+ // same geometry, contact shade, and collisions as every other field rock.
+ const source=fieldBrook(0,-14.4);
+ for(const [offset,z,sx,sy,sz,kind] of [[-.94,-14.56,.99,1.28,.87,'moss'],[.04,-14.63,.94,1.18,.79,'bank'],[.92,-14.61,.86,.85,.69,'moss'],[.11,-15.21,1.06,1.22,.86,'moss']])
+  rock(source.center+offset,z,sx,sy,sz,kind);
  rock(-7.1,5.45,.74,.78,.56,'moss'); // Distinct natural moss stone on the creek edge; leave the dry east-bank trail free.
  for(const [along,across,sx,sy,sz,kind] of PASS_OUTCROPS){
   const {x,z}=FOOTHILL_PASS.at(along,across);

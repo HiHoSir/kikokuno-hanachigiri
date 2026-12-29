@@ -56,12 +56,29 @@ export function fieldTerrain(x,z){
  const type=shore<-.1?'sea':shore<1.9?'shore':(hill>3.15&&lane>2.48)?'slope':road<1.23||lookout<.76?'path':'grass';
  return {y,type,hill,road,lookout,shore,brook,pass};
 }
-export function fieldGround(x,z,cell=.58){
+function fieldGroundSample(x,z,cell,grade=false){
  const xx=-34+Math.floor((x+34)/cell)*cell,zz=-28+Math.floor((z+28)/cell)*cell;
  const u=(x-xx)/cell,v=(z-zz)/cell;
  const a=fieldTerrain(xx,zz).y,c=fieldTerrain(xx+cell,zz+cell).y;
- return u>=v?a*(1-u)+fieldTerrain(xx+cell,zz).y*(u-v)+c*v:a*(1-v)+fieldTerrain(xx,zz+cell).y*(v-u)+c*u;
+ if(u>=v){
+  const b=fieldTerrain(xx+cell,zz).y;
+  return grade?Math.hypot(b-a,c-b)/cell:a*(1-u)+b*(u-v)+c*v;
+ }
+ const d=fieldTerrain(xx,zz+cell).y;
+ return grade?Math.hypot(c-d,d-a)/cell:a*(1-v)+d*(v-u)+c*u;
 }
+export function fieldGround(x,z,cell=.58){return fieldGroundSample(x,z,cell);}
+// Rendered water is clipped by the actual riverbed. The widened surface
+// follows the irregular dry bank rather than stopping at the nominal width.
+export const BROOK_SURFACE_REACH=1.6;
+export function fieldBrookSurface(x,z,cell=fieldGrid(false)){
+ const brook=fieldBrook(x,z);
+ const depth=brook.active&&brook.distance<=brook.width*BROOK_SURFACE_REACH&&z<=fieldShore(brook.center)+.27
+  ? Math.max(0,brook.y-fieldGround(x,z,cell)):0;
+ return {...brook,depth,present:depth>0};
+}
+// Grass or road texture does not make a near-vertical mountain slope walkable.
+const MAX_FOOTHILL_GRADE=1.0,MAX_FOOTHILL_TRIANGLE_GRADE=1.15;
 export function fieldWalkable(x,z,r=.16,withBrook=true,beforeRock=false){
  const b=FIELD_BOUNDS;
  if(x<b.w+r||x>b.e-r||z<b.n+r||z>b.s-r)return false;
@@ -69,9 +86,24 @@ export function fieldWalkable(x,z,r=.16,withBrook=true,beforeRock=false){
   const X=x+a,Z=z+k,t=fieldTerrain(X,Z),{type,brook}=t;if(withBrook&&brook.wet&&!brook.shallow)return false;
   if(type==='sea'||type==='slope')return false;
   if(beforeRock){if(type==='shore')return false;continue;}
-  // Protect the existing ford; exposed mountain surfaces are terrain-owned.
-  if(brook.wet||type!=='shore'&&Math.min(t.road,t.lookout)<=1.05)continue;
+  // The old nominal deep channel and the newly visible water surface
+  // must both stay off limits. Use both shipped mesh resolutions so the
+  // same route is safe on the high-detail and fallback renderers.
+  if(withBrook&&!brook.shallow&&brook.active&&brook.distance<=brook.width*BROOK_SURFACE_REACH){
+   const depth=Math.max(fieldBrookSurface(X,Z,fieldGrid(false)).depth,fieldBrookSurface(X,Z,fieldGrid(true)).depth);
+   if(depth>(brook.ford>.53?.24:.055))return false;
+  }
+  if(brook.shallow)continue;
   const q=regionalRockMetrics('field',fieldTerrain,X,Z,t);
+  // Keep the shared slope clearance over the full player footprint.
+  // The canonical fine triangle directly beneath the feet also catches
+  // a narrow face hidden by averaging. Do not sample triangle normals
+  // at the outer footprint or from the coarser fallback mesh: either
+  // triangle may straddle a sidewall while the actual path is flat.
+  if(q.slope>MAX_FOOTHILL_GRADE)return false;
+  const steepOrPass=q.slope>.65||t.pass.taper>0&&t.road<3.2;
+  if(a===0&&k===0&&steepOrPass&&fieldGroundSample(X,Z,fieldGrid(false),true)>MAX_FOOTHILL_TRIANGLE_GRADE)return false;
+  if(type!=='shore'&&Math.min(t.road,t.lookout)<=1.05)continue;
   if(q.blocked||type==='shore'&&!dryRegionalBeach(t.shore,t.y,SHORE_LEVEL,q.slope))return false;
  }
  return true;
