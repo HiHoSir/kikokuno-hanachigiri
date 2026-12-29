@@ -6,7 +6,7 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=tsukumo1';
 import {windFloor} from './wind-field-model.mjs?v=walkAssist1';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));

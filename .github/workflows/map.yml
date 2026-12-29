@@ -171,7 +171,7 @@ jobs:
           path: test-results/
   player-walk-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -191,6 +191,20 @@ jobs:
         run: |
           python3 -m http.server 8782 --directory dist-release > /tmp/walk-server.log 2>&1 &
           node tools/player-walk-browser-smoke.mjs
+      - name: Mountain compass and natural rare encounter
+        env:
+          WALK_ENGINE: ${{ matrix.engine }}
+          MAP_TEST_URL: http://127.0.0.1:8786/game/
+        run: |
+          python3 -m http.server 8786 --directory dist-release > /tmp/rare-mirror-server.log 2>&1 &
+          node tools/foothill-mirror-browser-smoke.mjs
+      - name: Rear walkways preserve exploration camera and hero visibility
+        env:
+          WALK_ENGINE: ${{ matrix.engine }}
+          WALK_QA_URL: http://127.0.0.1:8785/game/
+        run: |
+          python3 -m http.server 8785 --directory dist > /tmp/rear-camera-server.log 2>&1 &
+          node tools/exploration-camera-browser-smoke.mjs
       - name: Sawane porch and both house entrances
         if: matrix.engine == 'webkit'
         env:

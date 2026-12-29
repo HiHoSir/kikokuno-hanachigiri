@@ -2,7 +2,7 @@
 // with no screen overlay, light bake, or additional render pass.
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,placeLibrary,inkRockLibrary} from './ink-props.mjs?v=rockPaint1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {makeFieldVolume} from './field-tree-volume.mjs?v=rockPaint1';
 import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {SHRINE_SIDE_SPRINGS,SHRINE_SACRED_TREES,shrineHeight} from './tenyo-sanctum.mjs?v=walkAssist1';

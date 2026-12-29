@@ -2,22 +2,22 @@ import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=walkAssist1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=walkAssist1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=walkAssist1';
+import {mountNaturalRidges} from './natural-ridges.mjs?v=cameraClear1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=cameraClear1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=cameraClear1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=walkAssist1';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=walkAssist1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
 import {embedDryStone} from './sawane-harmony.mjs?v=walkAssist1';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {inkTreeLibrary} from './ink-world.mjs?v=walkAssist1';
+import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
 import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=walkAssist1';
@@ -172,7 +172,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  // Exposed rock shoulders make the arrival cut read as the other end of a pass.
  for(const p of [[-16.0,1.7,1.2,2.05,1.0,'moss'],[-16.0,6.02,1.20,1.63,.84,'bank'],[-16.85,1.03,2.1,3.16,1.55,'bank'],[-16.93,6.85,2.0,2.68,1.63,'moss'],[1.63,9.59,.64,.75,.61,'moss'],[2.31,9.82,.93,.42,.64,'bank'],[11.85,-2.22,.83,1.1,.74,'moss']])rock(...p);
- rock(-7.1,5.45,.46,.30,.38,'moss'); // Small natural landmark for the upstream reflection.
+ rock(-7.1,5.45,.74,.78,.56,'moss'); // Distinct natural moss stone on the creek edge; leave the dry east-bank trail free.
  for(const [along,across,sx,sy,sz,kind] of PASS_OUTCROPS){
   const {x,z}=FOOTHILL_PASS.at(along,across);
   rock(x,z,sx,sy*.88,sz,kind);

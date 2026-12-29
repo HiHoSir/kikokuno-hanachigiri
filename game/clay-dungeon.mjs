@@ -1,6 +1,6 @@
 import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=localFences1';
-import {createFoothillPace} from './random-foothill.mjs?v=walkAssist1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=yokaiTwoMetres1';
+import {createFoothillPace} from './random-foothill.mjs?v=cameraClear1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEncounterNearby,rareEvent} from './encounter-habitats.mjs?v=cameraClear1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 import {MAX_MONEY} from './lake-economy.mjs?v=tsukumo1';
 import {OPENING_ITEMS} from './field-commands.mjs?v=tsukumo1';
@@ -10,11 +10,13 @@ export function clayEncounterSite(hero,heading,{height,obstacles,spawnObstacles,
  if(claySafe(hero))return null;
  const len=Math.hypot(...heading);if(len<.001)return null;
  const ux=heading[0]/len,uz=heading[1]/len,h=height(hero.x,hero.z);
- const rare=encounterRareChoice('clay',hero,heading,{handled,random,onlyRare});
- if(onlyRare&&!rare)return null;
+ if(onlyRare&&!rareEncounterNearby('clay',hero,3.71,handled))return null;
+ const rolls=new Map();
  for(const a of [0,.28,-.28,.55,-.55,1.0,-1.0])for(const gap of [3.7,3.4,3.2]){
   const dx=ux*Math.cos(a)-uz*Math.sin(a),dz=uz*Math.cos(a)+ux*Math.sin(a),
     x=hero.x+dx*gap,z=hero.z+dz*gap,p={x,z};
+  const rare=encounterRareChoice('clay',p,{handled,random,onlyRare,rolls});
+  if(onlyRare&&!rare)continue;
   if(claySafe(p)||!earthWalkable('clay',x,z,.28)||Math.abs(height(x,z)-h)>.42||obstacles?.blocks(x,z,x,z,.35))continue;
   if([.25,.5,.75].some(k=>Math.abs(height(hero.x+dx*gap*k,hero.z+dz*gap*k)-h)>.48))continue;
   const end={...hero};if(walkEarth('clay',end,dx,dz,gap,obstacles)<gap-.02||Math.hypot(end.x-x,end.z-z)>.02)continue;

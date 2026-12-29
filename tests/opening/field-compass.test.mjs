@@ -37,8 +37,8 @@ test('compass tracks actual common wide, near-roadside and local poses at every 
  }
 });
 test('field compass is limited to active broad field exploration and updates only its dial',()=>{
- for(const zone of ['world','windfield'])assert.equal(showFieldCompass(zone,true),true);
- for(const zone of ['valley','field','lake','earth','clay','earthland','island','tenyo','bridge-village'])assert.equal(showFieldCompass(zone,true),false);
+ for(const zone of ['world','windfield','field'])assert.equal(showFieldCompass(zone,true),true);
+ for(const zone of ['valley','lake','earth','clay','earthland','island','tenyo','bridge-village'])assert.equal(showFieldCompass(zone,true),false);
  assert.equal(showFieldCompass('world',false),false);
  let transform=null,updates=0;
  // SVGSVGElement does not implement HTMLElement.hidden; visibility must

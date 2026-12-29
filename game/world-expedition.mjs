@@ -1,6 +1,6 @@
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import * as T from './assets/three.mjs';
-import {makePaint3D} from './paint3d.mjs?v=walkAssist1';
+import {makePaint3D} from './paint3d.mjs?v=cameraClear1';
 import {makeInkPass} from './ink-pass.mjs';
 import {renderPixelRatio} from './ink-style.mjs';
 import {loadMaterials} from './materials.mjs';
@@ -14,7 +14,7 @@ import {relativeMotion} from './view.mjs?v=walkAssist1';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=walkAssist1';
+import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=cameraClear1';
 const $=id=>document.getElementById(id),canvas=$('expedition-view'),main=$('expedition'),query=new URLSearchParams(location.search);
 let renderer;try{const context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(context)renderer=new T.WebGLRenderer({canvas,context});}catch{}
 if(!renderer)renderer=makePaint3D(canvas);

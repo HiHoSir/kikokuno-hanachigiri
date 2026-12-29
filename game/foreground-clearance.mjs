@@ -60,6 +60,7 @@ export function createObjectFade(source,{soft=false,depthName=source.name+'-fore
   const fade=alpha<.995;
   m.opacity=alpha*base.opacity;
   if(soft){
+   source.userData.foregroundSoft=fade;
    const trans=fade||base.transparent;if(m.transparent!==trans){m.transparent=trans;m.needsUpdate=true;}
    m.depthWrite=!fade&&base.depthWrite;return;
   }
@@ -97,7 +98,9 @@ function trackForeground(entries,opacity=FOREGROUND_OPACITY,samples=null){
  let last=-Infinity;
  return function update(t,camera,targets,height){
   if(!camera)return;
-  if(t!==last&&t-last<.045&&t>=last)return;last=t;
+  if(t!==last&&t-last<.045&&t>=last)return;
+  const elapsed=Number.isFinite(last)&&t>last?Math.min(.15,t-last):.045;last=t;
+  const smooth=camera.userData?.explorationForeground===true;
   const eye=camera.position;
   if(camera.isOrthographicCamera)camera.getWorldDirection(forward);
   for(const e of entries){
@@ -114,7 +117,16 @@ function trackForeground(entries,opacity=FOREGROUND_OPACITY,samples=null){
      }
      return false;
     });
-   const next=foregroundOpacity(e.alpha,hides,opacity);
+   let next;
+   if(smooth){
+    if(hides){e.lastHidden=t;e.clearSince=undefined;}
+    else if(e.clearSince===undefined||t<e.clearSince)e.clearSince=t;
+    // Short edge gaps should not trigger a visible opaque/transparent flip.
+    const held=hides||Number.isFinite(e.lastHidden)&&t-e.clearSince<.14&&t>=e.lastHidden;
+    const target=held?opacity:1;
+    next=e.alpha+(target-e.alpha)*(1-Math.exp(-elapsed/(held?.075:.16)));
+    if(Math.abs(target-next)<.012)next=target;
+   }else{e.lastHidden=e.clearSince=undefined;next=foregroundOpacity(e.alpha,hides,opacity);}
    if(next!==e.alpha){e.alpha=next;for(const apply of e.apply)apply(next);}
   }
  };
@@ -124,7 +136,6 @@ function trackForeground(entries,opacity=FOREGROUND_OPACITY,samples=null){
 // Only a foreground house's own authored triangles leave that batch; its
 // depth/color children share the same attributes and a fixed draw range.
 export function createBatchedForegroundClearance(groups,{soft=false}={}){
- if(soft)return ()=>{}; // retain the existing lightweight CPU fallback
  const batches=new Map(),dirty=new Set();
  const shared=original=>{
   const g=new T.BufferGeometry();
@@ -137,6 +148,7 @@ export function createBatchedForegroundClearance(groups,{soft=false}={}){
    if(!count)continue;
    if(!batches.has(source)){
     const original=source.geometry;
+    if(soft)source.userData.foregroundBatch=true;
     if(original.index)throw Error('Expected non-indexed architecture batch');
     batches.set(source,{source,original,ranges:[],view:null,data:null,index:null});
    }
@@ -151,13 +163,13 @@ export function createBatchedForegroundClearance(groups,{soft=false}={}){
    apply.push(alpha=>{
     const active=alpha<.995;if(active!==record.active){record.active=active;dirty.add(batch);}
     if(active&&!slice){
-     slice=new T.Mesh(range,source.material);slice.castShadow=source.castShadow;slice.receiveShadow=source.receiveShadow;slice.name=source.name+'-foreground-'+id;slice.raycast=()=>{};source.add(slice);fade=createObjectFade(slice);
+     slice=new T.Mesh(range,source.material);slice.castShadow=source.castShadow;slice.receiveShadow=source.receiveShadow;slice.name=source.name+'-foreground-'+id;slice.raycast=()=>{};if(soft)slice.userData.foregroundBatch=true;source.add(slice);fade=createObjectFade(slice,{soft});
     }
     if(slice){slice.visible=active;fade(alpha);}
    });
   }
   for(const o of attachments){
-   o.updateWorldMatrix(true,false);box.union(new T.Box3().setFromObject(o));parts.push(o);apply.push(createObjectFade(o));
+   o.updateWorldMatrix(true,false);box.union(new T.Box3().setFromObject(o));parts.push(o);apply.push(createObjectFade(o,{soft}));
   }
   return {box:box.expandByScalar(.08),parts,apply,alpha:1};
  });
@@ -167,7 +179,8 @@ export function createBatchedForegroundClearance(groups,{soft=false}={}){
  }
  const track=trackForeground(entries);
  return (t,camera,targets,height)=>{
-  track(t,camera,targets,height);
+  // In software mode retain the old no-fade behavior outside regular exploration.
+  track(t,camera,soft&&camera?.userData?.explorationForeground!==true?[]:targets,height);
   for(const batch of dirty){
    const {source,original,ranges}=batch,hidden=ranges.filter(r=>r.active);
    if(!hidden.length){source.geometry=original;continue;}

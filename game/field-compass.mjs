@@ -6,7 +6,7 @@ export function fieldCompassDegrees(eye,focus){
  if(!Number.isFinite(dx)||!Number.isFinite(dz)||Math.hypot(dx,dz)<1e-7)return null;
  return -Math.atan2(dx,-dz)*180/Math.PI;
 }
-export const showFieldCompass=(zone,exploration)=>Boolean(exploration&&(zone==='world'||zone==='windfield'));
+export const showFieldCompass=(zone,exploration)=>Boolean(exploration&&(zone==='field'||zone==='world'||zone==='windfield'));
 export function createFieldCompass(node){
  const dial=node.querySelector('[data-compass-dial]');
  let prior=null;

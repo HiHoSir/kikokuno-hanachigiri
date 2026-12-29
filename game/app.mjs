@@ -1,3 +1,4 @@
+import {safeExplorationPose,isExplorationEyeClear} from './exploration-camera-clearance.mjs?v=cameraClear1';
 import {createNpcPassage,walkWithAssist,playerObstaclePolicy,playerObstacleIndex} from './player-walk.mjs?v=walkAssist1';
 import {launchMode} from './release-mode.mjs?v=releaseSplit1';
 import {FOREST_SITES,FOREST_WARAJI,warajiEncounter} from './forest-region.mjs?v=walkAssist1';
@@ -18,9 +19,9 @@ import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=tsukumo1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=walkAssist1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=walkAssist1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=cameraClear1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=walkAssist1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=walkAssist1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=cameraClear1';
 import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=tsukumo1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
@@ -35,37 +36,37 @@ import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=tsukumo1'
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=tsukumo1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
 import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=tsukumo1';
-import {debugBattleArena} from './debug-arena.mjs?v=walkAssist1';
+import {debugBattleArena} from './debug-arena.mjs?v=cameraClear1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=tsukumo1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
-import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=yokaiTwoMetres1';
+import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=cameraClear1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=walkAssist1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=tenguBond1';
 import {walkingTransition} from './map-transitions.mjs?v=walkAssist1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=walkAssist1';
-import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=walkAssist1';
+import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=cameraClear1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=localFences1';
-import {loadClayTextures} from './clay-scenery.mjs?v=walkAssist1';
-import {buildEarthScene} from './earth-scene.mjs?v=walkAssist1';
+import {loadClayTextures} from './clay-scenery.mjs?v=cameraClear1';
+import {buildEarthScene} from './earth-scene.mjs?v=cameraClear1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
 import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=tsukumo1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=walkAssist1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=walkAssist1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=walkAssist1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=cameraClear1';
 import {rollRareEquipment,settleRareEquipment} from './rare-equipment-drops.mjs?v=tsukumo1';
 import {GEAR_GOODS,equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear,encounterPaceMultiplier,equipmentHeartMultiplier,equipmentRunMultiplier,equipmentRareDropMultiplier,TSUKUMO_PARTS} from './equipment.mjs?v=tsukumo1';
 import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=tsukumo1';
 import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=tsukumo1';
-import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=walkAssist1';
+import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=cameraClear1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=inspectReach1';
 import {mirrorJourney} from './mirror-journey.mjs?v=walkAssist1';
 import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-story.mjs?v=mizuchiBoss1';
 import {BOND_SECONDS,mountFlowerBond} from './flower-bond.mjs?v=tenguBond1';
 import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=walkAssist1';
 import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=readableShots1';
-import {finishRegionalGround} from './sawane-regional-art.mjs?v=walkAssist1';
+import {finishRegionalGround} from './sawane-regional-art.mjs?v=cameraClear1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
 import {fieldRecovery} from './field-recovery.mjs?v=tsukumo1';
@@ -85,8 +86,8 @@ import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemySc
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleCameraOriginal1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=walkAssist1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=tsukumo1';
-import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=walkAssist1';
-import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=walkAssist1';
+import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=cameraClear1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=cameraClear1';
 import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=tsukumo1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
@@ -98,15 +99,15 @@ import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=walkAssist1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
-import {buildLakeside} from './lakeside-scene.mjs?v=walkAssist1';
+import {buildLakeside} from './lakeside-scene.mjs?v=cameraClear1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=walkAssist1';
 import {residentTalk} from './lake-residents.mjs?v=walkAssist1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake} from './lakeside.mjs?v=walkAssist1';
-import {buildOverland} from './overland-scene.mjs?v=walkAssist1';
+import {buildOverland} from './overland-scene.mjs?v=cameraClear1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
 import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=walkAssist1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=walkAssist1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=cameraClear1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=walkAssist1';
 import {TEA_TIMING,teaDialogueFrame} from './hizuki-tea-motion.mjs?v=teaSeated1';
 import {sampleOpening,createOpeningLaunchGate} from './opening.mjs?v=walkAssist1';
@@ -116,9 +117,9 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaAp
 import {interactionFlags} from './valley-marker-visual.mjs?v=walkAssist1';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=sawaneHouse1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=walkAssist1';
+import {build} from './scene.mjs?v=cameraClear1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=rockPaint1';
-import {makePaint3D} from './paint3d.mjs?v=walkAssist1';
+import {makePaint3D} from './paint3d.mjs?v=cameraClear1';
 import {relativeMotion,compassDir} from './view.mjs?v=walkAssist1';
 import {makeInkPass} from './ink-pass.mjs?v=inkScale1';
 import {renderPixelRatio} from './ink-style.mjs?v=inkScale1';
@@ -131,7 +132,7 @@ import {loadValleyCast} from './valley-cast.mjs?v=contactGrade1';
 import {createMusic,sceneMusic} from './bgm.mjs?v=tsukumo1';
 import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flashonly1';
 import {ambience} from './ambience.mjs?v=walkAssist1';
-import {createFieldCompass} from './field-compass.mjs?v=compassWind2';
+import {createFieldCompass} from './field-compass.mjs?v=cameraClear1';
 import {spawn,step} from './world.mjs?v=walkAssist1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=flowerStorm2';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
@@ -1386,7 +1387,7 @@ function action(){
   if(!openingStory){dialog('おじいさん',[opened?'水が通ったな。ありがとよ。':'沢の水を下の田にも回しとるんだ。']);return;}
   if(gateStory==='helped'){
    if(!thanked){thanked=true;const beat=sluiceBeat('asked');dialog(beat.who,beat.lines);}
-   else dialog('おじいさん',['そこの縁側で休んでいくといい。','山裾の沢ではな、苔むした石のそばから上流を見ると、水面に知らぬ人影が映るそうだ。']);
+   else dialog('おじいさん',['そこの縁側で休んでいくといい。','山裾の沢を渡り、海の方へ少し下ると、大きな苔むした石がある。','そこから沢をさかのぼると、水面に知らぬ人影が映るそうだ。']);
    return;
   }
   if(gateStory==='asked'){dialog('おじいさん',['板はそっちだ。持ち上げてくれるかい。']);return;}
@@ -2044,19 +2045,33 @@ function frame(now){
  if(frameProbe){
   game.dataset.visualX=display.x.toFixed(2);game.dataset.visualZ=display.z.toFixed(2);
  }
+ const explorationFrame=cinema==='off'&&windEntrance?.kind!=='after'&&!windChildrenShot&&!shot&&!skirmish&&!battleLoading&&!showIsland&&!millShot&&!poolShot&&!gateShot&&(!boatFrame||boatFrame.inner)&&!earthEmergence&&!earthCutaway&&!earthSceneFade&&!(earthAwake&&talk&&!earthResolved&&zone==='clay')&&teaPose===null;
+ // Shared exploration fallback only, never the authored story/battle/boat shot.
+ const cameraSafety=explorationFrame&&!boatFrame&&!storyCameraAnchor&&!hardLook;
+ cam.userData.explorationForeground=explorationFrame&&!boatFrame&&!storyCameraAnchor;
+ const cameraAnchor={x:display.x,y:floor+.78,z:display.z};
+ if(cameraSafety)pose=safeExplorationPose(pose,cameraAnchor,stage.height,stage.cameraVolumes,cam.fov);
  targetEye.fromArray(pose.eye);targetLook.fromArray(pose.focus);
- const ease=first||hardLook?1:1-Math.pow(.0005,dt);eye.lerp(targetEye,ease);look.lerp(targetLook,ease);cam.position.copy(eye);cam.lookAt(look);first=false;
+ const ease=first||hardLook?1:1-Math.pow(.0005,dt);eye.lerp(targetEye,ease);look.lerp(targetLook,ease);
+ if(cameraSafety){
+  const actual={eye:eye.toArray(),focus:look.toArray()};
+  const safe=safeExplorationPose(actual,cameraAnchor,stage.height,stage.cameraVolumes,cam.fov);
+  if(safe!==actual){eye.fromArray(safe.eye);look.fromArray(safe.focus);}
+ }
+ cam.position.copy(eye);cam.lookAt(look);first=false;
  if(skirmish?.slots.length>1)for(const {actor} of skirmish.slots)if(actor!==foe)actor.updateView?.(cam.position);
  if(skirmish&&foe?.updateView){const view=foe.updateView(cam.position);if(frameProbe)game.dataset.foeView=view;}else if(frameProbe)delete game.dataset.foeView;
- const explorationFrame=cinema==='off'&&windEntrance?.kind!=='after'&&!windChildrenShot&&!shot&&!skirmish&&!battleLoading&&!showIsland&&!millShot&&!poolShot&&!gateShot&&(!boatFrame||boatFrame.inner)&&!earthEmergence&&!earthCutaway&&!earthSceneFade&&!(earthAwake&&talk&&!earthResolved&&zone==='clay')&&teaPose===null;
  const lensShift=storyCameraAnchor?portraitCenterShift(cam,pose,storyCameraAnchor,storyCameraAnchor.y,true):portraitCenterShift(cam,pose,hero,ground+.7,explorationFrame);
  applyWalkingLens(cam,lensShift);
  if(frameProbe){
   cam.updateMatrixWorld();
   game.dataset.portraitLens=lensShift.toFixed(3);
+  if(cameraSafety)game.dataset.cameraClearance=JSON.stringify({clear:isExplorationEyeClear(eye.toArray(),cameraAnchor,stage.height,stage.cameraVolumes),eye:eye.toArray(),focus:look.toArray()});else delete game.dataset.cameraClearance;
   if((roadsideFrame||zone==='bridge-village'||zone==='east-port')&&explorationFrame){game.dataset.roadCameraWeight=(roadsideFrame?.weight??1).toFixed(3);game.dataset.fieldCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
   if(skirmish){game.dataset.battleCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
-  game.dataset.portraitHeroNdc=walkAnchor.set(display.x,floor+.7,display.z).project(cam).x.toFixed(3);
+  const ndc=walkAnchor.set(display.x,floor+.7,display.z).project(cam);
+  game.dataset.portraitHeroNdc=ndc.x.toFixed(3);
+  if(cameraSafety)game.dataset.explorationHeroNdc=JSON.stringify([ndc.x,ndc.y,ndc.z]);else delete game.dataset.explorationHeroNdc;
  }
  if(scene.userData.regionalFoliageFocus){
   const q=windChildrenShot?windEntrance.focus:display;walkAnchor.set(q.x,(windChildrenShot?stage.height(q.x,q.z):floor)+.72,q.z);

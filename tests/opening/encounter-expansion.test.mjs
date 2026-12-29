@@ -1,6 +1,5 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {relativeMotion} from '../../game/view.mjs';
 import {rubySegments} from '../../game/furigana.mjs';
 import {buildObstacleIndex} from '../../game/walk-obstacles.mjs';
 import {clearEncounterFootprint,chooseHabitatEnemy,rareEncounterCondition,RARE_ENCOUNTERS} from '../../game/encounter-habitats.mjs';
@@ -26,21 +25,13 @@ test('terrain and region produce distinct weighted ordinary opponents and never 
  assert.ok(roll(['clay','water']).includes('kawahime'));
  assert.ok(!roll(['field','water']).includes('mirrorSpirit'));
 });
-test('rare encounters require exact place AND actual travel heading, not merely looking',()=>{
+test('rare encounters use the candidate spawn area rather than exact player position or facing',()=>{
  for(const rare of RARE_ENCOUNTERS){
-  const {zone,at,forward,id}=rare;
-  assert.equal(rareEncounterCondition(zone,at,forward)?.id,id);
-  assert.equal(rareEncounterCondition(zone,at,forward.map(x=>-x)),null);
-  assert.equal(rareEncounterCondition(zone,{x:at.x+1,z:at.z+1},forward),null);
-  assert.equal(rareEncounterCondition(zone,at,[0,0]),null);
-  assert.equal(rareEncounterCondition('lake',at,forward),null);
-  if(zone==='windfield'){
-   // Convert the authored world heading back into screen input using the
-   // shared camera, then confirm the movement resolves to the rare direction.
-   const u=relativeMotion(1,0,.43),v=relativeMotion(0,1,.43);
-   const screen=[u[0]*forward[0]+u[1]*forward[1],v[0]*forward[0]+v[1]*forward[1]];
-   assert.equal(rareEncounterCondition(zone,at,relativeMotion(...screen,.43))?.id,id);
-  }else assert.equal(rareEncounterCondition(zone,at,relativeMotion(zone==='field'?-Math.SQRT1_2:Math.SQRT1_2,-Math.SQRT1_2,.43))?.id,id);
+  const {zone,id,spawnAt,spawnRadius}=rare;
+  assert.equal(rareEncounterCondition(zone,spawnAt)?.id,id);
+  assert.equal(rareEncounterCondition(zone,{x:spawnAt.x+spawnRadius-.01,z:spawnAt.z})?.id,id);
+  assert.equal(rareEncounterCondition(zone,{x:spawnAt.x+spawnRadius+.01,z:spawnAt.z}),null);
+  assert.equal(rareEncounterCondition('lake',spawnAt),null);
  }
 });
 
@@ -67,9 +58,9 @@ test('all actual rare footings support safe encounters in mobile and desktop ter
   const e=seek(r.at,r.forward,opts);
   assert.equal(e?.enemy,r.enemy,`${r.enemy} soft=${soft}`);
   assert.equal(e.repeatable,false);
-  assert.equal(seek(r.at,r.forward.map(x=>-x),opts),null);
+  assert.ok(Math.hypot(e.x-r.spawnAt.x,e.z-r.spawnAt.z)<=r.spawnRadius);
   assert.equal(seek(r.at,[0,0],opts),null);
-  assert.equal(seek({x:r.at.x+1.2,z:r.at.z},r.forward,opts),null);
+  assert.equal(seek({x:r.spawnAt.x+10,z:r.spawnAt.z},r.forward,opts),null);
   assert.equal(seek(r.at,r.forward,{...opts,handled:[r.id]}),null);
   const repeat=seek(r.at,r.forward,{...opts,onlyRare:false,handled:[r.id]});
   assert.equal(repeat?.enemy,r.enemy);assert.equal(repeat.repeatable,true);

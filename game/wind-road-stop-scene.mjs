@@ -7,7 +7,7 @@ import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
-import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=tsukumo1';
 import {windFloor,windTerrain} from './wind-field-model.mjs?v=walkAssist1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};

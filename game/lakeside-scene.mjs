@@ -1,13 +1,14 @@
+import {cameraBuildingVolume} from './exploration-camera-clearance.mjs?v=cameraClear1';
 import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
-import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=localFences1';
+import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
 import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=walkAssist1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
-import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';
+import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=walkAssist1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=walkAssist1';
+import {mountNaturalRidges} from './natural-ridges.mjs?v=cameraClear1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=cameraClear1';
 import {FAR_STONE,farClear} from './lake-voyage.mjs?v=partyPolish1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';
 import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
@@ -18,16 +19,16 @@ import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v
 import {addLakesidePier} from './lakeside-pier.mjs?v=walkAssist1';
 import {placeShopSigns} from './shop-signs.mjs?v=tsukumo1';
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=walkAssist1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=cameraClear1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
-import {makeWillowForms} from './willow-form.mjs?v=walkAssist1';
+import {makeWillowForms} from './willow-form.mjs?v=cameraClear1';
 import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
-import {inkTreeLibrary} from './ink-world.mjs?v=walkAssist1';
+import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
 import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,LAKE_BRIDGE_RAIL,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_LINE,lakeLocalFenceSegments,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=walkAssist1';
@@ -189,11 +190,12 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
    const k=i*3,x=base[k];pos.setY(i,base[k+1]+streamY(x,restored)-streamY(x));
   }pos.needsUpdate=true;o.geometry.computeBoundingSphere();paintRegionalDepth(o);}
  }
- const houses=[...LAKE_PLOTS,...LAKE_COTTAGES,MILL_HOUSE];
+ const houses=[...LAKE_PLOTS,...LAKE_COTTAGES,MILL_HOUSE],cameraVolumes=[];
  houses.forEach(({id,x,z,w,d,h:t},i)=>{
   const starts=[built,carpentry,cottages].filter(Boolean).map(data=>({data,start:data.p.length/3}));
   const ys=[-1,1].flatMap(u=>[-1,1].map(v=>h(x+u*w*.52,z+v*d*.52)));
   const base=id?h(x+w*.2,z+d*.5+.14)+.08:Math.max(h(x,z)+.13,...ys.map(y=>y+.03)),low=Math.min(...ys,base)-.36;
+  cameraVolumes.push(cameraBuildingVolume(x,z,w,d,base,t+base));
   cube(built,x,low,z,w+.13,base-low,d+.14,0x686a56);
   const isCottage=id==='cedar-home'||id==='plaster-home';
   if(carpentry){
@@ -521,5 +523,5 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   verts.needsUpdate=true;
  }
  update(0);
- return {castPositions:[],residentReady:town?.ready,residentPositions:town?.positions,obstacles,height:h,update,millCenter:wheel.position,updateWaterStrike:waterStrike,updateMizuchi:(t,hero,reveal,reduce,bondAge)=>{pool.update(t,hero,reveal,reduce);bond.update(bondAge,hero,reduce);}};
+ return {castPositions:[],residentReady:town?.ready,residentPositions:town?.positions,obstacles,cameraVolumes,height:h,update,millCenter:wheel.position,updateWaterStrike:waterStrike,updateMizuchi:(t,hero,reveal,reduce,bondAge)=>{pool.update(t,hero,reveal,reduce);bond.update(bondAge,hero,reduce);}};
 }

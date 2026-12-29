@@ -1,5 +1,5 @@
 import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=walkAssist1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=yokaiTwoMetres1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent} from './encounter-habitats.mjs?v=cameraClear1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;
@@ -26,12 +26,14 @@ export function foothillEncounterSite(hero,heading,{obstacles,spawnObstacles,enc
  const len=Math.hypot(...heading);
  if(len<1e-6)return null;
  const ux=heading[0]/len,uz=heading[1]/len,y=height(hero.x,hero.z);
- const rare=encounterRareChoice('field',hero,heading,{handled,random,onlyRare});
- if(onlyRare&&!rare)return null;
+ if(onlyRare&&!rareEncounterNearby('field',hero,3.71,handled))return null;
+ const rolls=new Map();
  for(const angle of ANGLES){
   const c=Math.cos(angle),s=Math.sin(angle),dx=ux*c-uz*s,dz=ux*s+uz*c;
   for(const gap of GAPS){
    const x=hero.x+dx*gap,z=hero.z+dz*gap,p={x,z};
+   const rare=encounterRareChoice('field',p,{handled,random,onlyRare,rolls});
+   if(onlyRare&&!rare)continue;
    const habitat=foothillHabitat(p);
    if(!habitat||safe(p)||!fieldWalkable(x,z)||Math.abs(height(x,z)-y)>.66||
       obstacles?.blocks(x,z,x,z,.25))continue;

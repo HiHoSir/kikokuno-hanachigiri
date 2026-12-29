@@ -1,7 +1,7 @@
 import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
 import {enemySizeRadius} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
-// Ordinary foes use geography in front of the player; rare foes require BOTH a
-// small mapped footing and the direction of actual accepted movement.
+// Ordinary and rare foes use the real spawn position in front of accepted movement.
+// Rare sites describe natural encounter regions, not a precise hero position or compass heading.
 const pools={
  wind:WIND_HABITAT_POOLS,
  field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',65],['frog',15],['kawahime',20]],cliff:[['mouse',70],['kodama',30]]},
@@ -45,19 +45,27 @@ export function cliffAhead(p,heading,height,terrain){
  return false;
 }
 export const RARE_ENCOUNTERS=Object.freeze([
- WIND_BELL_SITE,
- {id:'rare-mirror-spirit',enemy:'mirrorSpirit',zone:'field',at:{x:-6,z:5},radius:.60,forward:[0,-1],hint:'沢沿いの苔石から上流を見ると、水面に人影が映ることがある。'},
- {id:'rare-stone-princess',enemy:'stonePrincess',zone:'clay',at:{x:8.5,z:8.5},radius:.60,forward:[.7788768458515015,-.6271768960958434],hint:'採掘場の泉の西の岩場から斜め奥を向くと、淡い琥珀色の石花が光る。'}
+ {...WIND_BELL_SITE,spawnAt:{x:211.97,z:50.38},spawnRadius:2.25},
+ {id:'rare-mirror-spirit',enemy:'mirrorSpirit',zone:'field',at:{x:-6,z:5},forward:[0,-1],spawnAt:{x:-6,z:3.2},spawnRadius:2.25,hint:'沢沿いの苔石から上流を見ると、水面に人影が映ることがある。'},
+ {id:'rare-stone-princess',enemy:'stonePrincess',zone:'clay',at:{x:8.5,z:8.5},forward:[.7788768458515015,-.6271768960958434],spawnAt:{x:9.12,z:6.76},spawnRadius:2.25,hint:'採掘場の泉の西の岩場から斜め奥を向くと、淡い琥珀色の石花が光る。'}
 ]);
-export function rareEncounterCondition(zone,hero,heading){
- const len=Math.hypot(...heading);if(!Number.isFinite(len)||len<1e-6)return null;
- return RARE_ENCOUNTERS.find(r=>r.zone===zone&&Math.hypot(hero.x-r.at.x,hero.z-r.at.z)<=r.radius&&(heading[0]*r.forward[0]+heading[1]*r.forward[1])/len>=Math.cos(Math.PI/8))??null;
+export function rareEncounterCondition(zone,spawn){
+ return RARE_ENCOUNTERS.find(r=>r.zone===zone&&Math.hypot(spawn.x-r.spawnAt.x,spawn.z-r.spawnAt.z)<=r.spawnRadius)??null;
 }
-// First discovery is guaranteed only when safely placed; rediscovery remains rare.
-export function encounterRareChoice(zone,hero,heading,{handled=[],random=Math.random,onlyRare=false}={}){
- const rare=rareEncounterCondition(zone,hero,heading);if(!rare)return null;
+// Cheap rejection before the swept candidate search on every walking frame.
+export function rareEncounterNearby(zone,hero,reach,handled=[]){
+ return RARE_ENCOUNTERS.some(r=>r.zone===zone&&!handled.includes(r.id)&&Math.hypot(hero.x-r.spawnAt.x,hero.z-r.spawnAt.z)<=reach+r.spawnRadius);
+}
+// Initial discovery is guaranteed at a safe spawn, repeat discovery remains
+// 5% per attempt, never 5% per candidate in the same swept search.
+export function encounterRareChoice(zone,spawn,{handled=[],random=Math.random,onlyRare=false,rolls=new Map()}={}){
+ const rare=rareEncounterCondition(zone,spawn);if(!rare)return null;
  const seen=handled.includes(rare.id);
- if(seen&&(onlyRare||random()>=.05))return null;
+ if(seen){
+  if(onlyRare)return null;
+  if(!rolls.has(rare.id))rolls.set(rare.id,random()<.05);
+  if(!rolls.get(rare.id))return null;
+ }
  return {...rare,repeatable:seen};
 }
 export const rareEvent=(r,p)=>({id:r.id,enemy:r.enemy,zone:r.zone,x:p.x,z:p.z,repeatable:r.repeatable});

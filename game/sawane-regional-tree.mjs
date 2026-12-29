@@ -1,4 +1,4 @@
-import {FOREGROUND_OPACITY,makeForegroundPasses,setForegroundOrder} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {FOREGROUND_OPACITY,makeForegroundPasses,setForegroundOrder} from './foreground-clearance.mjs?v=cameraClear1';
 import {createCanopyForegroundIndex} from './canopy-foreground-index.mjs?v=windWeather1';
 import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=rockPaint1';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';

@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {naturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {maps} from './materials.mjs?v=naturalForest1';
-import {forestSurface} from './natural-forest.mjs?v=walkAssist1';
+import {forestSurface} from './natural-forest.mjs?v=cameraClear1';
 
 const ramp=(lo,hi,x)=>{const t=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));return t*t*(3-2*t);};
 const colors={

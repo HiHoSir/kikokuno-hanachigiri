@@ -22,7 +22,8 @@ function sampleImage(im,cache,bump){
  const x={p:g.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height,bump};cache.set(im,x);return x;
 }
 function cacheShape(mesh,cache){
- if(cache.has(mesh))return cache.get(mesh);
+ const prior=cache.get(mesh);
+ if(prior&&(!mesh.userData.foregroundBatch||(prior.geometry===mesh.geometry&&prior.indexVersion===mesh.geometry.index?.version)))return prior;
  const g=mesh.geometry,eye=g.getAttribute('eyeProjection'),p=g.getAttribute('position'),n=g.getAttribute('normal'),col=g.getAttribute('color'),uv=g.getAttribute('uv');
  const idx=g.index?.array, f=g.getAttribute('foliagePiece'),tris=[];const c=mesh.material.color??{r:1,g:1,b:1};
  for(let i=0;i<(idx?.length??p.count);i+=3){
@@ -39,8 +40,15 @@ function cacheShape(mesh,cache){
    Math.min(eye.getY(a),eye.getY(b),eye.getY(d))<1&&Math.max(eye.getY(a),eye.getY(b),eye.getY(d))>0;
   tris.push(mesh.userData.characterCel?[a,b,d,tone,nx,ny,nz,rr,gg,bb,!!nearEye]:[a,b,d,tone]);
  }
- const out={p,uv,eye,tris, projected:new Float32Array(p.count*3), f};
+ const out={p,uv,eye,tris, projected:new Float32Array(p.count*3), f,geometry:g,indexVersion:g.index?.version};
  cache.set(mesh,out);return out;
+}
+export function foregroundTriangleRange(mesh,length){
+ if(mesh.userData.foregroundBatch){
+  const {start,count}=mesh.geometry.drawRange;
+  return [Math.min(length,start/3),Math.min(length,(start+count)/3)];
+ }
+ return [0,mesh.userData.transient?Math.min(length,mesh.geometry.drawRange.count/3):length];
 }
 export function makePaint3D(canvas){
  const ctx=canvas.getContext('2d',{alpha:false}), view=new T.Matrix4(), temp=new T.Matrix4(), spriteWorld=new T.Matrix4(), imgCache=new WeakMap(), geoCache=new WeakMap();
@@ -174,15 +182,15 @@ export function makePaint3D(canvas){
   else if(mat.map?.image)im=sampleImage(mat.map.image,imgCache,0);
   const eyeTex=m.userData.eyeMap?sampleImage(m.userData.eyeMap.image,imgCache,0):null;
   if(mat.map&&!im)return;
-  const wet=!!m.userData.water,k=info?.scale??1,transparent=(!mat.map&&mat.transparent)||wet;
+  const wet=!!m.userData.water,k=info?.scale??1,transparent=(!mat.map&&mat.transparent)||m.userData.foregroundSoft||wet;
   const mInfo={tex:im,pattern:info?.key,color:null,strength:info?.key==='grassmat'?.40:info?.key==='pathmat'?.39:.48,opacity:mat.opacity??1,reveal:m.userData.reveal??1,wet,reflect:!!mat.uniforms?.reflection?.value,brook:m.userData.brook,ink:!!mat.alphaTest,form:m.userData.inkForm??0,distanceFog:m.userData.distanceFog,writes:!transparent||wet};
   temp.multiplyMatrices(view,m.matrixWorld);const M=temp.elements,{p,uv,eye,tris,projected}=cacheShape(m,geoCache);
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=i*3;projected[q]=M[0]*x+M[4]*y+M[8]*z+M[12];projected[q+1]=M[1]*x+M[5]*y+M[9]*z+M[13];projected[q+2]=-(M[2]*x+M[6]*y+M[10]*z+M[14]);}
   const figure=m.userData.characterCel, wm=m.matrixWorld.elements, battleFill=heroBattleFill(m.userData.heroInBattle);
   const sx=sun.x*wm[0]+sun.y*wm[1]+sun.z*wm[2],sy=sun.x*wm[4]+sun.y*wm[5]+sun.z*wm[6],sz=sun.x*wm[8]+sun.y*wm[9]+sun.z*wm[10];
   function pt(n){const i=n*3;if(mInfo.eyePaint)return [projected[i],projected[i+1],projected[i+2],eye.getX(n),eye.getY(n),eye.getZ(n)];return [projected[i],projected[i+1],projected[i+2],info||wet?p.getX(n)*k:(uv?.getX(n)??0),info||wet?(p.getZ(n)+(info?p.getY(n)*.82:0))*k:(uv?.getY(n)??0)];}
-  const end=m.userData.transient?Math.min(tris.length,m.geometry.drawRange.count/3):tris.length;
-  for(let i=0;i<end;i++){
+  const [begin,end]=foregroundTriangleRange(m,tris.length);
+  for(let i=begin;i<end;i++){
    const [a,b,c,color,nx,ny,nz,rr,gg,bb,nearEye]=tris[i];
    const d0=projected[a*3+2],d1=projected[b*3+2],d2=projected[c*3+2];
    if(Math.max(d0,d1,d2)<.12)continue;

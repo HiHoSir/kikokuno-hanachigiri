@@ -4,12 +4,12 @@ import {toWorld} from './plans.mjs?v=walkAssist1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=waterPresence2';
-import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=walkAssist1';
+import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=cameraClear1';
 import {renderInteriorProp} from '../../interior-props.mjs?v=teaHouseDetail1';
 import {teaHouseRoom} from '../../tea-house-props.mjs?v=teaHouseDetail1';
 import {placeShopSigns} from '../../shop-signs.mjs?v=tsukumo1';
 import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../interior-structure.mjs?v=roomFrontCut1';
-import {createForegroundClearance} from '../../foreground-clearance.mjs?v=interiorStructure1';
+import {createForegroundClearance} from '../../foreground-clearance.mjs?v=cameraClear1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
 const colors={base:0x937657,wood:0x746049,rough:0x827059,slats:0x9e8a6e,wharf:0x777b70,earth:0x91806a,stone:0x9c9988,garden:0x939588,tatami:0x9ea17a,mat:0xa39d74};

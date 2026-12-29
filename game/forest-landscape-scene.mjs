@@ -1,4 +1,4 @@
-import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 // Shared main field, native Three.js geography and the existing Sawane water / plant family.
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';

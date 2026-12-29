@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {meshData,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
-import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {celMaterial} from './toon.mjs';
 const material=celMaterial({vertexColors:true,side:T.DoubleSide});
 export function mountLocalFence(scene,name,segments,height,soft=false){
