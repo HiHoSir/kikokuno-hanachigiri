@@ -2,7 +2,7 @@ import {daylightPanorama,daylightView} from './daylight-sky.mjs?v=waterSky1';
 // Depth-buffered fallback for browsers without WebGL 2. It projects the same
 // 3D surfaces and samples the same source textures; no scene screenshot is used.
 import * as T from './assets/three.mjs';
-import {SUN} from './valley-life.mjs?v=valley12';
+import {SUN} from './valley-life.mjs?v=walkAssist1';
 import {eyePatchWeight} from './hizuki-eye-paint.mjs?v=valley23';
 import {celTone,heroBattleFill} from './character-cel.mjs?v=contactGrade1';
 import {shadeBand} from './toon.mjs';

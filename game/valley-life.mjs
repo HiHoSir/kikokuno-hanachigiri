@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
-import {base,streamX,streamWidth} from './world.mjs?v=sawaneQuality1';
-import {seatedTerrain} from './foundation.mjs?v=sawaneQuality1';
-import {BROOK_ROCKS,surfacePoint} from './brook-ink.mjs';
+import {base,streamX,streamWidth} from './world.mjs?v=walkAssist1';
+import {seatedTerrain} from './foundation.mjs?v=walkAssist1';
+import {BROOK_ROCKS,surfacePoint} from './brook-ink.mjs?v=walkAssist1';
 
 const fract=x=>x-Math.floor(x);
 const noise=i=>fract(Math.sin(i*117.51+3.62)*25567.15);

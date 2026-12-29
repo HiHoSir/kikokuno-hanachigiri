@@ -1,31 +1,31 @@
 import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=localFences1';
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=tsukumo1';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=walkAssist1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
+import {mountNaturalRidges} from './natural-ridges.mjs?v=walkAssist1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=walkAssist1';
 import {emergencePose,mountGuardianEmergence} from './guardian-emergence.mjs?v=guardianRise1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance,createObjectFade,foregroundOpacity} from './foreground-clearance.mjs?v=localCastShadow1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
-import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=settlementPolish1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=cliffPass1';
+import {inkTreeLibrary} from './ink-world.mjs?v=walkAssist1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=walkAssist1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=walkAssist1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=localFences1';
 import {placeShopSigns} from './shop-signs.mjs?v=tsukumo1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=npcShared1';
-import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
+import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,EARTH_EXIT,EARTH_ENTRY,earthLocalFenceSegments,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=localFences1';
-import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=frontageFix1';
+import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=walkAssist1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
@@ -289,7 +289,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   if(typeof document!=='undefined')for(const p of EARTH_RESIDENTS)loadLakeResidentModel(p).then(({geometry,texture})=>{
    const model=celActor(geometry,3,p.wardrobe?false:soft,null,texture);if(p.wardrobe)fitWardrobe(model,geometry,p.wardrobe);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;const shadow=makeContactShadow(.30,.20,soft);placeContactShadow(shadow,p.x,p.z,model.position.y,height);scene.add(model,shadow);people.push({model,p,shadow});registerNpcFacing(scene,p.id,model,p.yaw,{enabled:()=>!storyConversation});
   }).catch(e=>console.warn('earth resident',e));
-  for(const p of EARTH_RESIDENTS)solids.push({x:p.x,z:p.z,rx:.23,rz:.23});
+  for(const p of EARTH_RESIDENTS)solids.push({x:p.x,z:p.z,rx:.23,rz:.23,npcId:p.id});
  }else if(cave){
   // Shared world coordinates control the solid cave, props, lights and
   // passable routes. Natural rock slopes replace the former floating boulders.
@@ -384,7 +384,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    if(trees.some(p=>Math.hypot(x-p.x,z-p.z)<1.9))continue;
    const s=1.9+2.4*hash(i,6),kind=['cedar','pine','maple','cedar','amber'][i%5];
    if(village&&fenceBlocks(earthLocalFenceSegments(true),x,z,s*.10+.10))continue;
-   trees.push({kind,x,z,y:height(x,z)-.055,sx:s*.85,sy:s,sz:s*.91,angle:hash(i,10)*6.28,tone:.91});if(earthWalkable(zone,x,z,.18,true))solids.push({x,z,rx:s*.10,rz:s*.10});
+   trees.push({kind,x,z,y:height(x,z)-.055,sx:s*.85,sy:s,sz:s*.91,angle:hash(i,10)*6.28,tone:.91});if(earthWalkable(zone,x,z,.18,true))solids.push({x,z,rx:s*.10,rz:s*.10,natural:true});
   }
   const group=(scene.userData.sawaneRegional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'earth-woodland',{height,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>earthTerrain(zone,x,z,true).path):undefined}):null)??placeLibrary(inkTreeLibrary(soft,true),trees,soft,'earth-woodland');
   group.userData.natureCanopies=trees;scene.add(group);
@@ -392,7 +392,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    const t=earthTerrain(zone,x,z,true);return (!village||!fenceBlocks(earthLocalFenceSegments(true),x,z,.60))&&t.wall>2.6&&t.path>3.2&&!earthWalkable(zone,x,z,.18,true)&&(!village||crackDist(x,z)>2.4)&&Math.hypot(x-CLAY_GATE.x,z-CLAY_GATE.z)>4.6&&solids.every(p=>Math.hypot(x-p.x,z-p.z)>Math.max(p.rx,p.rz)+2);
   }},'earth-dense-forest');
   for(let i=0;i<80;i++){const x=b.w+hash(i,22)*(b.e-b.w),z=b.n+hash(i,23)*(b.s-b.n),t=earthTerrain(zone,x,z,true);if(t.path<1.68||village&&crackDist(x,z)<1.8||solids.some(p=>Math.hypot(x-p.x,z-p.z)<Math.max(p.rx,p.rz)+.55))continue;
-   const s=.22+hash(i,25)**2*.85;if(village&&fenceBlocks(earthLocalFenceSegments(true),x,z,s*.75+.08))continue;rocks.push({kind:i%2?'moss':'bank',x,z,y:height(x,z)-.10,sx:s,sy:s*.82,sz:s*.7,angle:hash(i,26)*6.28,tone:.90});if(s>.60)solids.push({x,z,rx:s*.64,rz:s*.5});}
+   const s=.22+hash(i,25)**2*.85;if(village&&fenceBlocks(earthLocalFenceSegments(true),x,z,s*.75+.08))continue;rocks.push({kind:i%2?'moss':'bank',x,z,y:height(x,z)-.10,sx:s,sy:s*.82,sz:s*.7,angle:hash(i,26)*6.28,tone:.90});if(s>.60)solids.push({x,z,rx:s*.64,rz:s*.5,natural:true});}
  }
  if(rocks.length){
   if(cave){

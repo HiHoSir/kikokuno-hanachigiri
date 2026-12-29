@@ -169,9 +169,44 @@ jobs:
         with:
           name: tsukumo-browser-checks-${{ matrix.engine }}
           path: test-results/
+  player-walk-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Main game portrait drag and landscape stick
+        env:
+          WALK_ENGINE: ${{ matrix.engine }}
+          MAP_TEST_URL: http://127.0.0.1:8782/game/
+        run: |
+          python3 -m http.server 8782 --directory dist-release > /tmp/walk-server.log 2>&1 &
+          node tools/player-walk-browser-smoke.mjs
+      - name: Sawane porch and both house entrances
+        if: matrix.engine == 'webkit'
+        env:
+          MAP_TEST_URL: http://127.0.0.1:8783/game/
+          QA_SCREENSHOTS: test-results
+        run: |
+          python3 -m http.server 8783 --directory dist-release > /tmp/porch-server.log 2>&1 &
+          node tools/sawane-engawa-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walking-browser-${{ matrix.engine }}
+          path: test-results/
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [test, world-browser, party-browser, tsukumo-browser]
+    needs: [test, world-browser, party-browser, tsukumo-browser, player-walk-browser]
     runs-on: ubuntu-22.04
     environment:
       name: github-pages

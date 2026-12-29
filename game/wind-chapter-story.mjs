@@ -1,6 +1,6 @@
 // The story's knowledge belongs to characters, never an arbitrary map flag.
 // Separate new progression from existing Shirotae reunion/petal flags.
-import {shirotaeBeat,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
+import {shirotaeBeat,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=walkAssist1';
 export const WIND_FLAGS=Object.freeze({clue:1,joined:2,permit:4,won:8,bond:16});
 const steps=['hear-clue','recruit','permit','win','bond'];
 const required=progress=>Boolean(progress?.earthResolved&&progress?.lakeCrossed&&progress?.mizuchiResolved);

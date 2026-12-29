@@ -3,17 +3,17 @@ import {createForegroundClearance,createBatchedForegroundClearance} from './fore
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=walkAssist1';
 import * as T from './assets/three.mjs';
 import {data,center,coreRoute,openCell,targets,tile} from './runtime/world-study/hanamusubi.mjs?v=canon1';
 import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from './ink-props.mjs?v=rockPaint1';
-import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
+import {inkTreeLibrary} from './ink-world.mjs?v=walkAssist1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=cliffPass1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=walkAssist1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
-import {buildObstacleIndex} from './walk-obstacles.mjs';
+import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
 import {waterTint} from './nature-polish.mjs?v=waterSky1';
 import {ISLAND_LANDMARKS,ISLAND_GATE,ISLAND_ORIGIN,ISLAND_GRID,ISLAND_DIV,ISLAND_SEA,ISLAND_BRIDGE,ISLAND_STAIRS,stairTread,islandHeight,islandPoint,islandSample,islandRoadDistance} from './hanagasumino-return.mjs?v=inspectReach1';
 
@@ -271,11 +271,11 @@ function buildForest(scene,soft,reserved,solids){
    if(trees.some(q=>Math.hypot(x-q.x,z-q.z)<.90))continue;
    const sz=1.58+rnd(i,11)*1.26,typ=site.forest>.56?['cedar','pine','cedar','maple'][i%4]:['amber','maple','pine'][i%3];
    trees.push({kind:typ,x,z,y:islandHeight(x,z)-.03,sx:sz*.96,sy:sz,sz:sz*.94,angle:rnd(i,26)*6.28,tone:.87+rnd(i,17)*.23});
-   if(!openCell(ci,cj)||site.path>1.18)solids.push({x,z,rx:sz*.09,rz:sz*.09});
+   if(!openCell(ci,cj)||site.path>1.18)solids.push({x,z,rx:sz*.09,rz:sz*.09,natural:true});
   }else if(site.rock>.34&&site.path>1.35&&rnd(i,46)<.73){
    const s=.72+rnd(i,31)*1.06;
    rocks.push({kind:'bank',x:p.x,z:p.z,y:islandHeight(p.x,p.z)-.26,sx:s,sy:s*.8,sz:s*.95,angle:rnd(i,5)*6.28,tone:.94});
-   if(!openCell(ci,cj))solids.push({x:p.x,z:p.z,rx:s*.54,rz:s*.51});
+   if(!openCell(ci,cj))solids.push({x:p.x,z:p.z,rx:s*.54,rz:s*.51,natural:true});
   }
  }
  const woodland=regionalWoodland(trees,scene.userData.regionalTreeAtlas,'hanagasumino-return-forest',{height:islandHeight,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?islandRoadDistance:undefined})

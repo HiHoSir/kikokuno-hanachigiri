@@ -1,5 +1,5 @@
-import {localExplorationPose} from './walking-camera.mjs?v=tsukumo1';
-import {relativeMotion,initialYaw} from './view.mjs';
+import {localExplorationPose} from './walking-camera.mjs?v=walkAssist1';
+import {relativeMotion,initialYaw} from './view.mjs?v=walkAssist1';
 // The playable interior uses exactly the shared village camera and input
 // basis. The archival overview study remains available outside the story.
 export const interiorWalkingPose=(hero,height,aspect)=>localExplorationPose(hero,height,aspect);

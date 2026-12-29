@@ -80,9 +80,9 @@ export function canWalk(x,z,r=.16,garden=false){
  }
  return true;
 }
-export function step(p,dx,dz,length,variant='ink',obstacles=null,humans=variant==='toon'?toonCast:inkCast,garden=false){
+export function step(p,dx,dz,length,variant='ink',obstacles=null,humans=variant==='toon'?toonCast:inkCast,garden=false,policy=null){
  const walk=(a,b,x,z)=>{
-  if(!canWalk(x,z,.16,garden)||obstacles?.blocks(a,b,x,z))return false;
+  if(!canWalk(x,z,.16,garden)||obstacles?.blocks(a,b,x,z,.16,policy))return false;
   const onPorch=(x,z)=>x>=SAWANE_PORCH.left&&x<=SAWANE_PORCH.right&&z>=SAWANE_PORCH.far&&z<=SAWANE_PORCH.near;
   if(onPorch(a,b)!==onPorch(x,z)){
    // Only the actual stone treads lead to the raised deck.
@@ -102,11 +102,11 @@ export function step(p,dx,dz,length,variant='ink',obstacles=null,humans=variant=
    if(sluiceDeckTop-bank>.235)return false;
   }
   for(const [cx,cz,,role] of humans){
-   const r2=castRadius(role)**2,d0=(a-cx)**2+(b-cz)**2,d1=(x-cx)**2+(z-cz)**2;
+   const r2=(castRadius(role)-(policy?Math.max(0,.16-policy.footRadius):0))**2,d0=(a-cx)**2+(b-cz)**2,d1=(x-cx)**2+(z-cz)**2;
    // When the comparison mode moves an NPC onto the player, allow walking out.
-   if(d0<r2){if(d1<=d0)return false;continue;}
+   if(d0<r2){if(d1<=d0&&!policy?.npcContact?.(role))return false;continue;}
    const u=x-a,v=z-b,t=clamp(((cx-a)*u+(cz-b)*v)/(u*u+v*v||1),0,1);
-   if((a+u*t-cx)**2+(b+v*t-cz)**2<r2)return false;
+   if((a+u*t-cx)**2+(b+v*t-cz)**2<r2&&!policy?.npcContact?.(role))return false;
   }
   return true;
  };

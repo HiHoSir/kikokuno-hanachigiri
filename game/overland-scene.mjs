@@ -6,26 +6,26 @@ import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
-import {createFissureRepair} from './earth-repair.mjs?v=localFences1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=walkAssist1';
+import {createFissureRepair} from './earth-repair.mjs?v=walkAssist1';
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_NEXT_GATE} from './earth-journey.mjs?v=localFences1';
 import {FAR_WORLD} from './lake-voyage.mjs?v=partyPolish1';
-import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=walkAssist1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
 import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=localFences1';
-import {buildOverlandNature} from './overland-nature.mjs?v=localFences1';
+import {addHanagasumino} from './hanagasumino.mjs?v=walkAssist1';
+import {buildOverlandNature} from './overland-nature.mjs?v=walkAssist1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
+import {inkTreeLibrary} from './ink-world.mjs?v=walkAssist1';
 import {celMaterial} from './toon.mjs';
-import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
-import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=localFences1';
+import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
+import {overlandWalkable,PASS_GATE,SEA,LAKE,geography,deepLake,shore,overlandGrid,overlandFloor,overlandOrigin,VILLAGE_GATE,OVERLAND_PASS,RETURN_FARM,divideX,worldCrackDist,worldCrackCenter,worldCrackHalf,WORLD_EAST_LIMIT} from './overland.mjs?v=walkAssist1';
 const col=x=>new T.Color(x),C=n=>Math.max(0,Math.min(1,n));
 const marineAt=(x,z,s)=>marinePlantAllowed(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z,s);
 const reefAt=(x,z)=>marineReefSurface(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z);
@@ -301,12 +301,12 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  const fields=mesh(paddy,flat);fields.name='mirror-valley-terraced-paddies';scene.add(fields);
  for(const [x,z,size,kind] of [[4.2,17.9,2.0,'cedar'],[5.2,15.95,1.9,'pine'],[14.4,15.0,2.35,'cedar'],[15.7,17.6,2.65,'pine'],[14.25,18.35,1.85,'cedar']]){
   trees.push({kind,x,z,y:h(x,z)-.065,sx:size*.86,sy:size,sz:size*.92,angle:hash(x,z)*6.28,tone:.86});
-  solids.push({x,z,rx:size*.095,rz:size*.095});
+  solids.push({x,z,rx:size*.095,rz:size*.095,natural:true});
  }
  for(const [along,across,sx,sy,sz,kind] of PASS_OUTCROPS){
   const {x,z}=OVERLAND_PASS.at(along,across);
   rocks.push({kind,x,z,y:h(x,z)-.32,angle:hash(x,z)*6.28,sx,sy,sz,tone:.90});
-  solids.push({x,z,rx:sx*.64,rz:sz*.61});
+  solids.push({x,z,rx:sx*.64,rz:sz*.61,natural:true});
  }
  for(let i=0;i<(soft?288:448);i++){
   const x=-48+hash(i,1)*115,z=-55+hash(i,3)*77,t=geography(x,z);
@@ -315,14 +315,14 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   if(trees.some(p=>Math.hypot(x-p.x,z-p.z)<1.53))continue;
   const distant=x<-25||x>WORLD_EAST_LIMIT||z<-28,k=['cedar','pine','cedar','maple','amber'][i%5],size=2.05+hash(i,2)*2.48;
   trees.push({kind:k+(distant?'-far':''),x,z,y:h(x,z)-.055,sx:size*(.80+.19*hash(i,7)),sy:size,sz:size*.92,angle:hash(i,6)*6.28,tone:.87+.21*hash(i,12)});
-  if(!distant)solids.push({x,z,rx:size*.095,rz:size*.095});
+  if(!distant)solids.push({x,z,rx:size*.095,rz:size*.095,natural:true});
  }
  for(let i=0;i<102;i++){
   const x=-29+hash(i,21)*95,z=-32+hash(i,22)*53,t=geography(x,z);
   if(occupied(x,z,.7)||t.s<1.74||t.l<.42||Math.min(t.road,t.side,t.east)<1.47||worldCrackDist(x,z)<1.9||Math.hypot(x-CLAY_WORLD_GATE.x,z-CLAY_WORLD_GATE.z)<3.8||Math.hypot(x-EARTH_WORLD_GATE.x,z-EARTH_WORLD_GATE.z)<3.9||Math.hypot(x+3.45,z+19)<4.7||Math.hypot(x-11.2,z-16.6)<3.3)continue;
   const size=.32+hash(i,23)**1.75*1.2;
   rocks.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.085,angle:hash(i,21)*6.28,sx:size,sy:size*.77,sz:size*.83,tone:.87+.21*hash(i,24)});
-  if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58});
+  if(size>.54)solids.push({x,z,rx:size*.68,rz:size*.58,natural:true});
  }
  // Add individual outcrops and native woodland on the impassable divide.
  // Every prop uses the same sampled terrain as the walkable field.

@@ -1,20 +1,20 @@
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import * as T from './assets/three.mjs';
-import {makePaint3D} from './paint3d.mjs';
+import {makePaint3D} from './paint3d.mjs?v=walkAssist1';
 import {makeInkPass} from './ink-pass.mjs';
 import {renderPixelRatio} from './ink-style.mjs';
 import {loadMaterials} from './materials.mjs';
-import {loadValleyTreeAtlas} from './sawane-valley-style.mjs';
-import {loadComposedCrowns} from './sawane-composed.mjs';
+import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
+import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=flowerStorm2';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=localFences1';
-import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=tsukumo1';
-import {relativeMotion} from './view.mjs';
+import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=walkAssist1';
+import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=walkAssist1';
+import {relativeMotion} from './view.mjs?v=walkAssist1';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=localFences1';
+import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=walkAssist1';
 const $=id=>document.getElementById(id),canvas=$('expedition-view'),main=$('expedition'),query=new URLSearchParams(location.search);
 let renderer;try{const context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(context)renderer=new T.WebGLRenderer({canvas,context});}catch{}
 if(!renderer)renderer=makePaint3D(canvas);

@@ -9,7 +9,7 @@ import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
 import {WIND_STOPS,stopBlocks} from './wind-road-stops.mjs?v=tsukumo1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=tsukumo1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=walkAssist1';
 const color=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const o=new T.Mesh(geometryFor(g),wood);o.name=name;return o;};
@@ -134,7 +134,7 @@ function monument(root){
 }
 const modelCache=new Map();
 function actorModel(n){
- const key=n.asset;if(!modelCache.has(key))modelCache.set(key,import('./lake-residents.mjs?v=npcShared1').then(m=>m.loadLakeResidentModel(n,true)).catch(e=>{console.warn('Roadside resident',n.id,e);return null;}));
+ const key=n.asset;if(!modelCache.has(key))modelCache.set(key,import('./lake-residents.mjs?v=walkAssist1').then(m=>m.loadLakeResidentModel(n,true)).catch(e=>{console.warn('Roadside resident',n.id,e);return null;}));
  return modelCache.get(key);
 }
 export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null,sites=WIND_STOPS.filter(s=>s.id==='sea-overlook')}={}){

@@ -1,0 +1,6 @@
+# Walkability stage 1
+User spec 2026-12-29, item 1 only. In the real game input path, keep water/cliff/house/steps/rail rules and legacy scripted movement. No modifications to art/camera/story/save. The neutral hero mesh is .582m wide, so .13m radius is 44.7% of visual width. Use that radius for natural footprint and NPCs; keep structural safety margin .16m. Tag actual natural rock/trunk shapes; never shrink structural objects. Existing solid geometry outside the input path is unchanged.
+- [ ] Test natural versus structural collisions and NPC per-target contact timer. Implement input-only policy; held input passes only same NPC after 0.65sec, reset when release/scene/dialogue.
+- [ ] Test stationary corner assist (max .065m lateral, same validated path and total movement budget, no repeated lateral drift), existing wall slide stays intact. Integrate into app walking only, with every trial through current region walker.
+- [ ] Route policy through existing obstacle index, valley step and lake resident collision, other region natural geometry tags and wrapped indexes; scripted defaults unchanged.
+- [ ] Test actual valley/sluice/porch/field/lake routes and boundary positions, touch and keyboard/landscape behavior. Run all tests, build and browser QA. Report iPhone actual device unverified.

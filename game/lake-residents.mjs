@@ -241,10 +241,11 @@ export function mountLakeResidents(world,height,soft,read=loadModels){
    }else if(!soft)o.scale.y=1+.002*Math.sin(t*(2.1+i*.11)+i*2);
   }
  }
- const blocks=(ax,az,x,z,r=.16)=>{
-  for(const {x:px,z:pz} of positions.values()){
+ const blocks=(ax,az,x,z,r=.16,policy=null)=>{
+  const feet=policy?Math.min(r,policy.footRadius):r;
+  for(const [id,{x:px,z:pz}] of positions){
    const d=(x-px)**2+(z-pz)**2;
-   if(d<(r+.22)**2&&d<=(ax-px)**2+(az-pz)**2)return true;
+   if(d<(feet+.22)**2&&d<=(ax-px)**2+(az-pz)**2&&!policy?.npcContact?.(id))return true;
   }
   return false;
  };

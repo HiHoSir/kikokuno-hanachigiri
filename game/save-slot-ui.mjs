@@ -1,6 +1,6 @@
 import {heroGrowth} from './hero-growth.mjs?v=tsukumo1';
-import {areaCaptionName} from './arrival-caption.mjs?v=tsukumo1';
-import {roomPlotFor} from './room-entrances.mjs?v=tsukumo1';
+import {areaCaptionName} from './arrival-caption.mjs?v=walkAssist1';
+import {roomPlotFor} from './room-entrances.mjs?v=walkAssist1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';
 const writable=row=>['record','suspend'].every(k=>!['unavailable','unsupported'].includes(row[k].status));

@@ -1,5 +1,5 @@
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=localFences1';
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=tsukumo1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=walkAssist1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
@@ -7,28 +7,28 @@ import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClear
 import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settlementArea1';
 import {localSettlementTerrain} from './field-settlement.mjs?v=earthThrough1';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=regionalRock1';
-import {forestLandmarkBlocks} from './forest-region.mjs?v=tsukumo1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=tsukumo1';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=walkAssist1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=walkAssist1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
-import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=localFences1';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=walkAssist1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=earthThrough1';
 import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=earthThrough1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=tsukumo1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=tsukumo1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=walkAssist1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=walkAssist1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=tsukumo1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=tsukumo1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=walkAssist1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=walkAssist1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=localFences1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=walkAssist1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
-import {regionalGroundSample} from './sawane-regional-art.mjs?v=localFences1';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=walkAssist1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=tsukumo1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=walkAssist1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -231,9 +231,9 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
  let west=null,westGroup=null;
  const guardians=mountRoadsideDosojin(scene,soft);mountVillageFieldGate(scene,soft);
  const offshore=mountOffshoreKaisen(scene);
- const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16){
+ const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16,policy=null){
   if(!windWalkable(x,z,r))return true;
-  if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r);}
+  if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r,policy);}
   return false;
  }};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled:stops.setHandled,windTime:wind.time,windAirSnapshot:air.counts,windfield:true,isResolved:()=>true,
@@ -250,8 +250,8 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=tsukumo1';
-import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=localFences1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=walkAssist1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=walkAssist1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
  const edge=WORLD_EAST_LIMIT;
@@ -314,9 +314,9 @@ export function buildConnectedWind(scene,soft,atlas,west){
  }});
  const forestLandscape=mountForestLandscape(scene,props,{atlas,ground:windGroundFloor,convert:loc,unconvert:shift,soft});
  const old=west.obstacles,oldSpawn=west.spawnObstacles;
- function blocks(ox,oz,x,z,r=.16){
-  if(x<edge)return old.blocks(ox,oz,x,z,r);
-  return !continuousWalkable(x,z,r,true,true,true)||old.blocks(ox,oz,x,z,r);
+ function blocks(ox,oz,x,z,r=.16,policy=null){
+  if(x<edge)return old.blocks(ox,oz,x,z,r,policy);
+  return !continuousWalkable(x,z,r,true,true,true)||old.blocks(ox,oz,x,z,r,policy);
  }
  return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);

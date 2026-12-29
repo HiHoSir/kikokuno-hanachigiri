@@ -1,5 +1,5 @@
 import {SAWANE_PARTITION,SAWANE_TREADS,SAWANE_RAISED,sawaneDomaDatum,sawaneSupportLevel} from './sawane-house-layout.mjs?v=sawaneQuality1';
-import {terrain,house,shrine,base,sluiceDeckTop} from './world.mjs?v=sawaneQuality1';
+import {terrain,house,shrine,base,sluiceDeckTop} from './world.mjs?v=walkAssist1';
 import {onSluiceDeck} from './sluice.mjs';
 export function foundation(b,id){
  const isHouse=id==='house',front=b.z+b.d*.5, ex=b.w*.5+(isHouse?.14:.19),ez=b.d*.5+(isHouse?.17:.21);

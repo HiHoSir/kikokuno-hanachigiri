@@ -1,10 +1,10 @@
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
-import {toWorld} from './plans.mjs?v=localFences1';
+import {toWorld} from './plans.mjs?v=walkAssist1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=waterPresence2';
-import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=innCourtyard1';
+import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=walkAssist1';
 import {renderInteriorProp} from '../../interior-props.mjs?v=teaHouseDetail1';
 import {teaHouseRoom} from '../../tea-house-props.mjs?v=teaHouseDetail1';
 import {placeShopSigns} from '../../shop-signs.mjs?v=tsukumo1';

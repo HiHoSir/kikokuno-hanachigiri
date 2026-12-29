@@ -2,25 +2,25 @@ import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=rockPaint1';
-import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=settlementPolish1';
+import {mountNaturalRidges} from './natural-ridges.mjs?v=walkAssist1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=walkAssist1';
+import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=walkAssist1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=localFences1';
-import {addFieldBrook} from './foothill-brook-render.mjs?v=localFences1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {addHanagasumino} from './hanagasumino.mjs?v=walkAssist1';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=walkAssist1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=walkAssist1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
-import {embedDryStone} from './sawane-harmony.mjs?v=sawaneHarmony1';
+import {embedDryStone} from './sawane-harmony.mjs?v=walkAssist1';
 import * as T from './assets/three.mjs';
 import {geometryFor,face,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
+import {inkTreeLibrary} from './ink-world.mjs?v=walkAssist1';
 import {celMaterial} from './toon.mjs';
-import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
-import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=localFences1';
+import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
+import {fieldTerrain,fieldGround,fieldGrid,fieldShore,fieldBrook,FOOTHILL_PASS,FIELD_OVERLOOK,FIELD_RETURN,SHORE_LEVEL} from './northeast-field.mjs?v=walkAssist1';
 
 const C=n=>new T.Color(n), points=()=>({p:[],c:[]});
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -125,7 +125,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  const yAt=(x,z)=>fieldGround(x,z,step);
  function tree(x,z,h,kind,far=false){
   nature.push({kind:kind+(far?'-far':''),x,z,y:yAt(x,z)-.035,angle:hash(x,z)*6.29,sx:h*(.90+.15*hash(z,x)),sy:h,sz:h*.91,tone:.89+.15*hash(x,z+1)});
-  if(!far)solids.push({x,z,rx:h*.045,rz:h*.043});
+  if(!far)solids.push({x,z,rx:h*.045,rz:h*.043,natural:true});
  }
  for(const [x,z,h,k] of [[-15.3,1.25,4.8,'cedar'],[-16.45,6.45,5.6,'pine'],[-12.2,6.8,4.65,'maple'],[-9.9,-.9,5.8,'cedar'],[-6.3,-1.8,5.15,'cedar-lean'],[-3.2,-2.2,4.4,'amber'],[6.4,7.8,4.6,'pine'],[14.2,3.25,6.35,'cedar'],[16.2,-9.4,5.8,'maple'],[21.0,-5.6,5.18,'cedar']])tree(x,z,h,k);
  for(let i=0;i<(soft?74:105);i++){
@@ -168,7 +168,7 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  function rock(x,z,sx,sy,sz,kind){
   const p={kind,x,z,y:yAt(x,z)-.075,sx,sy,sz,angle:hash(x,z)*6.2,tone:.87+.25*hash(z,x)};
   rocks.push(regional?embedDryStone(p,yAt,fieldBrook(x,z).wet):p);
-  if(sx>.37)solids.push({x,z,rx:sx*.68,rz:sz*.68});
+  if(sx>.37)solids.push({x,z,rx:sx*.68,rz:sz*.68,natural:true});
  }
  // Exposed rock shoulders make the arrival cut read as the other end of a pass.
  for(const p of [[-16.0,1.7,1.2,2.05,1.0,'moss'],[-16.0,6.02,1.20,1.63,.84,'bank'],[-16.85,1.03,2.1,3.16,1.55,'bank'],[-16.93,6.85,2.0,2.68,1.63,'moss'],[1.63,9.59,.64,.75,.61,'moss'],[2.31,9.82,.93,.42,.64,'bank'],[11.85,-2.22,.83,1.1,.74,'moss']])rock(...p);

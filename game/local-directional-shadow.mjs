@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {initialYaw} from './view.mjs';
+import {initialYaw} from './view.mjs?v=walkAssist1';
 import {clayLight} from './clay-layout.mjs';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 

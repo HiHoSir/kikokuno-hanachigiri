@@ -1,4 +1,4 @@
-import {regionalClearance} from './sawane-regional-tree.mjs?v=rockPaint1';
+import {regionalClearance} from './sawane-regional-tree.mjs?v=walkAssist1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {inkTexture} from './toon.mjs';

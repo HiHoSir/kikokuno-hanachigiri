@@ -1,7 +1,7 @@
-import {mountShirotae} from '../../tenyo-shirotae.mjs?v=shikigamiRide1';
+import {mountShirotae} from '../../tenyo-shirotae.mjs?v=walkAssist1';
 import {createInteriorPartyTrail,partyCompanionIds} from '../../interior-party.mjs?v=interiorParty1';
-import {toPlan,toWorld} from './plans.mjs?v=localFences1';
-import {blocksResident} from './residents.mjs?v=localFences1';
+import {toPlan,toWorld} from './plans.mjs?v=walkAssist1';
+import {blocksResident} from './residents.mjs?v=walkAssist1';
 
 // New party members register their approved field rig once here. The
 // roster comes from the main game's shared character registry, not room IDs.

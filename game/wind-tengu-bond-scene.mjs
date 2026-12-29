@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {celActor} from './character-cel.mjs';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=windVillage1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 // Paper diamond kite and its bamboo spine, original small prop. Existing children
 // are only mounted during the requested cutaway, never persistent duplicate NPCs.

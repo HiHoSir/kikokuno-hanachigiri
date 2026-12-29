@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {seatedTerrain} from './foundation.mjs?v=sawaneQuality1';
+import {seatedTerrain} from './foundation.mjs?v=walkAssist1';
 
 const tau=Math.PI*2;
 const unit=(i,j)=>{const v=Math.sin(i*81.733+j*14.081)*43758.5453;return v-Math.floor(v);};

@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {mirrorFace} from './opening.mjs?v=valley16';
+import {mirrorFace} from './opening.mjs?v=walkAssist1';
 
 // Fixed world coordinates and occlusion put the light on the bronze, not on the screen.
 export function mirrorTransfer(){

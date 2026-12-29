@@ -1,6 +1,6 @@
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
-import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=inspectReach1';
+import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=walkAssist1';
 // Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
 // Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
 import {ISLAND_GATE} from './hanagasumino-return.mjs?v=inspectReach1';

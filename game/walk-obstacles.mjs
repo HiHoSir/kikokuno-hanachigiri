@@ -13,7 +13,7 @@ export function buildObstacleIndex(bodies){
    }
   }
  }
- return Object.freeze({size:bodies.length,blocks(ax,az,x,z,r=.16){
+ return Object.freeze({size:bodies.length,blocks(ax,az,x,z,r=.16,policy=null){
   // Walking radii fit the pre-indexed .24 margin. A broad sprite may
   // reach a body indexed in an adjacent cell, so query the entire footprint.
   const candidates=r<=.24?(bins.get(key(x,z))??[]):new Set();
@@ -24,12 +24,13 @@ export function buildObstacleIndex(bodies){
      for(const b of bins.get(ix+','+iz)??[])candidates.add(b);
   }
   for(const b of candidates){
+   const soft=!!policy&&b.natural===true,feet=policy&&(soft||b.npcId)?Math.min(r,policy.footRadius??r):r,scale=soft?.92:1;
    const d=(px,pz)=>{
     const xx=px-b.x,zz=pz-b.z;
-    return ((xx*b.c-zz*b.s)/(b.rx+r))**2+((xx*b.s+zz*b.c)/(b.rz+r))**2;
+    return ((xx*b.c-zz*b.s)/(b.rx*scale+feet))**2+((xx*b.s+zz*b.c)/(b.rz*scale+feet))**2;
    };
    const next=d(x,z);
-   if(next<1){const old=d(ax,az);if(old>=1||next<=old)return true;}
+   if(next<1){const old=d(ax,az);if(old>=1||next<=old){if(b.npcId&&policy?.npcContact?.(b.npcId))continue;return true;}}
   }
   return false;
  }});

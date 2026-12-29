@@ -1,4 +1,4 @@
-import {cameraPose,initialYaw} from './view.mjs';
+import {cameraPose,initialYaw} from './view.mjs?v=walkAssist1';
 export const compass=initialYaw;
 export function fixedPose(p,aspect){
  const {eye}=cameraPose(p,compass,aspect,-.035);

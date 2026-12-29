@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
-import {base} from './world.mjs?v=sawaneQuality1';
-import {foundations,surfaceHeight} from './foundation.mjs?v=sawaneQuality1';
+import {base} from './world.mjs?v=walkAssist1';
+import {foundations,surfaceHeight} from './foundation.mjs?v=walkAssist1';
 import {SLUICE} from './sluice.mjs?v=valley17';
 import {TEA} from './valley-tea.mjs?v=sawaneHouse1';
 

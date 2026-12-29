@@ -3,7 +3,7 @@ import {createCanopyForegroundIndex} from './canopy-foreground-index.mjs?v=windW
 import {makeFieldVolume,pickFieldVolume} from './field-tree-volume.mjs?v=rockPaint1';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
-import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=treeUnity1';
+import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=walkAssist1';
 
 export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
  const focus={value:new T.Vector3(1e5,1e5,1e5)},opponent={value:new T.Vector3(1e5,1e5,1e5)},opponentActive={value:0},active={value:0},trees=[];

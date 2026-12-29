@@ -28,7 +28,7 @@ export function applyWalkingLens(camera,shift){
 // Map coordinates, player direction and progression do not select a new lens.
 // Historical arrival/ridge composition remains a caller-mapped, established
 // shot only; new maps call localExplorationPose without these legacy modifiers.
-import {initialYaw} from './view.mjs';
+import {initialYaw} from './view.mjs?v=walkAssist1';
 export const explorationLens=aspect=>aspect<1?Math.min(66,53+(1-aspect)*17):52;
 export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspect),legacy=null){
  const ground=height(hero.x,hero.z),fx=Math.sin(initialYaw),fz=-Math.cos(initialYaw);
@@ -45,9 +45,9 @@ export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspe
 
 // 2026-12-26: approved roadside close view is not a new map/camera rig.
 // Only the physical site proximity blends the two existing shared poses.
-import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=localFences1';
+import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=walkAssist1';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
-import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=tsukumo1';
+import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=walkAssist1';
 import {WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=localFences1';
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};

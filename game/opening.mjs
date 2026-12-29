@@ -1,6 +1,6 @@
-import {fixedPose,compass} from './fixed-view.mjs';
-import {spawn,shrine} from './world.mjs?v=sawaneQuality1';
-import {foundations} from './foundation.mjs?v=sawaneQuality1';
+import {fixedPose,compass} from './fixed-view.mjs?v=walkAssist1';
+import {spawn,shrine} from './world.mjs?v=walkAssist1';
+import {foundations} from './foundation.mjs?v=walkAssist1';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const blend=(a,b,t)=>a.map((n,i)=>mix(n,b[i],t));
