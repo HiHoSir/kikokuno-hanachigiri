@@ -195,9 +195,11 @@ jobs:
         if: matrix.engine == 'webkit'
         env:
           MAP_TEST_URL: http://127.0.0.1:8783/game/
+          WALK_QA_URL: http://127.0.0.1:8784/game/
           QA_SCREENSHOTS: test-results
         run: |
           python3 -m http.server 8783 --directory dist-release > /tmp/porch-server.log 2>&1 &
+          python3 -m http.server 8784 --directory dist > /tmp/porch-qa-server.log 2>&1 &
           node tools/sawane-engawa-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()

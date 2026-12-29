@@ -4,6 +4,9 @@ import {checkpoint} from './party-qa-fixtures.mjs';
 import {SAWANE_ROOM,SAWANE_PRIMARY,SAWANE_VERANDA,SAWANE_PORCH,SAWANE_FRONT} from '../game/sawane-house-layout.mjs';
 import {writeSuspend} from '../game/suspend.mjs';
 const base=process.env.MAP_TEST_URL??'http://127.0.0.1:8975/game/';
+// The untagged CI build is the existing save-fixture entry. The public QA
+// document deliberately isolates saves, so do not point a seeded save at it.
+const qaBase=process.env.WALK_QA_URL??base;
 const browser=await webkit.launch();
 const cases=[{label:'entry',portal:SAWANE_PRIMARY,n:1,viewport:{width:852,height:393}},{label:'veranda',portal:SAWANE_VERANDA,n:2,viewport:{width:393,height:852}},{label:'old-deck',portal:SAWANE_PRIMARY,n:2,viewport:{width:852,height:393},interior:{id:SAWANE_ROOM,x:377,z:535,heading:0}}];
 try {
@@ -13,9 +16,10 @@ try {
   const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await ctx.addInitScript(v=>localStorage.setItem('hanachigiri:story:suspend',v),saved);
   try{
-   const entry=qa?new URL('qa.html',base).href:base;
+   const entry=qa?qaBase:base;
    await page.goto(entry+(qa?'?qa=1&graphics=balanced':'?graphics=balanced'),{timeout:120000,waitUntil:'domcontentloaded'});
    await page.locator('#game[data-ready=true]').waitFor({timeout:120000});
+   if(process.env.WALK_QA_URL)assert.equal(await page.locator('html').getAttribute('data-release-mode'),qa?null:'production','serve the correct release mode');
    await page.locator('#opening-resume').tap({timeout:30000});
    await page.locator('#game[data-zone=valley][data-cinema=done]').waitFor({timeout:90000});
    const ready=page.locator('.lake-room[data-transition=ready][data-in-room]'),view=page.frameLocator('.lake-room__frame').locator(qa?'#view[data-ready=true][data-x][data-z]':'#view[data-ready=true]');
