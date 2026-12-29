@@ -34,20 +34,24 @@ export function shadowReceiverRole(area,obj){
  if(area==='clay'&&/^(cave-solid-rock-|clay-rock-shelf-)/.test(obj.name))return true;
  return obj.name==='earth-broken-terrain'||obj.name==='earth-healed-terrain';
 }
-function bindPaintedGround(obj,light,uniforms,cave){
+function bindPaintedGround(obj,light,uniforms,cave,actorCast=null){
  const m=obj.material;if(!m?.isMeshBasicMaterial)return;
  // Sample the actual light view's packed depth map directly on the original
  // world-space terrain fragment. No separate terrain or screen-space overlay.
  if(cave){const p=obj.geometry.attributes.position,weights=new Float32Array(p.count),point=new T.Vector3();obj.updateWorldMatrix(true,false);for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i).applyMatrix4(obj.matrixWorld);weights[i]=caveShadowWeight(point.x,point.z);}obj.geometry.setAttribute('localCastWeight',new T.BufferAttribute(weights,1));}
  const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
- m.customProgramCacheKey=()=>key+':local-real-shadow-v1:'+Number(cave);
+ m.customProgramCacheKey=()=>key+':local-real-shadow-v1:'+Number(cave)+(actorCast?':actor-trial':'');
  m.onBeforeCompile=function(s,r){
   previous.call(this,s,r);Object.assign(s.uniforms,uniforms);
-  s.vertexShader='uniform mat4 localCastMatrix; varying vec4 vLocalCast;\n'+(cave?'attribute float localCastWeight; varying float vLocalCastWeight;\n':'')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvLocalCast=localCastMatrix*modelMatrix*vec4(transformed,1.0);'+(cave?'vLocalCastWeight=localCastWeight;':''));
+  if(actorCast)Object.assign(s.uniforms,actorCast.uniforms);
+  s.vertexShader='uniform mat4 localCastMatrix; varying vec4 vLocalCast;\n'+(actorCast?actorCast.shader.vertex+'\n':'')+(cave?'attribute float localCastWeight; varying float vLocalCastWeight;\n':'')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvLocalCast=localCastMatrix*modelMatrix*vec4(transformed,1.0);'+(cave?'vLocalCastWeight=localCastWeight;':'')+(actorCast?'\n'+actorCast.shader.assign:''));
+  const staticDark='localCastAmount()*localCastStrength'+(cave?'*vLocalCastWeight':'');
+  const darkness=actorCast?'max('+staticDark+',actorCastAmount()*actorCastStrength)':staticDark;
   s.fragmentShader=`uniform sampler2D localCastDepth;
 uniform float localCastTexel,localCastStrength,localCastReady;
 varying vec4 vLocalCast;
 ${cave?'varying float vLocalCastWeight;':''}
+${actorCast?actorCast.shader.fragment:''}
 float localCastCompare(vec2 uv,float z){
  vec4 d=texture2D(localCastDepth,uv);
  float depth=dot(d,vec4(255./256.,255./65536.,255./16777216.,1./16777216.));
@@ -62,7 +66,7 @@ float localCastAmount(){
  float border=min(min(p.x,1.-p.x),min(p.y,1.-p.y));
  return hit*smoothstep(.0,.045,border);
 }
-`+s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight*=1.-localCastAmount()*localCastStrength${cave?'*vLocalCastWeight':''};\n#include <opaque_fragment>`);
+`+s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight*=1.-${darkness};\n#include <opaque_fragment>`);
  };
  const before=obj.onBeforeRender;
  obj.onBeforeRender=function(...args){
@@ -74,7 +78,8 @@ float localCastAmount(){
 const namesOf=obj=>{const names=[];for(let p=obj;p;p=p.parent)if(p.name)names.push(p.name);return names;};
 // Returns a bounded shadow-map refresh function. The original caster meshes,
 // material alpha tests and poses are used by Three's existing shadow pass.
-export function installLocalDirectionalShadows(scene,area,soft=false){
+export function installLocalDirectionalShadows(scene,area,soft=false,actorTrial=null){
+ const actorCast=area==='field'?actorTrial:null;
  const profile=localShadowProfile(area,soft);if(!profile)return null;
  const light=scene.children.find(n=>n.isDirectionalLight);if(!light)return null;
  const receivers=[],casters=[];scene.traverse(o=>{
@@ -88,8 +93,9 @@ export function installLocalDirectionalShadows(scene,area,soft=false){
  light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.00025;light.shadow.normalBias=.024;light.shadow.intensity=.78;light.shadow.radius=1;
  if(!light.target.parent)scene.add(light.target);
  const uniforms={localCastDepth:{value:null},localCastMatrix:{value:light.shadow.matrix},localCastTexel:{value:1/profile.mapSize},localCastStrength:{value:profile.strength},localCastReady:{value:0}};
+ let actorReceivers=0;
  for(const o of receivers){
-  if(o.material?.isMeshBasicMaterial)bindPaintedGround(o,light,uniforms,area==='clay');
+  if(o.material?.isMeshBasicMaterial){bindPaintedGround(o,light,uniforms,area==='clay',actorCast);if(actorCast)actorReceivers++;}
   else o.receiveShadow=true;
  }
  for(const o of casters){
@@ -99,7 +105,7 @@ export function installLocalDirectionalShadows(scene,area,soft=false){
    installCanopyFacing(m,o.userData.canopyCameraFacing);o.customDepthMaterial=m;
   }
  }
- let last='',lastState='',updates=0;const info={area,casters:casters.length,receivers:receivers.length,updates,mapSize:profile.mapSize,light};scene.userData.localDirectionalShadow=info;
+ let last='',lastState='',updates=0;const info={area,casters:casters.length,receivers:receivers.length,actorReceivers,updates,mapSize:profile.mapSize,light};scene.userData.localDirectionalShadow=info;
  return (hero,state='')=>{
   if(!hero||!Number.isFinite(hero.x)||!Number.isFinite(hero.z))return;
   uniforms.localCastDepth.value=light.shadow.map?.texture??null;uniforms.localCastReady.value=light.shadow.map?1:0;

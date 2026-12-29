@@ -1,6 +1,6 @@
 import {safeExplorationPose,isExplorationEyeClear} from './exploration-camera-clearance.mjs?v=cameraClear1';
 import {createNpcPassage,walkWithAssist,playerObstaclePolicy,playerObstacleIndex} from './player-walk.mjs?v=walkAssist1';
-import {launchMode} from './release-mode.mjs?v=releaseSplit1';
+import {launchMode} from './release-mode.mjs?v=actorShadowTrial1';
 import {FOREST_SITES,FOREST_WARAJI,warajiEncounter} from './forest-region.mjs?v=walkAssist1';
 import {INNER_PORTS,INNER_BOAT_SPEED,innerHullClear,innerPortAt,innerBoatFrame,innerPortTravel,steerInner} from './inner-sea-route.mjs?v=compactVillage2';
 import {VESSELS,canBoardVessel} from './sea-vessel-stage.mjs?v=compactVillage2';
@@ -18,7 +18,9 @@ import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=walk
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=tsukumo1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
-import {installLocalDirectionalShadows,releaseLocalDirectionalShadow} from './local-directional-shadow.mjs?v=foothillLife1';
+import {installLocalDirectionalShadows,releaseLocalDirectionalShadow,localShadowProfile} from './local-directional-shadow.mjs?v=actorShadowTrial1';
+import {createActorDirectionalShadow,actorShadowVertexGLSL,actorShadowVertexAssignGLSL,actorShadowFragmentGLSL} from './actor-directional-shadow.mjs?v=actorShadowTrial1';
+import {createPerformanceHUD} from './performance-hud.mjs?v=actorShadowTrial1';
 import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=foothillLife1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=waterRare2';
 import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=waterRare2';
@@ -73,7 +75,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=waterRare2';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=parameterLabels2';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=waterRare2';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=walkAssist1';
-import {createLakeRooms} from './lake-rooms.mjs?v=waterRare2';
+import {createLakeRooms} from './lake-rooms.mjs?v=actorShadowTrial1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=waterRare2';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=waterRare2';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=waterRare2';
@@ -153,6 +155,20 @@ const graphicsContext=bindGraphicsContext(screen);
 const windPacer=createWorldFramePacer(renderer.isSoftware?null:renderer.getContext());
 if(!renderer.isSoftware){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
 const {params:launchParams,qaEntry}=launchMode(location.search,document.documentElement.dataset.releaseMode);
+// Both are purely visual, opt-in comparison flags. Ordinary gameplay does
+// not allocate a second shadow target or run a diagnostics sampler.
+const performanceEnabled=launchParams.get('perf')==='1';
+const actorShadowEnabled=launchParams.get('actorShadow')==='1';
+let actorShadowRequested=actorShadowEnabled;
+const actorShadowTrial=actorShadowEnabled&&!renderer.isSoftware?createActorDirectionalShadow(localShadowProfile('field')):null;
+if(actorShadowTrial)actorShadowTrial.shader={vertex:actorShadowVertexGLSL,assign:actorShadowVertexAssignGLSL,fragment:actorShadowFragmentGLSL};
+const perfHUD=performanceEnabled?createPerformanceHUD({container:game,renderer,enabled:true,comparison:actorShadowTrial?{
+ enabled:()=>actorShadowRequested,
+ toggle(){actorShadowRequested=!actorShadowRequested;if(!actorShadowRequested)actorShadowTrial.release();delete game.dataset.perfMetrics;}
+}:null}):null;
+if(perfHUD&&renderer.info)renderer.info.autoReset=false;
+perfHUD?.setVisible(false);
+
 const graphicsProfile=launchParams.get('graphics')==='balanced'?'balanced':'standard';
 let drawDpr=renderPixelRatio(devicePixelRatio??1,graphicsProfile);
 renderer.setPixelRatio(drawDpr);renderer.outputColorSpace=T.SRGBColorSpace;const inkPass=renderer.isSoftware?null:makeInkPass(renderer);
@@ -243,7 +259,7 @@ function sceneFor(area,style){
   bindDaylightWater(world);
   if(cameraFacingTrees&&!soft)world.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});
   if(area!=='windfield'&&area!=='bridge-village'&&area!=='east-port'&&world.userData.sawaneRegional)finishRegionalGround(world,area);
-  region.localCastShadow=installLocalDirectionalShadows(world,area,soft);
+  region.localCastShadow=installLocalDirectionalShadows(world,area,soft,area==='field'?actorShadowTrial:null);
   const foliage=[];
   world.traverse(o=>{if(o.userData.updateOccludingCanopy)foliage.push(o.userData.updateOccludingCanopy);});
   if(foliage.length)world.userData.regionalFoliageFocus=foliage;
@@ -759,7 +775,7 @@ function loadRegion(recoverSavedPosition=false){
  const previousScene=scene,previousStage=stage;
  if(zone==='bridge-village'||zone==='east-port'||previousStage?.windVillage)previousStage?.releaseWindChunks?.();
  ({scene,stage}=sceneFor(zone,variant));scene.userData.npcFacingManaged=true;
- if(previousScene!==scene)releaseLocalDirectionalShadow(previousScene);
+ if(previousScene!==scene){releaseLocalDirectionalShadow(previousScene);if(previousScene?.userData?.actorEnvironment==='field')actorShadowTrial?.release();}
  scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,windFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
  stage.setResolved?.(earthResolved);stage.setHandled?.(handled);stage.setWindPermit?.(Boolean(windStoryFlags&4));stage.setInnerVessel?.(innerSail,innerVesselDock,Boolean(windStoryFlags&WIND_FLAGS.bond));
  if(recoverSavedPosition&&(zone==='clay'||zone==='earth'))Object.assign(hero,earthResumePosition(zone,hero,stage.obstacles,earthResolved));
@@ -1623,17 +1639,20 @@ if(exploreDebug){
 if(debugConfig)prepareDebugBattle();
 function frame(now){
  const elapsed=now-prev,dt=Math.min(.133,elapsed/1000);prev=now;
+ if(perfHUD&&renderer.info)renderer.info.reset();
  if(graphicsContext.lost){
+  perfHUD?.setVisible(false);
   updateFieldCompass(zone,false);clear();skirmish?.clock(now,'cinematicPause');sound.silence();game.dataset.graphicsContext='lost';requestAnimationFrame(frame);return;
  }
  if(graphicsContext.takeRestored()){
+  actorShadowTrial?.release();
   windPacer.reset();
   clear();skirmish?.clock(now,'cinematicPause');drawSize=null;resize();delete game.dataset.graphicsContext;
  }
 
- if(lakeRooms.active){sound.silence();partyRig?.resetMotion?.();updateFieldCompass(zone,false);requestAnimationFrame(frame);return;}
- if(earthMovie){updateFieldCompass(zone,false);sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
- if(cinema==='waiting'){updateFieldCompass(zone,false);music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
+ if(lakeRooms.active){sound.silence();perfHUD?.setVisible(false);partyRig?.resetMotion?.();updateFieldCompass(zone,false);requestAnimationFrame(frame);return;}
+ if(earthMovie){perfHUD?.setVisible(false);updateFieldCompass(zone,false);sound.silence();playEarthRepair(dt,now);requestAnimationFrame(frame);return;}
+ if(cinema==='waiting'){perfHUD?.setVisible(false);if(actorShadowTrial?.uniforms.actorCastDepth.value)actorShadowTrial.release();updateFieldCompass(zone,false);music.select(sceneMusic(cinema,false,zone));renderTitle(now,dt);requestAnimationFrame(frame);return;}
  updateConnection(now,dt);
  if(earthCutaway?.ringAge!=null&&talk&&!earthSceneFade&&!document.hidden){earthCutaway.ringAge+=dt;if(earthCutaway.ringAge>=EARTH_BELL_RING_SECONDS){earthCutaway.ringAge=null;closeDialog();}}
  updateEarthSceneFade(dt);
@@ -2095,6 +2114,12 @@ function frame(now){
  updateNpcFacing(scene,display,talk?.npcId,dt,reduce);
  if(frameProbe&&stage.roadFacingSnapshot)game.dataset.roadFacing=JSON.stringify(stage.roadFacingSnapshot());else if(frameProbe)delete game.dataset.roadFacing;
  stage.localCastShadow?.(hero,String(earthResolved));
+ if(actorShadowTrial){
+  const on=actorShadowRequested&&zone==='field'&&cinema==='off'&&!skirmish&&!battleLoading&&!connection&&!boatFrame&&scene.userData.localDirectionalShadow?.actorReceivers>0&&hero3d?.root.visible;
+  if(on)actorShadowTrial.update(renderer,[hero3d.root,partyRig?.root].filter(Boolean),hero3d.root.position,now);
+  else actorShadowTrial.uniforms.actorCastReady.value=0;
+  if(frameProbe)game.dataset.actorShadow=JSON.stringify({...actorShadowTrial.info,ready:!!actorShadowTrial.uniforms.actorCastReady.value});
+ }
  if(frameProbe){const q=scene.userData.localDirectionalShadow;game.dataset.localShadow=q?JSON.stringify({area:q.area,casters:q.casters,receivers:q.receivers,updates:q.updates,map:!!q.light.shadow.map,matrixValid:q.light.shadow.matrix.elements.every(Number.isFinite),mapSize:q.mapSize}):'off';}
  const windAmbience=zone==='world'&&inWindRegion(hero);
  sound.update(windAmbience?toWindAtlas(listen):listen,viewYaw,opened,sceneClock,windAmbience?'windfield':zone,skirmish ? .18:1);
@@ -2129,7 +2154,19 @@ function frame(now){
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=viewYaw.toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  const paceWind=(zone==='windfield'||zone==='world'&&inWindRegion(hero))&&!skirmish;if(!paceWind)windPacer.reset();
- if(!paceWind||windPacer.ready()){if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);if(paceWind){windPacer.submitted();if(frameProbe)game.dataset.windDrawn=String((Number(game.dataset.windDrawn)||0)+1);}}
+ const drawn=!paceWind||windPacer.ready();
+ if(drawn){if(variant==='ink'&&inkPass)inkPass(scene,cam);else renderer.render(scene,cam);if(paceWind){windPacer.submitted();if(frameProbe)game.dataset.windDrawn=String((Number(game.dataset.windDrawn)||0)+1);}}
+ if(perfHUD){
+  perfHUD.setVisible(cinema==='off'&&!lakeRooms.active);
+  const targets=[],staticTarget=scene.userData.localDirectionalShadow?.light?.shadow?.map,actorImage=actorShadowTrial?.uniforms.actorCastDepth.value?.image;
+  // RGBA8 color (4 B) + a conservatively 32-bit depth attachment (4 B).
+  // This describes shadow targets only, not device/GPU total usage.
+  if(staticTarget)targets.push({kind:'scenery',width:staticTarget.width,height:staticTarget.height,bytesPerPixel:staticTarget.depthBuffer?8:4});
+  if(actorImage?.width&&actorImage?.height)targets.push({kind:'actors',width:actorImage.width,height:actorImage.height,bytesPerPixel:8});
+  const measured=perfHUD.sample(now,{drawn,actorShadowActive:!!actorShadowTrial?.uniforms.actorCastReady.value,shadowTargets:renderer.isSoftware?null:targets});
+  if(measured)game.dataset.perfMetrics=JSON.stringify(measured);
+ }
+
  // Protect current party positions using the existing shared screen-space
  // subject projection. This does not alter either pose or the battle camera.
  if(brushFrame?.storm){

@@ -52,3 +52,11 @@ test('a public-only build can disable even the separate QA entry at build time',
   assert.match(await readFile(join(pure,'game/index.html'),'utf8'),/data-release-mode="production"/);
  }finally{await rm(pure,{recursive:true,force:true});}
 });
+test('production allows opt-in visual actor-shadow and performance trials without enabling QA or saving settings',async()=>{
+ const {launchMode}=await import('../game/release-mode.mjs');
+ const prod=launchMode('?perf=1&actorShadow=1&qa=1&debug=1&exploreDebug=1','production');
+ assert.equal(prod.qaEntry,false);
+ assert.deepEqual(Object.fromEntries(prod.params),{perf:'1',actorShadow:'1'});
+ assert.deepEqual(Object.fromEntries(launchMode('?perf=2&actorShadow=0&qa=1','production').params),{});
+ assert.deepEqual(Object.fromEntries(launchMode('?v=ordinary','production').params),{v:'ordinary'});
+});

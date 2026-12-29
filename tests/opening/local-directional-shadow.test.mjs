@@ -61,3 +61,21 @@ test('foothill uses the village shadow rig for original terrain, trees, rock and
  update({x:-6,z:6});assert.equal(light.shadow.needsUpdate,true);
  assert.equal(localShadowProfile('field',true),null);
 });
+test('actor-only shadow trial binds to field terrain only, sharing existing static map and selecting max darkness',()=>{
+ const make=(area,actor)=>{
+  const scene=new T.Scene(),light=new T.DirectionalLight(),ground=new T.Mesh(new T.PlaneGeometry(5,5),new T.MeshBasicMaterial()),tree=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());
+  ground.userData.surface=true;tree.name=area==='field'?'mainland-woodland-cedars':'lakeside-cottages';scene.add(light,ground,tree);
+  const original=ground.geometry,update=installLocalDirectionalShadows(scene,area,false,actor);
+  assert.ok(update);assert.equal(original,ground.geometry);
+  const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>'};
+  ground.material.onBeforeCompile(shader);
+  return {shader,info:scene.userData.localDirectionalShadow,light};
+ };
+ const actor={uniforms:{actorCastReady:{value:0},actorCastStrength:{value:.4}},shader:{vertex:'uniform mat4 actorCastMatrix;',assign:'// actor projection',fragment:'float actorCastAmount(){return 1.;}'}};
+ const off=make('field',null),on=make('field',actor),lake=make('lake',actor);
+ assert.equal(off.info.actorReceivers,0);assert.equal(lake.info.actorReceivers,0);
+ assert.equal(on.info.actorReceivers,1);assert.equal(on.shader.uniforms.actorCastReady,actor.uniforms.actorCastReady);
+ assert.match(on.shader.vertexShader,/actor projection/);assert.match(on.shader.fragmentShader,/max\(localCastAmount\(\)\*localCastStrength,actorCastAmount\(\)\*actorCastStrength\)/);
+ assert.doesNotMatch(off.shader.fragmentShader,/actorCastAmount/);assert.doesNotMatch(lake.shader.fragmentShader,/actorCastAmount/);
+ assert.equal(on.light.shadow.autoUpdate,false);assert.equal(on.info.casters,off.info.casters);
+});

@@ -206,6 +206,8 @@ jobs:
         run: |
           python3 -m http.server 8786 --directory dist-release > /tmp/rare-mirror-server.log 2>&1 &
           node tools/foothill-mirror-browser-smoke.mjs
+          node tools/actor-shadow-browser-smoke.mjs
+          if [ "$WALK_ENGINE" = chromium ]; then node tools/actor-shadow-projection-browser-smoke.mjs; fi
       - name: Rear walkways preserve exploration camera and hero visibility
         env:
           WALK_ENGINE: ${{ matrix.engine }}
