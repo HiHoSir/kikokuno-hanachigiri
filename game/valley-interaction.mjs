@@ -1,7 +1,7 @@
 import {markedReach,markerNear} from './interaction-range.mjs?v=inspectReach1';
 import {foundations} from './foundation.mjs?v=walkAssist1';
 import {SLUICE} from './sluice.mjs?v=valley17';
-import {TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=sawaneHouse1';
+import {TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=oldRoadHint1';
 import {sites,canWalk,terrain,step} from './world.mjs?v=walkAssist1';
 import {gardenInspection} from './sawane-garden.mjs?v=sawaneGarden1';
 

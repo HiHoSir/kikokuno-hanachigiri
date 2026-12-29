@@ -6,7 +6,7 @@ import {renderPixelRatio} from './ink-style.mjs';
 import {loadMaterials} from './materials.mjs';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=flowerStorm2';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=oldRoadHint1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=walkAssist1';
 import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=walkAssist1';

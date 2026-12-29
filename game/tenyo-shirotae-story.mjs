@@ -1,6 +1,6 @@
 // Existing shrine-study reunion character. Its later formal recruitment is
 // intentionally not a present-day event; unlocking it requires a story beat.
-import {TALK_RADIUS} from './valley-interaction.mjs?v=walkAssist1';
+import {TALK_RADIUS} from './valley-interaction.mjs?v=oldRoadHint1';
 import {castLayout} from './runtime/shrine-study/cast-layout.mjs?v=sanctum1';
 const original=castLayout.find(p=>p.id==='shirotae');
 // Same place in the shallows as the trial, with a small side offset so the

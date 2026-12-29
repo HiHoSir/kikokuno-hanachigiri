@@ -34,3 +34,24 @@ test('grandmother repeats the clue after tea and gives the exit direction after 
  assert.match(teaBeat('host','heard').dialogue.map(x=>x[1]).join(''),/庭先.*苔.*石/);
  assert.match(teaBeat('host','examined').dialogue.map(x=>x[1]).join(''),/山道.*鏡.*手前/);
 });
+
+test('the old road is hinted naturally after the trail-stone clue in both tea and repeat conversations',async()=>{
+ const {rubySegments,plainText}=await import('../../game/furigana.mjs');
+ const direction='山道へ出るなら、祠の鏡まで戻らず、手前で枝分かれする小径を行くといい。';
+ for(const [id,state,next] of [['tea','invited','heard'],['host','heard','heard']]){
+  const {next:actualNext,dialogue}=teaBeat(id,state);
+  assert.equal(actualNext,next);
+  const stone=dialogue.findIndex(([,line])=>/庭先.*苔.*石/.test(line));
+  const clue=dialogue.findIndex(([speaker,line])=>speaker==='おばあさん'&&line===direction);
+  const warning=dialogue.findIndex(([,line])=>line.includes('蛙'));
+  assert.ok(stone>=0&&clue>stone&&warning>clue,'one soft direction after the stone and before the existing warning');
+  assert.equal(dialogue.filter(([,line])=>line.includes(direction)).length,1);
+  const parts=rubySegments(direction);
+  assert.equal(plainText(parts),direction);
+  assert.ok(parts.every(([word,reading])=>!/\p{Script=Han}/u.test(word)||reading),JSON.stringify(parts));
+  assert.equal(parts.map(([word,reading])=>reading||word).join(''),'やまみちへでるなら、ほこらのかがみまでもどらず、てまえでえだわかれするこみちをいくといい。');
+ }
+ const examined=teaBeat('host','examined').dialogue.find(([,line])=>line.includes(direction))[1];
+ assert.ok(rubySegments(examined).map(([word,reading])=>reading||word).join('').endsWith('やまみちへでるなら、ほこらのかがみまでもどらず、てまえでえだわかれするこみちをいくといい。'));
+ for(const state of ['ready','invited'])assert.ok(!teaBeat('host',state).dialogue.some(([,line])=>line.includes(direction)));
+});

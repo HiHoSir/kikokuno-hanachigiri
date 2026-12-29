@@ -1,4 +1,4 @@
-import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=walkAssist1';
+import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=oldRoadHint1';
 import {toContinuousWorld} from './wind-field-model.mjs?v=walkAssist1';
 import {DEBUG_ZONES} from './debug-battle.mjs?v=tsukumo1';
 import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=cameraClear1';

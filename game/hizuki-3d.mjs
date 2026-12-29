@@ -3,7 +3,7 @@ import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
 import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=flowerStorm2';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
-import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=valley21';
+import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=oldRoadHint1';
 // Keep one color mesh in scene space and interpolate the original C2 poses.
 // C2 geometry shares one topology across all three clips: no directional PNGs.
 import * as T from './assets/three.mjs';

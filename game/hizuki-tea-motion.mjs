@@ -1,4 +1,4 @@
-import {TEA_SEAT} from './valley-tea.mjs?v=valley20';
+import {TEA_SEAT} from './valley-tea.mjs?v=oldRoadHint1';
 export const TEA_TIMING=Object.freeze({approach:.48,duration:TEA_SEAT.duration});
 export function decodeTeaMotion(buffer,expected){
  const d=new DataView(buffer), points=d.getUint32(4,true),count=d.getUint16(8,true),bits=d.getUint16(10,true);
