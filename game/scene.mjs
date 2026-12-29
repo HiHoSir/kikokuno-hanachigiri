@@ -6,7 +6,7 @@ import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {fixedPose} from './fixed-view.mjs';
-import {VALLEY_RETURN} from './northeast-field.mjs?v=frontageFix1';
+import {VALLEY_RETURN} from './northeast-field.mjs?v=regionalRock1';
 import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=inspectReach1';
 import {spawn} from './world.mjs?v=sawaneQuality1';
 import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';

@@ -1,22 +1,18 @@
-import {marineCoastPaint} from './marine-coast.mjs?v=compactVillage2';
+import {marineCoastPaint} from './marine-coast.mjs?v=regionalRock1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=settlementArea1';
 import {contactShadeIndex} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=cliffPass1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
-import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=frontageFix1';
-import {geography,SEA,RETURN_FARM} from './overland.mjs?v=settlementArea1';
+import {regionalGroundNoise,regionalSlope,regionalRockInputs} from './regional-bedrock.mjs?v=regionalRock1';
+import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=regionalRock1';
+import {geography,SEA,RETURN_FARM} from './overland.mjs?v=regionalRock1';
 import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=frontageFix1';
 
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mask=(value,lo,hi,noise)=>1-ramp(lo,hi,value+noise);
 const mix=(a,b,t)=>a+(b-a)*t;
-const lattice=(i,j)=>{const q=Math.sin(i*74.81+j*117.73)*43758.5453;return q-Math.floor(q);};
-function grain(x,z){
- const i=Math.floor(x),j=Math.floor(z),u=ramp(0,1,x-i),v=ramp(0,1,z-j);
- return mix(mix(lattice(i,j),lattice(i+1,j),u),mix(lattice(i,j+1),lattice(i+1,j+1),u),v);
-}
 const profiles={
  field:{read:fieldTerrain,water:SHORE_LEVEL,colors:[0x84974e,0xa0a55a,0x6a8054,0x67827a,0xc4a46f,0xd1b180,0x8f835f,0x777969],width:1},
  world:{read:(x,z)=>geography(x,z,false,true),water:SEA,colors:[0x82954f,0x9aa865,0x6a8156,0x678278,0xc4a66f,0xd2b47e,0x9b8b67,0x7a7d6d],width:2.1},
@@ -41,26 +37,21 @@ function weights(area,p,noise){
 }
 
 export function regionalGroundSample(area,x,z,shade=1){
- const {read,water,colors,width}=profiles[area],t=read(x,z),w=.58*width;
- const dx=(read(x+w,z).y-read(x-w,z).y)/(2*w),dz=(read(x,z+w).y-read(x,z-w).y)/(2*w);
- const hills=ramp(.05,1.26,Math.hypot(dx,dz))*.44+ramp(1.6*width,10.5*width,t.y-water)*.43;
- const wash=.71*grain(x*.62/width,z*.68/width)+.29*grain(x*1.63/width+z*.16,z*1.37/width);
- const fine=grain(x*3.2/width,z*3.1/width),noise=((wash-.5)*.32+(fine-.5)*.08)*Math.sqrt(width);
+ const {read,water,colors,width}=profiles[area],t=read(x,z);
+ const {dx,dz,slope:grade}=regionalSlope(area,read,x,z);
+ const hills=ramp(.05,1.26,grade)*.44+ramp(1.6*width,10.5*width,t.y-water)*.43;
+ const {wash,fine,noise}=regionalGroundNoise(area,x,z);
  let {path,wet,brook,rock}=weights(area,t,noise);const damp=Math.max(wet,brook*.92);
  let ground,protectedLand=0,roadDist=Infinity,shoreDist=Infinity;
  if(area==='field'){
   const road=Math.max((1-t.pass.taper)*mask(t.road,.64,1.34,noise),t.pass.dust*.78);
   const track=mask(t.lookout,.33,.83,noise);
   path=Math.max(road,track*.64);
-  roadDist=Math.min(t.road,t.lookout);shoreDist=t.shore;protectedLand=t.brook.wet||t.shore<=0?1:0;
+  const geo=regionalRockInputs(area,t,grade,noise);roadDist=geo.road;shoreDist=geo.shore;protectedLand=geo.protectedLand;
   ground=forestSurface({density:.72+.28*ramp(1.0,4.2,t.hill),road,track,protectedLand:t.brook.wet||t.shore<=1.15?1:0,moisture:t.brook.active?1-ramp(.35,3.3,t.brook.distance-t.brook.width):0});
-  // Existing dense woodland keeps its soil/understory on moderate slopes;
-  // only genuinely steep exposed rock and coastal cuts shed that cover.
-  const rooted=ground.forest*(1-ramp(.60,1.02,Math.hypot(dx,dz)))*ramp(1.4,4,t.shore);
-  protectedLand=Math.max(protectedLand,rooted);
  }else if(area==='world'){
   const farm=[RETURN_FARM.house,...RETURN_FARM.paddies].some(q=>Math.abs(x-q.x)<q.w*.5+.45&&Math.abs(z-q.z)<q.d*.5+.45);
-  roadDist=Math.min(t.road,t.east,t.side);shoreDist=Math.min(t.s,t.l);protectedLand=farm||t.s<0||t.l<0||t.crack>.12?1:0;
+  const geo=regionalRockInputs(area,t,grade,noise,farm);roadDist=geo.road;shoreDist=geo.shore;protectedLand=geo.protectedLand;
   ground=forestSurface({density:.24+.76*ramp(1.6,4.3,Math.max(t.hills,t.ridge,t.foothill)),road:path,protectedLand:farm||t.s<1.6||t.l<1.25||t.crack>.12||t.mineRise>1.8?1:rock*.35,moisture:1-ramp(1.5,5.0,Math.min(t.s,t.l))});
  }else{
   roadDist=Math.min(t.road,t.detour,t.access,t.oldTrail);shoreDist=t.edge;

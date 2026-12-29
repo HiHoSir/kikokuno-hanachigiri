@@ -3,7 +3,7 @@
 // Fine relief, plants, roads, settlements and walkable unlocks are later work.
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import {coastAt,UNIT,WORLD_WIDTH,WORLD_HEIGHT} from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {SEA} from './overland.mjs?v=settlementArea1';
+import {SEA} from './overland.mjs?v=regionalRock1';
 export const OUTLINE_ISLANDS=Object.freeze(Object.keys(COASTS).filter(id=>id!=='west'&&id!=='wind').map(id=>{
  const pts=COASTS[id].map(([x,z])=>[x*UNIT,z*UNIT]);
  return Object.freeze({id,minX:Math.min(...pts.map(p=>p[0])),maxX:Math.max(...pts.map(p=>p[0])),minZ:Math.min(...pts.map(p=>p[1])),maxZ:Math.max(...pts.map(p=>p[1]))});

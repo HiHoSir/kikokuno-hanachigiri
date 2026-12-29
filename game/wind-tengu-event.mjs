@@ -1,4 +1,4 @@
-import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=settlementArea1';
+import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=regionalRock1';
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 const dx=WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,dz=WIND_BRIDGE.b.z-WIND_BRIDGE.a.z;
 export const WIND_BRIDGE_LENGTH=Math.hypot(dx,dz),WIND_TENGU='wind-tengu',WIND_TENGU_TRIGGER=WIND_BRIDGE_LENGTH*.42;

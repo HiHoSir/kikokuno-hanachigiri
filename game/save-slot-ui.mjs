@@ -1,5 +1,5 @@
 import {heroGrowth} from './hero-growth.mjs?v=settlementArea1';
-import {areaCaptionName} from './arrival-caption.mjs?v=settlementArea1';
+import {areaCaptionName} from './arrival-caption.mjs?v=regionalRock1';
 import {roomPlotFor} from './room-entrances.mjs?v=settlementArea1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';

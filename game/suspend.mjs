@@ -4,8 +4,8 @@ import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=set
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=bridgeVillageSeparate1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=settlementArea1';
 import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=settlementArea1';
-import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=settlementArea1';
-import {restorePreservedField} from './preserved-field-save.mjs?v=settlementArea1';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=regionalRock1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=regionalRock1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,CLAY_START} from './earth-journey.mjs?v=settlementArea1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=inspectReach1';
@@ -16,8 +16,8 @@ import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=settlementArea1';
 import {MAX_MONEY} from './lake-economy.mjs?v=gearExplore1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=settlementArea1';
 import {canWalk} from './world.mjs?v=sawaneQuality1';
-import {fieldWalkable} from './northeast-field.mjs?v=frontageFix1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=settlementArea1';
+import {fieldWalkable} from './northeast-field.mjs?v=regionalRock1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=regionalRock1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=frontageFix1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
@@ -116,7 +116,9 @@ function validate(record,restore=false,garden=false){
   if(!walkable(x,z)){x=CLAY_START.x;z=CLAY_START.z;}
  }
  if(!walkable(x,z)){
-  if(!restore||zone!=='field'||combatVitals!==undefined||!fieldWalkable(x,z,.16,false))return null;
+  const oldRock=zone==='field'&&fieldWalkable(x,z,.16,true,true);
+  const oldBrook=zone==='field'&&combatVitals===undefined&&fieldWalkable(x,z,.16,false,true);
+  if(!restore||(!oldRock&&!oldBrook))return null;
   const oldX=x,oldZ=z;
   for(let d=.10;d<=2.5&&!walkable(x,z);d+=.10){
    for(let i=0;i<16;i++){

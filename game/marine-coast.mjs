@@ -14,15 +14,26 @@ export function marineSector(x,z,slope=0){
 }
 export const marinePlantAllowed=(x,z,shore)=>shore>marineSector(x,z).width+.38;
 const dry=C(0xd9bc8b),damp=C(0xb69870),slate=C(0x8b8880),warmRock=C(0x9e9582),wetRock=C(0x61766a);
+// Exact coastal rock-paint weight; feet use this together with actual
+// terrain slope so flat rocky beaches do not become invisible cliffs.
+export function marinePaintWeights(t,slope){
+ if(t.kind==='lake'||t.kind==='river'||t.kind==='ice'||t.shore>7.0)return {exposed:0,rock:0};
+ const sector=marineSector(t.x,t.z,slope);
+ const exposed=t.reefFeature?1:1-ramp(sector.width*.70,sector.width+.35,t.shore);
+ const rock=t.reefFeature?1:t.kind==='sea'&&t.y<=MARINE_LEVEL?0:sector.rock*ramp(1.05,2.25,t.road??Infinity);
+ return {sector,exposed,rock};
+}
+export function marinePaintRock(t,slope,baseRock=0){
+ const {exposed,rock}=marinePaintWeights(t,slope);
+ return exposed<.001?baseRock:mix(baseRock,rock,exposed);
+}
 export function marineCoastPaint(t,dx,dz,base){
- if(t.kind==='lake'||t.kind==='river'||t.kind==='ice'||t.shore>7.0)return base;
- const {x,z,shore,y}=t,sector=marineSector(x,z,Math.hypot(dx,dz));
+ const {sector,exposed,rock}=marinePaintWeights(t,Math.hypot(dx,dz));
+ if(exposed<.001)return base;
+ const {x,z,y}=t;
  // Real depth, rather than geometry-edge distance alone, defines wet sand.
  const wet=1-ramp(.015,.54,y-MARINE_LEVEL);
  const variation=.5+.5*Math.sin(x*.92+z*.73)*Math.cos(z*1.17-x*.48);
- const exposed=t.reefFeature?1:1-ramp(sector.width*.70,sector.width+.35,shore);
- if(exposed<.001)return base;
- const rock=t.reefFeature?1:t.kind==='sea'&&y<=MARINE_LEVEL?0:sector.rock*ramp(1.05,2.25,t.road??Infinity);
  const sand=dry.clone().lerp(damp,wet*.86).multiplyScalar(.94+.12*variation);
  const stone=slate.clone().lerp(warmRock,.22+.52*sector.strata).lerp(wetRock,wet*.58).multiplyScalar(.88+.22*variation);
  return {color:base.color.clone().lerp(sand.lerp(stone,rock),exposed),soil:Math.max(base.soil??0,exposed),

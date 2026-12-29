@@ -1,4 +1,4 @@
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=settlementArea1';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=regionalRock1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';

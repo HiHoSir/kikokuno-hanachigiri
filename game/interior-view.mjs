@@ -1,4 +1,4 @@
-import {localExplorationPose} from './walking-camera.mjs?v=settlementArea1';
+import {localExplorationPose} from './walking-camera.mjs?v=regionalRock1';
 import {relativeMotion,initialYaw} from './view.mjs';
 // The playable interior uses exactly the shared village camera and input
 // basis. The archival overview study remains available outside the story.

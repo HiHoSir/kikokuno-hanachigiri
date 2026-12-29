@@ -1,3 +1,4 @@
+import {regionalRockMetrics,dryRegionalBeach} from './regional-bedrock.mjs?v=regionalRock1';
 import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
 import {enterLake,returnFromLake} from './lakeside.mjs?v=frontageFix1';
@@ -61,12 +62,17 @@ export function fieldGround(x,z,cell=.58){
  const a=fieldTerrain(xx,zz).y,c=fieldTerrain(xx+cell,zz+cell).y;
  return u>=v?a*(1-u)+fieldTerrain(xx+cell,zz).y*(u-v)+c*v:a*(1-v)+fieldTerrain(xx,zz+cell).y*(v-u)+c*u;
 }
-export function fieldWalkable(x,z,r=.16,withBrook=true){
+export function fieldWalkable(x,z,r=.16,withBrook=true,beforeRock=false){
  const b=FIELD_BOUNDS;
  if(x<b.w+r||x>b.e-r||z<b.n+r||z>b.s-r)return false;
  for(const [a,k] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
-  const {type,brook}=fieldTerrain(x+a,z+k);if(withBrook&&brook.wet&&!brook.shallow)return false;
-  if(type==='sea'||type==='shore'||type==='slope')return false;
+  const X=x+a,Z=z+k,t=fieldTerrain(X,Z),{type,brook}=t;if(withBrook&&brook.wet&&!brook.shallow)return false;
+  if(type==='sea'||type==='slope')return false;
+  if(beforeRock){if(type==='shore')return false;continue;}
+  // Protect the existing ford; exposed mountain surfaces are terrain-owned.
+  if(brook.wet||type!=='shore'&&Math.min(t.road,t.lookout)<=1.05)continue;
+  const q=regionalRockMetrics('field',fieldTerrain,X,Z,t);
+  if(q.blocked||type==='shore'&&!dryRegionalBeach(t.shore,t.y,SHORE_LEVEL,q.slope))return false;
  }
  return true;
 }

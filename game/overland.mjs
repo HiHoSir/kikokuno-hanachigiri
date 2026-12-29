@@ -1,6 +1,8 @@
+import {regionalRockMetrics,dryRegionalBeach} from './regional-bedrock.mjs?v=regionalRock1';
 import {LAKE_FIELD_SITE,WEST_FIELD_SETTLEMENT_SITES,fieldSettlementOccupied,fieldSettlementFence,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=settlementArea1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=settlementArea1';
-import {marineTerrain} from './marine-coast.mjs?v=compactVillage2';
+import {ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
+import {marineTerrain,marinePaintRock} from './marine-coast.mjs?v=regionalRock1';
 import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
 import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=frontageFix1';
@@ -110,12 +112,19 @@ export function overlandFloor(x,z,d,restored=false){
  const u=(x-a)/d,v=(z-b)/d,A=geography(a,b,false,restored).y,C=geography(a+d,b+d,false,restored).y;
  return u>=v?A*(1-u)+geography(a+d,b,false,restored).y*(u-v)+C*v:A*(1-v)+geography(a,b+d,false,restored).y*(v-u)+C*u;
 }
-function baseOverlandWalkable(x,z,r=.16,legacy=false,restored=false){
+function baseOverlandWalkable(x,z,r=.16,legacy=false,restored=false,beforeRock=false){
  if(x<-25+r||x>(legacy?31:WORLD_EAST_LIMIT)-r||z<-29+r||z>21-r)return false;
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const X=x+a,Z=z+b,t=geography(X,Z,legacy,restored);
   if(!legacy&&!restored&&(X>worldCrackCenter(Z)||worldCrackDist(X,Z)<.65))return false;
-  if(t.s<1.8||t.tidePool||t.l<.6||t.mineRise>1.6||t.ridge>2.35||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
+  if(t.tidePool||t.l<.6||t.mineRise>1.6||t.ridge>2.35||t.hills>3.8&&Math.min(t.road,t.side,t.east)>2.4)return false;
+  if(legacy||beforeRock){if(t.s<1.8)return false;continue;}
+  if(t.s<=.20||t.y<=SEA+.16||t.reefFeature)return false;
+  if(t.s>=1.8&&Math.min(t.road,t.east,t.side)<=1.05)continue;
+  const farm=farmBenches.some(q=>Math.abs(X-q.x)<q.w*.5+.45&&Math.abs(Z-q.z)<q.d*.5+.45);
+  const q=regionalRockMetrics('world',(x,z)=>geography(x,z,false,restored),X,Z,t,farm);
+  const paint=marinePaintRock({x:X+WEST_REGION_OFFSET.x,z:Z+WEST_REGION_OFFSET.z,shore:t.s,y:t.y,kind:'land',reefFeature:t.reefFeature,road:Math.min(t.road,t.east,t.side)},q.slope,q.rock);
+  if(q.blocked||q.slope>.7&&paint>=ROCK_FACE_BLOCK_THRESHOLD||t.s<1.8&&!dryRegionalBeach(t.s,t.y,SEA,q.slope))return false;
  }
  return true;
 }
@@ -137,6 +146,14 @@ export function restoreOverlandPosition(x,z,crossed,restored=false){
   if(safe)return safe;
  }
 
+ // Old valid positions newly covered by exposed terrain recover locally.
+ if((!far||crossed)&&baseOverlandWalkable(x,z,.16,false,restored,true)
+   &&!WEST_FIELD_SETTLEMENT_SITES.some(s=>fieldSettlementOccupied(s,{x,z},.16)||fieldSettlementFence(s,{x,z},.16))){
+  for(let d=.10;d<=3;d+=.10)for(let i=0;i<24;i++){
+   const a=i*Math.PI/12,xx=x+d*Math.cos(a),zz=z+d*Math.sin(a);
+   if(isFarRegion(xx,zz)===far&&overlandWalkable(xx,zz,.16,false,restored))return {x:xx,z:zz};
+  }
+ }
  if(crossed&&!restored&&x>worldCrackCenter(z)-worldCrackHalf(z)-.65&&x<WORLD_EAST_LIMIT&&z>=-29&&z<=21)return {x:48.5,z:-8.05};
  // A save may occupy the former north gate's now undressed side spur.
  // Recover only its previously graded narrow corridor, not unrelated land.
