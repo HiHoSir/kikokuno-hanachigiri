@@ -6,7 +6,7 @@ import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=rockPaint1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=rockPaint1';
 import {fixedPose} from './fixed-view.mjs';
-import {VALLEY_RETURN} from './northeast-field.mjs?v=regionalRock1';
+import {VALLEY_RETURN} from './northeast-field.mjs?v=localFences1';
 import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=inspectReach1';
 import {spawn} from './world.mjs?v=sawaneQuality1';
 import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';
@@ -40,7 +40,7 @@ import {createElderLifeMotion,planElderWalk,sampleElderWalk,sampleElderInspect,s
 import {mountSawaneHarvest,SAWANE_BASKET} from './sawane-harvest.mjs?v=sawaneLife1';
 import {elderGaze} from './elders.mjs?v=rockPaint1';
 import {cast,toonCast,placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
-import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=sawaneEngawa1';
+import {buildFarmhouse,buildMirrorShrine} from './architecture.mjs?v=localFences1';
 import {celMaterial,inkTexture} from './toon.mjs';
 import {surface,tone} from './materials.mjs?v=naturalForest1';
 let seed=818, rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

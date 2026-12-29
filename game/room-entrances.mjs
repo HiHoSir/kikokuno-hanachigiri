@@ -4,8 +4,8 @@ import {EAST_PORT} from './east-port-layout.mjs?v=earthThrough1';
 // Existing village poses are data, not new camera or interaction modes.
 import {BRIDGE_VILLAGE} from './wind-village-layout.mjs?v=frontageFix1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
-import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=frontageFix1';
-import {EARTH_HOUSES,WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthThrough1';
+import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=localFences1';
+import {EARTH_HOUSES,WEST_REGION_OFFSET} from './earth-journey.mjs?v=localFences1';
 import {WIND_STOPS} from './wind-road-stops.mjs?v=gearExplore1';
 
 const roomTemplates=Object.freeze({'bridge-keeper-home':'home','bridge-home-a':'cedar-home','bridge-home-b':'plaster-home','bridge-inn':'inn','bridge-gear-shop':'gear','bridge-tool-shop':'tea'});

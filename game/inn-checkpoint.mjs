@@ -1,6 +1,6 @@
-import {roomExteriorPoint} from './room-entrances.mjs?v=earthThrough1';
-import {EARTH_HOUSES} from './earth-journey.mjs?v=earthThrough1';
-import {LAKE_PLOTS} from './lakeside.mjs?v=frontageFix1';
+import {roomExteriorPoint} from './room-entrances.mjs?v=localFences1';
+import {EARTH_HOUSES} from './earth-journey.mjs?v=localFences1';
+import {LAKE_PLOTS} from './lakeside.mjs?v=localFences1';
 
 export const LAKE_INN='lakeside';
 const door=LAKE_PLOTS.find(plot=>plot.id==='inn').door;

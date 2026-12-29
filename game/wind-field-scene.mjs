@@ -1,33 +1,34 @@
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=earthThrough1';
-import {appendSettlementFence} from './architecture.mjs?v=sawaneQuality1';
+import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=localFences1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=localFences1';
+import {appendSettlementFence} from './architecture.mjs?v=localFences1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=frontageFix1';
 import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=earthThrough1';
 import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settlementArea1';
 import {localSettlementTerrain} from './field-settlement.mjs?v=earthThrough1';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=regionalRock1';
-import {forestLandmarkBlocks} from './forest-region.mjs?v=earthThrough1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=earthThrough1';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=localFences1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=localFences1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
-import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=earthThrough1';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=localFences1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=earthThrough1';
 import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=earthThrough1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=foregroundUnity1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=earthThrough1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=earthThrough1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=localFences1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=localFences1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=earthThrough1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=earthThrough1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=localFences1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=localFences1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=gearExplore1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=regionalRock1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=localFences1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
-import {regionalGroundSample} from './sawane-regional-art.mjs?v=earthThrough1';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=localFences1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=earthThrough1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=localFences1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -52,13 +53,7 @@ export function localVillageSurface(layout){
  const contact=contactShadeIndex(layout.plots.map(buildingContact));
  const viewClear=frontagePlantClearance(layout.plots,(x,z)=>windFloor({x,z}));
  const plantAllowed=(x,z)=>viewClear(x,z)&&!layout.plots.some(p=>Math.abs(x-p.x)<p.w*.5+.18&&Math.abs(z-p.z)<p.d*.5+.18);
- function terrain(x,z){
-  const t=windTerrain(x,z);
-  if(!['wind','corridor'].includes(t.region)||t.kind!=='land')return t;
-  const d=path({x,z}),road=Math.min(12,Math.max(0,d*1.43+.10*Math.sin(x*2.3+z*1.9)));
-  const vegetation=Math.max(0,Math.min(1,(road-1.4)/2.4))*Math.max(0,Math.min(1,(t.shore-1.4)/3));
-  return {...t,road,forest:Math.max(t.forest,vegetation*.42)};
- }
+ function terrain(x,z){return localWindPaintTerrain(x,z,layout===EAST_PORT);}
  function paint(t,x,z,dx,dz,base){
   const p=windSurface(t,x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,dx,dz,base);
   // Do not darken the water bed. Existing color and forest textures remain.
@@ -255,8 +250,8 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=earthThrough1';
-import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=earthThrough1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=localFences1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=localFences1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
  const edge=WORLD_EAST_LIMIT;
@@ -342,9 +337,7 @@ function villageGate(root,p,local=false,overhead=true){
  const size=local?1:.50;
  for(const side of [-1,1]){
   const px=x+side*(width+.17),py=windFloor({x:px,z});box(g,px,py,z,.30*size,(overhead?2.30:1.15)*size,.30*size,0x76523b);
-  const points=[];
-  for(let d=width+.8;d<19;d+=.75){const X=x+side*d,t=windTerrain(X,z);if(t.shore>=.45&&t.y<=8.2)points.push({x:X,z});}
-  const f=meshData();appendSettlementFence(f,points,(x,z)=>windFloor({x,z}),{anchor:{x:px,z}});const fence=mesh(f);fence.name="bridge-village-fence";root.add(fence);fences.push(fence);
+
  }
  if(overhead){box(g,x,y+2.12*size,z,4.45,.22*size,.40*size,0x76523b);box(g,x,y+2.34*size,z,4.8,.16*size,.70*size,0x594c40);}
  // simple timber gate, not a second detailed village or new asset set.
@@ -390,6 +383,7 @@ export function buildBridgeVillage(scene,soft=false,atlas=null){
  scene.userData.actorEnvironment='bridge-village';
  scene.getObjectByName('wind-bridge').visible=false;
  const village=mountBridgeVillage(scene,soft,{wind}),monument=mountWindRoadStops(scene,soft,{wind,sites:WIND_STOPS.filter(s=>s.id==='bridge-monument')});
+ const localFence=mountLocalFence(scene,'bridge-village-local-boundary-fence',bridgeLocalFenceSegments(),(x,z)=>windFloor({x,z}),soft);
  const gateFade=createForegroundClearance([...villageGate(scene,VILLAGE_GATES.southExit,true,false),...villageGate(scene,VILLAGE_GATES.northExit,true)],{soft});
  const gateGeo=meshData(),gate=VILLAGE_GATES.northExit,gateY=windFloor(gate);
  for(let i=0;i<3;i++)box(gateGeo,gate.x,gateY+.19+i*.31,gate.z,3.64,.17,.15,0x946849);
@@ -398,7 +392,7 @@ export function buildBridgeVillage(scene,soft=false,atlas=null){
 
  const height=(x,z)=>windFloor({x,z}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !bridgeVillageWalkable(x,z,r);}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,setWindPermit:permit=>{closedGate.visible=!permit;},isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
-  update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height);monument.update(t,hero,cam,height);gateFade(t,cam,[hero],height);wind.update(t,hero);}
+  update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height);monument.update(t,hero,cam,height);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);}
  };
 }
 
@@ -406,10 +400,7 @@ function eastPortGate(root,local=false){
  const {field:p,halfWidth:w}=EAST_PORT_GATE,g=meshData(),size=local?1:.50;
  for(const side of [-1,1]){const z=p.z+side*(w+.16),y=windFloor({x:p.x,z});box(g,p.x,y,z,.32*size,2.25*size,.28*size,0x76523b);}
  const y=windFloor(p);box(g,p.x,y+2.10*size,p.z,.38*size,.25*size,w*2+.65,0x76523b);box(g,p.x,y+2.35*size,p.z,.75*size,.16*size,w*2+.9,0x594c40);
- for(const side of [-1,1]){
-  const points=[];for(let d=w+.8;d<20;d+=.75){const z=p.z+side*d,t=windTerrain(p.x,z);if(t.shore>=.45&&t.y<=8.2)points.push({x:p.x,z});}
-  appendSettlementFence(g,points,(x,z)=>windFloor({x,z}),{anchor:{x:p.x,z:p.z+side*(w+.16)}});
- }
+ 
  const o=mesh(g);o.name=local?'east-port-local-entrance':'east-port-field-entrance';root.add(o);return o;
 }
 export function buildEastPort(scene,soft=false,atlas=null){
@@ -421,6 +412,7 @@ export function buildEastPort(scene,soft=false,atlas=null){
  const ocean=scene.getObjectByName('world-deep-sea');ocean.position.x=EAST_PORT.x;ocean.position.z=EAST_PORT.z;
  const village=mountEastPort(scene,soft,{wind});mountPier(scene,soft);
  const shrine=mountEastPortShrine(scene,{ground:windGroundFloor,wind,soft});
+ const localFence=mountLocalFence(scene,'east-port-local-boundary-fence',eastPortLocalFenceSegments(),(x,z)=>windFloor({x,z}),soft);
  const gateFade=createForegroundClearance([eastPortGate(scene,true),shrine.shrine,shrine.gate],{soft});
  // Existing boat, wood construction and local coastline. Ropework and sail
  // samples at the boatwright's forecourt are grounded by the same height.
@@ -428,5 +420,5 @@ export function buildEastPort(scene,soft=false,atlas=null){
  const rack=mesh(g);rack.name='east-port-sailmaker-props';scene.add(rack);
  const height=(x,z)=>windFloor({x,z}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !eastPortWalkable(x,z,r);}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,windAirSnapshot:air.counts,setInnerVessel(_state,dock){const b=scene.getObjectByName('windfield-moored-boat');if(b)b.visible=dock!=='forest';},isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
- update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height);gateFade(t,cam,[hero],height);wind.update(t,hero);air.update(t,hero);shrine.update(t);}};
+ update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);air.update(t,hero);shrine.update(t);}};
 }

@@ -394,11 +394,11 @@ export function settlementFenceSpans(points,height,maxGap=.90){
  }
  return out;
 }
-export function appendSettlementFence(m,points,height,{anchor=null}={}){
- for(const p of points)cube(m,p.x,height(p.x,p.z)+.515,p.z,.14,1.03,.14,0x745038);
- for(const {a,b} of settlementFenceSpans(anchor?[anchor,...points]:points,height)){
+export function appendSettlementFence(m,points,height,{anchor=null,heightScale=1}={}){
+ for(const p of points)cube(m,p.x,height(p.x,p.z)+.515*heightScale,p.z,.14,1.03*heightScale,.14,0x745038);
+ for(const {a,b} of settlementFenceSpans(anchor?[anchor,...points]:points,(x,z)=>height(x,z)-.42*(1-heightScale))){
   beam(m,a,b,.12,.18,0x9c7650);
-  beam(m,[a[0],a[1]+.40,a[2]],[b[0],b[1]+.40,b[2]],.12,.14,0x8e6849);
+  beam(m,[a[0],a[1]+.40*heightScale,a[2]],[b[0],b[1]+.40*heightScale,b[2]],.12,.14,0x8e6849);
  }
 }
 export function appendSettlementBasket(m,{x,y,z,variant=0}){

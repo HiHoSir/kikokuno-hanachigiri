@@ -5,7 +5,7 @@ import {heightAt,slab,treads} from '../inn-study/space.mjs?v=innCourtyard1';
 import * as tea from '../tea-study/layout.mjs';
 import * as gear from '../gear-study/layout.mjs';
 import {compile} from '../home-study/plan.mjs';
-import {LAKE_COTTAGES} from '../../lakeside.mjs?v=partyPolish1';
+import {LAKE_COTTAGES} from '../../lakeside.mjs?v=localFences1';
 
 // The last 19 cm of each actual entrance slab are the outward threshold.
 const exitLine=([x,z,w,depth],scale)=>[x+.13/scale,x+w-.13/scale,z+depth-.19/scale];

@@ -1,4 +1,4 @@
-import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=regionalRock1';
+import {fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=localFences1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=gearExplore1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){

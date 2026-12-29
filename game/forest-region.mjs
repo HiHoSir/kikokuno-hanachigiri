@@ -1,7 +1,7 @@
 // Shizukumori — approved geography and route sheet, atlas metres only.
 // Keep the original coast. Interior relief, road grades, stream and footbridge
 // are sampled by rendering and walking, not painted onto a different island.
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=earthThrough1';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=localFences1';
 const pt=(x,z,y)=>Object.freeze({x,z,y}),route=rows=>Object.freeze(rows.map(q=>pt(...q)));
 export const FOREST_ROUTES=Object.freeze([
  route([[261.36,55.03,1.02],[267,57,1.35],[270,64,1.70],[276,71,2.4],[283,80,2.8],[292,84,2.1],[298,82,1.8],[306.80,82.98,1.3]]),

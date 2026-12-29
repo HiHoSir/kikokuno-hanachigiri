@@ -1,4 +1,6 @@
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=earthThrough1';
+import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
+import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=localFences1';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=localFences1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -14,7 +16,7 @@ import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=settlement
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=cliffPass1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
-import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=sawaneQuality1';
+import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=localFences1';
 import {placeShopSigns} from './shop-signs.mjs?v=gearExplore1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
@@ -22,7 +24,7 @@ import {loadLakeResidentModel} from './lake-residents.mjs?v=npcShared1';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=encounterRoster1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
-import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,EARTH_EXIT,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=earthThrough1';
+import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,EARTH_EXIT,EARTH_ENTRY,earthLocalFenceSegments,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=localFences1';
 import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=frontageFix1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=lakeUniqueCast1';
@@ -195,7 +197,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  if(!cave)mountDaylightSky(scene,soft);
  scene.add(new T.HemisphereLight(cave?0xb3c8d0:0xfff1d0,cave?0x4b372c:0x657551,cave?.82:1.22));
  const sun=new T.DirectionalLight(cave?0xdbe2de:0xffe6b5,cave?.34:1.42);sun.position.set(-17,28,21);scene.add(sun);
- let signUpdate=null,chimneys=[],clayBell=null,bellAt=-Infinity,guardian=null,bond=null,clayBefore=null,clayAfter=null,rumble=null,fissureTrim=null,caveDetails=null,caveTorches=null,caveSanctuary=null,guardianEffects=null,guardianLit=false,guardianShadow=null,guardianSolid=false,storyConversation=false,storyBellFocus=false;
+ let boundaryBroken=null,boundaryHealed=null,signUpdate=null,chimneys=[],clayBell=null,bellAt=-Infinity,guardian=null,bond=null,clayBefore=null,clayAfter=null,rumble=null,fissureTrim=null,caveDetails=null,caveTorches=null,caveSanctuary=null,guardianEffects=null,guardianLit=false,guardianShadow=null,guardianSolid=false,storyConversation=false,storyBellFocus=false;
  if(village){
   // Exposed jagged rock strata and branching cracks share the sampled broken
   // floor. They disappear together with the actual depressed ground.
@@ -221,6 +223,15 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   // weathered-rock albedo projection so the exposed trim is not flat bands.
   trim.uv=[];for(let i=0;i<trim.p.length;i+=3){const [x,y,z]=trim.p.slice(i,i+3);trim.uv.push(x*.47+z*.09,y*.64+z*.16);}
   fissureTrim=add(scene,trim,'exposed-fissure-rock-and-branching-cracks',rockPaintMaterial());
+  boundaryBroken=mountLocalFence(scene,'earth-local-boundary-fence-broken',earthLocalFenceSegments(false),broken.height,soft);
+  boundaryHealed=mountLocalFence(scene,'earth-local-boundary-fence',earthLocalFenceSegments(true),healed.height,soft);boundaryHealed.visible=false;
+  const entrance=meshData(),ex=EARTH_ENTRY.x,ez=EARTH_ENTRY.z;
+  for(const side of [-1,1]){
+   const x=ex+side*1.59,y=height(x,ez);
+   box(entrance,x,y-.06,ez,.20,1.16,.22,0x806747);
+   box(entrance,x,y-.035,ez,.28,.29,.28,0x898570);
+  }
+  add(scene,entrance,'earth-local-front-gate');
   // Repaired rear lane leads to a real field exit. The gate and
   // roadside wing rails describe its boundary without adding a mountain wall.
   const rear=meshData(),gx=EARTH_EXIT.x,gz=EARTH_EXIT.z,gy=height(gx,gz);
@@ -372,15 +383,16 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
    if(village&&WORKSHOPS.some(p=>Math.hypot(x-p.x,z-p.z)<3.0))continue;
    if(trees.some(p=>Math.hypot(x-p.x,z-p.z)<1.9))continue;
    const s=1.9+2.4*hash(i,6),kind=['cedar','pine','maple','cedar','amber'][i%5];
+   if(village&&fenceBlocks(earthLocalFenceSegments(true),x,z,s*.10+.10))continue;
    trees.push({kind,x,z,y:height(x,z)-.055,sx:s*.85,sy:s,sz:s*.91,angle:hash(i,10)*6.28,tone:.91});if(earthWalkable(zone,x,z,.18,true))solids.push({x,z,rx:s*.10,rz:s*.10});
   }
   const group=(scene.userData.sawaneRegional?regionalWoodland(trees,scene.userData.regionalTreeAtlas,'earth-woodland',{height,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>earthTerrain(zone,x,z,true).path):undefined}):null)??placeLibrary(inkTreeLibrary(soft,true),trees,soft,'earth-woodland');
   group.userData.natureCanopies=trees;scene.add(group);
   if(scene.userData.sawaneRegional)mountDenseForest(scene,{bounds:[b.w-7,b.e+7,b.n-6,b.s+6],spacing:1.7,limit:WOODLAND_LIMITS.earth,seed:71,existing:trees,height,eligible:(x,z)=>{
-   const t=earthTerrain(zone,x,z,true);return t.wall>2.6&&t.path>3.2&&!earthWalkable(zone,x,z,.18,true)&&(!village||crackDist(x,z)>2.4)&&Math.hypot(x-CLAY_GATE.x,z-CLAY_GATE.z)>4.6&&solids.every(p=>Math.hypot(x-p.x,z-p.z)>Math.max(p.rx,p.rz)+2);
+   const t=earthTerrain(zone,x,z,true);return (!village||!fenceBlocks(earthLocalFenceSegments(true),x,z,.60))&&t.wall>2.6&&t.path>3.2&&!earthWalkable(zone,x,z,.18,true)&&(!village||crackDist(x,z)>2.4)&&Math.hypot(x-CLAY_GATE.x,z-CLAY_GATE.z)>4.6&&solids.every(p=>Math.hypot(x-p.x,z-p.z)>Math.max(p.rx,p.rz)+2);
   }},'earth-dense-forest');
   for(let i=0;i<80;i++){const x=b.w+hash(i,22)*(b.e-b.w),z=b.n+hash(i,23)*(b.s-b.n),t=earthTerrain(zone,x,z,true);if(t.path<1.68||village&&crackDist(x,z)<1.8||solids.some(p=>Math.hypot(x-p.x,z-p.z)<Math.max(p.rx,p.rz)+.55))continue;
-   const s=.22+hash(i,25)**2*.85;rocks.push({kind:i%2?'moss':'bank',x,z,y:height(x,z)-.10,sx:s,sy:s*.82,sz:s*.7,angle:hash(i,26)*6.28,tone:.90});if(s>.60)solids.push({x,z,rx:s*.64,rz:s*.5});}
+   const s=.22+hash(i,25)**2*.85;if(village&&fenceBlocks(earthLocalFenceSegments(true),x,z,s*.75+.08))continue;rocks.push({kind:i%2?'moss':'bank',x,z,y:height(x,z)-.10,sx:s,sy:s*.82,sz:s*.7,angle:hash(i,26)*6.28,tone:.90});if(s>.60)solids.push({x,z,rx:s*.64,rz:s*.5});}
  }
  if(rocks.length){
   if(cave){
@@ -428,11 +440,11 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
  return {height,obstacles,spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...trees.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:trees,castPositions:[],updateCaveOcclusion,setStoryConversation(active,tag){
    storyConversation=active;storyBellFocus=active&&['clay-discovery','clay-bell-look','clay-bell'].includes(tag);
    if(active){const a=people.find(a=>a.p.id==='potter'),b=people.find(a=>a.p.id==='earth-traveller');if(a&&b){a.model.rotation.y=Math.atan2(b.p.x-a.p.x,b.p.z-a.p.z);b.model.rotation.y=Math.atan2(a.p.x-b.p.x,a.p.z-b.p.z);}}
-  },ringClayBell(){bellAt=performance.now()/1000;if(clayBell)clayBell.visible=true;},setHandled(ids){for(const c of caches)c.top.rotation.x=ids.includes(c.id)?-1.25:0;},setResolved(value){restored=Boolean(value);if(guardian){guardianSolid=restored;guardian.root.visible=restored;guardian.root.position.y=height(GUARDIAN_AT.x,GUARDIAN_AT.z);}if(fissureTrim)fissureTrim.visible=!restored;if(clayBefore){clayBefore.visible=!restored;clayAfter.visible=restored;}if(healed!==broken){broken.o.visible=!restored;healed.o.visible=restored;}},
+  },ringClayBell(){bellAt=performance.now()/1000;if(clayBell)clayBell.visible=true;},setHandled(ids){for(const c of caches)c.top.rotation.x=ids.includes(c.id)?-1.25:0;},setResolved(value){restored=Boolean(value);if(boundaryBroken){boundaryBroken.visible=!restored;boundaryHealed.visible=restored;}if(guardian){guardianSolid=restored;guardian.root.visible=restored;guardian.root.position.y=height(GUARDIAN_AT.x,GUARDIAN_AT.z);}if(fissureTrim)fissureTrim.visible=!restored;if(clayBefore){clayBefore.visible=!restored;clayAfter.visible=restored;}if(healed!==broken){broken.o.visible=!restored;healed.o.visible=restored;}},
   update(t,_opened,cam,hero){
    if(typeof signUpdate==='function')signUpdate();
    caveDetails?.(t,cam);caveTorches?.(t,guardianLit?{x:GUARDIAN_AT.x,z:GUARDIAN_AT.z+2}:hero);caveSanctuary?.(t);
-   if(village)buildingClearance(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),height);
+   if(village){const targets=scene.userData.foregroundTargets??(hero?[hero]:[]),clock=scene.userData.foregroundClock??t;buildingClearance(clock,cam,targets,height);(restored?boundaryHealed:boundaryBroken).userData.updateFence(clock,cam,targets,height);}
    for(const {model,p,shadow} of people){
     placeContactShadow(shadow,p.x,p.z,model.position.y,height);
     if(storyConversation&&(p.id==='potter'||p.id==='earth-traveller')){

@@ -1,4 +1,6 @@
-import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=earthThrough1';
+import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
+import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=localFences1';
+import {frontageClearance,settlementShopFrontage} from './frontage-geometry.mjs?v=localFences1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {createBatchedForegroundClearance} from './foreground-clearance.mjs?v=localCastShadow1';
@@ -10,12 +12,12 @@ import {FAR_STONE,farClear} from './lake-voyage.mjs?v=partyPolish1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';
 import {mountMizuchiWaterStrike} from './mizuchi-water-strike.mjs?v=mizuchiBoss1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
-import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=frontageFix1';
-import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=frontageFix1';
+import {mountMizuchiPool} from './mizuchi-encounter.mjs?v=localFences1';
+import {addLakeInnDetail,addLakeInnFooting,tintLakeInnGround} from './lake-inn-detail.mjs?v=localFences1';
 import {residentPlantingAnchors,mountLakeResidents} from './lake-residents.mjs?v=npcShared1';
-import {addLakesidePier} from './lakeside-pier.mjs?v=frontageFix1';
+import {addLakesidePier} from './lakeside-pier.mjs?v=localFences1';
 import {placeShopSigns} from './shop-signs.mjs?v=gearExplore1';
-import {lakeCarpentry} from './architecture.mjs?v=sawaneQuality1';
+import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=settlementPolish1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=rockPaint1';
@@ -28,7 +30,7 @@ import {makeForestCards,wetlandCards} from './tree-cards.mjs?v=treeFacing1';
 import {inkTreeLibrary} from './ink-world.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs';
-import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,LAKE_BRIDGE_RAIL,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=frontageFix1';
+import {terrain,lakeEdge,walkable,floorAt,streamY,streamZ,streamWidth,WATER,lakeWaterLevel,BRIDGES,LAKE_BRIDGE_RAIL,deckHeight,grid,origin,flow,HAMLET,RIDGE,OBSERVE,STONE,VILLAGER,LOCAL_GATE,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_LINE,lakeLocalFenceSegments,LAKE_PLOTS,LAKE_COTTAGES,LAKE_ROOM_PLOTS,lakeDoorViewClear,MILL_HOUSE,PIER,pierClearing,MIZUCHI_POOL,MIZUCHI_LOOK,poolInfluence} from './lakeside.mjs?v=localFences1';
 import {placeValleyElder} from './valley-cast.mjs?v=contactGrade1';
 const col=n=>new T.Color(n),clamp=n=>Math.max(0,Math.min(1,n));
 const rnd=(a,b)=>{const x=Math.sin(a*31.619+b*49.17)*42902.441;return x-Math.floor(x);};
@@ -278,10 +280,11 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  const markX=STONE.x-.43,markZ=STONE.z-.41,y=h(markX,markZ);
  cube(built,markX,y-.05,markZ,.59,.49,.34,0x757866);
  // Two low lane posts mark the same threshold without hiding the hero in portrait.
- const front=scene.userData.lakeFrontEntry,gate=front?LAKE_FRONT_GATE:LOCAL_GATE;
+ const front=scene.userData.lakeFrontEntry,gate=front?LAKE_FRONT_LINE:LOCAL_GATE;
+ const localFence=mountLocalFence(scene,'lake-local-boundary-fence',lakeLocalFenceSegments(),h,soft);
  const side=front?[-LAKE_FRONT_IN[1],LAKE_FRONT_IN[0]]:[1,0];
  for(const k of [-1,1]){
-  const x=gate.x+k*1.25*side[0],z=gate.z+k*1.25*side[1];
+  const span=front?1.74:1.25,x=gate.x+k*span*side[0],z=gate.z+k*span*side[1];
   const y=h(x,z);
   cube(built,x,y-.11,z,.23,.98,.25,0x695238);
   cube(built,x,y+.79,z,.31,.12,.32,0x8c7554);
@@ -327,7 +330,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   if(x>-13&&x<10&&z>-23&&z<5&&rnd(i,9)<.67)continue;
   if(x>-7&&x<8&&z<-24&&z>-39&&rnd(i,3)<.91)continue;
   const far=x<-22&&Math.min(g.road,g.detour)>3.5||x>21||z<-40, height=(far?3.6:2.65)+rnd(i,3)*4;
-  if(!lakeDoorViewClear(x,z,height*.31)||trees.some(t=>near(x,z,t.x,t.z,1.67)))continue;
+  if(fenceBlocks(lakeLocalFenceSegments(),x,z,height*.10+.10)||!lakeDoorViewClear(x,z,height*.31)||trees.some(t=>near(x,z,t.x,t.z,1.67)))continue;
   const kind=['cedar','cedar-lean','pine','maple','cedar','amber'][i%6];
   trees.push({kind:far?(kind==='cedar-lean'?'cedar':kind)+'-far':kind,x,z,y:h(x,z)-.07,angle:rnd(i,6)*6.28,sx:height*(.85+.22*rnd(i,7)),sy:height,sz:height,tone:.88+.22*rnd(i,5)});
   if(!far)bodies.push({x,z,rx:height*.073,rz:height*.074});
@@ -344,6 +347,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const x=-24+rnd(i,21)*44,z=-42+rnd(i,22)*52,g=terrain(x,z);
   if(g.edge<.12||g.stream<g.width*.74||Math.min(g.road,g.detour,g.access)<1.19||!clear(x,z,0))continue;
   const s=.23+rnd(i,26)**2*.82;
+  if(fenceBlocks(lakeLocalFenceSegments(),x,z,s*.75+.08))continue;
   stones.push({kind:i%3?'moss':'bank',x,z,y:h(x,z)-.057,sx:s,sy:s*(.56+rnd(i,21)),sz:s*.72,angle:rnd(i,22)*6.28,tone:.87+.27*rnd(i,23)});
   if(s>.42)bodies.push({x,z,rx:s*.73,rz:s*.59});
  }
@@ -386,7 +390,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  for(let i=0;i<6;i++){
   const x=-34.0+i*1.72,z=streamZ(x)-streamWidth(x)-2.3-rnd(i,12)*1.65;
   const H=4.4+rnd(i,17)*2.4;
-  if(trees.some(t=>near(x,z,t.x,t.z,1.7)))continue;
+  if(fenceBlocks(lakeLocalFenceSegments(),x,z,H*.10+.10)||trees.some(t=>near(x,z,t.x,t.z,1.7)))continue;
   trees.push({kind:i%3===0?'maple':'cedar',x,z,y:h(x,z)-.07,angle:rnd(i,16)*6.28,sx:H*.9,sy:H,sz:H*.9,tone:.92});
  }
  const batchMeshes=new Map();
@@ -411,7 +415,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  }),{soft});
  if(polish){
   mountDenseForest(scene,{bounds:[-36,38,-47,17],spacing:2.0,limit:WOODLAND_LIMITS.lake,seed:39,existing:trees,height:h,eligible:(x,z)=>{
-   const t=terrain(x,z);return t.rise>3.9&&t.edge>3&&t.stream>t.width+1.4&&Math.min(t.road,t.detour,t.access,t.oldTrail)>3&&clear(x,z,2.2)&&lakeDoorViewClear(x,z,1.5)&&!walkable(x,z,.16,true);
+   const t=terrain(x,z);return t.rise>3.9&&t.edge>3&&t.stream>t.width+1.4&&Math.min(t.road,t.detour,t.access,t.oldTrail)>3&&!fenceBlocks(lakeLocalFenceSegments(),x,z,.60)&&clear(x,z,2.2)&&lakeDoorViewClear(x,z,1.5)&&!walkable(x,z,.16,true);
   }},'lakeside-dense-forest');
   mountForestUnderstory(scene,{bounds:[-29,30,-29,14],spacing:.82,limit:145,seed:40,height:h,eligible:(x,z)=>{
    const t=terrain(x,z),d=Math.min(t.road,t.detour,t.access,t.oldTrail);return t.rise>1.8&&t.edge>2.6&&t.stream>t.width+.7&&d>1.5&&d<4.7&&clear(x,z,.65);
@@ -453,7 +457,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
 
  addRegionalForestDepth(scene,[[-24,-23,10.0,11.5,123,3.85],[-24,-39.4,10.1,9.2,89,4.66],[19,-45,14,8,111,4.2],[29,-13,9,9.5,63,4.1]],(x,z)=>{
   const t=terrain(x,z);
-  return clear(x,z,2.2)&&t.rise>4.8&&t.edge>3&&t.stream>t.width+2&&Math.min(t.road,t.detour,t.access)>4.1?h(x,z):null;
+  return !fenceBlocks(lakeLocalFenceSegments(),x,z,.60)&&clear(x,z,2.2)&&t.rise>4.8&&t.edge>3&&t.stream>t.width+2&&Math.min(t.road,t.detour,t.access)>4.1?h(x,z):null;
  },trees,soft);
  addRegionalUnderstory(scene,[[-5.2,-12.9,4.6,3.4,53,'reed'],[-12.9,-11,3.8,4.0,48,'reed'],[4.7,-17,4.8,5.2,36,'reed'],[-9.2,-16.0,4,4.1,39,'fern'],[-6,-8.4,4.7,4.4,25,'flower'],[29.7,-34.0,5,3.6,22,'fern'],[31.7,-27.2,5,2.7,20,'flower']],(x,z,kind)=>{
   const p=terrain(x,z);
@@ -493,6 +497,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  function update(t,_opened,cam,actor,_story,_poseClock,_tea,partyClock,partyPaused,restored=false,voyage=null){
   updateSignRuby();
   houseForeground(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(actor?[actor]:[]),h);
+  localFence.userData.updateFence(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(actor?[actor]:[]),h);
   updateLakeLevel(restored);updateBoat(t,restored,actor,voyage);
   town?.update(partyClock??t,actor,canPatrol,partyClock!==undefined,partyPaused);
   if(npc&&actor){if(scene.userData.npcFacingManaged)npc.update(t,0);else if(near(actor.x,actor.z,VILLAGER.x,VILLAGER.z,4))npc.update(t,Math.atan2(actor.x-VILLAGER.x,actor.z-VILLAGER.z)-.51);}

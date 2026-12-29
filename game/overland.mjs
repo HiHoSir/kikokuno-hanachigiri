@@ -1,11 +1,11 @@
 import {regionalRockMetrics,dryRegionalBeach} from './regional-bedrock.mjs?v=regionalRock1';
 import {LAKE_FIELD_SITE,WEST_FIELD_SETTLEMENT_SITES,fieldSettlementOccupied,fieldSettlementFence,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthThrough1';
-import {WEST_REGION_OFFSET,EARTH_WORLD_NORTH,EARTH_WORLD_NORTH_RETURN} from './earth-journey.mjs?v=earthThrough1';
+import {WEST_REGION_OFFSET,EARTH_WORLD_NORTH,EARTH_WORLD_NORTH_RETURN} from './earth-journey.mjs?v=localFences1';
 import {ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
 import {marineTerrain,marinePaintRock} from './marine-coast.mjs?v=regionalRock1';
 import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
 import {mountainPass} from './mountain-pass.mjs?v=rockpass1';
-import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=frontageFix1';
+import {enterLake,returnFromLake,LOCAL_GATE,LOCAL_START,LAKE_FRONT_GATE,LAKE_FRONT_IN,LAKE_FRONT_START} from './lakeside.mjs?v=localFences1';
 // Regional excerpt of world-study: (95.45,18.05) is 海風の高台,
 // (93.6,11.62) is the forest lake. Approximately five game meters per study unit.
 export const OVERLAND_START={x:7.25,z:15.25},PASS_GATE={x:8.46,z:17.15};

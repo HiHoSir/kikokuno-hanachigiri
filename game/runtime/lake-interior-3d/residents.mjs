@@ -3,7 +3,7 @@ import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=eastPort1';
 import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=eastPort1';
-import {toWorld} from './plans.mjs?v=sawaneQuality1';
+import {toWorld} from './plans.mjs?v=localFences1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.

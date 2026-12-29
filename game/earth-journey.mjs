@@ -1,3 +1,4 @@
+import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=earthThrough1';
 import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
@@ -128,7 +129,7 @@ export function earthTerrain(zone,x,z,restored=false){
  }
  return {y,path,wall,clay,crack};
 }
-export function earthWalkable(zone,x,z,r=.18,restored=false){
+export function earthTerrainWalkable(zone,x,z,r=.18,restored=false){
  const b=earthBounds(zone);
  if(x<b.w+r||x>b.e-r||z<b.n+r||z>b.s-r)return false;
  for(const [a,c] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
@@ -138,6 +139,18 @@ export function earthWalkable(zone,x,z,r=.18,restored=false){
   if(zone==='clay'&&(t.wall>1.7||springRadius(X,Z)<1.03))return false;
  }
  return true;
+}
+const frontWing=gateWingFences(EARTH_ENTRY,[0,1],1.35,[4.5,4.5],p=>earthTerrainWalkable('earth',p.x,p.z,.02,true));
+const earthFenceCache=new Map();
+export function earthLocalFenceSegments(restored=false){
+ if(!earthFenceCache.has(restored))earthFenceCache.set(restored,Object.freeze([...landEdgeFences(earthBounds('earth'),['north','south','west','east'],(inside,outside)=>{
+  const t=earthTerrain('earth',outside.x,outside.z,restored);
+  return earthTerrainWalkable('earth',inside.x,inside.z,.02,restored)&&t.crack<.08&&t.wall<2.4;
+ },(x,z)=>earthTerrain('earth',x,z,restored).y),...frontWing]));
+ return earthFenceCache.get(restored);
+}
+export function earthWalkable(zone,x,z,r=.18,restored=false){
+ return earthTerrainWalkable(zone,x,z,r,restored)&&(zone!=='earth'||!fenceBlocks(earthLocalFenceSegments(restored),x,z,r));
 }
 // A pre-fix save may stand inside a visible solid that used to lack a
 // collider. Keep all normal saves unchanged; move invalid saves only as far

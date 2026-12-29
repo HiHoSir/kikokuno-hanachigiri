@@ -1,14 +1,14 @@
 import {marineCoastPaint} from './marine-coast.mjs?v=regionalRock1';
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthThrough1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=localFences1';
 import {contactShadeIndex} from './contact-light.mjs';
 import * as T from './assets/three.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=cliffPass1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundNoise,regionalSlope,regionalRockInputs} from './regional-bedrock.mjs?v=regionalRock1';
-import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=regionalRock1';
-import {geography,SEA,RETURN_FARM} from './overland.mjs?v=earthThrough1';
+import {fieldTerrain,SHORE_LEVEL} from './northeast-field.mjs?v=localFences1';
+import {geography,SEA,RETURN_FARM} from './overland.mjs?v=localFences1';
 import {forestSurface} from './natural-forest.mjs?v=rockPaint1';
-import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=frontageFix1';
+import {terrain as villageTerrain,WATER,LAKE_ROOM_PLOTS} from './lakeside.mjs?v=localFences1';
 
 const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const mask=(value,lo,hi,noise)=>1-ramp(lo,hi,value+noise);

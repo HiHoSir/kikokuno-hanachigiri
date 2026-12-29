@@ -1,3 +1,4 @@
+import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,onFarPier,farPath} from './lake-voyage.mjs?v=partyPolish1';
@@ -148,7 +149,7 @@ export function floorAt(x,z,cell){
  const u=(x-a)/cell,v=(z-b)/cell,A=terrain(a,b).y,C=terrain(a+cell,b+cell).y;
  return u>=v?A*(1-u)+terrain(a+cell,b).y*(u-v)+C*v:A*(1-v)+terrain(a,b+cell).y*(v-u)+C*u;
 }
-export function walkable(x,z,r=.16,restored=false){
+function terrainWalkable(x,z,r=.16,restored=false){
  if(x<bounds.w+r||x>bounds.e-r||z<bounds.n+r||z>bounds.s-r)return false;
  if(x>17){return restored&&(onFarPier(x,z,r)||farPath(x,z,r));}
  // The deck exists under the handrails too, but only its actual opening is walkable.
@@ -159,6 +160,20 @@ export function walkable(x,z,r=.16,restored=false){
   if(p.edge<.28||(restored&&p.edge<2.7&&p.y<RESTORED_WATER+.08)||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7||x<-24&&nearest(x+a,z+b,MIZUCHI_TRAIL).d>2.25)return false;
  }
  return true;
+}
+// The front threshold is the real directed contact line, not the roadhead.
+export const LAKE_FRONT_LINE=Object.freeze({x:LAKE_FRONT_GATE.x+LAKE_FRONT_IN[0]*.55,z:LAKE_FRONT_GATE.z+LAKE_FRONT_IN[1]*.55});
+const lakeGateWings=gateWingFences(LAKE_FRONT_LINE,LAKE_FRONT_IN,1.50,[2.85,4.65],p=>terrainWalkable(p.x,p.z,.02,true));
+let lakeFenceCache;
+export function lakeLocalFenceSegments(){
+ if(!lakeFenceCache)lakeFenceCache=Object.freeze([...landEdgeFences(bounds,['north','south'],(inside,outside)=>{
+  const t=terrain(outside.x,outside.z);
+  return terrainWalkable(inside.x,inside.z,.02,true)&&t.edge>.40&&t.stream>t.width+.40&&!pierClearing(outside.x,outside.z,.7);
+ },(x,z)=>terrain(x,z).y),...lakeGateWings]);
+ return lakeFenceCache;
+}
+export function walkable(x,z,r=.16,restored=false){
+ return terrainWalkable(x,z,r,restored)&&!fenceBlocks(lakeLocalFenceSegments(),x,z,r);
 }
 export function stepLake(p,dx,dz,len,obstacles,restored=false){
  const n=Math.max(1,Math.ceil(len/.05)),u=dx*len/n,v=dz*len/n,valid=(x,z)=>walkable(x,z,.16,restored)&&!obstacles?.blocks(p.x,p.z,x,z);

@@ -1,5 +1,5 @@
-import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=earthThrough1';
-import {createFoothillPace} from './random-foothill.mjs?v=regionalRock1';
+import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=localFences1';
+import {createFoothillPace} from './random-foothill.mjs?v=localFences1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEvent} from './encounter-habitats.mjs?v=gearExplore1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 import {MAX_MONEY} from './lake-economy.mjs?v=gearExplore1';
