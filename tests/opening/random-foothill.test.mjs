@@ -28,9 +28,15 @@ test('dry travel and opposite directions select habitat from candidate, not from
  assert.equal(foothillHabitat(water),'water-edge');
  assert.equal(foothillHabitat(dry),'dry');
  for(const ink of [true,false]){
-  const s=buildNorthEastField(new T.Scene(),false,ink,true),o={obstacles:s.obstacles,height:s.height,safe:()=>false,random:()=>0};
+  const s=buildNorthEastField(new T.Scene(),false,ink,true),o={obstacles:s.obstacles,height:s.height,safe:()=>false,handled:['rare-mirror-spirit'],random:()=>.10};
   const hero={x:-2.05,z:3.3};
+  // In the ordinary-habitat regression the rare discovery is already cleared
+  // and its repeat roll fails. The same candidate must still choose a crab.
   const a=foothillEncounterSite(hero,[-1,0],o),b=foothillEncounterSite(hero,[1,0],o);
+  // The new first-discovery rule intentionally uses that candidate site,
+  // even though the player is not on the old narrow trigger point.
+  const rare=foothillEncounterSite(hero,[-1,0],{...o,handled:[],onlyRare:true});
+  assert.equal(rare?.enemy,'mirrorSpirit');assert.equal(rare.repeatable,false);
   assert.equal(a?.enemy,'crab');
   assert.equal(b?.enemy,'mouse');
   for(const e of [a,b]){

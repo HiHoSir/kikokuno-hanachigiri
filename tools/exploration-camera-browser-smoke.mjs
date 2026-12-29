@@ -31,18 +31,31 @@ try{
    // roof edge while frame probes sample the camera after interpolation.
    const sx=Math.cos(initialYaw),sy=-Math.sin(initialYaw),portrait=viewport.width<viewport.height;
    const b=await page.locator(portrait?'#view':'#pad').boundingBox(),ox=b.x+b.width*(portrait?.52:.5),oy=b.y+b.height*(portrait?.53:.5),d=portrait?27:b.width*.24;
-   await page.mouse.move(ox,oy);await page.mouse.down();await page.mouse.move(ox+sx*d,oy+sy*d,{steps:4});
-   let samples=0,maximum=initial.x;
+   // Install the recorder before driving input. The Playwright mouse move
+   // itself may take several frames on a loaded runner; sampling after that
+   // call skips the intermediate movement entirely.
+   await game.evaluate(el=>{
+    const frames=[],sample=()=>{
+     const d=el.dataset;
+     if(d.cameraClearance&&d.explorationHeroNdc)frames.push({x:Number(d.x),z:Number(d.z),camera:JSON.parse(d.cameraClearance),hero:JSON.parse(d.explorationHeroNdc)});
+    };
+    window.__rearCameraFrames=frames;sample();
+    window.__rearCameraObserver=new MutationObserver(sample);
+    window.__rearCameraObserver.observe(el,{attributes:true,attributeFilter:['data-exploration-hero-ndc']});
+   });
    try{
-    const t=Date.now();
-    while(Date.now()-t<12000&&maximum<initial.x+.65){
-     const q=await read();assert.ok(valid(q),JSON.stringify(q));maximum=Math.max(maximum,q.x);samples++;await page.waitForTimeout(110);
-    }
+    await page.mouse.move(ox,oy);await page.mouse.down();await page.mouse.move(ox+sx*d,oy+sy*d,{steps:4});
+    await page.waitForFunction(x=>window.__rearCameraFrames.some(q=>q.x>x+.65),initial.x,{timeout:12000});
    }finally{await page.mouse.up();}
-   assert.ok(maximum>initial.x+.35&&samples>1,JSON.stringify({initial,maximum,samples}));
-   await page.waitForTimeout(400);assert.ok(valid(await read()));await page.screenshot({path:'test-results/'+engine+'-rear-'+zone+'-end.png'});
+   await page.waitForTimeout(400);
+   const samples=await page.evaluate(()=>{window.__rearCameraObserver.disconnect();return window.__rearCameraFrames;});
+   const moved=samples.filter((q,i)=>i>0&&Math.hypot(q.x-samples[i-1].x,q.z-samples[i-1].z)>.005);
+   const maximum=Math.max(initial.x,...samples.map(q=>q.x));
+   assert.ok(maximum>initial.x+.35&&moved.length>=2,JSON.stringify({initial,maximum,movementFrames:moved.length}));
+   for(const q of samples)assert.ok(valid(q),JSON.stringify(q));
+   assert.ok(valid(await read()));await page.screenshot({path:'test-results/'+engine+'-rear-'+zone+'-end.png'});
    assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>localStorage.getItem('hanachigiri:story:suspend')),saved);
-   console.log(engine,zone,'rear walkway: camera clear, hero on-screen, save intact',samples);
+   console.log(engine,zone,'rear walkway: camera clear, hero on-screen, save intact',moved.length,'movement frames of',samples.length);
   }catch(error){await page.screenshot({path:'test-results/'+engine+'-rear-'+zone+'-failure.png'});throw error;}finally{await ctx.close();}
  }
 }finally{await browser.close();}
