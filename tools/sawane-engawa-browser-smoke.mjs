@@ -7,16 +7,18 @@ const base=process.env.MAP_TEST_URL??'http://127.0.0.1:8975/game/';
 const browser=await webkit.launch();
 const cases=[{label:'entry',portal:SAWANE_PRIMARY,n:1,viewport:{width:852,height:393}},{label:'veranda',portal:SAWANE_VERANDA,n:2,viewport:{width:393,height:852}},{label:'old-deck',portal:SAWANE_PRIMARY,n:2,viewport:{width:852,height:393},interior:{id:SAWANE_ROOM,x:377,z:535,heading:0}}];
 try {
- for(const {label,portal,n,viewport,interior} of cases){
+ for(const qa of [false,true])for(const {label:caseLabel,portal,n,viewport,interior} of cases){
+  const label=(qa?'qa-':'production-')+caseLabel;
   let saved;assert.ok(writeSuspend({setItem:(_k,v)=>saved=v,getItem:()=>null},{...checkpoint('valley',portal.returnPoint,n),...(interior?{interior}:{})}));
   const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await ctx.addInitScript(v=>localStorage.setItem('hanachigiri:story:suspend',v),saved);
   try{
-   await page.goto(base+'?qa=1&graphics=balanced',{timeout:120000,waitUntil:'domcontentloaded'});
+   const entry=qa?new URL('qa.html',base).href:base;
+   await page.goto(entry+(qa?'?qa=1&graphics=balanced':'?graphics=balanced'),{timeout:120000,waitUntil:'domcontentloaded'});
    await page.locator('#game[data-ready=true]').waitFor({timeout:120000});
    await page.locator('#opening-resume').tap({timeout:30000});
    await page.locator('#game[data-zone=valley][data-cinema=done]').waitFor({timeout:90000});
-   const ready=page.locator('.lake-room[data-transition=ready][data-in-room]'),view=page.frameLocator('.lake-room__frame').locator('#view[data-ready=true][data-x][data-z]');
+   const ready=page.locator('.lake-room[data-transition=ready][data-in-room]'),view=page.frameLocator('.lake-room__frame').locator(qa?'#view[data-ready=true][data-x][data-z]':'#view[data-ready=true]');
    if(!interior){
     await page.waitForTimeout(600);
     if(process.env.QA_SCREENSHOTS)await page.screenshot({path:process.env.QA_SCREENSHOTS+'/'+label+'-outside.png'});
@@ -25,14 +27,16 @@ try {
     assert.equal(await page.locator('.lake-room__frame').evaluate(f=>f.lakeRoomBridge.entryPortal),portal.key);
    }
    await ready.waitFor({timeout:90000});await view.waitFor({timeout:90000});
-   if(interior||portal.key==='veranda'){
+   if(!qa){
+    assert.equal(await view.getAttribute('data-x'),null,'production must not expose QA coordinates');
+   }else if(interior||portal.key==='veranda'){
     assert.equal(Number(await view.getAttribute('data-x')),377);
     assert.equal(Number(await view.getAttribute('data-z')),440);
    }else {
     assert.equal(Number(await view.getAttribute('data-x')),129);
     assert.equal(Number(await view.getAttribute('data-z')),433);
    }
-   if(n===2)await view.evaluate(el=>new Promise((resolve,reject)=>{const start=performance.now();function check(){try{if(JSON.parse(el.dataset.partyPose).some(p=>p.id==='shirotae'&&p.ready&&p.clear&&p.visible))return resolve();}catch{}if(performance.now()-start>60000)return reject(Error('party not ready '+el.dataset.partyPose));requestAnimationFrame(check);}check();}));
+   if(qa&&n===2)await view.evaluate(el=>new Promise((resolve,reject)=>{const start=performance.now();function check(){try{if(JSON.parse(el.dataset.partyPose).some(p=>p.id==='shirotae'&&p.ready&&p.clear&&p.visible))return resolve();}catch{}if(performance.now()-start>60000)return reject(Error('party not ready '+el.dataset.partyPose));requestAnimationFrame(check);}check();}));
    await page.waitForTimeout(450);
    if(process.env.QA_SCREENSHOTS)await page.screenshot({path:process.env.QA_SCREENSHOTS+'/'+label+'-inside.png'});
    const exit=interior?SAWANE_VERANDA:portal;
