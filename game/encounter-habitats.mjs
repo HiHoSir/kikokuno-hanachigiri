@@ -1,5 +1,5 @@
 import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearExplore1';
-import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyScale1';
+import {enemySizeRadius} from './enemy-sizes.mjs?v=largeYokai1';
 // Ordinary foes use geography in front of the player; rare foes require BOTH a
 // small mapped footing and the direction of actual accepted movement.
 const pools={
@@ -11,7 +11,7 @@ const pools={
 };
 // Conservative swept horizontal radius (half sprite width + motion margin).
 // Never use the narrower contact shadow as the visible body radius.
-export const encounterRadius=id=>WIND_ENEMY_DEFS[id]?.radius??enemySizeRadius(id);
+export const encounterRadius=id=>id==='windWoman'?enemySizeRadius(id):WIND_ENEMY_DEFS[id]?.radius??enemySizeRadius(id);
 export function chooseHabitatEnemy(region,habitat,random=Math.random){
  const entries=pools[region]?.[habitat]??pools[region]?.grass??pools.clay.clay;
  let n=Math.max(0,Math.min(.999999,random()))*entries.reduce((s,e)=>s+e[1],0);

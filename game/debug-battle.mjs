@@ -1,6 +1,6 @@
 // Debug settings are carried in the URL only; never mutate a player's save.
-import {WIND_DISPLAY} from './enemy-models.mjs?v=humanEnemy1';
-import {ENEMY_SIZES} from './enemy-sizes.mjs?v=treasure1';
+import {WIND_DISPLAY} from './enemy-models.mjs?v=largeYokai1';
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=largeYokai1';
 import {ENEMIES} from './opening-encounters.mjs?v=localFences1';
 import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=localFences1';
 import {travelProceeds} from './lake-economy.mjs?v=gearExplore1';

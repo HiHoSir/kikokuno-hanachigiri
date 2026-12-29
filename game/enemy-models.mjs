@@ -4,13 +4,13 @@ import {GLTFLoader} from './assets/gltf/GLTFLoader.mjs';
 import {mergeGeometries} from './assets/gltf/BufferGeometryUtils.mjs';
 import {actorLightProfile,makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {ACTOR_ALPHA} from './character-cel.mjs';
-import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyScale1';
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=largeYokai1';
 
 export const WIND_DISPLAY=Object.freeze({
  weasel:{height:.91,shadow:[.26,.39]},kite:{height:1.35,shadow:[.31,.22],air:true},
  gecko:{height:.68,shadow:[.32,.42]},hermit:{height:.88,shadow:[.42,.36]},
  bell:{height:1.42,shadow:[.29,.167],air:true},
- windWoman:{height:1.68,sourceWidth:512,sourceHeight:600,aspect:512/600,shadow:[.38,.23],air:true}
+ windWoman:{...ENEMY_SIZES.windWoman,air:true}
 });
 const names=new Set(['frog','mouse','crab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
 export const hasEnemyModel=id=>names.has(id);
@@ -37,7 +37,7 @@ async function load(id){
   if(!texture)throw Error('No enemy texture '+id);
   texture.anisotropy=2;
   const height=new T.Box3().setFromObject(scene).max.y;
-  const scale=ENEMY_SIZES[id]?ENEMY_SIZES[id].height/height:id==='windWoman'?WIND_DISPLAY[id].height/height:1;
+  const scale=ENEMY_SIZES[id]?ENEMY_SIZES[id].height/height:1;
   let part=0;
   function copyNode(node){
    const copy=new T.Group();
@@ -125,7 +125,7 @@ function surface(texture,matrices){
  });
 }
 export function makeEnemyModel(lease,soft=false){
- const {asset,modelId:id}=lease,spec=ENEMY_SIZES[id]??WIND_DISPLAY[id];
+ const {asset,modelId:id}=lease,spec={...WIND_DISPLAY[id],...ENEMY_SIZES[id]};
  const root=new T.Group(),rig=asset.template.clone(),pivot=rig.children[0];
  const mixer=new T.AnimationMixer(rig),actions=asset.animations.map(a=>mixer.clipAction(a));
  const matrices=Array.from({length:8},()=>new T.Matrix4()),parts=[];

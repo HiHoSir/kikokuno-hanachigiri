@@ -10,7 +10,7 @@ test('ordinary foes have authored species-specific proportions against the uncha
  assert.ok(h('mouse')<.65&&h('frog')<.85);
  assert.ok(h('tanuki')>.9&&h('moguri')>1.0&&h('kodama')>1.1);
  for(const id of ['kawahime','mirrorSpirit','stonePrincess'])assert.ok(h(id)>=1.58,id);
- assert.ok(h('nurikabe')>h('kawahime'));
+ assert.ok(h('nurikabe')>h('kodama')); // enlarged human yokai deliberately exceed the wall
 });
 test('the real sprite width determines swept clearance and the oversized sprites receive common framing',async()=>{
  const {ENEMY_SIZES,enemySpriteFrame}=await import('../../game/enemy-sizes.mjs');
