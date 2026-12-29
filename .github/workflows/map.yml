@@ -212,6 +212,13 @@ jobs:
         run: |
           python3 -m http.server 8787 --directory dist-release > /tmp/waymarks-server.log 2>&1 &
           node tools/visual-waymarks-browser-smoke.mjs
+      - name: Riparian scenery in the actual game
+        env:
+          WALK_ENGINE: ${{ matrix.engine }}
+          MAP_TEST_URL: http://127.0.0.1:8788/game/
+        run: |
+          python3 -m http.server 8788 --directory dist-release > /tmp/riparian-server.log 2>&1 &
+          node tools/riparian-browser-smoke.mjs
       - name: Sawane porch and both house entrances
         if: matrix.engine == 'webkit'
         env:

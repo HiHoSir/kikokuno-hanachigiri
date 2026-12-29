@@ -1,3 +1,4 @@
+import {riparianScatter,riparianClear,riparianPebbles,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {buildingContact,rockContact} from './contact-light.mjs';
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
@@ -185,6 +186,14 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  scene.userData.groundContacts=rocks.filter(p=>p.sx>=.32).map(rockContact);
  scene.add(placeLibrary(inkRockLibrary(),rocks,soft,'mainland-rock'));
+ const bankSample=(x,z)=>{
+  const p=fieldTerrain(x,z),b=p.brook;
+  return {ground:yAt(x,z),waterLow:b.y,waterHigh:b.y,clear:b.active&&b.ford<.10&&p.shore>1.6&&
+   Math.abs(b.distance-b.width)<.79&&p.road>1.72&&p.lookout>1.52&&Math.hypot(x+7.1,z-5.45)>1.15&&
+   Math.hypot(x+6,z-3.2)>1.45&&riparianClear(x,z,rocks)&&riparianClear(x,z,solids)};
+ };
+ const wetPlants=riparianScatter({bounds:[-12,-4.3,-14,12.7],sample:bankSample,seed:81,limit:36,soft,spacing:.46});
+ mountRiparian(scene,wetPlants,soft,'foothill-riparian',riparianPebbles(wetPlants,bankSample,soft?16:24));
  for(let i=0;i<(soft?450:730);i++){
   const x=-23+hash(i,24)*46,z=-17+hash(i,25)*30,g=fieldTerrain(x,z);
   if(g.brook.wet||g.road<1.26||g.lookout<.8||g.shore<1.25||hash(i,26)>.37+.62*wave(x,z))continue;

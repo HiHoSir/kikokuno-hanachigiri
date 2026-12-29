@@ -99,7 +99,7 @@ import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=walkAssist1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
-import {buildLakeside} from './lakeside-scene.mjs?v=oldRoadHint1';
+import {buildLakeside} from './lakeside-scene.mjs?v=riparian1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=walkAssist1';
 import {residentTalk} from './lake-residents.mjs?v=walkAssist1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
@@ -107,7 +107,7 @@ import {HAMLET,STONE,OBSERVE,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAct
 import {buildOverland} from './overland-scene.mjs?v=cameraClear1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
 import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=walkAssist1';
-import {buildNorthEastField} from './northeast-field-scene.mjs?v=cameraClear1';
+import {buildNorthEastField} from './northeast-field-scene.mjs?v=riparian1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=walkAssist1';
 import {TEA_TIMING,teaDialogueFrame} from './hizuki-tea-motion.mjs?v=oldRoadHint1';
 import {sampleOpening,createOpeningLaunchGate} from './opening.mjs?v=walkAssist1';
@@ -117,7 +117,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaAp
 import {interactionFlags} from './valley-marker-visual.mjs?v=oldRoadHint1';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=oldRoadHint1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=oldRoadHint1';
+import {build} from './scene.mjs?v=riparian1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=rockPaint1';
 import {makePaint3D} from './paint3d.mjs?v=cameraClear1';
 import {relativeMotion,compassDir} from './view.mjs?v=walkAssist1';
@@ -161,7 +161,7 @@ const debugConfig=readDebugConfig(launchParams);
 const exploreDebug=readExploreDebug(launchParams);
 const enableRandomEncounters=randomEncountersEnabled(launchParams);
 if(exploreDebug)game.dataset.exploreDebug='no-encounters';
-if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=oldRoadHint1');
+if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=riparian1');
 if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
 const boatPreview=launchParams.get('preview')==='boat';
 const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(launchParams.get('preview'))?launchParams.get('preview'):null;

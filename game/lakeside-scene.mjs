@@ -1,3 +1,4 @@
+import {riparianScatter,riparianClear,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 import {dryPathPaint,mountTrailMarker,walkingFootprintShade,applyWalkingFootprintShade} from './walkability-visual-cues.mjs?v=walkRead1';
 import {playerObstaclePolicy} from './player-walk.mjs?v=walkAssist1';
 import {cameraBuildingVolume} from './exploration-camera-clearance.mjs?v=cameraClear1';
@@ -473,6 +474,17 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
   const d=Math.abs(z+30.4),t=terrain(x,z);
   return d>1.65&&d<3.7&&t.edge>.45&&Math.hypot(x-FAR_STONE.x,z-FAR_STONE.z)>.62?h(x,z):null;
  },soft);
+ const shoreSample=(x,z)=>{
+  const p=terrain(x,z),brook=x<6.8&&Math.abs(p.stream-p.width)<.84,shore=Math.abs(p.edge)<.84;
+  const low=brook?streamY(x,false):lakeWaterLevel(false),high=brook?streamY(x,true):lakeWaterLevel(true);
+  return {ground:h(x,z),waterLow:low,waterHigh:high,clear:(brook||shore)&&
+   Math.min(p.road,p.detour,p.access,p.oldTrail)>1.45&&clear(x,z,.38)&&
+   !fenceBlocks(lakeLocalFenceSegments(),x,z,.48)&&BRIDGES.every(b=>Math.abs(x-b.x)>b.width/2+.55||Math.abs(z-b.z)>b.length/2+.8)&&
+   riparianClear(x,z,stones,.08)&&riparianClear(x,z,bodies,.13)};
+ };
+ const westReeds=riparianScatter({bounds:[-32.8,6.5,-15,8],sample:shoreSample,seed:12,limit:20,soft,spacing:.53});
+ const lakeReeds=riparianScatter({bounds:[-5.5,31,-40,-12],sample:shoreSample,seed:37,limit:24,soft,spacing:.65});
+ mountRiparian(scene,[...westReeds,...lakeReeds.filter(p=>westReeds.every(q=>Math.hypot(p.x-q.x,p.z-q.z)>=.43))],soft,'lakeside-riparian');
  const strips=meshData(),strokes=[];
  function streak(x,z,s,k,n,stream,gold,anchor=false){
   strokes.push({x,z,s,k,n,stream,gold,anchor});

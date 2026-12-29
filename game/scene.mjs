@@ -1,3 +1,4 @@
+import {riparianScatter,riparianClear,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 import {mountTrailMarker,walkingFootprintShade,applyWalkingFootprintShade} from './walkability-visual-cues.mjs?v=walkRead1';
 import {playerObstaclePolicy} from './player-walk.mjs?v=walkAssist1';
 import {cameraBuildingVolume} from './exploration-camera-clearance.mjs?v=cameraClear1';
@@ -669,6 +670,16 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
   if(kind==='reed'&&Math.abs(x-streamX(z))>streamWidth(z)+2)return null;
   return surfaceHeight(x,z,cell);
  },soft);
+ const largerBankStones=stonePlacement.filter(p=>p.sy>.32);
+ const wetPlants=riparianScatter({bounds:[9.0,18.7,-13.8,18.8],seed:36,limit:28,soft,spacing:.54,sample:(x,z)=>{
+  const p=terrain(x,z),water=base(x,z)-.255;
+  return {ground:surfaceHeight(x,z,cell),waterLow:water,waterHigh:water,clear:['stream','bank','grass'].includes(p.type)&&
+   Math.abs(Math.abs(x-streamX(z))-streamWidth(z))<.85&&pathDistance(x,z)>1.5&&!onSluiceDeck(x,z)&&
+   Math.hypot(x-SLUICE.x,z-SLUICE.z)>2.7&&!inside(x,z,house,1.1)&&!inside(x,z,shrine,1.1)&&
+   !clearance.some(b=>x>b.min.x-.38&&x<b.max.x+.38&&z>b.min.z-.38&&z<b.max.z+.38),
+   rootClear:riparianClear(x,z,solid,.025)&&riparianClear(x,z,largerBankStones,.015)};
+ }});
+ mountRiparian(scene,wetPlants,soft,'sawane-riparian');
  const foamMat=basic.clone();foamMat.transparent=true;foamMat.depthWrite=false;const foam=mesh(gateFoam,foamMat);foam.visible=false;scene.add(foam);
  let gateLift=0,lastUpdate=null;const obstacles=buildObstacleIndex(solid);
  const visualPolicy=playerObstaclePolicy();
