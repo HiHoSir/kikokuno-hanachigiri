@@ -113,6 +113,14 @@ jobs:
         run: |
           python3 -m http.server 8771 --directory dist-release > /tmp/rare-drop-server.log 2>&1 &
           MAP_TEST_URL=http://127.0.0.1:8771/ node tools/rare-drop-browser-smoke.mjs
+      - name: Mirror spirit actual battle and software renderer
+        if: matrix.suite == 'rewards'
+        env:
+          MIRROR_ENGINE: ${{ matrix.engine }}
+          MAP_TEST_URL: http://127.0.0.1:8779/
+        run: |
+          python3 -m http.server 8779 --directory dist-release > /tmp/mirror-spirit-server.log 2>&1 &
+          node tools/mirror-spirit-browser-smoke.mjs
       - name: Flower storm full-party combat effect
         if: matrix.suite == 'rewards'
         env:

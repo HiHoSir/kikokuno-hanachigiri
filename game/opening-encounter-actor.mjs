@@ -7,6 +7,7 @@ import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {createTenguModel} from './tengu-3d.mjs?v=tenguBond1';
 import {createWarajiSpirit} from './waraji-spirit.mjs?v=tsukumo1';
+import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=mirrorSpirit3d1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
@@ -57,6 +58,14 @@ function reserveSprites(kind){
 }
 export async function prepareBattleActor(kind,directional=false){
  if(directional&&specs[kind])return reserveSprites(kind);
+ if(kind==='mirrorSpirit'){
+  retireBank();loader??=new T.TextureLoader();
+  try{
+   const texture=await loader.loadAsync(new URL('./assets/opponents/mirror-spirit-face.webp?v=mirrorSpirit3d1',import.meta.url).href);
+   texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=1;
+   let released=false;return {mirrorFace:texture,release(){if(!released){released=true;texture.dispose();}}};
+  }catch(error){console.warn('Using directional mirror spirit after reflection load failure',error);return reserveSprites(kind);}
+ }
  if(!hasEnemyModel(kind))return reserveSprites(kind);
  retireBank();
  try{return await acquireEnemyModel(kind);}
@@ -101,6 +110,7 @@ function selectView(fx,fz,dx,dz,previous){
  return directions[(Math.round(angle/(Math.PI/2))+4)%4];
 }
 export function createEncounterActor(kind,tex,soft=false){
+ if(tex?.mirrorFace)return createMirrorSpirit({texture:tex.mirrorFace,release:tex.release,soft});
  if(tex?.modelId)return makeEnemyModel(tex,soft);
  if(kind==='warajiSpirit')return createWarajiSpirit({soft});
  if(kind==='tengu'){const model=createTenguModel({scale:.64,soft});const shadow=makeContactShadow(.62,.36,soft);model.root.add(shadow);return {...model,faceOpponent(target){const dx=target.x-model.root.position.x,dz=target.z-model.root.position.z;model.root.rotation.y=Math.atan2(dx,dz);},update(params){model.update(params);placeContactShadow(shadow,model.root.position.x,model.root.position.z,model.root.position.y,params.groundHeight,true);shadow.material.opacity=shadow.userData.contact.baseOpacity*.45*(params.reveal??1);},dispose(){shadow.geometry.dispose();shadow.material.dispose();model.dispose();}};}
