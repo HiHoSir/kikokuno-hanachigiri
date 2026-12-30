@@ -1,4 +1,4 @@
-import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=localFences1';
+import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=eastHarborShell1';
 import {createFoothillPace} from './random-foothill.mjs?v=lakeInteriorFix1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=waterRare2';
 import {clayTerrain,springRadius,CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';

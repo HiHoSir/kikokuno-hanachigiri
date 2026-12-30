@@ -1,6 +1,6 @@
 // One joined roster describes the state shown by Strength, Arts and recovery.
 // The real actor's progression and equipped stats are never borrowed from the leader.
-import {equippedActor} from './equipment.mjs?v=waterRare2';
+import {equippedActor} from './equipment.mjs?v=eastHarborShell1';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
 import {spellHealing} from './combat-arts.mjs?v=waterRare2';
 import {villagerRelief} from './lake-economy.mjs?v=waterRare2';

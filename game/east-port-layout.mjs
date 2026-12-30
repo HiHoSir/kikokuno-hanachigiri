@@ -1,4 +1,4 @@
-import {EAST_PORT_FIELD_SITE,fieldSettlementOccupied} from './field-settlement.mjs?v=earthThrough1';
+import {EAST_PORT_FIELD_SITE,fieldSettlementOccupied} from './field-settlement.mjs?v=eastHarborShell1';
 // Eastern half of Hashimori: existing island metres, not another world map.
 const pt=(x,z)=>Object.freeze({x,z});
 const plot=(id,title,kind,x,z,w,d,h,template='home')=>{
@@ -19,7 +19,8 @@ const plots=Object.freeze([
  plot('east-port-home-e','民家','fisher',227.75,58.6,3,2.4,1.8,'home'),
  plot('east-port-home-f','民家','fisher',231.35,57.2,3,2.4,1.8,'plaster-home')
 ]);
-export const EAST_PORT_GATE=Object.freeze({field:pt(214.4,57.8),inside:pt(215.7,57.8),exit:pt(214.4,57.8),back:pt(213.1,57.8),halfWidth:1.85});
+export const EAST_PORT_GATE=Object.freeze({field:EAST_PORT_FIELD_SITE.west,inside:pt(215.7,57.8),exit:pt(214.4,57.8),localBack:pt(213.1,57.8),back:pt(208.8,59.9),fieldThrough:Object.freeze([1,0]),halfWidth:1.85});
+export const EAST_PORT_HARBOR_GATE=Object.freeze({field:EAST_PORT_FIELD_SITE.east,back:pt(218.75,61.7),inside:pt(227.8,53.43922651933702),exit:pt(229.10,53.43922651933702),halfWidth:1.10});
 // One source for the dedicated shrine, its steps, terrace, and physical route.
 export const EAST_PORT_SHRINE=Object.freeze({
  x:223.5,z:41.6,w:2.78,d:1.95,terraceY:2.40,terraceW:3.82,terraceBack:40.12,terraceFront:44.30,
@@ -46,7 +47,7 @@ export function eastPortShrineSurface(p,ground){
  for(const step of EAST_PORT_SHRINE_STEPS)if(Math.abs(p.x-step.x)<=step.half&&p.z>=step.z0&&p.z<step.z1)return step.y;
  return ground;
 }
-const trunk=[EAST_PORT_GATE.back,EAST_PORT_GATE.field,pt(218.5,56.1),pt(222.05,54.1),pt(228.25,53.44)];
+const trunk=[EAST_PORT_GATE.localBack,EAST_PORT_GATE.exit,pt(218.5,56.1),pt(222.05,54.1),pt(228.25,53.44),EAST_PORT_HARBOR_GATE.exit];
 const north=[pt(216.5,51.3),pt(230.4,51.3),pt(228.25,53.44)];
 const south=[pt(215.9,63.15),pt(222.05,63.15),pt(224.75,61.85),pt(228.35,61.45),pt(231.95,60.0)];
 const alleys=[
@@ -74,7 +75,7 @@ export const EAST_PORT_TREES=Object.freeze([[215.1,65.1,3.9],[215.1,54.1,3.5],[2
 export const eastPortBlocks=(p,r=0)=>eastPortShrineBlocks(p,r)||EAST_PORT_TREES.some(t=>Math.hypot(t.x-p.x,t.z-p.z)<.34+r)||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<(n.child?.16:.23)+r);
 export const eastPortClearance=p=>p.x>=214.4&&((Math.abs(p.x-S.x)<3.1&&p.z>39&&p.z<46.6)||eastPortPathDistance(p)<1.5||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+1.25&&Math.abs(p.z-b.z)<b.d/2+1.25)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<.9));
 export const eastPortFieldOccupied=(p,r=0)=>fieldSettlementOccupied(EAST_PORT_FIELD_SITE,p,r);
-export const eastPortGateFence=(p,r=0)=>Math.abs(p.x-EAST_PORT_GATE.field.x)<.13+r&&Math.abs(p.z-EAST_PORT_GATE.field.z)>EAST_PORT_GATE.halfWidth-r&&p.z>32&&p.z<72;
+export const eastPortGateFence=(p,r=0)=>Math.abs(p.x-EAST_PORT_GATE.exit.x)<.13+r&&Math.abs(p.z-EAST_PORT_GATE.exit.z)>EAST_PORT_GATE.halfWidth-r&&p.z>32&&p.z<72;
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function eastPortGrade(p,y,shore){
  if(p.x<214.4||p.x>233||p.z<44||p.z>68||shore<.6)return y;

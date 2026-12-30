@@ -58,7 +58,8 @@ test('new region renderer uses the same real bridge and pier deck dimensions and
  const deck=scene.getObjectByName('wind-bridge-deck');deck.geometry.computeBoundingBox();
  assert.ok(deck.geometry.boundingBox.max.x-deck.geometry.boundingBox.min.x>30);
  assert.equal(scene.getObjectByName('windfield-pier'),undefined);
- const port=new T.Scene(),portStage=buildEastPort(port,true);portStage.update(0,false,cam,EAST_PORT_GATE.inside);assert.ok(port.getObjectByName('windfield-pier'));
+ assert.ok(scene.getObjectByName('windfield-pier-landmark'));
+ const port=new T.Scene(),portStage=buildEastPort(port,true);portStage.update(0,false,cam,EAST_PORT_GATE.inside);assert.equal(port.getObjectByName('windfield-pier'),undefined);
  assert.equal(stage.height(W.WIND_PIER.b.x-.4,W.WIND_PIER.b.z),W.WIND_PIER.y);
  let land=null;scene.traverse(o=>{if(o.isMesh&&o.geometry?.attributes.soilPaint)land=o;});
  assert.ok(land);const v=land.geometry.attributes.position;

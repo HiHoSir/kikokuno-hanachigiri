@@ -1,34 +1,34 @@
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=lakeInteriorFix1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=eastHarborShell1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
-import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=earthThrough1';
+import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=eastHarborShell1';
 import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settlementArea1';
-import {localSettlementTerrain} from './field-settlement.mjs?v=earthThrough1';
+import {localSettlementTerrain} from './field-settlement.mjs?v=eastHarborShell1';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=regionalRock1';
-import {forestLandmarkBlocks} from './forest-region.mjs?v=lakeInteriorFix1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=lakeInteriorFix1';
-import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
-import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=lakeInteriorFix1';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=eastHarborShell1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=eastHarborShell1';
+import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=eastHarborShell1';
+import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=eastHarborShell1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
-import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=earthThrough1';
-import {EAST_PORT,EAST_PORT_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=earthThrough1';
+import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=eastHarborShell1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=eastHarborShell1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=lakeInteriorFix1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=lakeInteriorFix1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=eastHarborShell1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=eastHarborShell1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=lakeInteriorFix1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=lakeInteriorFix1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=eastHarborShell1';
+import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=eastHarborShell1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=lakeInteriorFix1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
-import {regionalGroundSample} from './sawane-regional-art.mjs?v=lakeInteriorFix1';
+import {regionalGroundSample} from './sawane-regional-art.mjs?v=eastHarborShell1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windTerrain,windFloor,windGroundFloor,windWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=lakeInteriorFix1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=eastHarborShell1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -161,7 +161,7 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
 function mountPier(scene,soft,port=INNER_PORTS.wind,seaY=0,withBoat=true,field=false){
  const p=port.pier,g=meshData(),z=p.a.z,len=Math.abs(p.b.x-p.a.x),u=Math.sign(p.b.x-p.a.x);
  const n=field?Math.ceil(len/1.25):Math.ceil(len/.32);
- const half=field&&port.id==='wind'?p.width*.44:p.width;
+ const half=p.width;
  for(let j=0;j<n;j++)box(g,p.a.x+u*len*(j+.5)/n,p.y-.13,z,len/n-.012,.13,half*2,0xa17d53+(j%3)*0x030201);
  for(let j=0;j<4;j++)for(const side of [-1,1]){
   const x=p.a.x+u*j*len/3;box(g,x,seaY-.65,z+side*(half-.13),.16,p.y-seaY+.65,.16,0x6f5039);
@@ -230,7 +230,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
  const wave=mountWindSigns(scene,soft),stops=mountWindRoadStops(scene,soft,{wind});
  let west=null,westGroup=null;
  const guardians=mountRoadsideDosojin(scene,soft);mountVillageFieldGate(scene,soft);
- const offshore=mountOffshoreKaisen(scene);
+ const offshore=mountOffshoreKaisen(scene);mountPier(scene,soft,INNER_PORTS.wind,0,true,true);
  const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16,policy=null){
   if(!windWalkable(x,z,r))return true;
   if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r,policy);}
@@ -250,8 +250,8 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=lakeInteriorFix1';
-import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=lakeInteriorFix1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=eastHarborShell1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=eastHarborShell1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
  const edge=WORLD_EAST_LIMIT;
@@ -307,7 +307,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
  const windPier=mountPier(props,soft,INNER_PORTS.wind,SEA,false,true),forestPier=mountPier(props,soft,INNER_PORTS.forest,SEA,false,true);
  const sailboat=makeWorldBoat();sailboat.name='inner-sea-player-vessel';props.add(sailboat);sailboat.visible=false;
  let vesselState=null,vesselDock='wind',vesselReady=false;forestPier.visible=false;
- function setInnerVessel(state,dock,bond){vesselState=state;vesselDock=dock??'wind';vesselReady=bond;sailboat.visible=Boolean(bond);forestPier.visible=Boolean(bond);}
+ function setInnerVessel(state,dock,bond){vesselState=state;vesselDock=dock??'wind';vesselReady=bond;sailboat.visible=vesselDock==='wind'||Boolean(bond);forestPier.visible=Boolean(bond);}
  const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,embedded:true,wind,decorateChunk(group,bounds){
   const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
   decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,herbAtlas:scene.userData.regionalHerbAtlas,seaY:SEA});
@@ -326,7 +326,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   field.update(hero);
   field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);
   wave(t);stops.update(t,hero,cam,height);guardians.update(t,hero,cam,height);wind.update(t,hero);air.update(t,hero);offshore.update(t);forestLandscape.update(t,hero,cam,height);
-  if(vesselReady){const b=innerBoatFrame(vesselState??INNER_PORTS[vesselDock].berth,t).boat;sailboat.position.set(b.x,b.y,b.z);sailboat.rotation.y=b.yaw;}
+  if(sailboat.visible){const b=innerBoatFrame(vesselState??INNER_PORTS[vesselDock].berth,t).boat;sailboat.position.set(b.x,b.y,b.z);sailboat.rotation.y=b.yaw;}
  }
  };
 }
@@ -359,7 +359,8 @@ function mountVillageFieldGate(root){
    const length=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(length/.32);
    for(let i=0;i<n;i++){
     const f=(i+.5)/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,t=windTerrain(x,z);
-    if(t.shore<.45||windBridgeAtForGate({x,z}))continue;
+    const u=(b.x-a.x)/n*.5,v=(b.z-a.z)/n*.5;
+    if(![[x-u,z-v],[x,z],[x+u,z+v]].every(([X,Z])=>windFieldFenceFooting(X,Z)))continue;
     const y=windFloor({x,z})-.035,alongX=a.z===b.z,w=length/n+.025;
     box(fence,x,y,z,.105,.58,.105,0x8c7352);
     box(fence,x,y+.25,z,alongX?w:.09,.058,alongX?.09:w,0x786647);
@@ -396,29 +397,29 @@ export function buildBridgeVillage(scene,soft=false,atlas=null){
  };
 }
 
-function eastPortGate(root,local=false){
- const {field:p,halfWidth:w}=EAST_PORT_GATE,g=meshData(),size=local?1:.50;
- for(const side of [-1,1]){const z=p.z+side*(w+.16),y=windFloor({x:p.x,z});box(g,p.x,y,z,.32*size,2.25*size,.28*size,0x76523b);}
- const y=windFloor(p);box(g,p.x,y+2.10*size,p.z,.38*size,.25*size,w*2+.65,0x76523b);box(g,p.x,y+2.35*size,p.z,.75*size,.16*size,w*2+.9,0x594c40);
+function eastPortGate(root,local=false,gate=EAST_PORT_GATE){
+ const {exit:p,halfWidth:w}=gate,g=meshData(),size=local?1:.50;
+ for(const side of [-1,1]){const z=p.z+side*(w+.16),y=eastPortFloor({x:p.x,z});box(g,p.x,y,z,.32*size,2.25*size,.28*size,0x76523b);}
+ const y=eastPortFloor(p);box(g,p.x,y+2.10*size,p.z,.38*size,.25*size,w*2+.65,0x76523b);box(g,p.x,y+2.35*size,p.z,.75*size,.16*size,w*2+.9,0x594c40);
  
- const o=mesh(g);o.name=local?'east-port-local-entrance':'east-port-field-entrance';root.add(o);return o;
+ const o=mesh(g);o.name=gate===EAST_PORT_HARBOR_GATE?'east-port-local-harbor-exit':local?'east-port-local-entrance':'east-port-field-entrance';root.add(o);return o;
 }
 export function buildEastPort(scene,soft=false,atlas=null){
  const wind=createCoastalWind(soft),air=mountWindAirEffects(scene,soft,{wind});
  const localFinish=localVillageSurface(EAST_PORT);
- const model=localSettlementTerrain({...WIND_MODEL,terrain:localFinish.terrain,treeSite:(i,j)=>windTreeSite(i,j,true)},{minI:7,maxI:9,minJ:1,maxJ:3},localFinish.paint);
+ const model=localSettlementTerrain({...WIND_MODEL,terrain:localFinish.terrain,floor:eastPortFloor,treeSite:(i,j)=>windTreeSite(i,j,true)},{minI:7,maxI:9,minJ:1,maxJ:3},localFinish.paint);
  const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,wind,decorateChunk(group,bounds){decorateChunk(group,{...bounds,wind,herbAtlas:scene.userData.regionalHerbAtlas,local:true,localFinish});}});
  scene.userData.actorEnvironment='east-port';scene.getObjectByName('wind-bridge').visible=false;
  const ocean=scene.getObjectByName('world-deep-sea');ocean.position.x=EAST_PORT.x;ocean.position.z=EAST_PORT.z;
- const village=mountEastPort(scene,soft,{wind});mountPier(scene,soft);
+ const village=mountEastPort(scene,soft,{wind});
  const shrine=mountEastPortShrine(scene,{ground:windGroundFloor,wind,soft});
  const localFence=mountLocalFence(scene,'east-port-local-boundary-fence',eastPortLocalFenceSegments(),(x,z)=>windFloor({x,z}),soft);
- const gateFade=createForegroundClearance([eastPortGate(scene,true),shrine.shrine,shrine.gate],{soft});
+ const gateFade=createForegroundClearance([eastPortGate(scene,true),eastPortGate(scene,true,EAST_PORT_HARBOR_GATE),shrine.shrine,shrine.gate],{soft});
  // Existing boat, wood construction and local coastline. Ropework and sail
  // samples at the boatwright's forecourt are grounded by the same height.
  const g=meshData();for(const [x,z] of [[229.6,50.1],[229.8,50.2],[230.0,50.2]]){const y=windFloor({x,z});box(g,x,y,z,.28,.35,.28,0x96734c);box(g,x,y+.31,z,.32,.07,.32,0xba9b6e);}
  const rack=mesh(g);rack.name='east-port-sailmaker-props';scene.add(rack);
- const height=(x,z)=>windFloor({x,z}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !eastPortWalkable(x,z,r);}};
- return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,windAirSnapshot:air.counts,setInnerVessel(_state,dock){const b=scene.getObjectByName('windfield-moored-boat');if(b)b.visible=dock!=='forest';},isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
+ const height=(x,z)=>eastPortFloor({x,z}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !eastPortWalkable(x,z,r);}};
+ return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,windAirSnapshot:air.counts,isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
  update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);air.update(t,hero);shrine.update(t);}};
 }

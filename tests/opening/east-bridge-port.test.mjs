@@ -10,7 +10,8 @@ test('port is a compact field symbol with independent directed entrance and real
  assert.ok(L.EAST_PORT.plots.length>=9);
  assert.ok(W.windWalkable(field.x+.20,field.z));
  assert.ok(W.windWalkable(L.EAST_PORT.x,L.EAST_PORT.z));
- assert.ok(!W.windWalkable(218,57.8));
+ assert.ok(!W.windWalkable(213,62));
+ assert.ok(W.windWalkable(218,57.8),'old artificial inland footprint is explorable again');
  const from={x:field.x-.35,z:field.z},to={x:field.x+.20,z:field.z};
  assert.equal(walkingTransition('world',W.toContinuousWorld(from),W.toContinuousWorld(to),progress)?.map,'east-port');
  assert.equal(walkingTransition('world',W.toContinuousWorld(to),W.toContinuousWorld(from),progress),undefined);
@@ -19,7 +20,7 @@ test('port is a compact field symbol with independent directed entrance and real
  assert.ok(W.windWalkable(back.x,back.z));
  for(const offset of [-.75,0,.75]){const a={x:field.x-.35,z:field.z+offset},b={x:field.x+.20,z:field.z+offset};assert.ok(W.windWalkable(b.x,b.z));assert.equal(walkingTransition('world',W.toContinuousWorld(a),W.toContinuousWorld(b),progress)?.map,'east-port');}
 });
-test('all distinct building doors are walkable and grounded, harbor is walkable only inside',()=>{
+test('all distinct building doors are walkable and grounded, harbor is walkable only in the field',()=>{
  for(const p of L.EAST_PORT.plots){
   const d=roomExteriorPoint('east-port',p.id);
   assert.ok(d,p.id);assert.ok(W.eastPortWalkable(d.x,d.z),p.id);
@@ -31,21 +32,21 @@ test('all distinct building doors are walkable and grounded, harbor is walkable 
   assert.ok(top-W.windFloor(d)<.65,p.id+' tall foundation');
  }
  const p={x:W.WIND_PIER.b.x-.3,z:W.WIND_PIER.b.z};
- assert.ok(!W.windWalkable(p.x,p.z));assert.ok(W.eastPortWalkable(p.x,p.z));
+ assert.ok(W.windWalkable(p.x,p.z));assert.ok(!W.eastPortWalkable(p.x,p.z));
 });
 import {loadSuspend,loadRecord,writeSuspend,writeRecord,canRecordAt} from '../../game/suspend.mjs';
 import {innCheckpoint,EAST_PORT_INN} from '../../game/inn-checkpoint.mjs';
 import {roomResidents} from '../../game/runtime/lake-interior-3d/residents.mjs';
 const safeState={face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,handled:['mizuchi-boss','earth-guardian']};
 const storage=()=>({data:new Map(),getItem(k){return this.data.get(k)??null},setItem(k,v){this.data.set(k,v)}});
-test('all doors and the entire pier are reachable from the new entrance',()=>{
+test('all doors and the east exit are reachable from the new entrance',()=>{
  const g=.25,nearest=p=>[Math.round(p.x/g),Math.round(p.z/g)],start=nearest(L.EAST_PORT_GATE.inside),todo=[start],seen=new Set([start.join(',')]);
  for(let i=0;i<todo.length;i++){const [x,z]=todo[i];for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
  const next=[x+u,z+v],k=next.join(','),p={x:next[0]*g,z:next[1]*g};
  if(seen.has(k)||!W.eastPortWalkable(p.x,p.z)||Math.abs(W.windFloor(p)-W.windFloor({x:x*g,z:z*g}))>.4)continue;seen.add(k);todo.push(next);
  }}
  assert.ok(seen.size*g*g>350);
- for(const p of [...L.EAST_PORT.plots.map(p=>p.door),{x:W.WIND_PIER.b.x-.4,z:W.WIND_PIER.b.z}])assert.ok(seen.has(nearest(p).join(',')),JSON.stringify(p));
+ for(const p of [...L.EAST_PORT.plots.map(p=>p.door),L.EAST_PORT_HARBOR_GATE.exit])assert.ok(seen.has(nearest(p).join(',')),JSON.stringify(p));
 });
 test('old island saves migrate to the independent port without resetting progress; recording stays in the correct inn',()=>{
  const st=storage(),destination={...W.WIND_VILLAGE,zone:'windfield'};

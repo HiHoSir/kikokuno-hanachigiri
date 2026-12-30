@@ -1,6 +1,6 @@
-import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE} from './earth-journey.mjs?v=localFences1';
-import {SEA,LAKE,geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=lakeInteriorFix1';
-import {NATURE_HINT} from './overland-nature.mjs?v=lakeInteriorFix1';
+import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE} from './earth-journey.mjs?v=eastHarborShell1';
+import {SEA,LAKE,geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=eastHarborShell1';
+import {NATURE_HINT} from './overland-nature.mjs?v=eastHarborShell1';
 import {createFoothillPace} from './random-foothill.mjs?v=lakeInteriorFix1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead,waterEnemyCandidate} from './encounter-habitats.mjs?v=waterRare2';
 

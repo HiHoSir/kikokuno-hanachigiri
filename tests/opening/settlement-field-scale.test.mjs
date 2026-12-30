@@ -28,12 +28,12 @@ test('field entrance is a compact landmark, unlike the local entrance',()=>{
  assert.equal(local.getObjectByName('bridge-village-field-entrance'),undefined);
  stage.releaseWindChunks();v.releaseWindChunks();
 });
-test('world has a compact symbolic wind pier, not the detailed local dock',()=>{
+test('world has the real walkable wind pier, and the village does not duplicate the harbor',()=>{
  const world=new T.Scene(),stage=buildConnectedWind(world,true,null,buildOverland(world,true,true,false,false,true));
  assert.ok(world.getObjectByName('windfield-pier-landmark'));
  assert.equal(world.getObjectByName('windfield-pier'),undefined);
  const local=new T.Scene(),port=buildEastPort(local,true,null);
- assert.ok(local.getObjectByName('windfield-pier'));
+ assert.equal(local.getObjectByName('windfield-pier'),undefined);
  assert.equal(local.getObjectByName('windfield-pier-landmark'),undefined);
  stage.releaseWindChunks();port.releaseWindChunks();
 });
@@ -41,10 +41,11 @@ test('inner sailing only fades when crossing actual scene boundaries',()=>{
  assert.equal(typeof I.innerPortTravel,'function');
  const wind=I.INNER_PORTS.wind,forest=I.INNER_PORTS.forest;
  assert.equal(I.innerPortTravel('east-port','board',wind).sceneChange,true);
- assert.equal(I.innerPortTravel('world','land',wind).sceneChange,true);
+ assert.equal(I.innerPortTravel('world','land',wind).sceneChange,false);
  assert.equal(I.innerPortTravel('world','board',forest).sceneChange,false);
  assert.equal(I.innerPortTravel('world','land',forest).sceneChange,false);
- assert.equal(I.innerPortTravel('world','land',wind).map,'east-port');
+ assert.equal(I.innerPortTravel('world','land',wind).map,'world');
+ assert.equal(I.innerPortTravel('world','board',wind).sceneChange,false);
  assert.equal(I.innerPortTravel('east-port','board',wind).map,'world');
  assert.match(app,/if\(trip\.sceneChange\)return Boolean\(travelOldRoad\(/);
 });

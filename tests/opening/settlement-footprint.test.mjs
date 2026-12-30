@@ -16,10 +16,10 @@ test('bridge village is one compact marker, not two detached miniature villages'
 test('east field marker does not occupy the entire island',()=>{
  assert.ok(!eastPortFieldOccupied({x:225,z:46}));
  assert.ok(W.windWalkable(222,64),'ordinary land outside the compact symbol remains explorable');
- assert.ok(!W.windWalkable(W.WIND_PIER.b.x-.5,W.WIND_PIER.b.z),'actual ship remains a local-port interaction');
+ assert.ok(W.windWalkable(W.WIND_PIER.b.x-.5,W.WIND_PIER.b.z),'independent field port has walkable deck');
 });
 test('each field contact is crossed physically at the center and at both sides',()=>{
- for(const r of walkingRoutes('windfield',progress).filter(r=>['bridge-village-enter-south','bridge-village-enter-north','east-port-enter'].includes(r.id))){
+ for(const r of walkingRoutes('windfield',progress).filter(r=>['bridge-village-enter-south','bridge-village-enter-north','east-port-enter','east-port-enter-harbor'].includes(r.id))){
   assert.ok(r.halfWidth<=1.25,r.id);
   const [u,v]=r.through;
   for(const offset of [-.55,0,.55]){

@@ -25,10 +25,18 @@ export const BRIDGE_FIELD_SITE=Object.freeze({
  houses:fieldSettlementHouses('bridge-village-proxy',[[193.75,93.8,1.95],[197.25,94.0,1.53],[193.5,91.4,1.80],[195.1,89.6,1.59]])
 });
 export const EAST_PORT_FIELD_SITE=Object.freeze({
- id:'east-port',bounds:Object.freeze({minX:214.4,maxX:221,minZ:54.6,maxZ:61.0}),
- west:gate(214.4,57.8,'west',1.05),
- feature:Object.freeze({x:219.4,z:59.9,style:'ship',scale:.75}),
- houses:fieldSettlementHouses('east-port-proxy',[[216.5,55.8,1.41],[216.5,59.9,1.34],[219.1,57.75,1.42]])
+ id:'east-port',bounds:Object.freeze({minX:209.65,maxX:217.7,minZ:58,maxZ:67.8}),
+ // Compact coastal town at the actual bridge landing. The rest of the
+ // island and separate eastern harbor are explorable field, not its yard.
+ parts:Object.freeze([{minX:209.65,maxX:215.3,minZ:58,maxZ:67.8},{minX:215.3,maxX:217.7,minZ:59.4,maxZ:64.6}].map(Object.freeze)),
+ outline:Object.freeze([[209.65,58],[215.3,58],[215.3,59.4],[217.7,59.4],[217.7,64.6],[215.3,64.6],[215.3,67.8],[209.65,67.8]].map(Object.freeze)),
+ previousBounds:Object.freeze({minX:214.4,maxX:221,minZ:54.6,maxZ:61}),
+ west:gate(209.65,59.7,'west',1.05),
+ east:gate(217.7,61.7,'east',1.05),
+ lane:Object.freeze([pt(209.65,59.7),pt(212.2,60.8),pt(214.2,61.7),pt(217.7,61.7)]),
+ plaza:pt(213.75,62.2),
+ feature:Object.freeze({x:214.2,z:63.15,style:'wind',scale:.85}),
+ houses:fieldSettlementHouses('east-port-proxy',[[211.0,59.2,1.53],[211.5,62.45,1.74],[213.85,60.0,1.34],[213.75,65.15,1.61],[216.3,63.25,1.33]])
 });
 // The western field uses the same whole-site protocol in its own coordinate
 // system. The pottery entrance retains its established diagonal contact.
@@ -85,7 +93,7 @@ export function fieldSettlementOccupied(site,p,r=0){
 // Legacy layout-2 saves may lie inside the old core or along its
 // formerly-permeable rim. Keep those cases distinguishable for migration.
 export function previousFieldSettlementOccupied(site,p){
- const {minX,maxX,minZ,maxZ}=site.parts?.[0]??site.bounds,{x,z}=local(site,p);
+ const {minX,maxX,minZ,maxZ}=site.previousBounds??site.parts?.[0]??site.bounds,{x,z}=local(site,p);
  return x>minX+.50&&x<maxX-.50&&z>minZ+.50&&z<maxZ-.50;
 }
 const fenceCache=new WeakMap();

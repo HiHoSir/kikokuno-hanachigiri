@@ -1,27 +1,27 @@
-import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=earthThrough1';
-import {innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=compactVillage2';
-import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=earthThrough1';
+import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=eastHarborShell1';
+import {INNER_PORTS,innerHullClear,innerBoatFrame} from './inner-sea-route.mjs?v=eastHarborShell1';
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=eastHarborShell1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=waterRare2';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=lakeInteriorFix1';
-import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=lakeInteriorFix1';
-import {restorePreservedField} from './preserved-field-save.mjs?v=lakeInteriorFix1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=eastHarborShell1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=eastHarborShell1';
+import {windWalkable,windTerrain,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=eastHarborShell1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=eastHarborShell1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
-import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=localFences1';
+import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=eastHarborShell1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=oldRoadHint1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=waterRare2';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=waterRare2';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=eastHarborShell1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=eastHarborShell1';
 import {MAX_MONEY} from './lake-economy.mjs?v=waterRare2';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=waterRare2';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=eastHarborShell1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeInteriorFix1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=lakeInteriorFix1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=eastHarborShell1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeInteriorFix1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeInteriorFix1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=eastHarborShell1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -190,6 +190,12 @@ export function migrateBridgeVillageSave(record,journey=false){
   if(door)return {...record,...door};
   const inn=innCheckpoint(record.lastInn);
   if(record.rescueLoss!==undefined&&inn?.zone==='east-port')return {...record,x:inn.x,z:inn.z};
+  // The former local deck is now a physical field harbor. Resume in the
+  // equivalent spot, not at a distant entrance or under the old pier.
+  if(windPierAt(record)&&!eastPortWalkable(record.x,record.z)){
+   const p=windWalkable(record.x,record.z)?record:INNER_PORTS.wind.board;
+   return {...record,...toContinuousWorld({x:p.x,z:p.z}),zone:'world'};
+  }
   if(eastPortWalkable(record.x,record.z))return record;
   for(let d=.1;d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:record.x+d*Math.cos(a),z:record.z+d*Math.sin(a)};if(eastPortWalkable(q.x,q.z))return {...record,...q};}
   return {...record,...EAST_PORT_GATE.inside};
@@ -204,10 +210,10 @@ export function migrateBridgeVillageSave(record,journey=false){
  // Old saves used the local village's atlas coordinates inside giant field
  // precincts. New saves use the compact field footprint; a version marker
  // prevents newly opened exploratory ground from being mistaken for old villages.
- const oldLayout=record.settlementLayout!==2;
+ const oldLayout=![2,3].includes(record.settlementLayout);
  const legacyEast=oldLayout&&p.x>214.9&&p.x<242&&p.z>33&&p.z<71;
  const legacyBridge=oldLayout&&p.x>174&&p.x<206&&p.z>96&&p.z<128.8;
- if(previousFieldSettlementOccupied(EAST_PORT_FIELD_SITE,p)||legacyEast){
+ if(record.settlementLayout!==3&&previousFieldSettlementOccupied(EAST_PORT_FIELD_SITE,p)||legacyEast){
   if(journey)return {...record,...toContinuousWorld(EAST_PORT_GATE.back),zone:'world'};
   let safe=eastPortWalkable(p.x,p.z)?p:null;
   for(let d=.1;!safe&&d<=3;d+=.1)for(let i=0;i<24;i++){const a=i*Math.PI/12,q={x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)};if(eastPortWalkable(q.x,q.z)){safe=q;break;}}
@@ -245,7 +251,7 @@ function write(storage,kind,state,garden=false,slot=1){
   try{const raw=JSON.parse(previous);if(Number.isInteger(raw?.version)&&raw.version!==SAVE_VERSION)return false;}catch{}
   // Never erase the user's newest atlas save while restoring the adopted field.
   if(!storage.getItem(key+':atlas-before-restore')){const before=storage.getItem(key);try{const old=JSON.parse(before);if(old?.worldAtlas===1)storage.setItem(key+':atlas-before-restore',before);}catch{}}
-  storage.setItem(key,JSON.stringify({...value,version:SAVE_VERSION,settlementLayout:2,savedAt:Date.now()}));return true;
+  storage.setItem(key,JSON.stringify({...value,version:SAVE_VERSION,settlementLayout:3,savedAt:Date.now()}));return true;
  }catch{return false;}
 }
 export const loadSuspend=(storage,garden=false,slot=1)=>read(storage,'suspend',garden,slot);

@@ -6,9 +6,9 @@ import {COASTAL_WIND_DIR} from '../../game/coastal-wind.mjs';
 import {WIND_ROADS,WIND_STOPS,WIND_BRIDGE,windTerrain,windFloor,windPierAt,toContinuousWorld,WEST_REGION_OFFSET,windTreeSite,WIND_TREE_SPACING} from '../../game/wind-field-model.mjs';
 
 test('dust eligibility uses actual dry road not water, bridge, untrampled hillside or structures',()=>{
- for(const p of [{x:164,z:165},{x:184.8,z:137.8},{x:211.1,z:59}])
+ for(const p of [{x:164,z:165},{x:184.8,z:137.8},{x:221.5,z:60.65}])
   assert.ok(windAirPointEligible('dust',p),JSON.stringify(p));
- for(const p of [{x:198,z:66},{x:177,z:151},{...WIND_BRIDGE.a},{...WIND_STOPS[1].solids[0]},{x:183,z:132},{x:26,z:26}])
+ for(const p of [{x:211.1,z:59},{x:198,z:66},{x:177,z:151},{...WIND_BRIDGE.a},{...WIND_STOPS[1].solids[0]},{x:183,z:132},{x:26,z:26}])
   assert.equal(windAirPointEligible('dust',p),false,JSON.stringify(p));
 });
 test('actual validated paths are terrain-following, downwind, and stop at invalid surfaces',()=>{

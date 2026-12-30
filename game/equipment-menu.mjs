@@ -1,15 +1,17 @@
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName,tsukumoSetCount} from './equipment.mjs?v=waterRare2';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=eastHarborShell1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=gearExplore1';
-import {renderStatComparison} from './shop-menu.mjs?v=waterRare2';
-import {setRubyText} from './furigana.mjs?v=waterRare2';
+import {renderStatComparison} from './shop-menu.mjs?v=eastHarborShell1';
+import {setRubyText} from './furigana.mjs?v=eastHarborShell1';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
  const slot=EQUIPMENT_SLOTS.find(s=>s.id===selection.slot)??EQUIPMENT_SLOTS[0];
  const worn=equipmentActorSlots(equipment,actor.id);
  const candidates=equipmentCandidates(equipment,slot.id,actor.id);
  const selected=candidates.find(c=>c.id===selection.id)??candidates.find(c=>c.id===worn[slot.id]);
- const selectedEffect=selected&&(selected.elementDefense||selected.rareEffect||selected.speedBonus||selected.setId)?selected.description:null;
- return {actor,slot,worn,candidates,selected,selectedEffect,setCount:tsukumoSetCount(equipment,actor.id),comparison:selected?previewGear(actor.base,equipment,selected.id,actor.id,slot.id):null,
+ // Describe individual powers only. A hidden set bonus is a discovery
+ // during battle, never a requirement or progress hint in this menu.
+ const selectedEffect=selected&&(selected.elementDefense||selected.rareEffect||selected.speedBonus||selected.criticalChance||selected.heartMultiplier||selected.dropMultiplier||selected.runMultiplier)?selected.description:null;
+ return {actor,slot,worn,candidates,selected,selectedEffect,comparison:selected?previewGear(actor.base,equipment,selected.id,actor.id,slot.id):null,
   parts:EQUIPMENT_SLOTS.map(s=>({id:s.id,label:s.label,name:GEAR_GOODS.find(g=>g.id===worn[s.id])?.name??equipmentBaseName(actor.id,s.id)}))};
 }
 export function inventoryTransferTargets(vitals,party,source,id){
@@ -42,7 +44,6 @@ export function renderEquipmentPage(container,{equipment,party,selection,onSelec
   else if(c.id!==null)node(b,'small','classic-price',equipmentAvailable(equipment,c.id)+' 個');
  }
  if(v.selectedEffect)node(right,'small','classic-desc','効果：'+v.selectedEffect);
- if(v.setCount||v.selected?.setId)node(right,'small','classic-desc','九十九の契り '+v.setCount+'/4'+(v.setCount===4?' 発動中・通常攻撃時20%で追い撃ち':'（4部位で追い撃ち）'));
  renderStatComparison(node(right,'div','equip-comparison'),v.comparison);
  const apply=btn(right,v.selected?.id===null&&v.actor.id==='shirotae'&&v.slot.id==='weapon'?'元に戻す':v.selected?.id===null?'外す':'装備する',()=>onEquip({actor:v.actor.id,slot:v.slot.id,id:v.selected.id,name:v.selected.name}),false,!v.selected||v.selected.id===v.worn[v.slot.id],'equip-confirm classic-primary');
  apply.dataset.equipConfirm='';

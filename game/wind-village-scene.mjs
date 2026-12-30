@@ -1,6 +1,6 @@
-import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=lakeInteriorFix1';
+import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=eastHarborShell1';
 import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=compactVillage2';
-import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=earthThrough1';
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastHarborShell1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=walkAssist1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
@@ -8,11 +8,11 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFences1';
-import {roomTemplateFor} from './room-entrances.mjs?v=lakeInteriorFix1';
+import {roomTemplateFor} from './room-entrances.mjs?v=eastHarborShell1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {placeShopSigns} from './shop-signs.mjs?v=waterRare2';
+import {placeShopSigns} from './shop-signs.mjs?v=eastHarborShell1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=lakeInteriorFix1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=eastHarborShell1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';

@@ -1,12 +1,14 @@
-import {LOOT} from './loot-locations.mjs?v=tsukumo1';
+import {MOON_SHELL_NAME} from './moon-shells.mjs?v=eastHarborShell1';
+import {LOOT} from './loot-locations.mjs?v=eastHarborShell1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=waterRare2';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=eastHarborShell1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};
  if(!l)return {...r,status:'invalid',notice:'何もない。'};
  if(l.kind==='description')return {...r,status:'description',notice:l.text};
  if(handled.includes(id))return r;
+ if(l.kind==='collectible')return {...r,handled:[...handled,id],status:'opened',notice:MOON_SHELL_NAME+'を手に入れた。'};
  if(l.kind==='item'){
   const next=grantItem(vitals,l.item,l.amount);
   if(!next)return {...r,status:'full',notice:'ふくろがいっぱいだ。'};

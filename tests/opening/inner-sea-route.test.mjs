@@ -9,7 +9,7 @@ test('actual berth and walkable pier anchors are separate and a full inner voyag
   assert.ok(innerHullClear(p.berth,terrain,2),p.id);
   assert.equal(innerPortAt(p.berth,terrain,2)?.id,p.id);
   assert.equal(terrain(p.berth).kind,'sea');
-  assert.ok(p.id==='wind'?eastPortWalkable(p.board.x,p.board.z):continuousWalkable(...Object.values(toContinuousWorld(p.board)),.16,true,true,true));
+  assert.ok(continuousWalkable(...Object.values(toContinuousWorld(p.board)),.16,true,true,true));
  }
  for(const [a,b] of [[INNER_PORTS.wind,INNER_PORTS.forest],[INNER_PORTS.forest,INNER_PORTS.wind]]){
   const s={...a.berth};for(let i=0;i<100&&Math.hypot(s.x-b.berth.x,s.z-b.berth.z)>1;i++)assert.ok(steerInner(s,b.berth.x-s.x,b.berth.z-s.z,.35,terrain,2)>0);

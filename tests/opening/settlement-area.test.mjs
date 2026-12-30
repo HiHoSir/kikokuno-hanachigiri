@@ -12,7 +12,7 @@ const oldPoints=[
  {zone:'world',x:-3,z:-18.5},
  {zone:'world',x:46.45,z:-2.8},
  {zone:'windfield',x:192.26,z:86.785},
- {zone:'windfield',x:214.66,z:54.86}
+ {zone:'windfield',x:210.0,z:58.5}
 ];
 const walkable=(p)=>p.zone==='world'?W.continuousWalkable(p.x,p.z,.16,true,true):p.zone==='windfield'?W.windWalkable(p.x,p.z):E.earthWalkable('earth',p.x,p.z,.18,true);
 test('all four existing field settlement areas exclude old exposed gaps, not just individual buildings or fences',()=>{
@@ -22,12 +22,12 @@ test('all four existing field settlement areas exclude old exposed gaps, not jus
   const {minX,maxX,minZ,maxZ}=site.bounds;
   for(let z=minZ+.26;z<maxZ;z+=.22)for(const x of [minX+.26,maxX-.26]){
    const gate=[site.south,site.north,site.west,site.east].filter(Boolean).some(g=>Math.hypot(g.x-x,g.z-z)<g.halfWidth+.5);
-   if(!gate)assert.equal(fieldSettlementOccupied(site,{x,z},.16),true,site.id+' '+x+','+z);
+   if(!gate&&fieldSettlementContains(site,{x,z},-.16))assert.equal(fieldSettlementOccupied(site,{x,z},.16),true,site.id+' '+x+','+z);
   }
  }
 });
 test('all field village contact lines remain walkable through the centre and both shoulders',()=>{
- for(const zone of ['world','windfield'])for(const r of walkingRoutes(zone,progress).filter(r=>r.id==='village-enter'||r.id==='earth-enter'||r.id.startsWith('bridge-village-enter')||r.id==='east-port-enter')){
+ for(const zone of ['world','windfield'])for(const r of walkingRoutes(zone,progress).filter(r=>r.id==='village-enter'||r.id==='earth-enter'||r.id.startsWith('bridge-village-enter')||r.id.startsWith('east-port-enter'))){
   const n=Math.hypot(...r.through),u=r.through[0]/n,v=r.through[1]/n;
   for(const s of [-.70,0,.70]){
    const lateral=s*r.halfWidth,p={x:r.at.x-u*.45-v*lateral,z:r.at.z-v*.45+u*lateral},from={...p};

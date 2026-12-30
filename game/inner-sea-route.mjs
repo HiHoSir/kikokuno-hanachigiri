@@ -60,11 +60,11 @@ export function innerBoatFrame(p,time=0){
 }
 
 // Atlas-space arrival data for the shared map transition. Boarding at the
-// forest pier and landing there stay in the continuous world; only the local
-// Hashimori east port actually crosses a scene boundary.
+// Both harbors are physical field piers. Boarding or landing on the same
+// continuous world does not require a scene transition.
 export function innerPortTravel(zone,action,port){
  if(!port||!['wind','forest'].includes(port.id)||!['board','land'].includes(action))return null;
- const map=action==='board'||port.id==='forest'?'world':'east-port';
+ const map='world';
  const f=action==='board'?innerBoatFrame(port.berth):null;
  const position=action==='board'?{x:f.hero.x,z:f.hero.z}:port.board;
  const forward=action==='board'?[Math.sin(f.bearing),Math.cos(f.bearing)]:[port.id==='wind'?-1:1,0];

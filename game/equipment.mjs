@@ -1,6 +1,6 @@
 import {gear} from './runtime/gear-study/shop.mjs';
-import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=waterRare2';
-import {heroGrowth} from './hero-growth.mjs?v=waterRare2';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=eastHarborShell1';
+import {heroGrowth} from './hero-growth.mjs?v=eastHarborShell1';
 import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=gearExplore1';
 
 // First village stock: retain the approved study's identities/bonuses, price
@@ -55,10 +55,10 @@ const STARTER_GEAR_BY_ACTOR=Object.freeze({hizuki:Object.freeze(starterHizuki.ma
 // Unique endgame set: only equipment worn by a single actor counts.
 export const TSUKUMO_PARTS=Object.freeze({weapon:'tsukumoBlade',armor:'tsukumoArmor',hands:'tsukumoGauntlet',feet:'tsukumoWaraji'});
 const tsukumoGear=[
- {id:TSUKUMO_PARTS.weapon,name:'九十九の太刀',slot:'weapon',bonus:78,description:'攻撃力 +78・会心率4%・九十九の契り',criticalChance:.04,allowedActors:Object.freeze(['hizuki'])},
- {id:TSUKUMO_PARTS.armor,name:'九十九の胴当て',slot:'armor',bonus:38,description:'守備力 +38・獲得心5%増・九十九の契り',heartMultiplier:1.05},
- {id:TSUKUMO_PARTS.hands,name:'九十九の籠手',slot:'hands',bonus:18,description:'守備力 +18・通常レアドロップ率1.15倍・九十九の契り',dropMultiplier:1.15},
- {id:TSUKUMO_PARTS.feet,name:'九十九の草鞋',slot:'feet',bonus:6,description:'素早さ +6・緋月の走行速度10%増・九十九の契り',runMultiplier:1.10}
+ {id:TSUKUMO_PARTS.weapon,name:'九十九の太刀',slot:'weapon',bonus:78,description:'攻撃力 +78・会心率4%',criticalChance:.04,allowedActors:Object.freeze(['hizuki'])},
+ {id:TSUKUMO_PARTS.armor,name:'九十九の胴当て',slot:'armor',bonus:38,description:'守備力 +38・獲得心5%増',heartMultiplier:1.05},
+ {id:TSUKUMO_PARTS.hands,name:'九十九の籠手',slot:'hands',bonus:18,description:'守備力 +18・通常レアドロップ率1.15倍',dropMultiplier:1.15},
+ {id:TSUKUMO_PARTS.feet,name:'九十九の草鞋',slot:'feet',bonus:6,description:'素早さ +6・緋月の走行速度10%増',runMultiplier:1.10}
 ].map(g=>({...g,price:null,setId:'tsukumo'}));
 const treasureGear=[
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},

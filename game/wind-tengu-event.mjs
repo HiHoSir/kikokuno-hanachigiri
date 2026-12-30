@@ -1,4 +1,4 @@
-import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=lakeInteriorFix1';
+import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=eastHarborShell1';
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
 const dx=WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,dz=WIND_BRIDGE.b.z-WIND_BRIDGE.a.z;
 export const WIND_BRIDGE_LENGTH=Math.hypot(dx,dz),WIND_TENGU='wind-tengu',WIND_TENGU_TRIGGER=WIND_BRIDGE_LENGTH*.42;
@@ -39,7 +39,7 @@ export function windTenguAftermathPose(at,phase,age,reduced){
  return {...at,x:at.x+ux*p*13,z:at.z+uz*p*13,mode:'depart',lift:p*p*(reduced?5:9),reveal:1,done:p===1};
 }
 export function windChildrenAt(zone){
- const points=[{x:WIND_VILLAGE.x+.15,z:WIND_VILLAGE.z+1.1},{x:WIND_VILLAGE.x+1.45,z:WIND_VILLAGE.z+.85}];
+ const points=[{x:213.25,z:62.0},{x:214.55,z:61.75}];
  return zone==='world'?points.map(toContinuousWorld):points;
 }
 export function windKitePose(at,age,child=false){
