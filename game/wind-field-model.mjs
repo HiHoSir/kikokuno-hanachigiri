@@ -1,3 +1,4 @@
+import {forestAccessNear,forestPlantationProxy} from './forest-local-field-site.mjs';
 import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {naturalBedrockExposure,ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
@@ -191,13 +192,13 @@ export function windTreeSite(i,j,local=false){
  if(WIND_LANDMARKS.some(q=>dist(q,{x,z})<3.5)||WIND_STRUCTURES.some(q=>dist(q,{x,z})<Math.max(q.w,q.d)*.65+1.1)||dist({x,z},WIND_ENTRY)<3.0||windBridgeAt({x,z},-1.0))return null;
  const k=hash(i+13,j+9),h=t.region==='forest'?4.85+2.35*k:2.85+1.65*k,coast=t.shore<6.2;
  if(local&&((x>170&&x<206&&z>104&&z<134&&fenceBlocks(bridgeLocalFenceSegments(),x,z,.40))||(x>211&&x<236&&z>32&&z<73&&fenceBlocks(eastPortLocalFenceSegments(),x,z,.40))))return null;
- return {x,z,y:windFloor({x,z}),kind:t.region==='forest'?(k<.80?'maple':k<.94?'cedar':'pine'):(coast||k<.42?'pine':k<.78?'cedar':'maple'),sx:h*(t.region==='forest'?1.14:.86),sy:h,sz:h*.81,angle:k*6.28};
+ return {x,z,y:windFloor({x,z}),kind:t.region==='forest'?(forestPlantationProxy(x,z)?'cedar':k<.80?'maple':k<.94?'cedar':'pine'):(coast||k<.42?'pine':k<.78?'cedar':'maple'),sx:h*(t.region==='forest'?1.14:.86),sy:h,sz:h*.81,angle:k*6.28};
 }
 export const WIND_ROCK_SPACING=5.2;
 export function windRockSite(i,j,local=false){
  const x=(i+.2+.6*hash(i,85+j))*WIND_ROCK_SPACING,z=(j+.2+.6*hash(j,83+i))*WIND_ROCK_SPACING,t=local?windTerrain(x,z):windFieldTerrain(x,z);
  if((local?(bridgeVillageClearance({x,z})||eastPortClearance({x,z})):fieldSettlementClearance({x,z},1.0))||stopClearance({x,z})||!['corridor','wind','forest'].includes(t.region)||t.kind!=='land'||t.road<3.35||t.shore<.90||hash(i+77,j)>.55)return null;
- if(t.region==='forest'&&forestLandmarkBlocks({x,z},.68))return null;
+ if(t.region==='forest'&&(forestLandmarkBlocks({x,z},.68)||forestAccessNear(x,z)))return null;
  if(WIND_LANDMARKS.some(q=>dist(q,{x,z})<3.2)||WIND_STRUCTURES.some(q=>dist(q,{x,z})<2.5)||dist(WIND_ENTRY,{x,z})<4||windBridgeAt({x,z},-.8))return null;
  const k=hash(i+51,j),r=.32+.71*k;
  if(local&&((x>170&&x<206&&z>104&&z<134&&fenceBlocks(bridgeLocalFenceSegments(),x,z,r*.83+.08))||(x>211&&x<236&&z>32&&z<73&&fenceBlocks(eastPortLocalFenceSegments(),x,z,r*.83+.08))))return null;

@@ -1,3 +1,4 @@
+import {FOREST_ACCESS,forestAccessNear,sacredFieldScale} from './forest-local-field-site.mjs';
 // Shizukumori — approved geography and route sheet, atlas metres only.
 // Keep the original coast. Interior relief, road grades, stream and footbridge
 // are sampled by rendering and walking, not painted onto a different island.
@@ -27,7 +28,7 @@ export const FOREST_STREAM=Object.freeze({width:1.03,fallIndex:2,points:route([[
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 function closest(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1));return {d:Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t),t,level:a.y+(b.y-a.y)*t};}
-const roads=FOREST_ROUTES.flatMap(path=>path.slice(1).map((b,i)=>[path[i],b]));
+const roads=[...FOREST_ROUTES.flatMap(path=>path.slice(1).map((b,i)=>[path[i],b])),...FOREST_ACCESS.map(g=>[{...g.from,y:g.level},{...g.field,y:g.level}])];
 export function forestRoadAt(x,z){let best={d:Infinity,level:0};for(const [a,b] of roads){const q=closest({x,z},a,b);if(q.d<best.d)best=q;}return best;}
 export const FOREST_BRIDGE=Object.freeze({at:pt(283.92857142857144,42.07142857142857,4.027142857142857),ux:Math.SQRT1_2,uz:-Math.SQRT1_2,halfLength:2.85,halfWidth:1.18,slope:.9/Math.hypot(5,5)});
 export function forestBridgeCoordinates(p){const b=FOREST_BRIDGE,dx=p.x-b.at.x,dz=p.z-b.at.z;return {along:dx*b.ux+dz*b.uz,side:-dx*b.uz+dz*b.ux};}
@@ -44,8 +45,9 @@ const gauss=(x,z,[a,b,h,u,v])=>h*Math.exp(-((x-a)**2/u**2+(z-b)**2/v**2));
 // Clear the actual line of sight at the two authored inspection points
 // from the existing fixed world camera; do not adjust its pose or FOV.
 export function forestScenicClearance(p){
+ if(forestAccessNear(p.x,p.z))return true;
  if(dist(p,FOREST_WARAJI.shrine)<2.6||dist(p,FOREST_WARAJI.trigger)<2.05)return true;
- if(dist(p,FOREST_SACRED.tree)<5.6||dist(p,FOREST_SACRED.shrine)<1.8)return true;
+ if(dist(p,FOREST_SACRED.tree)<5.6*sacredFieldScale||dist(p,FOREST_SACRED.shrine)<1.8)return true;
  return [FOREST_SITES.falls,FOREST_SITES.clearing,FOREST_SITES.junction,FOREST_SITES.village,FOREST_SITES.eastPort].some(a=>{
   const dx=p.x-a.x,dz=p.z-a.z,along=dx*.38+dz*.924,side=-dx*.924+dz*.38;
   const sacred=a===FOREST_SITES.clearing;return along>-.5&&along<(sacred?9.2:6.6)&&Math.abs(side)<(sacred?3.3:1.35)+along*.23;
@@ -79,8 +81,8 @@ export function forestLandmarkBlocks(p,r=0){
   const c=Math.cos(rock.angle),s=Math.sin(rock.angle);
   if(Math.hypot((dx*c-dz*s)/(rock.sx*.83+r),(dx*s+dz*c)/(rock.sz*.73+r))<1)return true;
  }
- const q=FOREST_SACRED;if(dist(p,q.tree)<q.trunkRadius+r||Math.abs(p.x-q.shrine.x)<q.shrineWidth+r&&Math.abs(p.z-q.shrine.z)<q.shrineDepth+r)return true;
- return q.roots.some(k=>{const a={x:q.tree.x+Math.cos(k.angle)*1.9,z:q.tree.z+Math.sin(k.angle)*1.9},b={x:q.tree.x+Math.cos(k.angle)*k.length,z:q.tree.z+Math.sin(k.angle)*k.length};const hit=closest(p,{...a,y:0},{...b,y:0});return hit.d<k.width*(.79-.42*hit.t)+r;});
+ const q=FOREST_SACRED;if(dist(p,q.tree)<q.trunkRadius*sacredFieldScale+r||Math.abs(p.x-q.shrine.x)<q.shrineWidth+r&&Math.abs(p.z-q.shrine.z)<q.shrineDepth+r)return true;
+ return q.roots.some(k=>{const a={x:q.tree.x+Math.cos(k.angle)*1.9*sacredFieldScale,z:q.tree.z+Math.sin(k.angle)*1.9*sacredFieldScale},b={x:q.tree.x+Math.cos(k.angle)*k.length*sacredFieldScale,z:q.tree.z+Math.sin(k.angle)*k.length*sacredFieldScale};const hit=closest(p,{...a,y:0},{...b,y:0});return hit.d<k.width*sacredFieldScale*(.79-.42*hit.t)+r;});
 }
 export function forestRegionTerrain(x,z,o=futureIslandTerrain(x,z)){
  if(o?.outlineIsland!=='forest')return null;

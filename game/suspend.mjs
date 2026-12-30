@@ -1,3 +1,4 @@
+import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs';
 import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=woodworkVillage1';
 import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=bambooFlask1';
 import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=woodworkVillage1';
@@ -44,7 +45,7 @@ function migrateVersion(raw){
 export function canRecordAt(zone,room=null){
  return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn')||(zone==='bridge-village'&&room==='bridge-inn')||(zone==='east-port'&&room==='east-port-inn')||(zone==='woodwork-village'&&room==='woodwork-inn');
 }
-const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable],['bridge-village',bridgeVillageWalkable],['east-port',eastPortWalkable],['woodwork-village',woodworkVillageWalkable]]);
+const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable],['bridge-village',bridgeVillageWalkable],['east-port',eastPortWalkable],['woodwork-village',woodworkVillageWalkable],['forest-dungeon',(x,z)=>forestLocalWalkable('forest-dungeon',x,z)],['forest-sanctum',(x,z)=>forestLocalWalkable('forest-sanctum',x,z)]]);
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==SAVE_VERSION)return null;
@@ -66,7 +67,7 @@ function validate(record,restore=false,garden=false){
   if(sail!==innerSail){sailingFoot=toContinuousWorld(innerBoatFrame(sail).hero);({x,z}=sailingFoot);}
  }
  const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>sailingFoot?Math.hypot(sailingFoot.x-x,sailingFoot.z-z)<.02:continuousWalkable(x,z,.16,lakeCrossed,earthResolved,seaPermit):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined),Array.isArray(handled)&&kyubiAvailable(handled,Boolean(windFlags&WIND_FLAGS.joined))):checks.get(zone);
- if(zone==='woodwork-village'&&(!seaPermit||!lakeCrossed||!earthResolved))return null;
+ if((zone==='woodwork-village'||forestLocalZone(zone))&&(!seaPermit||!lakeCrossed||!earthResolved))return null;
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(restore&&lakeCrossed&&earthResolved&&(zone==='windfield'||zone==='world'&&x>=64.75)&&!walkable(x,z)){
   const safe=restoreWindRoadPosition({x,z},zone==='windfield');if(safe)({x,z}=safe);

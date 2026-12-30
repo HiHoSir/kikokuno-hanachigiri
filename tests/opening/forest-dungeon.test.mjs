@@ -1,0 +1,54 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,forestLocalHeight as h,forestLocalTerrain as terrain,forestLocalWalkable as can,walkForestLocal as walk,forestLocalRoutes as routes} from '../../game/forest-dungeon-layout.mjs';
+import {continuousWalkable,toContinuousWorld} from '../../game/wind-field-model.mjs';
+const zones=['forest-dungeon','forest-sanctum'],flags={lakeCrossed:true,earthResolved:true,windFlags:31};
+test('approved forest two ends, all branching trails and the two real bridges are walkable',()=>{
+ assert.equal(D.bridges.length,2);assert.ok(D.paths.length>=18);assert.equal(G.length,3);
+ for(const b of D.bridges){const q={x:(b.a.x+b.b.x)/2,z:(b.a.z+b.b.z)/2};assert.equal(terrain(D.id,q.x,q.z).bridge,true);assert.equal(can(D.id,q.x,q.z,.16),true);}
+ for(const p of D.paths)for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],len=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(len/.15);for(let j=0;j<=n;j++){const t=j/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;assert.ok(can(D.id,x,z,.16),JSON.stringify({x,z}));assert.ok(Number.isFinite(h(D.id,x,z)));}}
+ for(const b of D.bridges)for(const [a,c] of [[b.a,b.b],[b.b,b.a]]){const p={...a},dx=c.x-a.x,dz=c.z-a.z,len=Math.hypot(dx,dz);assert.ok(walk(D.id,p,dx,dz,len)>=len-.02);}
+});
+test('the real stream is not traversable except its two decks, and the woods are not path-only',()=>{
+ const water=D.stream.filter(p=>!terrain(D.id,p.x,p.z).bridge);assert.ok(water.length>=5);for(const p of water)assert.equal(can(D.id,p.x,p.z,.16),false);
+ let off=0;for(let x=-20;x<20;x+=.75)for(let z=-27;z<27;z+=.75){const t=terrain(D.id,x,z);if(t.road>1.8&&can(D.id,x,z,.16))off++;}assert.ok(off>350,off);
+ for(const p of D.trees.slice(0,30))assert.equal(can(D.id,p.x,p.z,.16),false);
+ assert.ok(can(S.id,0,8,.16));assert.ok(!can(S.id,S.tree.x,S.tree.z,.16));
+});
+test('three dedicated world gates open only after wind bond and return to original reachable sites',()=>{
+ assert.equal(routes('world',{}).length,0);assert.equal(routes('world',flags).length,3);
+ for(const g of G){const p=toContinuousWorld(g.fieldBack);assert.ok(continuousWalkable(p.x,p.z,.16,true,true,true),g.id);assert.ok(can(g.zone,g.inside.x,g.inside.z,.16),g.id);assert.ok(routes(g.zone,flags).find(r=>r.id==='forest-local-exit-'+g.id));}
+ assert.equal(routes('forest-dungeon',flags).length,2);assert.equal(routes('forest-sanctum',flags).length,1);
+});
+import * as T from '../../game/assets/three.mjs';
+import {buildForestLocal} from '../../game/forest-dungeon-scene.mjs';
+test('actual local scene shows two bridge decks with matching surface, contrasting woods and a unique sacred cedar',()=>{
+ const scene=new T.Scene(),stage=buildForestLocal(scene,D.id,true);scene.updateMatrixWorld(true);
+ for(const b of D.bridges){const m=scene.getObjectByName('forest-local-bridge-'+b.id);assert.ok(m);const p={x:(b.a.x+b.b.x)/2,z:(b.a.z+b.b.z)/2},hit=new T.Raycaster(new T.Vector3(p.x,50,p.z),new T.Vector3(0,-1,0)).intersectObject(m,true)[0];assert.ok(hit);assert.ok(Math.abs(hit.point.y-stage.height(p.x,p.z))<.026);}
+ assert.ok(scene.getObjectByName('forest-local-stream'));assert.ok(scene.getObjectByName('forest-plantation'));assert.ok(scene.getObjectByName('forest-bright-gap'));assert.ok(scene.getObjectByName('forest-old-work-site'));
+ const sacred=new T.Scene();buildForestLocal(sacred,S.id,true);sacred.updateMatrixWorld(true);const tree=sacred.getObjectByName('forest-sacred-yakusugi');assert.ok(tree);assert.ok(new T.Box3().setFromObject(tree).getSize(new T.Vector3()).y>15);assert.ok(sacred.getObjectByName('forest-sacred-hokora'));
+});
+import {walkingRoutes} from '../../game/map-transitions.mjs';
+import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
+import {checkpoint} from '../../tools/party-qa-fixtures.mjs';
+import {forestLocalStory,FOREST_DISCOVERY_IDS} from '../../game/forest-dungeon-story.mjs';
+test('real dispatcher and saved game accept all three new forest routes and both visit orders',()=>{
+ assert.ok(walkingRoutes('world',flags).some(r=>r.map===D.id));assert.ok(walkingRoutes('world',flags).some(r=>r.map===S.id));
+ for(const g of G){const state=checkpoint(g.zone,g.inside,2);state.windFlags=31;state.innerVesselDock='forest';state.handled.push('wind-tengu',...FOREST_DISCOVERY_IDS);const records={};const storage={getItem:k=>records[k]??null,setItem:(k,v)=>records[k]=v};assert.ok(writeSuspend(storage,state),g.id);assert.equal(loadSuspend(storage)?.zone,g.zone);}
+ for(const id of ['forest-dense-observe','forest-gap-observe']){const a=forestLocalStory(id);assert.ok(a.flag);assert.equal(forestLocalStory(id,[a.flag]).flag,null);}
+ assert.ok(forestLocalStory('forest-sacred-observe',FOREST_DISCOVERY_IDS).pages.length>1);
+});
+import {walkingTransition} from '../../game/map-transitions.mjs';
+import {forestEncounterSite,forestEncounterSafe} from '../../game/forest-dungeon-story.mjs';
+test('field and local gate lines cross both ways with actual terrain, not proximity',()=>{
+ for(const g of G){
+  const [u,v]=g.fieldThrough,at=g.field;
+  for(const side of [-.55,0,.55]){const a=toContinuousWorld({x:at.x-u*.4-v*side,z:at.z-v*.4+u*side}),b=toContinuousWorld({x:at.x+u*.4-v*side,z:at.z+v*.4+u*side});assert.ok(continuousWalkable(a.x,a.z,.16,true,true,true)&&continuousWalkable(b.x,b.z,.16,true,true,true),g.id+' '+side);assert.equal(walkingTransition('world',a,b,flags)?.map,g.zone);assert.ok(!walkingTransition('world',a,a,flags));}
+  const [x,z]=g.out,from={x:g.exit.x-x*.16,z:g.exit.z-z*.16},to={x:g.exit.x+x*.13,z:g.exit.z+z*.13};assert.ok(can(g.zone,from.x,from.z,.16)&&can(g.zone,to.x,to.z,.16));assert.equal(walkingTransition(g.zone,from,to,flags)?.map,'world');
+ }
+});
+test('ordinary forest encounters use fixed species, only on reachable local terrain, not the two bridges or gate',()=>{
+ const options={height:(x,z)=>h(D.id,x,z),obstacles:{blocks(_ox,_oz,x,z,r){return !can(D.id,x,z,r);}},random:()=>.42};
+ let found=null;for(const path of D.paths){for(let i=1;i<path.length;i++){const p=path[i-1],b=path[i];if(forestEncounterSafe(p))continue;found=forestEncounterSite(p,[b.x-p.x,b.z-p.z],options);if(found)break;}if(found)break;}
+ assert.ok(found);assert.ok(['kodama','tanuki','weasel','susuki'].includes(found.enemy));assert.ok(found.repeatable&&can(D.id,found.x,found.z,.16));
+ for(const b of D.bridges)assert.equal(forestEncounterSite({x:(b.a.x+b.b.x)/2,z:(b.a.z+b.b.z)/2},[1,0],options),null);
+});
