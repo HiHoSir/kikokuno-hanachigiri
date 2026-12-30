@@ -1,6 +1,6 @@
 import {moonShellCount,TIDE_BELL_NAME} from './moon-shells.mjs';
-import {KYUBI_REUNION_ID,KYUBI_REWARDS,kyubiAvailable} from './kyubi-shell-event.mjs?v=tideBell1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=tideBell1';
+import {KYUBI_REUNION_ID,KYUBI_REWARDS,kyubiAvailable,BAMBOO_FLASK_ID,BAMBOO_FLASK_NAME} from './kyubi-shell-event.mjs?v=bambooFlask1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=bambooFlask1';
 // Call once when the completed conversation closes. All grants and flags
 // change together, so a full bag does not consume a one-time reward.
 export function settleKyubiRewards(handled,joined,vitals,equipment){
@@ -11,7 +11,9 @@ export function settleKyubiRewards(handled,joined,vitals,equipment){
  const count=moonShellCount(handled);
  for(const row of KYUBI_REWARDS){
   if(count<row.threshold||flags.includes(row.id))continue;
-  if(row.kind==='key'){
+  if(row.id===BAMBOO_FLASK_ID){
+   r.notices.push(['九尾','これは貝殻一つ目の礼じゃ。何度飲んでも水は尽きぬぞ。旅の役に立てておくれ。'],['緋月',BAMBOO_FLASK_NAME+'を手に入れた。']);
+  }else if(row.kind==='key'){
    r.notices.push(['九尾','この鈴を鳴らしてみよ。月白の貝殻が近ければ、音が応えるじゃろう。'],['緋月',TIDE_BELL_NAME+'を手に入れた。']);
   }else if(row.kind==='gear'){
    const name=GEAR_GOODS.find(g=>g.id===row.gear)?.name;

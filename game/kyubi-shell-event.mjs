@@ -2,9 +2,13 @@ import {moonShellCount,moonShellReunionAvailable,TIDE_BELL_ID} from './moon-shel
 // Settled on dry land, well clear of the corridor and the water gate.
 export const KYUBI_POSITION=Object.freeze({x:-1.28,z:11.23,r:.48,talkRadius:1.65,yaw:Math.PI/2});
 export const KYUBI_REUNION_ID='kyubi-shell-reunion';
+export const BAMBOO_FLASK_ID='kyubi-shell-reward-bamboo-flask';
+export const BAMBOO_FLASK_NAME='竹水筒';
+export const BAMBOO_FLASK_HEAL=15;
 // Cumulative, never a purchase. Keep identities stable when extending the table.
 export const KYUBI_REWARDS=Object.freeze([
- Object.freeze({id:TIDE_BELL_ID,threshold:1,kind:'key'}),
+ Object.freeze({id:TIDE_BELL_ID,threshold:1,kind:'key',guide:true}),
+ Object.freeze({id:BAMBOO_FLASK_ID,threshold:1,kind:'key'}),
  Object.freeze({id:'kyubi-shell-reward-3',threshold:3,kind:'gear',gear:'moonShellNetsuke'})
 ]);
 // Keep the old water award flag accepted for saves made before the reward changed.

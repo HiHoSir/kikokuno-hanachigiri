@@ -259,3 +259,6 @@
 @media(orientation:landscape){
  #hero-status-panel.exploration-menu .party-select-tabs{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 }
+
+#hero-status-panel.exploration-menu .bamboo-flask-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;margin:6px 0}
+#hero-status-panel.exploration-menu .bamboo-flask-targets button{display:block;width:100%;min-width:0;min-height:44px;margin:0;padding:6px 4px;white-space:nowrap;text-align:center;font-size:14px}

@@ -8,7 +8,7 @@ import {grantItem,countItem} from '../../game/inventory.mjs';
 import {checkpoint} from '../../tools/party-qa-fixtures.mjs';
 import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
 const ids=Object.keys(Shell.MOON_SHELLS),old='kyubi-shell-reward-1',v={hp:20,mp:5,items:0};
-test('the new permanent first reward is a reusable bell even with a full consumable bag',()=>{
+test('the reusable welcome bell is granted even with a full consumable bag',()=>{
  const full=grantItem(v,'spiritWater',99),r=settleKyubiRewards([ids[0]],true,full,equipmentEmpty());
  assert.ok(r.handled.includes(Shell.TIDE_BELL_ID));assert.ok(!r.handled.includes(old));
  assert.equal(r.vitals,full);assert.equal(countItem(r.vitals,'bag','spiritWater'),99);

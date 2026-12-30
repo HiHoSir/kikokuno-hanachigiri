@@ -12,7 +12,7 @@ try{
   const ctx=await browser.newContext({viewport:{width:393,height:852},hasTouch:true,isMobile:true,reducedMotion:'reduce',deviceScaleFactor:1}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(120000);
   try{
    await ctx.addInitScript(bytes=>{for(const [k,v] of Object.entries(bytes))localStorage.setItem(k,v);},bytes);
-   await page.goto('http://127.0.0.1:8897/game/?graphics=balanced&v=tideBell1',{waitUntil:'domcontentloaded'});await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap();await page.locator('#game[data-cinema=done][data-zone=field][data-hero="3d"]').waitFor();await page.waitForTimeout(1800);
+   await page.goto('http://127.0.0.1:8897/game/?graphics=balanced&v=bambooFlask1',{waitUntil:'domcontentloaded'});await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap();await page.locator('#game[data-cinema=done][data-zone=field][data-hero="3d"]').waitFor();await page.waitForTimeout(1800);
    const at=await page.locator('#game').getAttribute('data-at');assert.equal(at===id,discovered);
    await page.screenshot({path:'screens/return-shore-'+(discovered?'after':'before')+'.png'});
    if(discovered){

@@ -71,5 +71,5 @@ const verifyLegacy=async(joined,count,slot=1)=>{
  assert.deepEqual(duplicate.handled,again.handled);assert.deepEqual(duplicate.vitals,again.combatVitals);assert.deepEqual(duplicate.equipment,again.equipment);
  console.log('legacy old writer → new reader', {slot,joinedBeforeUpdate:joined,shells:count,rewardFlags:duplicate.handled.filter(id=>id.startsWith('kyubi-shell')),glints:'claimed hidden',duplicateReward:false});
 };
-test('published c8ea pre-join one shell survives update and releases one reward after joining',()=>verifyLegacy(false,1,1));
-test('published c8ea joined three shells survive update and unlock both rewards once',()=>verifyLegacy(true,3,2));
+test('published c8ea pre-join one shell survives update and releases introduction and first reward after joining',()=>verifyLegacy(false,1,1));
+test('published c8ea joined three shells survive update and unlock introduction and both rewards once',()=>verifyLegacy(true,3,2));
