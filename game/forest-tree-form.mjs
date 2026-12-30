@@ -23,43 +23,49 @@ function spray(batch,center,angle,width,height,tilt,tint,uv){
  const a=center.clone().addScaledVector(side,-width/2).addScaledVector(up,-height/2),b=center.clone().addScaledVector(side,width/2).addScaledVector(up,-height/2),c=b.clone().addScaledVector(up,height),d=a.clone().addScaledVector(up,height);
  batch.quad(a,b,c,d,tint,uv);
 }
-export function treeForm(t,ground,wood,needles,broad,low=false){
+export function treeForm(t,ground,wood,needles,broad,pinePads,low=false){
  const h=t.sy,angle=t.angle??0,k=angle*17+noise(t.x,t.z)*12,cedar=t.kind.startsWith('cedar'),pine=t.kind.startsWith('pine'),young=t.young||h<2,planted=t.planted;
- const root=V(t.x,t.y,t.z),r=t.r*(young?.69:1),tint=C(cedar?0xc5b59d:pine?0xd9bfa4:0xd0c4b1);
- const lean=cedar?(planted?.013:.035):pine?.17:.048;
- const stem=u=>add(add(root,angle,lean*h*Math.sin(u*2.42)-lean*h*.15*u,h*u),angle+Math.PI*.5,lean*h*.31*Math.sin(u*4.5)*u);
- const us=[-.008,.08,.28,.48,.66,.82,.95,1];
- limb(wood,us.map(stem),[r*1.38,r*.90,r*.76,r*.57,r*.42,r*.25,r*.11,r*.012],low?6:9,tint);
+ const root=V(t.x,t.y,t.z),r=t.r*(young?.69:1),tint=C(cedar?0xc5b59d:pine?0xedb49a:0xd0c4b1);
+ const lean=cedar?.009:pine?.17:.048;
+ const stem=u=>pine?add(add(root,angle,h*(.079*Math.sin(u*TAU-.44)+.034+.10*u)*Math.min(1,Math.max(0,u/.16)),h*u),angle+Math.PI*.5,h*.024*Math.sin(u*TAU)*u):add(add(root,angle,lean*h*Math.sin(u*2.42)-lean*h*.15*u,h*u),angle+Math.PI*.5,lean*h*.31*Math.sin(u*4.5)*u);
+ const us=pine?[-.008,.045,.12,.20,.28,.36,.44,.52,.60,.68,.76,.84,.92,1]:[-.008,.08,.28,.48,.66,.82,.95,1];
+ const radii=pine?us.map(u=>r*(u<.02?1.38:Math.max(.012,(1-u)*(.88+.18*(1-u))))):[r*1.38,r*.90,r*.76,r*.57,r*.42,r*.25,r*.11,r*.012];
+ limb(wood,us.map(stem),radii,low?6:9,tint);
  for(let j=0;j<(low?3:5);j++){const a=angle+j*TAU/(low?3:5)+.25*noise(k,j),dist=r*(1.75+1.0*noise(k+1,j)),p=add(root,a,dist),mid=add(root,a,dist*.46);p.y=(ground?.(p.x,p.z)??root.y)-.035;mid.y=(ground?.(mid.x,mid.z)??root.y)+r*.085;limb(wood,[root.clone().add(V(0,r*.49,0)),mid,p],[r*.40,r*.20,.008],5,tint);}
  if(cedar){
-  const base=young?.18:planted?Math.min(.53,.24+.037*h+.06*noise(k,11)):.18+.09*noise(k,11),levels=young?7:11;
-  const maxR=h*(planted?.174:.235)*(1+.20*(noise(k,5)-.5)),leafTone=C(planted?0xa6b092:0xb6c49f);
+  const base=young?.18:planted?Math.min(.51,.28+.025*h):.20,levels=young?8:12;
+  const maxR=h*(planted?.185:.275)*(1+.06*(noise(k,5)-.5)),leafTone=C(planted?0xa6b092:0xb6c49f);
   for(let j=0;j<levels;j++){
-   const f=j/(levels-1),u=base+(1-base)*(.03+.923*f),rr=maxR*(1-.87*f)*(.91+.19*noise(k,j+42)),a=angle+j*2.39996;
-   // Stagger individual, ascending lateral branches; no horizontal discs.
-   const count=3;for(let i=0;i<count;i++){
-    const az=a+i*TAU/count+(.31*noise(k+j,i)-.155),rad=rr*(.80+.26*noise(k+j,i+10)),s0=stem(u+(.019*(noise(k+i,j)-.5))),tip=add(s0,az,rad,-rad*(.17+.08*noise(k,j+i)));
-    if(!low&&j<levels-2)limb(wood,[s0,add(s0,az,rad*.49,rad*.035),tip],[r*.25*(1-f),r*.125*(1-f),.004],5,tint);
-    // Longitudinal and transverse fans with varied elevation, drooping tips.
-    const m=add(s0,az,rad*.61,rad*.10),w=rad*1.66+h*.023,hh=rad*.98+h*.032;
-    spray(needles,m,az,w,hh,.33+noise(k+i,j)*.40,leafTone.clone().multiplyScalar(.83+.20*noise(k+j,i+13)));
-    if(!low||j>levels-3)spray(needles,add(m,az,rad*.13,rad*.12),az+1.32,w*.72,hh*.96,-.3+.38*noise(k+j,i),leafTone.clone().multiplyScalar(.91+noise(k,i+j)*.13));
+   const f=j/(levels-1),u=base+(1-base)*(.025+.93*f),rr=maxR*(.96-.87*f)*(.975+.05*noise(k,j+42)),a=angle+j*.84;
+   // A straight central leader and alternating, evenly filled whorls.
+   // Their radial lengths shrink smoothly toward the single pointed apex.
+   const count=5;for(let i=0;i<count;i++){
+    const az=a+i*TAU/count+(.07*noise(k+j,i)-.035),rad=rr*(.96+.08*noise(k+j,i+10)),s0=stem(u+.006*(noise(k+i,j)-.5)),tip=add(s0,az,rad,-rad*.14);
+    if(!low&&j<levels-2)limb(wood,[s0,add(s0,az,rad*.52,rad*.045),tip],[r*.23*(1-f),r*.11*(1-f),.004],5,tint);
+    const m=add(s0,az,rad*.58,rad*.015),w=rad*1.34+h*.013,hh=rad*.71+h*.022;
+    spray(needles,m,az,w,hh,.71+noise(k+i,j)*.14,leafTone.clone().multiplyScalar(.85+.15*noise(k+j,i+13)));
+    if(!low||j>levels-3)spray(needles,add(s0,az,rad*.28,rad*.09),az+Math.PI/2,w*.86,hh*.97,-.19,leafTone.clone().multiplyScalar(.92+noise(k,i+j)*.07));
    }
   }
-  for(let i=0;i<3;i++)spray(needles,stem(.962),angle+i*2.1,h*.071,h*.078,.1,leafTone);
+  for(let i=0;i<5;i++)spray(needles,stem(.957),angle+i*TAU/5,h*.073,h*.083,.10,leafTone);
  }else if(pine){
-  const leafTone=C(0xb0c3a0),levels=7;
+  // Use the actual project's red pine canopy painting, not cedar needles.
+  // The upper bough is sampled as a shallow, needle-rich umbrella. Several
+  // such boughs form each curved horizontal branch at its true 3-D position.
+  const leafTone=C(0xc5d8b0),uv=[0,0,1,1],levels=6;
   for(let j=0;j<levels;j++){
-   const f=j/(levels-1),u=.40+f*.50,a=angle+j*2.26,rr=h*.25*(1-.51*f)*(.81+.35*noise(k,j)),s0=stem(u),mid=add(s0,a-.24,rr*.46,h*.031),elbow=add(mid,a+.20,rr*.30,h*.030),tip=add(elbow,a+.35*Math.sin(j+k),rr*.37,h*(.032+.021*noise(k,j+22)));
-   limb(wood,[s0,mid,elbow,tip],[r*(.46-.19*f),r*.28,r*.14,.008],low?5:7,tint);
-   for(let l=0;l<4;l++){
-    const az=a+(.67*l-1),rad=rr*(.25+.31*noise(k+l,j)),p=add(tip,az,rad,h*(.016+.029*noise(k+j,l)));
-    if(!low)limb(wood,[mid,tip,p],[r*.16,r*.09,.004],5,tint);
-    spray(needles,p,az+Math.PI/2,rr*1.54,rr*.67,.46+noise(k,l+j)*.50,leafTone.clone().multiplyScalar(.94+.12*noise(k+j,l)));
-    if(!low)spray(needles,p.clone().add(V(0,rr*.19,0)),az,rr*1.32,rr*.75,.30,leafTone);
+   const f=j/(levels-1),u=.34+f*.525,a=angle+j*2.36,rr=h*.25*(1-.48*f)*(.92+.17*noise(k,j)),s0=stem(u),mid=add(s0,a-.26,rr*.47,h*.029),elbow=add(mid,a+.21,rr*.30,h*.035),tip=add(elbow,a+.32*Math.sin(j+k),rr*.40,h*(.022+.016*noise(k,j+22)));
+   limb(wood,[s0,mid,elbow,tip],[r*(.59-.23*f),r*.29,r*.17,.006],low?5:7,tint);
+   for(let l=0;l<3;l++){
+    const az=a+(l-1)*.82,rad=rr*(.26+.13*noise(k+l,j)),p=add(tip,az,rad,h*(.015+.018*noise(k+j,l)));
+    if(!low)limb(wood,[elbow,tip,p],[r*.20,r*.09,.005],5,tint);
+    const w=rr*(1.57+.11*noise(k,l+j)),hh=w*.41;
+    spray(pinePads,p,az+Math.PI/2,w,hh,.21,leafTone.clone().multiplyScalar(.88+.12*noise(k+j,l)),uv);
+    spray(pinePads,p.clone().add(V(0,rr*.085,0)),az,w*.97,hh,.57,leafTone,uv);
    }
+   if(j>0){const p=add(elbow,a,rr*.12,h*.034),w=rr*1.52;for(let q=0;q<2;q++)spray(pinePads,p,a+q*Math.PI/2,w,w*.39,.32+q*.18,leafTone,uv);}
   }
-  for(let j=0;j<3;j++)spray(needles,stem(.945),angle+j*2.1,h*.24,h*.13,.25,leafTone);
+  for(let j=0;j<3;j++){const p=add(stem(.941),angle+j*2.1,h*.052);spray(pinePads,p,angle+j*2.1,h*.33,h*.14,.25,leafTone,uv);}
  }else{
   const tone=C(0xcbd6af),uv=[.505,.005,.995,.495],groups=9;
   for(let j=0;j<groups;j++){
@@ -75,12 +81,27 @@ export function treeForm(t,ground,wood,needles,broad,low=false){
   for(let i=0;i<4;i++){let p=add(stem(.89),angle+i*1.57,h*.065);spray(broad,p,angle+i*1.57,h*.27,h*.19,.2,tone,uv);}
  }
 }
+// Sample the isolated top bough of the original game's red pine painting.
+// Mask the intersecting lower limbs at the crop edge; preserve the irregular
+// painted needles and a small attached supporting branch, never a hard tile.
+function pinePadTexture(loader){
+ if(!loader)return null;
+ const canvas=document.createElement('canvas');canvas.width=320;canvas.height=128;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),out=new T.CanvasTexture(canvas);out.colorSpace=T.SRGBColorSpace;out.anisotropy=2;
+ loader.load(new URL('./assets/red-pine.webp?v=forestDungeon1',import.meta.url).href,tex=>{
+  ctx.clearRect(0,0,320,128);ctx.drawImage(tex.image,108,0,316,113,0,0,320,128);
+  const pix=ctx.getImageData(0,0,320,128),d=pix.data;for(let y=0;y<128;y++)for(let x=0;x<320;x++){
+   const u=x/319,mid=Math.exp(-(((u-.53)/.20)**2)),cut=85+mid*30+5*Math.sin(u*Math.PI),fade=Math.max(0,Math.min(1,(cut-y)/12));
+   const edge=Math.max(0,Math.min(1,x/8,(319-x)/8));d[(y*320+x)*4+3]*=fade*edge;
+  }ctx.putImageData(pix,0,0);out.needsUpdate=true;tex.dispose();
+ });return out;
+}
 export function mountNaturalTreeForm(group,trees,ground,{low=false,lightweight=()=>false}={}){
  const loader=typeof document!=='undefined'?new T.TextureLoader():null;
  const texture=(name)=>{const tex=loader?.load(new URL('./assets/'+name,import.meta.url).href);if(tex){tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;}return tex??null;};
- const bark=texture('sacred-cedar-bark.webp?v=compactVillage2'),needle=texture('sacred-cedar-sprig.webp?v=compactVillage2'),leaf=texture('sawane-boughs.webp?v=rockPaint1');if(bark)bark.wrapT=T.RepeatWrapping;
+ const bark=texture('sacred-cedar-bark.webp?v=compactVillage2'),needle=texture('sacred-cedar-sprig.webp?v=compactVillage2'),leaf=texture('sawane-boughs.webp?v=rockPaint1'),pinePad=pinePadTexture(loader);if(bark)bark.wrapT=T.RepeatWrapping;
  const cells=new Map();for(const t of trees){const key=Math.floor(t.x/12)+','+Math.floor(t.z/12);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(t);}
- for(const [key,list] of cells){const batches=[new Batch(),new Batch(),new Batch()];for(const t of list){const from=batches.map(b=>b.p.length);treeForm(t,ground,...batches,low||t.outer||lightweight(t));batches.forEach((b,i)=>b.record(from[i],t));}
-  const names=['bark','needles','leaf'],maps=[bark,needle,leaf];for(let i=0;i<3;i++){const mat=new T.MeshBasicMaterial({map:maps[i],vertexColors:true,side:T.DoubleSide,alphaTest:i?.31:0}),mesh=batches[i].mesh(mat,group.name+'-'+names[i]+'-'+key);if(mesh){regionalClearance(mesh,batches[i].anchors,true);group.add(mesh);}}
+ for(const [key,list] of cells){const batches=[new Batch(),new Batch(),new Batch(),new Batch()];for(const t of list){const from=batches.map(b=>b.p.length);treeForm(t,ground,...batches,low||t.outer||lightweight(t));batches.forEach((b,i)=>b.record(from[i],t));}
+  const names=['bark','needles','leaf','pine-needles'],maps=[bark,needle,leaf,pinePad];for(let i=0;i<4;i++){const mat=new T.MeshBasicMaterial({map:maps[i],vertexColors:true,side:T.DoubleSide,alphaTest:i?.31:0}),mesh=batches[i].mesh(mat,group.name+'-'+names[i]+'-'+key);if(mesh){regionalClearance(mesh,batches[i].anchors,true);group.add(mesh);}}
  }
 }
