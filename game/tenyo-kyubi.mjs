@@ -28,24 +28,35 @@ function tube(root,mat,name,pts,width=.012){const curve=new T.CatmullRomCurve3(p
 export function createKyubiModel(soft=false){
  const root=new T.Group();root.name='kyubi-fox-shape';const body=new T.Group();body.name='kyubi-body';root.add(body);
  const cream=material(soft,C.cream),red=material(soft,C.red),black=material(soft,C.black),pink=material(soft,C.pink,{side:T.DoubleSide}),gold=material(soft,C.gold),darkGold=material(soft,C.goldDark),coat=material(soft,0xffffff,{vertexColors:true,side:T.DoubleSide});
- const fur=(t,a,b,r)=>{const u=Math.sin(a);const stroke=Math.min(Math.abs(t-(.28+.12*u+.05*Math.sin(a*3))),Math.abs(t-(.76-.09*u-.06*Math.sin(a*2))));return b.clone().lerp(r,clamp((.045-stroke)/.014)*(Math.abs(u)<.92?1:0));};
+ const pigmentMap=(width,height,fn)=>{const bytes=new Uint8Array(width*height*4);for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const rgb=fn((y+.5)/height,(x+.5)/width*2*Math.PI),i=(y*width+x)*4;bytes.set([rgb[0],rgb[1],rgb[2],255],i);}
+  const tex=new T.DataTexture(bytes,width,height,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex;};
+ const ivory=[255,244,221],scarlet=[197,34,43],ink=[50,42,57];
+ const blend=(a,b,t)=>a.map((v,i)=>Math.round(mix(v,b[i],clamp(t))));
+ const bodyMap=pigmentMap(256,384,(t,a)=>{const u=Math.sin(a),side=Math.cos(a);const flare=.047+.029*Math.sin(u*Math.PI);
+  const hip=Math.abs(t-(.29-.11*u+.075*Math.sin(3*u))),shoulder=Math.abs(t-(.77+.07*u-.035*Math.sin(4*u)));
+  const paint=clamp((flare-Math.min(hip,shoulder))/.012+.5)*clamp((Math.abs(side)-.10)/.14);return blend(ivory,scarlet,paint);});
+ const torsoMat=material(soft,0xffffff,{map:bodyMap,side:T.DoubleSide});
+ const legMap=pigmentMap(240,384,(t,a)=>{const top=.52+.092*Math.sin(a*3+.3)+.045*Math.cos(a*5),bottom=.69+.06*Math.sin(a*3+.8);return blend(blend(ivory,scarlet,clamp((t-top)/.016+.5)),ink,clamp((t-bottom)/.022+.5));});
+ const legMat=material(soft,0xffffff,{map:legMap,side:T.DoubleSide});
+ const chestMap=pigmentMap(256,384,(t,a)=>{const phi=Math.abs(Math.atan2(Math.sin(a+Math.PI/2),Math.cos(a+Math.PI/2))),curve=.48+.29*Math.sin(t*Math.PI);const width=.11*Math.sin(clamp((t-.10)/.84)*Math.PI);const paint=t>.10&&t<.94?clamp((width-Math.abs(phi-curve))/.02+.5):0;return blend(ivory,scarlet,paint);});
+ const chestMat=material(soft,0xffffff,{map:chestMap,side:T.DoubleSide});
  // A slim fox, full shoulders and strong hindquarters, continuous body silhouette.
- mesh(body,sweep([[0,.66,-.43],[0,.68,-.28],[0,.69,.02],[0,.71,.29],[0,.77,.43]],[.035,.19,.155,.185,.08],[.04,.19,.147,.22,.11],fur,64,40),coat,'torso');
+ mesh(body,sweep([[0,.62,-.46],[0,.65,-.32],[0,.65,-.05],[0,.68,.26],[0,.76,.40]],[.035,.177,.147,.174,.075],[.04,.181,.135,.192,.10],null,46,32),torsoMat,'torso');
  // Chest and neck merge with the shoulder and skull. Small pointed fur ends avoid sphere-only anatomy.
- mesh(body,sweep([[0,.65,.21],[0,.77,.30],[0,.91,.34],[0,1.04,.39]],[.05,.23,.195,.113],[.04,.19,.16,.11],null,36,24),coat,'neck-ruff');
+ mesh(body,sweep([[0,.61,.23],[0,.70,.30],[0,.85,.34],[0,1.00,.39]],[.045,.192,.169,.112],[.04,.161,.143,.107],null,36,24),chestMat,'neck-ruff');
  for(const side of [-1,1]){
   const s=side;
-  for(const i of [0,1,2])mesh(body,sweep([[s*(.115+i*.015),.91-i*.07,.33],[s*(.19+i*.017),.82-i*.07,.32],[s*(.22+i*.014),.75-i*.065,.28]],[.095,.066,.002],[.075,.05,.002],null,18,16),coat,`ruff-${s}-${i}`);
+  for(const i of [0,1])mesh(body,sweep([[s*(.098+i*.016),.88-i*.07,.33],[s*(.15+i*.008),.80-i*.07,.30],[s*(.177+i*.008),.72-i*.06,.24]],[.055,.037,.002],[.051,.032,.002],null,18,16),coat,`ruff-${s}-${i}`);
   // Front leg is straight below the shoulder. Rear hock makes a distinct fox silhouette.
-  const legs=[[[s*.139,.72,.26],[s*.148,.52,.30],[s*.142,.35,.30],[s*.137,.115,.31],[s*.137,.06,.37]],[[s*.145,.71,-.32],[s*.17,.53,-.39],[s*.152,.39,-.27],[s*.155,.23,-.42],[s*.15,.075,-.38]]];
+  const legs=[[[s*.125,.68,.25],[s*.132,.47,.29],[s*.129,.32,.30],[s*.124,.108,.31],[s*.125,.06,.36]],[[s*.13,.67,-.32],[s*.145,.49,-.36],[s*.142,.35,-.30],[s*.145,.19,-.36],[s*.143,.065,-.34]]];
   for(const [k,pts] of legs.entries()){
-   const paint=(t,a,b,r,d)=>{const tip=.48+.10*Math.sin(a*2.4+k);return t>tip+.20?d.clone():t>tip? r.clone().lerp(d,clamp((t-tip)/.20)) : b.clone();};
-   mesh(body,sweep(pts,k?[.11,.115,.075,.046,.04]:[.11,.082,.052,.043,.038],k?[.14,.11,.085,.052,.04]:[.099,.078,.052,.043,.04],paint,38,22),coat,`${k?'hind':'fore'}-leg-${s}`);
-   const z=k?-.33:.38;ball(body,black,`paw-${k}-${s}`,[s*.137,.044,z],[.065,.044,.093]);
-   for(const a of [-1,0,1])ball(body,red,'claw',[s*.137+a*.032,.023,z+.074],[.011,.019,.018]);
+   mesh(body,sweep(pts,k?[.102,.102,.065,.041,.039]:[.096,.072,.050,.039,.037],k?[.125,.099,.071,.047,.039]:[.089,.065,.050,.040,.039],null,38,22),legMat,`${k?'hind':'fore'}-leg-${s}`);
+   const z=k?-.33:.38;ball(body,black,`paw-${k}-${s}`,[s*.128,.037,z],[.055,.037,.085]);
+   for(const a of [-1,0,1])ball(body,red,'claw',[s*.128+a*.027,.018,z+.073],[.008,.011,.013]);
   }
  }
- const head=new T.Group();head.name='kyubi-head';head.position.set(0,.985,.416);body.add(head);
+ const head=new T.Group();head.name='kyubi-head';head.position.set(0,.955,.400);head.scale.set(1.01,1.02,1.035);body.add(head);
  // Skull, wedge muzzle and a tapered lower jaw overlap to create one profile.
  // Paint the forehead and cheek patterns directly onto the skull mesh;
  // this eliminates the flicker and discontinuities of coplanar decals.
@@ -56,15 +67,15 @@ export function createKyubiModel(soft=false){
  for(let row=0;row<H;row++)for(let col=0;col<W;col++){
   const u=(col+.5)/W,v=(row+.5)/H,theta=(1-v)*Math.PI,phi=u*2*Math.PI;
   const X=-Math.cos(phi)*Math.sin(theta),y=Math.cos(theta),z=Math.sin(phi)*Math.sin(theta),x=Math.abs(X);
-  const crest=inside(x,y,[[0,-.08],[.16,.13],[.24,.48],[.35,.73],[.32,.83],[.19,.68],[.105,.50],[0,.72]])||inside(x,y,[[.10,.37],[.40,.78],[.30,.33],[.22,.10]]);
+  const crest=inside(x,y,[[0,-.03],[.15,.23],[.17,.46],[.085,.67],[0,.47]])||inside(x,y,[[.11,.19],[.28,.37],[.42,.71],[.30,.62],[.16,.40]])||inside(x,y,[[.14,.28],[.39,.47],[.43,.78],[.49,.65],[.37,.36]]);
   const brow=inside(x,y,[[.37,.44],[.62,.52],[.86,.40],[.93,.29],[.72,.36],[.49,.40]]);
   const cheeks=inside(x,y,[[.36,-.24],[.71,-.12],[.93,-.29],[.98,-.46],[.69,-.30],[.37,-.30]])||inside(x,y,[[.45,-.40],[.75,-.36],[.98,-.57],[.89,-.62],[.69,-.52],[.45,-.47]]);
   let color=z>.12&&(crest||brow||cheeks)?C.red:C.cream;
   // Amber eyes painted onto the actual curved skull. Eyes stay attached from
   // profile and oblique angles, with a thin almond rim, not floating geometry.
-  const a=(Math.atan2(x,z)-.70)/.39,b=(y-.08-.040*a)/.24;
-  const edge=Math.max(0,1-a*a),shape=Math.abs(a)<1&&Math.abs(b)<edge;
-  if(shape){color=C.black;const iX=(a+.04)/.78,iY=b/.80;if(Math.abs(iX)<1&&Math.abs(iY)<1-iX*iX){color=0xd29853;const e=Math.hypot((a+.09)/.48,b/.79);if(e<1){color=0x8e5128;if(e<.78)color=0x2a202a;}if(Math.hypot((a+.32)/.127,(b-.28)/.20)<1||Math.hypot((a-.06)/.06,(b+.35)/.095)<1)color=0xfff8eb;}}
+  const a=(Math.atan2(x,z)-.68)/.33,b=(y-.075-.020*a)/.19;
+  const edge=Math.max(0,1-a*a),shape=Math.abs(a)<1&&Math.abs(b)<Math.sqrt(edge);
+  if(shape){color=C.black;const iX=(a+.04)/.78,iY=b/.80;if(Math.abs(iX)<1&&Math.abs(iY)<Math.sqrt(Math.max(0,1-iX*iX))){color=0xd29853;const e=Math.hypot((a+.09)/.48,b/.79);if(e<1){color=0x8e5128;if(e<.78)color=0x2a202a;}if(Math.hypot((a+.32)/.127,(b-.28)/.20)<1||Math.hypot((a-.06)/.06,(b+.35)/.095)<1)color=0xfff8eb;}}
   const i=(row*W+col)*4;texels.set([...unpack(color),255],i);
  }
  const texture=new T.DataTexture(texels,W,H,T.RGBAFormat);texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
@@ -74,16 +85,16 @@ export function createKyubiModel(soft=false){
  ball(head,black,'nose',[0,-.052,.291],[.046,.027,.033]);
  for(const s of [-1,1]){
   // Deep taper from a wide base instead of a detached triangular plate.
-  mesh(head,sweep([[s*.112,.103,-.015],[s*.135,.199,-.022],[s*.165,.285,-.042],[s*.194,.365,-.063]],[.084,.078,.039,.002],[.067,.043,.023,.002],(t,a,b,r,d)=>t>.9?d.clone():b,30,24),coat,`ear-${s}`);
-  mesh(head,sweep([[s*.121,.142,.038],[s*.141,.213,.022],[s*.166,.286,-.01],[s*.189,.344,-.04]],[.044,.040,.023,.001],[.013,.012,.008,.001],()=>new T.Color(C.pink),22,16),coat,`ear-inner-${s}`);
+  mesh(head,sweep([[s*.104,.098,-.01],[s*.119,.190,-.015],[s*.148,.281,-.027],[s*.178,.365,-.045]],[.099,.084,.045,.002],[.077,.048,.025,.002],(t,a,b,r,d)=>t>.9?d.clone():b,30,24),coat,`ear-${s}`);
+  mesh(head,sweep([[s*.114,.141,.046],[s*.127,.214,.026],[s*.146,.286,.001],[s*.172,.342,-.025]],[.050,.048,.024,.001],[.012,.011,.007,.001],()=>new T.Color(C.pink),22,16),coat,`ear-inner-${s}`);
   for(const i of [0,1,2])mesh(head,sweep([[s*.145,.005-i*.027,.03],[s*.197,-.015-i*.021,.035],[s*(.244-i*.014),-.026-i*.022,.006]],[.06,.038,.002],[.055,.024,.002],null,12,16),coat,`cheek-fur-${s}-${i}`);
-  tube(head,black,`mouth-${s}`,[[0,-.084,.288],[s*.037,-.094,.263],[s*.079,-.093,.217],[s*.103,-.085,.171]],.0045);
+  tube(head,black,`mouth-${s}`,[[0,-.082,.316],[s*.037,-.094,.304],[s*.079,-.093,.265],[s*.105,-.084,.207]],.005);
  }
  // Red braided neck cord and central golden bell.
- const necklace=[];for(let i=0;i<=32;i++){const a=i*Math.PI*2/32;necklace.push([.165*Math.cos(a),.84+.025*Math.sin(a),.356+.168*Math.sin(a)]);}
- tube(body,red,'neck-cord',necklace,.023);ball(body,gold,'golden-bell',[0,.788,.542],[.064,.061,.053]);
- tube(body,darkGold,'bell-rim',[[-.06,.776,.548],[0,.770,.594],[.06,.776,.548]],.004);ball(body,darkGold,'bell-hole',[0,.752,.581],[.011,.018,.005]);
- for(const s of [-1,1]){tube(body,red,'cord-bow',[[0,.816,.53],[s*.072,.839,.531],[s*.096,.805,.526],[0,.796,.548]],.015);mesh(body,sweep([[s*.055,.789,.534],[s*.072,.724,.54],[s*.079,.675,.536]],[.017,.029,.017],[.017,.024,.012],()=>new T.Color(C.red),18,14),coat,'tassel');}
+ const necklace=[];for(let i=0;i<=32;i++){const a=i*Math.PI*2/32;necklace.push([.165*Math.cos(a),.80+.025*Math.sin(a),.350+.143*Math.sin(a)]);}
+ tube(body,red,'neck-cord',necklace,.023);ball(body,gold,'golden-bell',[0,.748,.512],[.064,.061,.053]);
+ tube(body,darkGold,'bell-rim',[[-.06,.737,.518],[0,.730,.564],[.06,.737,.518]],.004);ball(body,darkGold,'bell-hole',[0,.712,.551],[.011,.018,.005]);
+ for(const s of [-1,1]){tube(body,red,'cord-bow',[[0,.776,.50],[s*.069,.799,.501],[s*.091,.765,.496],[0,.756,.518]],.015);mesh(body,sweep([[s*.055,.749,.504],[s*.07,.684,.510],[s*.075,.645,.506]],[.017,.029,.017],[.017,.024,.012],()=>new T.Color(C.red),18,14),coat,'tassel');}
  // Nine solid tails radiate in a fan. The curved swept profile keeps the
  // fluffy leaf-like silhouette while each pivot retains its root in the rump.
  const tails=[];
@@ -104,11 +115,11 @@ export function createKyubiModel(soft=false){
  const tailMap=new T.DataTexture(tdata,tw,th,T.RGBAFormat);tailMap.colorSpace=T.SRGBColorSpace;tailMap.minFilter=T.LinearFilter;tailMap.magFilter=T.LinearFilter;tailMap.needsUpdate=true;
  const tailMat=material(soft,0xffffff,{map:tailMap,side:T.DoubleSide});
  for(let i=0;i<9;i++){
-  const k=i-4,a=k*.397,side=Math.sin(a),up=Math.cos(a),L=1.02-.027*Math.abs(k),pivot=new T.Group();pivot.name=`kyubi-tail-${i+1}`;pivot.position.set(side*.105,.745+.045*up,-.43+.04*Math.abs(side));root.add(pivot);tails.push(pivot);
+  const k=i-4,a=[-1.66,-1.38,-.98,-.54,-.06,.40,.90,1.36,1.66][i],side=Math.sin(a),up=Math.cos(a),L=[1.01,1.17,1.04,1.12,1.18,1.09,1.15,1.10,1.02][i],pivot=new T.Group();pivot.name=`kyubi-tail-${i+1}`;pivot.position.set(side*.10,.708+.035*up,-.43+.055*Math.abs(side));root.add(pivot);tails.push(pivot);
   // Lowest pair opens outward/down, upper five stand up; tips curl toward outside.
-  const spread=(x,y,z)=>[side*x,up*x+y,z];
-  const pt=[[0,0,0],spread(.19,.005,-.17),spread(.53,.06,-.31),spread(L*.83,.08,-.41),spread(L*1.05,.025,-.44),[side*(L*1.10+.13),up*L*.78-.19,-.25]];
-  mesh(pivot,sweep(pt,[.062,.105,.164,.185,.11,.001],[.048,.098,.14,.15,.09,.001],null,48,28,V(up,-side,0)),tailMat,'tail-volume');
+  const q=k===0?.8:Math.sign(k);const spread=(dist,bend,z)=>[side*dist+up*bend*q,up*dist-side*bend*q,z];
+  const pt=[[0,0,0],spread(.16,-.025,-.16),spread(.38,-.045,-.32),spread(L*.60,-.04,-.45),spread(L*.87,.01,-.47),spread(L*1.00,.09,-.44),spread(L*(Math.abs(k)<=2?.87:.99),.235,-.32)];
+  mesh(pivot,sweep(pt,[.061,.109,.177,.201,.183,.095,.002],[.05,.106,.158,.17,.146,.091,.002],null,48,28,V(up,-side,0)),tailMat,'tail-volume');
  }
  function update(t=0,reduced=false){for(const [i,p] of tails.entries()){const k=i-4;p.rotation.set(reduced?0:.039*Math.sin(t*1.65+i*.64),reduced?0:.035*Math.sin(t*1.1+i*.77),reduced?0:.031*Math.sin(t*1.28+i*.53));}head.rotation.x=reduced?0:.012*Math.sin(t*1.7);}
  update(0);return {root,tails,head,update};

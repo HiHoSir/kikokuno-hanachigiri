@@ -1,6 +1,6 @@
 import {moonShellCount,moonShellReunionAvailable} from './moon-shells.mjs';
 // Settled on dry land, well clear of the corridor and the water gate.
-export const KYUBI_POSITION=Object.freeze({x:1.45,z:10.15,r:.48,talkRadius:1.65,yaw:-Math.PI/2});
+export const KYUBI_POSITION=Object.freeze({x:-.85,z:11.4,r:.48,talkRadius:1.65,yaw:Math.PI/2});
 export const KYUBI_REUNION_ID='kyubi-shell-reunion';
 // Cumulative, never a purchase. Keep identities stable when extending the table.
 export const KYUBI_REWARDS=Object.freeze([
