@@ -1,14 +1,14 @@
-import {MOON_SHELL_NAME} from './moon-shells.mjs?v=eastHarborShell1';
-import {LOOT} from './loot-locations.mjs?v=eastHarborShell1';
+import {MOON_SHELL_NAME,shellDiscoverable} from './moon-shells.mjs?v=tideBell1';
+import {LOOT} from './loot-locations.mjs?v=tideBell1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=kyubiReunion1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=tideBell1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};
  if(!l)return {...r,status:'invalid',notice:'何もない。'};
  if(l.kind==='description')return {...r,status:'description',notice:l.text};
  if(handled.includes(id))return r;
- if(l.kind==='collectible')return {...r,handled:[...handled,id],status:'opened',notice:MOON_SHELL_NAME+'を手に入れた。'};
+ if(l.kind==='collectible'){if(!shellDiscoverable(id,handled))return {...r,status:'invalid',notice:'何もない。'};return {...r,handled:[...handled,id],status:'opened',notice:MOON_SHELL_NAME+'を手に入れた。'};}
  if(l.kind==='item'){
   const next=grantItem(vitals,l.item,l.amount);
   if(!next)return {...r,status:'full',notice:'ふくろがいっぱいだ。'};
@@ -24,6 +24,7 @@ export function claimLoot(id,handled,vitals,equipment,money){
 export function fieldLootTarget(zone,p,face,handled=[]){
  for(const [id,l] of Object.entries(LOOT)){
   if(zone!==l.zone||l.room||!Number.isFinite(l.x)||(handled.includes(id)&&!l.reinspect))continue;
+  if(l.kind==='collectible'&&!shellDiscoverable(id,handled))continue;
   const dx=l.x-p.x,dz=l.z-p.z,d=Math.hypot(dx,dz);
   if(d<(l.visible?1.8:1.45)&&(!face||d<.25||(dx*face[0]+dz*face[1])/d>.25))return {id,label:'調べる',hiddenLoot:true,visibleLoot:Boolean(l.visible)};
  }

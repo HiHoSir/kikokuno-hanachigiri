@@ -1,6 +1,6 @@
-import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=kyubiReunion1';
+import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=tideBell1';
 import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
-import {LOOT_IDS} from './loot-locations.mjs?v=eastHarborShell1';
+import {LOOT_IDS} from './loot-locations.mjs?v=tideBell1';
 import {enemyArts} from './combat-arts.mjs?v=enemyRegions1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({

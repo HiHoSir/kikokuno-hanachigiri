@@ -109,6 +109,18 @@ export function createMusic(buttons, openingSeconds) {
     }
   }
 
+  // A single faint metal chime when a collectible answers the bell.
+  // It shares the existing audio context and setting; never interrupts music.
+  function playTideBell(){
+    if(!enabled||document.hidden||context?.state!=='running')return;
+    const now=context.currentTime;
+    for(const [hz,level,decay] of [[1040,.045,.58],[1868,.019,.34],[2673,.009,.16]]){
+      const o=context.createOscillator(),g=context.createGain();o.type='sine';o.frequency.value=hz;
+      g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(level,now+.008);
+      g.gain.exponentialRampToValueAtTime(.0001,now+decay);o.connect(g).connect(context.destination);
+      o.onended=()=>{o.disconnect();g.disconnect();};o.start(now);o.stop(now+decay+.01);
+    }
+  }
   function updateButtons() {
     // The setting represents player intent, not transient AudioContext state.
     for (const button of buttons) {
@@ -305,5 +317,5 @@ export function createMusic(buttons, openingSeconds) {
     else unlock();
   });
   updateButtons();
-  return {select, playBattleSE, playInnCrow, playClayBell, playEarthRumble, playWaterHarp};
+  return {select, playBattleSE, playInnCrow, playClayBell, playEarthRumble, playWaterHarp, playTideBell};
 }

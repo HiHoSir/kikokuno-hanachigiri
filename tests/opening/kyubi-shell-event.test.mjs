@@ -1,14 +1,14 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as Events from '../../game/opening-encounters.mjs';
 import * as Equipment from '../../game/equipment.mjs';
-import {MOON_SHELLS,moonShellCount} from '../../game/moon-shells.mjs';
+import {MOON_SHELLS,moonShellCount,TIDE_BELL_ID} from '../../game/moon-shells.mjs';
 import {checkpoint} from '../../tools/party-qa-fixtures.mjs';
 import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
 const shells=Object.keys(MOON_SHELLS).slice(0,3);
 test('kyubi reunion and cumulative reward identities must survive ordinary save validation',()=>{
  assert.ok(Events.SAVED_ENCOUNTER_IDS.includes('kyubi-shell-reunion'));
  assert.ok(Events.SAVED_ENCOUNTER_IDS.includes('kyubi-shell-reward-1'));
- assert.ok(Events.SAVED_ENCOUNTER_IDS.includes('kyubi-shell-reward-3'));
+ assert.ok(Events.SAVED_ENCOUNTER_IDS.includes('kyubi-shell-reward-3'));assert.ok(Events.SAVED_ENCOUNTER_IDS.includes(TIDE_BELL_ID));
  const state=checkpoint('tenyo',{x:0,z:10},2);state.handled.push(...shells,'kyubi-shell-reunion','kyubi-shell-reward-1','kyubi-shell-reward-3');
  const bytes={},storage={getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v};
  assert.ok(writeSuspend(storage,state));assert.equal(moonShellCount(loadSuspend(storage).handled),3);
@@ -32,16 +32,16 @@ test('both prerequisites are mandatory; reunion first, tsundere dialogue, then c
  assert.match(words,/久しいな/);assert.match(words,/子供/);assert.match(words,/好奇心/);
  assert.equal(kyubiConversation([shells[0],KYUBI_REUNION_ID],true).first,false);
 });
-test('cumulative rewards are exactly once; shell count unchanged; a full item stack can be retried',()=>{
+test('cumulative rewards are exactly once; shell count unchanged; a full item stack does not block permanent rewards',()=>{
  const e=Equipment.equipmentEmpty(),v=empty();
- const first=settleKyubiRewards([shells[0]],true,v,e);assert.ok(first.handled.includes(KYUBI_REUNION_ID));assert.equal(countItem(first.vitals,'bag','spiritWater'),1);assert.equal(moonShellCount(first.handled),1);
+ const first=settleKyubiRewards([shells[0]],true,v,e);assert.ok(first.handled.includes(KYUBI_REUNION_ID));assert.equal(countItem(first.vitals,'bag','spiritWater'),0);assert.ok(first.handled.includes(TIDE_BELL_ID));assert.equal(moonShellCount(first.handled),1);
  assert.equal(first.equipment.bag.moonShellNetsuke,undefined);
  const second=settleKyubiRewards([...first.handled,...shells.slice(1)],true,first.vitals,first.equipment);
- assert.equal(countItem(second.vitals,'bag','spiritWater'),1);assert.equal(second.equipment.bag.moonShellNetsuke,1);assert.equal(moonShellCount(second.handled),3);
+ assert.equal(countItem(second.vitals,'bag','spiritWater'),0);assert.equal(second.equipment.bag.moonShellNetsuke,1);assert.equal(moonShellCount(second.handled),3);
  const third=settleKyubiRewards(second.handled,true,second.vitals,second.equipment);assert.deepEqual(third.handled,second.handled);assert.deepEqual(third.vitals,second.vitals);assert.deepEqual(third.equipment,second.equipment);
  const full=settleKyubiRewards(shells,true,grantItem(v,'spiritWater',99),e);
- assert.ok(!full.handled.includes(KYUBI_REWARDS[0].id));assert.ok(full.handled.includes(KYUBI_REWARDS[1].id));assert.equal(countItem(full.vitals,'bag','spiritWater'),99);
- const retry=settleKyubiRewards(full.handled,true,removeItemQuantity(full.vitals,'bag','spiritWater'),full.equipment);assert.ok(retry.handled.includes(KYUBI_REWARDS[0].id));assert.equal(countItem(retry.vitals,'bag','spiritWater'),99);
+ assert.ok(full.handled.includes(KYUBI_REWARDS[0].id));assert.ok(full.handled.includes(KYUBI_REWARDS[1].id));assert.equal(countItem(full.vitals,'bag','spiritWater'),99);
+ const retry=settleKyubiRewards(full.handled,true,removeItemQuantity(full.vitals,'bag','spiritWater'),full.equipment);assert.ok(retry.handled.includes(KYUBI_REWARDS[0].id));assert.equal(countItem(retry.vitals,'bag','spiritWater'),98);
  assert.equal(moonShellCount(retry.handled),3);assert.ok(validKyubiProgress(retry.handled,true));assert.ok(!validKyubiProgress([KYUBI_REUNION_ID],true));assert.ok(!validKyubiProgress([...shells,KYUBI_REWARDS[0].id],true));
  const worn=Equipment.selectEquipment(second.equipment,'charm','moonShellNetsuke');assert.equal(Equipment.equipmentRareDropMultiplier(worn,['hizuki']),1.1);assert.equal(Equipment.equippedActor(Events.OPENING_HERO,worn).speed,Events.OPENING_HERO.speed+2);
  assert.equal(Equipment.gearSellPrice('moonShellNetsuke'),null);

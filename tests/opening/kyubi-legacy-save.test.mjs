@@ -21,7 +21,7 @@ const verifyLegacy=async(joined,count,slot=1)=>{
  if(legacy){
  const [save,loot,oldShells,gear,hero,white]=await Promise.all(['suspend.mjs','exploration-loot.mjs','moon-shells.mjs','equipment.mjs','hero-growth.mjs','shirotae-growth.mjs'].map(old));
  assert.equal(save.saveKey('suspend',slot),saveKey('suspend',slot));
- const ids=Object.keys(oldShells.MOON_SHELLS);assert.deepEqual(ids,Object.keys(MOON_SHELLS));
+ const ids=Object.keys(oldShells.MOON_SHELLS);assert.deepEqual(ids,Object.keys(MOON_SHELLS).slice(0,ids.length));
  let state={zone:'tenyo',x:-.65,z:9.8,face:[-1,0],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,earthBell:true,earthBriefed:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:91,combatVitals:{hp:hero.heroGrowth(150).hp-2,mp:10,items:0},equipment:gear.equipmentEmpty(),windFlags:joined?3:1,...(joined?{shirotaeProgress:{...white.createShirotaeProgress(),hp:12,mp:7}}:{})};
  for(const id of ids.slice(0,count)){
   const p=oldShells.MOON_SHELLS[id];
@@ -42,7 +42,7 @@ const verifyLegacy=async(joined,count,slot=1)=>{
  assert.equal(s.bytes[saveKey('suspend',slot)],oldBytes,'read cannot rewrite legacy save');
  assert.equal(moonShellCount(resumed.handled),count);
  const scene=new T.Scene(),glints=mountMoonShellGlints(scene,'world',()=>0);
- for(const [id,p] of Object.entries(MOON_SHELLS)){
+ for(const [id,p] of Object.entries(MOON_SHELLS).filter(([,p])=>p.zone==='world')){
   const obj=glints.root.getObjectByName(id);glints.update(1,p,resumed.handled,true);
   if(resumed.handled.includes(id)){
    assert.equal(obj.visible,false);assert.equal(obj.material.opacity,0);
@@ -61,7 +61,7 @@ const verifyLegacy=async(joined,count,slot=1)=>{
  assert(kyubiAvailable(ready.handled,true));assert(kyubiConversation(ready.handled,true)?.first);
  const granted=settleKyubiRewards(ready.handled,true,ready.combatVitals,ready.equipment);
  assert(granted.handled.includes(KYUBI_REUNION_ID));assert.equal(moonShellCount(granted.handled),count);
- assert.equal(countItem(granted.vitals,'bag','spiritWater'),1);
+ assert.equal(countItem(granted.vitals,'bag','spiritWater'),countItem(ready.combatVitals,'bag','spiritWater'));
  assert.equal(granted.equipment.bag.moonShellNetsuke??0,count===3?1:0);
  assert.deepEqual(granted.handled.filter(id=>id.startsWith('kyubi-shell-reward-')),KYUBI_REWARDS.filter(r=>r.threshold<=count).map(r=>r.id));
  assert(writeSuspend(s,{...ready,handled:granted.handled,combatVitals:granted.vitals,equipment:granted.equipment},false,slot));

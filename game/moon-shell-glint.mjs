@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {MOON_SHELLS} from './moon-shells.mjs?v=eastHarborShell1';
+import {MOON_SHELLS,shellDiscoverable} from './moon-shells.mjs?v=tideBell1';
 const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>{const t=clamp(x);return t*t*(3-2*t);};
 // One discreet, soft point of light. No arrow or floating UI label.
 export function shellGlintState(t,d,claimed=false,reduce=false){
@@ -29,7 +29,7 @@ export function mountMoonShellGlints(scene,zone,height){
  });
  return {root,update(t,hero,handled,reduce=false,enabled=true){
   for(const {id,p,sprite,offset} of glints){
-   const opacity=enabled?shellGlintState(t+offset,Math.hypot(p.x-hero.x,p.z-hero.z),handled.includes(id),reduce):0;
+   const opacity=enabled&&shellDiscoverable(id,handled)?shellGlintState(t+offset,Math.hypot(p.x-hero.x,p.z-hero.z),handled.includes(id),reduce):0;
    sprite.visible=opacity>.005;sprite.material.opacity=opacity;
    if(sprite.visible)sprite.position.y=height(p.x,p.z)+.18;
   }
