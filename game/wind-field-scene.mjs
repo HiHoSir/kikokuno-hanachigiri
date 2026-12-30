@@ -306,8 +306,8 @@ export function buildConnectedWind(scene,soft,atlas,west){
  const offshore=mountOffshoreKaisen(scene,{convert:loc,seaY:SEA});
  const windPier=mountPier(props,soft,INNER_PORTS.wind,SEA,false,true),forestPier=mountPier(props,soft,INNER_PORTS.forest,SEA,false,true);
  const sailboat=makeWorldBoat();sailboat.name='inner-sea-player-vessel';props.add(sailboat);sailboat.visible=false;
- let vesselState=null,vesselDock='wind',vesselReady=false;forestPier.visible=false;
- function setInnerVessel(state,dock,bond){vesselState=state;vesselDock=dock??'wind';vesselReady=bond;sailboat.visible=vesselDock==='wind'||Boolean(bond);forestPier.visible=Boolean(bond);}
+ let vesselState=null,vesselDock='wind',vesselReady=false,vesselMooring=null;forestPier.visible=false;
+ function setInnerVessel(state,dock,bond,mooring){vesselState=state;vesselDock=dock??'wind';vesselReady=bond;vesselMooring=mooring??null;sailboat.visible=vesselDock==='wind'||Boolean(bond);forestPier.visible=Boolean(bond);}
  const field=makeExpeditionScene(scene,{soft,stage:2,atlas,model,embedded:true,wind,decorateChunk(group,bounds){
   const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
   decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,herbAtlas:scene.userData.regionalHerbAtlas,seaY:SEA});
@@ -326,7 +326,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   field.update(hero);
   field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);
   wave(t);stops.update(t,hero,cam,height);guardians.update(t,hero,cam,height);wind.update(t,hero);air.update(t,hero);offshore.update(t);forestLandscape.update(t,hero,cam,height);
-  if(sailboat.visible){const b=innerBoatFrame(vesselState??INNER_PORTS[vesselDock].berth,t).boat;sailboat.position.set(b.x,b.y,b.z);sailboat.rotation.y=b.yaw;}
+  if(sailboat.visible){const b=innerBoatFrame(vesselState??vesselMooring?.berth??INNER_PORTS[vesselDock]?.berth??INNER_PORTS.wind.berth,t).boat;sailboat.position.set(b.x,b.y,b.z);sailboat.rotation.y=b.yaw;}
  }
  };
 }

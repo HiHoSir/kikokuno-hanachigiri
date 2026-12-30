@@ -482,6 +482,15 @@ export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forest
  if(bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r))return false;
  return windWalkable(p.x,p.z,r)||(forestUnlocked&&(forestLandingWalkable(p,r,q=>windTerrain(q.x,q.z))||forestWalkable(p,r)));
 }
+// Same rendered triangular sea floor and shared dry-foot collision used by
+// natural landings, steering and persisted mooring validation.
+export function innerSeaTerrain(p){
+ const t=windTerrain(p.x,p.z);
+ return t.kind==='sea'&&t.shore>-4?{...t,surface:windGroundFloor(p)}:t;
+}
+export function innerSeaFootWalkable(p){
+ const q=toContinuousWorld(p);return continuousWalkable(q.x,q.z,.16,true,true,true);
+}
 export function walkContinuous(p,u,v,len,obstacles,crossed=false,resolved=false,forestUnlocked=false){
  const mag=Math.hypot(u,v);if(!mag||!Number.isFinite(len)||len<=0)return 0;u/=mag;v/=mag;
  const n=Math.max(1,Math.ceil(len/.095)),dx=u*len/n,dz=v*len/n;let d=0;
