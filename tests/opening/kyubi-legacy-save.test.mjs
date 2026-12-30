@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {loadSuspend,writeSuspend,saveKey,listSaveSlots} from '../../game/suspend.mjs';
 import {MOON_SHELLS,moonShellCount} from '../../game/moon-shells.mjs';
 import {fieldLootTarget,claimLoot} from '../../game/exploration-loot.mjs';
@@ -14,6 +15,10 @@ const legacy=process.env.HANACHIGIRI_LEGACY_ARTIFACT;
 const old=async name=>import(pathToFileURL(resolve(legacy,'game',name)).href);
 const storage=()=>{const bytes={};return {bytes,getItem:k=>bytes[k]??null,setItem:(k,v)=>{bytes[k]=String(v);},removeItem:k=>delete bytes[k]};};
 const verifyLegacy=async(joined,count,slot=1)=>{
+ const fixture=new URL('../fixtures/kyubi-c8ea-save-'+count+'.json',import.meta.url);
+ const s=storage();let original,oldBytes;
+ let createWhiteProgress=()=>({heart:0,hp:36,mp:24});
+ if(legacy){
  const [save,loot,oldShells,gear,hero,white]=await Promise.all(['suspend.mjs','exploration-loot.mjs','moon-shells.mjs','equipment.mjs','hero-growth.mjs','shirotae-growth.mjs'].map(old));
  assert.equal(save.saveKey('suspend',slot),saveKey('suspend',slot));
  const ids=Object.keys(oldShells.MOON_SHELLS);assert.deepEqual(ids,Object.keys(MOON_SHELLS));
@@ -23,9 +28,15 @@ const verifyLegacy=async(joined,count,slot=1)=>{
   assert.equal(loot.fieldLootTarget(p.zone,p,[0,1],state.handled)?.id,id);
   const r=loot.claimLoot(id,state.handled,state.combatVitals,state.equipment,state.money);assert.equal(r.status,'opened');state={...state,handled:r.handled,combatVitals:r.vitals,equipment:r.equipment,money:r.money};
  }
- const s=storage();assert.equal(save.writeSuspend(s,state,false,slot),true,'published old writer must accept fixture');
- const original=save.loadSuspend(s,false,slot);assert(original);
- const oldBytes=s.bytes[save.saveKey('suspend',slot)];assert(oldBytes);
+ createWhiteProgress=white.createShirotaeProgress;assert.equal(save.writeSuspend(s,state,false,slot),true,'published old writer must accept fixture');
+ original=save.loadSuspend(s,false,slot);assert(original);
+ oldBytes=s.bytes[save.saveKey('suspend',slot)];assert(oldBytes);
+ if(process.env.HANACHIGIRI_CAPTURE_LEGACY==='1')writeFileSync(fixture,JSON.stringify({source:'c8ea25351b5b8f0de0c48d386d37fa2b3839c52a',writerBlob:'83bb72ad97cf0f173abd990a0b09f143df9c295a',slot,oldBytes,original},null,2)+'\n');
+ }else{
+ const record=JSON.parse(readFileSync(fixture,'utf8'));assert.equal(record.source,'c8ea25351b5b8f0de0c48d386d37fa2b3839c52a');
+ assert.equal(record.slot,slot);original=record.original;oldBytes=record.oldBytes;s.setItem(saveKey('suspend',slot),oldBytes);
+ }
+
  const resumed=loadSuspend(s,false,slot);assert(resumed,'new reader must preserve old save');
  assert.deepEqual(resumed,original);
  assert.equal(s.bytes[saveKey('suspend',slot)],oldBytes,'read cannot rewrite legacy save');
@@ -44,7 +55,7 @@ const verifyLegacy=async(joined,count,slot=1)=>{
   assert.equal(kyubiConversation(resumed.handled,false),null);
   const locked=settleKyubiRewards(resumed.handled,false,resumed.combatVitals,resumed.equipment);
   assert.deepEqual(locked.handled,resumed.handled);assert.equal(locked.notices.length,0);
-  assert(writeSuspend(s,{...resumed,windFlags:3,shirotaeProgress:white.createShirotaeProgress()},false,slot));
+  assert(writeSuspend(s,{...resumed,windFlags:3,shirotaeProgress:createWhiteProgress()},false,slot));
  }
  const ready=loadSuspend(s,false,slot);
  assert(kyubiAvailable(ready.handled,true));assert(kyubiConversation(ready.handled,true)?.first);
@@ -60,5 +71,5 @@ const verifyLegacy=async(joined,count,slot=1)=>{
  assert.deepEqual(duplicate.handled,again.handled);assert.deepEqual(duplicate.vitals,again.combatVitals);assert.deepEqual(duplicate.equipment,again.equipment);
  console.log('legacy old writer → new reader', {slot,joinedBeforeUpdate:joined,shells:count,rewardFlags:duplicate.handled.filter(id=>id.startsWith('kyubi-shell')),glints:'claimed hidden',duplicateReward:false});
 };
-test('published c8ea pre-join one shell survives update and releases one reward after joining',{skip:!legacy},()=>verifyLegacy(false,1,1));
-test('published c8ea joined three shells survive update and unlock both rewards once',{skip:!legacy},()=>verifyLegacy(true,3,2));
+test('published c8ea pre-join one shell survives update and releases one reward after joining',()=>verifyLegacy(false,1,1));
+test('published c8ea joined three shells survive update and unlock both rewards once',()=>verifyLegacy(true,3,2));
