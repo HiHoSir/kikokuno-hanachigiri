@@ -2,12 +2,14 @@ import {registerNpcFacing,updateNpcFacing} from '../../npc-conversation.mjs?v=np
 import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=walkAssist1';
-import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=eastPort1';
-import {toWorld} from './plans.mjs?v=lakeInteriorFix1';
+import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=woodworkVillage1';
+import {toWorld} from './plans.mjs?v=woodworkVillage1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.
 const CAST=Object.freeze(Object.fromEntries(Object.entries({
+ 'woodwork-stock':{id:'woodwork-stockkeeper',x:226,z:148,yaw:.63,r:.21,approach:{x:204,z:148},name:'材木番',line:'今朝も在庫を数えたが、もうほとんど残っとらん。'},
+ 'woodwork-workshop':{id:'woodwork-master',x:226,z:140,yaw:.55,r:.21,approach:{x:204,z:140},name:'木工の親方',line:'頼まれた仕事があるんだが、木が届かんので困っておる。'},
  'cedar-home':{id:'farm-daughter',x:76,z:141,yaw:1.05,r:.15,approach:{x:106,z:141},name:'農家の娘',line:'畑から大根を抜いてきたよ。お母さんと土を落としたら、びっくりするくらい真っ白になったの。'},
  'plaster-home':{id:'weaver',x:254,z:117,yaw:-.48,r:.21,approach:{x:228,z:144},name:'機織りの職人',line:'この藍の糸、一本ずつ織っていくとね、布に水の筋みたいな模様が出るんだよ。'},
  home:{id:'fisher-son',x:133,z:118,yaw:.75,r:.15,approach:{x:161,z:118},name:'漁師の息子',line:'網は父ちゃんが毎朝広げて干すんだ。今日は舟を出せなかったから、まだ乾いたままだよ。'},
@@ -15,6 +17,10 @@ const CAST=Object.freeze(Object.fromEntries(Object.entries({
  inn:{id:'inn-traveller',x:226,z:318,yaw:1.2,r:.21,approach:{x:255,z:318},name:'宿の旅人',line:'湖の向こうまで行くつもりだったんだが、舟が出ないって聞いてな。水が戻るまで、ここで待つことにしたよ。'}
 }).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,asset:WARDROBES[npc.id].asset,wardrobe:npc.id,approach:Object.freeze(npc.approach)})])])));
 const WIND_CAST=Object.freeze({
+ 'woodwork-home-a':{id:'woodwork-home-daughter',name:'村の娘',line:'お父さんがお椀を彫るのを手伝っているの。'},
+ 'woodwork-home-b':{id:'woodwork-home-woman',name:'村人',line:'この座卓も昔、知り合いの木工職人に作ってもらったのよ。'},
+ 'woodwork-goods':{id:'woodwork-goods-customer',name:'旅の客',line:'森へ入るなら、薬草を用意しておかないとね。'},
+ 'woodwork-inn':{id:'woodwork-inn-traveller',name:'旅人',line:'雫森の木工品を買いに来たが、今は品が少ないようだ。'},
  'east-port-home-a':{id:'east-port-resident-a',name:'村の娘',line:'凧の紙は一枚ずつ丁寧に貼るの。'},
  'east-port-home-b':{id:'east-port-resident-b',name:'布職人',line:'風を受ける帆は丈夫な布で織るんだ。'},
  'east-port-home-c':{id:'east-port-resident-c',name:'村の織り手',line:'海の向こうにもこの布を届けたいね。'},

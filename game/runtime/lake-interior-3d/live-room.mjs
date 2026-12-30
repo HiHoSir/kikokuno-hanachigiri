@@ -1,11 +1,11 @@
 import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
-import {bindClassicShop} from '../../shop-menu.mjs?v=enemyRegions1';
+import {bindClassicShop} from '../../shop-menu.mjs?v=woodworkVillage1';
 import {itemDescription} from '../../inventory.mjs?v=gearExplore1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=bambooFlask1';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=enemyRegions1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=woodworkVillage1';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=woodworkVillage1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=lakeInteriorFix1';
 
-const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home']);
+const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home','woodwork-workshop','woodwork-stock']);
 export function roomSession(search,bridge){
  if(new URLSearchParams(search).get('live')!=='lake'||!known.has(bridge?.room))return null;
  const rescued=bridge.room==='inn'&&Number.isSafeInteger(bridge.rescueLoss)&&bridge.rescueLoss>=0;
@@ -35,7 +35,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const {room,bridge}=session;
  if((room==='gear'||room==='tea')&&bridge.readTrade&&bridge.commitTrade){
   const kind=room==='gear'?'gear':'item';
-  const title=kind==='gear'?(bridge.instanceId==='bridge-gear-shop'?'橋守の兵具屋':'鉄灯の兵具屋'):['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'橋守の道具屋':bridge.restTea?'峠の茶屋':'茶店';
+  const title=kind==='gear'?(bridge.instanceId==='bridge-gear-shop'?'橋守の兵具屋':'鉄灯の兵具屋'):bridge.instanceId==='woodwork-goods'?'雫森の道具屋':['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'橋守の道具屋':bridge.restTea?'峠の茶屋':'茶店';
   return bindClassicShop(dialog,{title,read:()=>bridge.readTrade(kind),commit:request=>bridge.commitTrade(kind,request),equip:bridge.equipTrade,
    ...(bridge.restTea?{rest:bridge.restTea,restDescription:'お茶 '+WIND_TEA_PRICE+'両（体力を'+WIND_TEA_HP+'、技を'+WIND_TEA_MP+'回復）'}:{})},beforeOpen);
  }
@@ -59,7 +59,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   if(!state){confirm.disabled=true;return;}
   stats.textContent=`所持金 ${state.money}両　${PARAMETER_NAMES.hp} ${state.hp}/${state.maxHp}　${PARAMETER_NAMES.mp} ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
-   title.textContent=['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘';
+   title.textContent=['bridge-tool-shop','east-port-shop','woodwork-goods'].includes(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘';
    details.textContent=`${state.itemName}　${state.price}両（最大体力の${state.itemRecovery}%回復、ふくろ ${state.items}）`;
    confirm.textContent='買う';
    confirm.disabled=state.money<state.price||state.items>=state.maxItems;
@@ -109,7 +109,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  return ()=>{
   if(dialog.open)return;
   beforeOpen();
-  result.textContent=room==='tea'?(['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'いらっしゃい。旅の道具はいかがですか？':'いらっしゃいませ。お茶とお団子はいかがですか？'):'いらっしゃいませ。お泊まりですか？';
+  result.textContent=room==='tea'?(['bridge-tool-shop','east-port-shop','woodwork-goods'].includes(bridge.instanceId)?'いらっしゃい。旅の道具はいかがですか？':'いらっしゃいませ。お茶とお団子はいかがですか？'):'いらっしゃいませ。お泊まりですか？';
   refresh();dialog.showModal();
  };
 }

@@ -2,10 +2,10 @@
 // No second camera, terrain mesh, or reflection is introduced.
 import {makeExpeditionScene} from './world-expedition-scene.mjs?v=lakeInteriorFix1';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {ATLAS_CRACK,ATLAS_VISTA,ATLAS_HOME,ATLAS_REPAIR_FOCUS,GATES,atlasWalkable,walkAtlas} from './world-atlas-connections.mjs?v=shoreLanding1';
+import {ATLAS_CRACK,ATLAS_VISTA,ATLAS_HOME,ATLAS_REPAIR_FOCUS,GATES,atlasWalkable,walkAtlas} from './world-atlas-connections.mjs?v=woodworkVillage1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=enemyRegions1';
-import {repairShot} from './earth-repair.mjs?v=eastHarborShell1';
+import {repairShot} from './earth-repair.mjs?v=woodworkVillage1';
 export function buildAtlasField(scene,soft,atlas){
  const field=makeExpeditionScene(scene,{soft,atlas});
  let resolved=false;

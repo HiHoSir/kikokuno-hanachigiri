@@ -1,3 +1,4 @@
+import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 // The established lake/pottery-field hamlets use miniature, not full house,
 // metres. Full-size buildings exist only in a settlement's local scene.
 // A field symbol never defines the actual room locations or village size.
@@ -72,7 +73,7 @@ export const EARTH_FIELD_SITE=Object.freeze({
 export const WEST_FIELD_SETTLEMENT_SITES=Object.freeze([LAKE_FIELD_SITE,EARTH_FIELD_SITE]);
 export const BRIDGE_FIELD_HOUSES=BRIDGE_FIELD_SITE.houses;
 export const EAST_PORT_FIELD_HOUSES=EAST_PORT_FIELD_SITE.houses;
-export const FIELD_SETTLEMENT_SITES=Object.freeze([BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE]);
+export const FIELD_SETTLEMENT_SITES=Object.freeze([BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,WOODWORK_FIELD_SITE]);
 const local=(site,p)=>site.frame?{x:-(p.x-site.frame.x)*site.frame.v+(p.z-site.frame.z)*site.frame.u,z:(p.x-site.frame.x)*site.frame.u+(p.z-site.frame.z)*site.frame.v}:p;
 const edges=site=>[site.south,site.north,site.west,site.east].filter(Boolean);
 export function fieldSettlementContains(site,p,r=0){

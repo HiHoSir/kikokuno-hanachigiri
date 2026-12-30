@@ -1,6 +1,6 @@
-import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=shoreLanding1';
+import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=woodworkVillage1';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=lakeInteriorFix1';
-import {deepLake,shore as coastEdge} from './overland.mjs?v=eastHarborShell1';
+import {deepLake,shore as coastEdge} from './overland.mjs?v=woodworkVillage1';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {streamX,bands,paddyGauge} from './world.mjs?v=walkAssist1';
 import {CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';
@@ -38,6 +38,7 @@ export function acousticZoneMix(zone,p,yaw){
    const spring=near(Math.hypot(p.x-MIZUCHI_POOL.x+2.15,p.z-MIZUCHI_POOL.z),10);
    return {water:.048*edge**2+.093*stream**2+.036*spring**2,insects:.018*(1-.6*Math.max(stream,spring)),cut:820+680*stream+320*spring,waterPan:.12,forestPan:-.15};
   }
+  case 'woodwork-village':return {water:0,insects:.028,cut:810,waterPan:0,forestPan:-.12};
   case 'east-port':case 'bridge-village':case 'windfield':{const t=windTerrain(p.x,p.z),sea=windBridgeAt(p)?1:near(Math.abs(t.shore),12);return {water:.055*sea**2,insects:.015*t.forest,cut:740+180*sea,waterPan:.20,forestPan:-.12};}
   case 'earth':case 'earthland':return {water:0,insects:.018,cut:600,waterPan:0,forestPan:.14};
   case 'clay':{
@@ -106,6 +107,7 @@ export function recordedAmbienceMix(zone,p,yaw){
    put('lake',.66*edge**2,.12);put('stream',.68*stream**2+.29*spring**2,.12);
    put('forest',.22*(1-.6*Math.max(stream,spring)),-.15);put('wind',.17);break;
   }
+  case 'woodwork-village':return {water:0,insects:.028,cut:810,waterPan:0,forestPan:-.12};
   case 'east-port':case 'bridge-village':case 'windfield':{
    const t=windTerrain(p.x,p.z),w=windAmbienceProfile(p,t),sea=Math.max(w.bridge/.89,near(Math.abs(t.shore),12));
    // The wind direction matches the coastal tree motion. Mix a broad stereo

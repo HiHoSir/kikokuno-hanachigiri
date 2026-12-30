@@ -1,6 +1,6 @@
 import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=bambooFlask1';
 import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
-import {LOOT_IDS} from './loot-locations.mjs?v=bambooFlask1';
+import {LOOT_IDS} from './loot-locations.mjs?v=woodworkVillage1';
 import {enemyArts} from './combat-arts.mjs?v=enemyRegions1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
@@ -27,7 +27,7 @@ export const ENCOUNTERS=Object.freeze([
 ]);
 // Prior versions stored wins on now-retired fixed mountain encounters.
 export const SAVED_ENCOUNTER_IDS=Object.freeze([
- ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu',...LOOT_IDS,...KYUBI_HANDLED_IDS,'rare-mirror-spirit','rare-stone-princess','rare-waraji-spirit','waraji-rumor',WIND_BELL_SITE.id
+ ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu','woodwork-intro',...LOOT_IDS,...KYUBI_HANDLED_IDS,'rare-mirror-spirit','rare-stone-princess','rare-waraji-spirit','waraji-rumor',WIND_BELL_SITE.id
 ]);
 export function findEncounter(zone,pos,travel,dx,dz,handled){
  if(travel<=.001)return null;

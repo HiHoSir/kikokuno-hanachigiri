@@ -40,10 +40,22 @@ function cottagePlan(id,layout,scale){
   props:f.fixtures,staff:[],targets:f.stops
  };
 }
+// Real workrooms: dried stock, a carpenter's workbench and a wide dirt-floor
+// entry. No fishing props, guest bedding, or fabricated domestic routines.
+export function woodcraftPlan(id){
+ const workshop=id==='woodwork-workshop',room=[24,24,368,244],entry=[150,261,108,46],door=[150,258],scale=.019;
+ const fixtures=workshop?[
+  ['woodwork-bench',48,104,106,40,0],['woodpile',46,45,78,35,0],['shelf',280,43,82,31,0],['chest',302,191,54,38,0],['woodpile',280,96,74,42,0]
+ ]:[['woodpile',45,45,90,45,0],['woodpile',280,45,92,50,0],['woodpile',45,105,90,48,0],['woodpile',280,106,92,48,0],['chest',42,192,63,35,0]];
+ const stops=workshop?[['作業台',166,123,'鉋と木屑が残っている。'],['材木',140,66,'乾かしてある木材は残り少ない。']]:[['材木',150,65,'乾燥させた木材がわずかに残っている。'],['木箱',115,207,'木工道具がしまわれている。']];
+ const raw={room,entry,door,porch:null,fixtures,guards:[],treads:[],floors:[],spawn:[203,274],stops,window:[172,65]};const f=compile(id,raw);
+ return {...f,title:workshop?'木工工房':'材木置場',scale,origin:[208,146],bounds:[24,24,368,283],exit:exitLine(entry,scale),walls:shoreWalls(f),floors:[stamp('base',room),stamp('earth',room),stamp('stone',entry)],windows:[{x:172,w:65,y:48,h:45,cols:4,rows:3,kind:'paper'}],props:fixtures,staff:[],targets:stops};
+}
 export function makePlans(fish,homes={}){
  const f=compile('fish',fish);
  return {
   [SAWANE_ROOM]:makeSawanePlan(),
+  'woodwork-workshop':woodcraftPlan('woodwork-workshop'),'woodwork-stock':woodcraftPlan('woodwork-stock'),
   inn:{id:'inn',exit:exitLine(inn.entry,.017),title:'湖畔の宿',scale:.017,origin:[419,411],spawn:[inn.spawn.x,inn.spawn.y],bounds:inn.bounds,recoverArrival:inn.recoverArrival,entry:inn.entry,clear:inn.clear,move:inn.move,path:inn.route,level:heightAt,
    floors:[...inn.gardens.map(r=>stamp('garden',r)),stamp('stone',inn.entry),stamp('base',inn.lobby,slab),...inn.halls.map(r=>stamp('base',r,slab)),...inn.rooms.flatMap(r=>[stamp('base',[r.x,r.y,r.w,r.h],slab),stamp('tatami',[r.x+12,r.y+10,r.w-24,r.h-26],slab+1)]),...treads.map(t=>stamp('wood',[t.x,t.y,t.w,t.h],t.z))],
    walls:inn.walls.map(([a,b,c,d,,kind])=>[a,b,c,d,kind]),

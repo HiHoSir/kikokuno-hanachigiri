@@ -3,6 +3,15 @@ import {HAIR_MASKS} from './hair-masks.mjs?v=lakeUniqueCast1';
 import {addTravellerKit} from './traveller-kit.mjs?v=lakeUniqueCast1';
 // Resident wardrobes: dye existing garment colors, preserving painted features and skin.
 export const WARDROBES=Object.freeze({
+ 'woodwork-home-daughter':{asset:'errand-girl',shirt:[196,142,82],dye:[113,147,85],pants:[68,57,48],trousers:[79,83,70],hair:[68,56,39]},
+ 'woodwork-home-woman':{asset:'dyer-rust',shirt:[150,88,72],dye:[118,98,134],pants:[63,44,35],trousers:[80,72,84],hair:[87,77,62]},
+ 'woodwork-goods-customer':{asset:'dyer-rust',shirt:[150,88,72],dye:[153,118,75],pants:[63,44,35],trousers:[88,74,62],hair:[59,50,35]},
+ 'woodwork-inn-traveller':{asset:'fisher-indigo',shirt:[72,87,121],dye:[103,125,134],pants:[98,86,76],trousers:[89,74,68],hair:[77,62,46]},
+ 'woodwork-stockkeeper':{asset:'dyer-rust',shirt:[150,88,72],dye:[127,104,76],pants:[63,44,35],trousers:[77,81,67],hair:[72,64,53]},
+ 'woodwork-master':{asset:'fisher-indigo',shirt:[72,87,121],dye:[125,91,61],pants:[98,86,76],trousers:[82,76,66],hair:[110,105,97]},
+ 'woodwork-forester':{asset:'fisher-indigo',shirt:[72,87,121],dye:[108,94,62],pants:[98,86,76],trousers:[80,73,58],hair:[88,77,63]},
+ 'woodwork-villager':{asset:'dyer-rust',shirt:[150,88,72],dye:[105,123,84],pants:[63,44,35],trousers:[90,79,63],hair:[57,51,40]},
+ 'woodwork-apprentice':{asset:'fisher-indigo',shirt:[72,87,121],dye:[135,105,74],pants:[98,86,76],trousers:[79,87,74],hair:[56,44,37]},
  'east-port-kite-boy':{asset:'shore-boy',shirt:[57, 108, 112],dye:[166, 92, 68],pants:[54, 43, 37],trousers:[72, 74, 86],hair:[44, 38, 31]},
  'east-port-kite-girl':{asset:'errand-girl',shirt:[196, 142, 82],dye:[94, 135, 137],pants:[68, 57, 48],trousers:[84, 68, 71],hair:[46, 47, 45]},
  'east-port-sailor':{asset:'fisher-indigo',shirt:[72, 87, 121],dye:[136, 97, 58],pants:[98, 86, 76],trousers:[82, 91, 82],hair:[55, 50, 42]},

@@ -1,12 +1,12 @@
 import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=tsukumo1';
-import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=shoreLanding1';
-import {setRubyText} from './furigana.mjs?v=bambooFlask1';
+import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=woodworkVillage1';
+import {setRubyText} from './furigana.mjs?v=woodworkVillage1';
 
 export const ARRIVAL_CAPTION_MS=2350;
 const areaNames={
  valley:'沢音の家（鏡の祠）',field:'北東の大陸・山裾',world:'北東の大陸・フィールド',
  lake:'湖畔の村',island:'花霞野・フィールド',tenyo:'天妖の社',
- earth:'土鈴の里',clay:'粘土の洞窟',earthland:'山の向こうの大地',windfield:'風鳴き橋への道','bridge-village':'橋守の村','east-port':'橋守の村・東側'
+ earth:'土鈴の里',clay:'粘土の洞窟',earthland:'山の向こうの大地',windfield:'風鳴き橋への道','bridge-village':'橋守の村','east-port':'橋守の村・東側','woodwork-village':'木工の集落'
 };
 export function areaCaptionName(zone,point={}){
  if(zone==='world'&&inWindRegion(point))return areaCaptionName('windfield',toWindAtlas(point));

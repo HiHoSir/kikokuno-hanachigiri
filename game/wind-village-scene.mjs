@@ -1,6 +1,6 @@
-import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=shoreLanding1';
+import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=woodworkVillage1';
 import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=compactVillage2';
-import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastHarborShell1';
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=woodworkVillage1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=walkAssist1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
@@ -8,16 +8,16 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFences1';
-import {roomTemplateFor} from './room-entrances.mjs?v=eastHarborShell1';
+import {roomTemplateFor} from './room-entrances.mjs?v=woodworkVillage1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {placeShopSigns} from './shop-signs.mjs?v=enemyRegions1';
+import {placeShopSigns} from './shop-signs.mjs?v=woodworkVillage1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=shoreLanding1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=woodworkVillage1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=compactVillage2';
+import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=woodworkVillage1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};

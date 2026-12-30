@@ -27,7 +27,7 @@ test('local exploration uses one relative frame and orientation at every locatio
 });
 test('new earth maps use the shared production camera, not a map-local rig',()=>{
  const app=fs.readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
- assert.match(app,/if\(isEarthZone\(zone\)\|\|zone==='bridge-village'\|\|zone==='east-port'\)pose=localExplorationPose\(hero,stage\.height,cam\.aspect,playLens\(\)\)/);
+ assert.match(app,/if\(isEarthZone\(zone\)\|\|zone==='bridge-village'\|\|zone==='east-port'\|\|zone==='woodwork-village'\)pose=localExplorationPose\(hero,stage\.height,cam\.aspect,playLens\(\)\)/);
  assert(!('earthPose' in E));assert(!('EARTH_YAW' in E));
 });
 test('buildings obstructing the fixed shared camera fade, then regain opacity without changing the rig',async()=>{

@@ -20,7 +20,7 @@ export function sceneMusic(cinema, battling, zone, boss=false, promoted=false, e
   if (battling === 'leave') battling=false;
   if (battling) return boss?'boss':'battle';
   if (zone === 'clay') return 'cave';
-  if (zone === 'lake'||zone==='earth'||zone==='bridge-village'||zone==='east-port') return 'lake';
+  if (zone === 'lake'||zone==='earth'||zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village') return 'lake';
   return zone === 'valley' ? 'home' : 'field';
 }
 

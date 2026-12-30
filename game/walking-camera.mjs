@@ -45,11 +45,11 @@ export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspe
 
 // 2026-12-26: approved roadside close view is not a new map/camera rig.
 // Only the physical site proximity blends the two existing shared poses.
-import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=eastHarborShell1';
+import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=woodworkVillage1';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
-import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=shoreLanding1';
+import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=woodworkVillage1';
 import {WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=eastHarborShell1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=woodworkVillage1';
 const smoothStep=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
 // Cape's compact viewing terrace and the larger tea forecourt have different
