@@ -1,7 +1,7 @@
 import {bindPortraitSwipe} from '../../portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
-import {roomLootTarget} from '../../exploration-loot.mjs?v=enemyRegions1';
+import {roomLootTarget} from '../../exploration-loot.mjs?v=kyubiReunion1';
 import * as T from '../../assets/three.mjs';
 import {loadHizuki3D} from '../../hizuki-3d.mjs?v=oldRoadHint1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=lakeInteriorFix1';
@@ -12,10 +12,10 @@ import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=enem
 import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=cameraClear1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=shoreLanding1';
 import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=shoreLanding1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=shoreLanding1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=kyubiReunion1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeInteriorFix1';
-import {mountInteriorParty} from './party.mjs?v=lakeInteriorFix1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=enemyRegions1';
+import {mountInteriorParty} from './party.mjs?v=kyubiReunion1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=kyubiReunion1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;

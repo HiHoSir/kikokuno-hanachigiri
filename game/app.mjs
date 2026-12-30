@@ -1,3 +1,5 @@
+import {KYUBI_POSITION,kyubiAvailable,kyubiConversation} from './kyubi-shell-event.mjs?v=kyubiReunion1';
+import {settleKyubiRewards} from './kyubi-shell-rewards.mjs?v=kyubiReunion1';
 import {moonShellCount,MOON_SHELL_NAME} from './moon-shells.mjs?v=eastHarborShell1';
 import {mountMoonShellGlints} from './moon-shell-glint.mjs?v=eastHarborShell1';
 import {safeExplorationPose,isExplorationEyeClear} from './exploration-camera-clearance.mjs?v=cameraClear1';
@@ -11,12 +13,13 @@ import {hizukiBattlePose} from './hizuki-battle-pose.mjs?v=hizukiPose1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,windTenguAftermathEvent,windTenguSurvivesVictory,windTenguAftermathPose,windChildrenAt,windKitePose,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER,WIND_TENGU_CRANE,WIND_TENGU_CHILDREN,WIND_TENGU_RECONCILE} from './wind-tengu-event.mjs?v=shoreLanding1';
 import {mountWindBondScene} from './wind-tengu-bond-scene.mjs?v=walkAssist1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=oldRoadHint1';
-import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=enemyRegions1';
-import {mountShirotae,SHIROTAE_MODEL} from './tenyo-shirotae.mjs?v=oldRoadHint1';
+import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=kyubiReunion1';
+import {mountShirotae,SHIROTAE_MODEL} from './tenyo-shirotae.mjs?v=kyubiReunion1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=enemyRegions1';
 import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=eastHarborShell1';
+import {conversationForegroundTargets} from './conversation-foreground.mjs?v=kyubiReunion2';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=tsukumo1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
@@ -36,11 +39,11 @@ import {PARAMETER_NAMES,parameterText,battleVitalText} from './parameter-labels.
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=battleCameraOriginal1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=gearExplore1';
-import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=enemyRegions1';
+import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=kyubiReunion1';
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=enemyRegions1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=enemyRegions1';
-import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=enemyRegions1';
-import {debugBattleArena} from './debug-arena.mjs?v=shoreLanding1';
+import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=kyubiReunion1';
+import {debugBattleArena} from './debug-arena.mjs?v=kyubiReunion1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=enemyRegions1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyRegions1';
@@ -52,20 +55,20 @@ import {walkingTransition} from './map-transitions.mjs?v=shoreLanding1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=eastHarborShell1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=enemyRegions1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=eastHarborShell1';
-import {loadClayTextures} from './clay-scenery.mjs?v=oldRoadHint1';
-import {buildEarthScene} from './earth-scene.mjs?v=shoreLanding1';
+import {loadClayTextures} from './clay-scenery.mjs?v=kyubiReunion1';
+import {buildEarthScene} from './earth-scene.mjs?v=kyubiReunion1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=enemyRegions1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=kyubiReunion1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
-import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=oldRoadHint1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=enemyRegions1';
-import {rollRareEquipment,settleRareEquipment} from './rare-equipment-drops.mjs?v=enemyRegions1';
-import {GEAR_GOODS,equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear,encounterPaceMultiplier,equipmentHeartMultiplier,equipmentRunMultiplier,equipmentRareDropMultiplier,TSUKUMO_PARTS} from './equipment.mjs?v=enemyRegions1';
-import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=enemyRegions1';
-import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=enemyRegions1';
+import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=kyubiReunion1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=kyubiReunion1';
+import {rollRareEquipment,settleRareEquipment} from './rare-equipment-drops.mjs?v=kyubiReunion1';
+import {GEAR_GOODS,equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear,encounterPaceMultiplier,equipmentHeartMultiplier,equipmentRunMultiplier,equipmentRareDropMultiplier,TSUKUMO_PARTS} from './equipment.mjs?v=kyubiReunion1';
+import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=kyubiReunion1';
+import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=kyubiReunion1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=lakeInteriorFix1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=inspectReach1';
-import {mirrorJourney} from './mirror-journey.mjs?v=oldRoadHint1';
+import {mirrorJourney} from './mirror-journey.mjs?v=kyubiReunion1';
 import {MIZUCHI_BOSS,challengePages,bondPages,afterBondPages} from './mizuchi-story.mjs?v=mizuchiBoss1';
 import {BOND_SECONDS,mountFlowerBond} from './flower-bond.mjs?v=tenguBond1';
 import {mizuchiBeat,mizuchiShot,mizuchiReveal} from './mizuchi-encounter.mjs?v=lakeInteriorFix1';
@@ -80,7 +83,7 @@ import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,se
 import {createLakeRooms} from './lake-rooms.mjs?v=shoreLanding1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemyRegions1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=shoreLanding1';
-import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=enemyRegions1';
+import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=kyubiReunion1';
 import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=enemyRegions1';
 import {createBattleClock} from './runtime/combat-lab/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=enemyRegions1';
@@ -89,15 +92,15 @@ import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUS
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemyScale1';
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleCameraOriginal1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=lakeInteriorFix1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=enemyRegions1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=kyubiReunion1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=enemyRegions1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=enemyRegions1';
 import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=enemyRegions1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
-import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches} from './party-exploration-menu.mjs?v=enemyRegions1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=shoreLanding1';
-import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=shoreLanding1';
+import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches} from './party-exploration-menu.mjs?v=kyubiReunion1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=kyubiReunion1';
+import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=kyubiReunion1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=eastHarborShell1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=eastHarborShell1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=shoreLanding1';
@@ -121,7 +124,7 @@ import {nearestTalk,resolveValleyInteraction,valleyMarkers,planTeaApproach,teaAp
 import {interactionFlags} from './valley-marker-visual.mjs?v=oldRoadHint1';
 import {teaBeat,TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=oldRoadHint1';
 import * as T from './assets/three.mjs';
-import {build} from './scene.mjs?v=lakeInteriorFix1';
+import {build} from './scene.mjs?v=kyubiReunion1';
 import {loadSawaneFoliage} from './sawane-painted.mjs?v=rockPaint1';
 import {makePaint3D} from './paint3d.mjs?v=cameraClear1';
 import {relativeMotion,compassDir} from './view.mjs?v=walkAssist1';
@@ -179,7 +182,7 @@ const debugConfig=readDebugConfig(launchParams);
 const exploreDebug=readExploreDebug(launchParams);
 const enableRandomEncounters=randomEncountersEnabled(launchParams);
 if(exploreDebug)game.dataset.exploreDebug='no-encounters';
-if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=shoreLanding1');
+if(launchParams.get('debug')==='1'&&!debugConfig)location.replace('./debug.html?v=kyubiReunion1');
 if(debugConfig)game.dataset.debugBattle=debugConfig.enemy;
 const boatPreview=launchParams.get('preview')==='boat';
 const earthPreview=['earth','earth-cave','earth-cave-fork','earth-cave-spring','earth-cave-mine','earth-cave-guardian','earth-cave-empty','earth-bond','earth-healed','earth-field','earth-field-healed','earth-mine','earth-story','earth-repair','earth-kilns'].includes(launchParams.get('preview'))?launchParams.get('preview'):null;
@@ -301,7 +304,7 @@ const earthFlags=interactionFlags(cellSize,[
  ['earth-guardian',GUARDIAN_LOOK.x,0,GUARDIAN_LOOK.z,'earth-guardian'],['clay-site',CLAY_SITE.x,0,CLAY_SITE.z,'clay-site'],['clay-worksite',CLAY_WORKSITE.x,0,CLAY_WORKSITE.z,'clay-worksite'],['clay-trace',CLAY_TRACE.x,0,CLAY_TRACE.z,'clay-trace'],...CLAY_CACHES.map(p=>[p.id,p.x,0,p.z,p.id])
 ]);
 const islandFlags=interactionFlags(cellSize,Object.values(ISLAND_LANDMARKS).map(p=>[p.id,p.at.x,0,p.at.z,p.id]));
-const shrineFlags=interactionFlags(cellSize,[['water-gate',0,2.18,SHRINE_GATES[0].z+.12,'tenyo-mirror'],['shirotae',SHIROTAE_POSITION.x,1.58,SHIROTAE_POSITION.z,'tenyo-shirotae']]);
+const shrineFlags=interactionFlags(cellSize,[['water-gate',0,2.18,SHRINE_GATES[0].z+.12,'tenyo-mirror'],['shirotae',SHIROTAE_POSITION.x,1.58,SHIROTAE_POSITION.z,'tenyo-shirotae'],['kyubi',KYUBI_POSITION.x,1.52,KYUBI_POSITION.z,'tenyo-kyubi']]);
 scene.add(flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,windFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
 const shadow=makeContactShadow(.34,.22,renderer.isSoftware);scene.add(shadow);
 const soundButtons=[$('sound'),$('title-sound')],sound=ambience(atmosphere,soundButtons);
@@ -326,6 +329,7 @@ function partyHealthFull(){
  applyPartyPatches(partyRestView(activeFieldParty(),equipment,Infinity,Infinity));
 }
 function syncPartyRig(reset=true){
+ stage?.setKyubiActive?.(kyubiAvailable(handled,hasShirotae()));
  if(!hasShirotae()){
   if(partyRig){partyRig.restoreNpc();partyRig=null;}
   stage?.setShirotaeActive?.(true);partyPrevious=null;return;
@@ -723,7 +727,7 @@ commands.addEventListener('click',e=>{
 });
 
 const nearby=(p,r)=>Math.hypot(hero.x-p.x,hero.z-p.z)<r;
-const tenyoAction=()=>{const target=shrineAction(hero,face,!hasShirotae());return target?.id==='tenyo-shirotae'&&!stage.shirotae?.isReady()?null:target;};
+const tenyoAction=()=>{const target=shrineAction(hero,face,!hasShirotae(),stage.kyubiPresent?.()===true);return target?.id==='tenyo-shirotae'&&!stage.shirotae?.isReady()?null:target;};
 let teaRouteCache=null;
 const teaPlan=p=>planTeaApproach(p,{cast:stage.castPositions,obstacles:stage.obstacles,garden:gardenOpen,variant});
 function cachedTeaPlan(p){
@@ -797,7 +801,7 @@ function loadRegion(recoverSavedPosition=false){
  if(zone==='lake'||zone==='world')for(const s of (zone==='lake'?lakeFlags:worldFlags).root.children)s.position.y=stage.height(s.position.x,s.position.z)+(zone==='world'?1.36:.68);
  if(zone==='windfield'||zone==='world'||zone==='bridge-village'||zone==='east-port')for(let i=0;i<windFlags.root.children.length;i++){const marker=windFlags.root.children[i],p=zone==='world'?worldWindFlagPositions[i]:windFlagEntries[i];const markerY=(zone==='bridge-village'||zone==='east-port')&&p.asset?(p.child?1.43:1.72):1.36;marker.position.set(p.x,stage.height(p.x,p.z)+markerY,p.z);}
  if(isEarthZone(zone))for(const marker of earthFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+1.15;
- if(zone==='tenyo')shrineFlags.root.children[1].position.y=stage.height(SHIROTAE_POSITION.x,SHIROTAE_POSITION.z)+1.65;
+ if(zone==='tenyo'){shrineFlags.root.children[1].position.y=stage.height(SHIROTAE_POSITION.x,SHIROTAE_POSITION.z)+1.65;shrineFlags.root.children[2].position.y=stage.height(KYUBI_POSITION.x,KYUBI_POSITION.z)+1.52;}
  if(zone==='island')for(const marker of islandFlags.root.children)marker.position.y=stage.height(marker.position.x,marker.position.z)+.85;
  screen.setAttribute('aria-label',areaCaptionName(zone,hero).replace('北東の大陸','西の大地')+'の3Dマップ');
  first=true;game.dataset.zone=zone;if(frameProbe)game.dataset.sceneLoads=String((Number(game.dataset.sceneLoads)||0)+1);
@@ -1455,6 +1459,15 @@ function action(){
   const dx=SHIROTAE_POSITION.x-hero.x,dz=SHIROTAE_POSITION.z-hero.z,dist=Math.hypot(dx,dz)||1;face=[dx/dist,dz/dist];
   dialogue(beat.pages,()=>{shirotaeFlags=beat.flags;},true);return;
  }
+ if(s?.id==='tenyo-kyubi'){
+  const beat=kyubiConversation(handled,hasShirotae());if(!beat||!stage.kyubiPresent?.())return;
+  if(beat.first)stage.kyubi.greet();
+  const dx=KYUBI_POSITION.x-hero.x,dz=KYUBI_POSITION.z-hero.z,d=Math.hypot(dx,dz)||1;face=[dx/d,dz/d];
+  dialogue(beat.pages,()=>{
+   const r=settleKyubiRewards(handled,hasShirotae(),combatVitals,equipment);handled=r.handled;combatVitals=r.vitals;equipment=r.equipment;stage.setHandled?.(handled);
+   dialogue(r.notices);talk.npcId='tenyo-kyubi';
+  },true);return;
+ }
  if(s?.id==='tenyo-mirror'){
   dialogue([['緋月','水上門を通って、大陸に戻ろう。']],()=>travelOldRoad(mirrorJourney('tenyo',mizuchiResolved)),true);return;
  }
@@ -2111,7 +2124,7 @@ function frame(now){
  const sceneClock=(now-start)/1000;
  scene.userData.foregroundClock=now/1000;
  const storyFocus=windChildrenShot?windEntrance.focus:display;
- scene.userData.foregroundTargets=[storyFocus,skirmish&&foe?{x:foe.root.position.x,z:foe.root.position.z}:earthEmergence||earthAwake&&talk&&!earthResolved?GUARDIAN_AT:windEntrance?.kind==='after'&&!windChildrenShot?windEntrance.at:null].filter(Boolean);
+ scene.userData.foregroundTargets=[storyFocus,skirmish&&foe?{x:foe.root.position.x,z:foe.root.position.z}:earthEmergence||earthAwake&&talk&&!earthResolved?GUARDIAN_AT:windEntrance?.kind==='after'&&!windChildrenShot?windEntrance.at:null,...conversationForegroundTargets(scene,talk,partyRig,skirmish)].filter(Boolean);
  stage.updateCaveOcclusion?.(scene.userData.foregroundClock,cam,scene.userData.foregroundTargets);
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
  stage.moonShellGlints?.update(sceneClock,hero,handled,reduce,cinema==='off'&&!skirmish&&!battleLoading&&!connection&&!boatFrame&&!lakeRooms.active);
@@ -2135,7 +2148,7 @@ function frame(now){
  const windAmbience=zone==='world'&&inWindRegion(hero);
  sound.update(windAmbience?toWindAtlas(listen):listen,viewYaw,opened,sceneClock,windAmbience?'windfield':zone,skirmish ? .18:1);
  const s=teaAction||connection||skirmish||voyage||earthEmergence||earthSceneFade||earthCutaway?null:actionTarget();
- if(talk){const subjects=windChildrenShot?windEntrance.points.map(p=>({...p,y:stage.height(p.x,p.z),height:1.1,radius:.35})):[!earthCutaway&&{x:display.x,y:floor,z:display.z}];const elder=zone==='valley'?stage.castPositions?.find(p=>p[3]===(talk.npcId??s?.id)):null;const person=(elder?{x:elder[0],z:elder[1]}:null)??stage.residentPositions?.get(talk.npcId??s?.id)??EARTH_RESIDENTS.find(p=>zone==='earth'&&p.id===(talk.npcId??s?.id))??((talk.npcId??s?.id)==='tenyo-shirotae'?SHIROTAE_POSITION:null);if(person&&Number.isFinite(person.x))subjects.push({x:person.x,y:zone==='valley'?surfaceHeight(person.x,person.z,cellSize):stage.height(person.x,person.z),z:person.z});if(zone==='clay'&&earthAwake&&!earthResolved)subjects.push({x:GUARDIAN_AT.x,y:stage.height(GUARDIAN_AT.x,GUARDIAN_AT.z),z:GUARDIAN_AT.z,height:3,radius:1.2});if(zone==='lake'&&lookMizuchi)subjects.push({x:MIZUCHI_POOL.x,y:streamY(MIZUCHI_POOL.x),z:MIZUCHI_POOL.z,height:2.8,radius:2});if(windEntrance&&!windChildrenShot)subjects.push({x:windEntrance.event.x,y:battleFloor(windEntrance.event.x,windEntrance.event.z),z:windEntrance.event.z,height:3.5,radius:1.8});if(earthCutaway)subjects.push({x:EARTH_DISPLAY_BELL.x,y:stage.height(EARTH_DISPLAY_BELL.x,EARTH_DISPLAY_BELL.z),z:EARTH_DISPLAY_BELL.z-1,height:1.8,radius:1.2});placeDialogue($('story'),game,cam,subjects,walkAnchor,showIsland?['bottom']:undefined);}
+ if(talk){const subjects=windChildrenShot?windEntrance.points.map(p=>({...p,y:stage.height(p.x,p.z),height:1.1,radius:.35})):[!earthCutaway&&{x:display.x,y:floor,z:display.z}];const elder=zone==='valley'?stage.castPositions?.find(p=>p[3]===(talk.npcId??s?.id)):null;const person=(elder?{x:elder[0],z:elder[1]}:null)??stage.residentPositions?.get(talk.npcId??s?.id)??EARTH_RESIDENTS.find(p=>zone==='earth'&&p.id===(talk.npcId??s?.id))??((talk.npcId??s?.id)==='tenyo-shirotae'?SHIROTAE_POSITION:(talk.npcId??s?.id)==='tenyo-kyubi'?{...KYUBI_POSITION,height:1.65,radius:.85}:null);if(person&&Number.isFinite(person.x))subjects.push({x:person.x,y:zone==='valley'?surfaceHeight(person.x,person.z,cellSize):stage.height(person.x,person.z),z:person.z,...(person.height?{height:person.height,radius:person.radius}:{})});if((talk.npcId??s?.id)==='tenyo-kyubi'&&partyRig?.root.visible){const q=partyRig.root.position;subjects.push({x:q.x,y:q.y,z:q.z,height:SHIROTAE_MODEL.height+.13,radius:.36});}if(zone==='clay'&&earthAwake&&!earthResolved)subjects.push({x:GUARDIAN_AT.x,y:stage.height(GUARDIAN_AT.x,GUARDIAN_AT.z),z:GUARDIAN_AT.z,height:3,radius:1.2});if(zone==='lake'&&lookMizuchi)subjects.push({x:MIZUCHI_POOL.x,y:streamY(MIZUCHI_POOL.x),z:MIZUCHI_POOL.z,height:2.8,radius:2});if(windEntrance&&!windChildrenShot)subjects.push({x:windEntrance.event.x,y:battleFloor(windEntrance.event.x,windEntrance.event.z),z:windEntrance.event.z,height:3.5,radius:1.8});if(earthCutaway)subjects.push({x:EARTH_DISPLAY_BELL.x,y:stage.height(EARTH_DISPLAY_BELL.x,EARTH_DISPLAY_BELL.z),z:EARTH_DISPLAY_BELL.z-1,height:1.8,radius:1.2});placeDialogue($('story'),game,cam,subjects,walkAnchor,showIsland?['bottom']:undefined);}
  const visible=cinema==='off'&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!windEntrance&&!shrineRetreat&&!voyage&&!earthMovie&&!earthEmergence&&!earthSceneFade&&!earthCutaway;
  updateFieldCompass(zone,visible&&explorationFrame&&!debugConfig,cam.position,look);
  const flagIds=zone==='valley'?valleyMarkers(hero,{story:openingStory,state:gateStory,tea:teaState,visible}):[];
@@ -2159,7 +2172,7 @@ function frame(now){
  if(shoreMarker&&!visibleWindMarkers.includes('shore-dock'))visibleWindMarkers.push('shore-dock');
  windFlags.update(visible?visibleWindMarkers:[],s?.id,(zone==='bridge-village'||zone==='east-port')?1:3-2*(roadsideFrame?.weight??0));
  earthFlags.update(isEarthZone(zone)&&visible?(zone==='earth'?[...EARTH_RESIDENTS.map(p=>[p,p.id]),[EARTH_CRACK_LOOK,'earth-crack']]:zone==='clay'?[...(earthResolved?[[GUARDIAN_LOOK,'earth-guardian']]:[]),[CLAY_SITE,'clay-site'],[CLAY_WORKSITE,'clay-worksite'],[CLAY_TRACE,'clay-trace'],...CLAY_CACHES.filter(p=>!handled.includes(p.id)).map(p=>[p,p.id])]:[]).filter(([p])=>markerNear(hero,p,MARK_REACH.earth)).map(([,id])=>id):[],s?.id);
- const shrineIds=zone==='tenyo'&&visible?shrineMarkers(hero,!hasShirotae()).filter(id=>id!=='shirotae'||stage.shirotae?.isReady()):[];
+ const shrineIds=zone==='tenyo'&&visible?shrineMarkers(hero,!hasShirotae(),stage.kyubiPresent?.()===true).filter(id=>id!=='shirotae'||stage.shirotae?.isReady()):[];
  shrineFlags.update(shrineIds,s?.id);
  if(frameProbe){game.dataset.shirotaeFlags=String(shirotaeFlags);game.dataset.windStoryFlags=String(windStoryFlags);game.dataset.partyShirotae=hasShirotae()?JSON.stringify({...shirotaeProgress,ready:partyRig?.isReady()}):'none';game.dataset.voyage=voyage?'sailing':lakeCrossed?'crossed':'waiting';game.dataset.innerSail=innerSail?JSON.stringify(innerSail):'ashore';game.dataset.innerVesselDock=innerVesselDock;game.dataset.innerMooring=innerMooring?JSON.stringify({berth:innerMooring.berth,board:innerMooring.board}):'none';game.dataset.farStone=String(farStoneSeen);game.dataset.earthResolved=String(earthResolved);game.dataset.earthSeen=String(earthSeen);game.dataset.earthBell=String(earthBell);game.dataset.earthBriefed=String(earthBriefed);game.dataset.questInstruments=bondInstruments({mizuchiResolved,earthResolved,windFlags:windStoryFlags}).map(x=>x.id).join(',');}
  islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>markerNear(hero,p.at,MARK_REACH.island)).map(p=>p.id):[],s?.markerId??s?.id);

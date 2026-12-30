@@ -1,7 +1,7 @@
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
-import {shrineHeight,shrineShallowWidth,SHRINE_WATER} from './tenyo-sanctum.mjs?v=oldRoadHint1';
-import {tenyoLightAt} from './tenyo-sacred.mjs?v=oldRoadHint1';
+import {shrineHeight,shrineShallowWidth,SHRINE_WATER} from './tenyo-sanctum.mjs?v=kyubiReunion1';
+import {tenyoLightAt} from './tenyo-sacred.mjs?v=kyubiReunion1';
 const TAU=Math.PI*2,C=n=>new T.Color(n);
 const seed=(a,b)=>{const q=Math.sin(a*37.451+b*89.57)*43758.545;return q-Math.floor(q);};
 export function makeSubmergedPebbles(scene,soft){

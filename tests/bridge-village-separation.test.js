@@ -37,7 +37,7 @@ test('all bridge rooms only open from village and tea room removed',()=>{
  assert.ok(!WIND_STOP_MARKERS.some(s=>s.id==='wind-bridge-keeper'||s.id==='wind-tea-host'||s.id==='wind-traveler'));
  assert.ok(BRIDGE_VILLAGE_PEOPLE.some(n=>n.id==='wind-bridge-keeper'));
 });
-import {loadSuspend,writeSuspend,SUSPEND_KEY} from '../game/suspend.mjs?v=shoreLanding1';
+import {loadSuspend,writeSuspend,SUSPEND_KEY} from '../game/suspend.mjs?v=kyubiReunion1';
 const snapshot={version:1,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100};
 const storage=(v)=>({getItem:()=>JSON.stringify(v)});
 test('old village room and former teahouse saves restore safely without losing money',()=>{

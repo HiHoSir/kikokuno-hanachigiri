@@ -1,6 +1,6 @@
 import {gear} from './runtime/gear-study/shop.mjs';
-import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=enemyRegions1';
-import {heroGrowth} from './hero-growth.mjs?v=enemyRegions1';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=kyubiReunion1';
+import {heroGrowth} from './hero-growth.mjs?v=kyubiReunion1';
 import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=gearExplore1';
 
 // First village stock: retain the approved study's identities/bonuses, price
@@ -63,6 +63,7 @@ const tsukumoGear=[
 const treasureGear=[
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
+ {id:'moonShellNetsuke',name:'月白の根付',slot:'charm',bonus:0,description:'素早さ +2・通常レアドロップ率1.1倍',price:null,speedBonus:2,dropMultiplier:1.1},
  {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5',price:null},
  {id:'tideCharm',name:'潮守りのお守り',slot:'charm',bonus:3,description:'守備力 +3・水属性の被害を25%軽減',price:null,elementDefense:Object.freeze({water:75})},
  {id:'shellCharm',name:'甲羅のお守り',slot:'charm',bonus:3,description:'守備力 +3',price:null},
@@ -92,7 +93,7 @@ export const equipmentActorSlots=(state,actor='hizuki')=>({...emptySlots(),...(a
 export const tsukumoSetCount=(state,actor='hizuki')=>Object.entries(TSUKUMO_PARTS).filter(([slot,id])=>equipmentActorSlots(state,actor)[slot]===id).length;
 const slotEffect=(state,actor,slot,key,fallback)=>byId(equipmentActorSlots(state,actor)[slot])?.[key]??fallback;
 export const equipmentHeartMultiplier=(state,actor='hizuki')=>slotEffect(state,actor,'armor','heartMultiplier',1);
-export const equipmentRareDropMultiplier=(state,activeActorIds)=>Math.max(1,...activeActorIds.map(actor=>slotEffect(state,actor,'hands','dropMultiplier',1)));
+export const equipmentRareDropMultiplier=(state,activeActorIds)=>Math.max(1,...activeActorIds.flatMap(actor=>['hands','charm'].map(slot=>slotEffect(state,actor,slot,'dropMultiplier',1))));
 export const equipmentRunMultiplier=(state,fast)=>fast?slotEffect(state,'hizuki','feet','runMultiplier',1):1;
 export const canEquipGear=(actor,id)=>ACTOR_IDS.includes(actor)&&Boolean(byId(id))&&(!byId(id).allowedActors||byId(id).allowedActors.includes(actor));
 function wornCount(state,id){return ACTOR_IDS.reduce((n,actor)=>n+Object.values(equipmentActorSlots(state,actor)).filter(worn=>worn===id).length,0);}

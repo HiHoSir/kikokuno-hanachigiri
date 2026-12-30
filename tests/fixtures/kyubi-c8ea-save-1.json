@@ -1,0 +1,49 @@
+{
+  "source": "c8ea25351b5b8f0de0c48d386d37fa2b3839c52a",
+  "writerBlob": "83bb72ad97cf0f173abd990a0b09f143df9c295a",
+  "slot": 1,
+  "oldBytes": "{\"zone\":\"tenyo\",\"x\":-0.65,\"z\":9.8,\"face\":[-1,0],\"gateStory\":\"helped\",\"thanked\":true,\"teaState\":\"examined\",\"stoneSeen\":true,\"mizuchiSeen\":true,\"mizuchiResolved\":true,\"windFlags\":1,\"lakeCrossed\":true,\"earthSeen\":true,\"earthResolved\":true,\"earthBell\":true,\"earthBriefed\":true,\"heart\":150,\"money\":91,\"equipment\":{\"bag\":{},\"equipped\":{\"weapon\":null,\"armor\":null,\"hands\":null,\"feet\":null,\"charm\":null}},\"combatVitals\":{\"hp\":58,\"mp\":10,\"items\":0},\"handled\":[\"mizuchi-boss\",\"earth-guardian\",\"moon-shell-west-cape\"],\"version\":1,\"settlementLayout\":3,\"savedAt\":1798603025947}",
+  "original": {
+    "zone": "tenyo",
+    "x": -0.65,
+    "z": 9.8,
+    "face": [
+      -1,
+      0
+    ],
+    "gateStory": "helped",
+    "thanked": true,
+    "teaState": "examined",
+    "stoneSeen": true,
+    "mizuchiSeen": true,
+    "mizuchiResolved": true,
+    "windFlags": 1,
+    "lakeCrossed": true,
+    "earthSeen": true,
+    "earthResolved": true,
+    "earthBell": true,
+    "earthBriefed": true,
+    "heart": 150,
+    "money": 91,
+    "equipment": {
+      "bag": {},
+      "equipped": {
+        "weapon": null,
+        "armor": null,
+        "hands": null,
+        "feet": null,
+        "charm": null
+      }
+    },
+    "combatVitals": {
+      "hp": 58,
+      "mp": 10,
+      "items": 0
+    },
+    "handled": [
+      "mizuchi-boss",
+      "earth-guardian",
+      "moon-shell-west-cape"
+    ]
+  }
+}

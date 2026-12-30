@@ -1,11 +1,12 @@
+import {mountKyubi} from './tenyo-kyubi.mjs?v=kyubiReunion1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=cameraClear1';
-import {furiganaEnabled} from './furigana.mjs?v=enemyRegions1';
-import {mountShirotae} from './tenyo-shirotae.mjs?v=oldRoadHint1';
-import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=oldRoadHint1';
-import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=oldRoadHint1';
+import {furiganaEnabled} from './furigana.mjs?v=kyubiReunion1';
+import {mountShirotae} from './tenyo-shirotae.mjs?v=kyubiReunion1';
+import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=kyubiReunion1';
+import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=kyubiReunion1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
@@ -17,7 +18,7 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {canopyShade} from './nature-polish.mjs?v=waterSky1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
-import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=oldRoadHint1';
+import {SHRINE_GATES,SHRINE_LIGHTS,SHRINE_FALLS,SHRINE_BOUNDS,SHRINE_GRID,SHRINE_WATER,shrineHeight,shrineTerrain,shrinePathWidth} from './tenyo-sanctum.mjs?v=kyubiReunion1';
 
 const C=n=>new T.Color(n),clamp=v=>Math.max(0,Math.min(1,v));
 const rnd=(i,j)=>{const a=Math.sin(i*36.17+j*79.73)*43758.545;return a-Math.floor(a);};
@@ -101,7 +102,7 @@ function torii(scene,g,solids){
 // ray hits them on the way to 緋月. This handles both directions and both
 // landscape and portrait without moving the camera or hiding the gate.
 export function makeToriiVisibility(group,gate,soft=false){
- const update=createForegroundClearance([group],{soft});
+ const update=createForegroundClearance([group],{soft,opacity:.16});
  return (cam,targets,t=performance.now()/1000)=>update(t,cam,Array.isArray(targets)?targets:targets?[targets]:[],shrineHeight);
 }
 
@@ -273,7 +274,7 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  mountDaylightSky(scene,soft);
  const sky=new T.HemisphereLight(0xfff4dc,0x46665d,1.12),sun=new T.DirectionalLight(0xf8eac7,1.33);sun.position.set(-14,28,-3);scene.add(sky,sun);
  const solids=[],forestData=forest(scene,soft),ancients=sacredTreePlacements();
- const shirotae=mountShirotae(scene,shrineHeight,soft);
+ const shirotae=mountShirotae(scene,shrineHeight,soft),kyubi=mountKyubi(scene,shrineHeight,soft);kyubi.setActive(false);
  const trees=forestData.trees.filter(t=>!ancients.some(a=>Math.hypot(t.x-a.x,t.z-a.z)<2.5)),rocks=forestData.rocks;
  placeRavineRocks(rocks);
  buildGround(scene,[...trees,...ancients],sun);const wave=buildWater(scene);
@@ -289,10 +290,12 @@ export function buildTenyoSanctum(scene,soft,ink,atmosphere=true){
  addRegionalUnderstory(scene,pockets,(x,z)=>Math.abs(x)>2.8&&shrineHeight(x,z)>.21?shrineHeight(x,z):null,soft);
  addRegionalForestDepth(scene,[[13,5,2.6,12,40,4.5],[-13,5,2.6,12,40,4.5]],shrineHeight,trees,soft,38);
  let last=-1;
- function update(t,_opened,cam,hero){shirotae.update(hero,t);for(const ruby of signRuby)ruby.visible=furiganaEnabled();haze(t,cam);ripples(t,hero);for(const f of gateFades)f(cam,scene.userData.foregroundTargets??hero,scene.userData.foregroundClock??t);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
+ function update(t,_opened,cam,hero){shirotae.update(hero,t);kyubi.update(hero,t);for(const ruby of signRuby)ruby.visible=furiganaEnabled();haze(t,cam);ripples(t,hero);for(const f of gateFades)f(cam,scene.userData.foregroundTargets??hero,scene.userData.foregroundClock??t);if(last>=0&&Math.abs(t-last)<.038)return;last=t;wave(t);falls(t);sideFalls(t);for(const r of ropes)r(t);}
  update(0);
  const baseObstacles=buildObstacleIndex(solids),withShirotae=buildObstacleIndex([...solids,{x:shirotae.x,z:shirotae.z,rx:shirotae.r,rz:shirotae.r}]);
- let shrineNpcActive=true;
- return {height:shrineHeight,obstacles:{blocks(...args){return (shrineNpcActive?withShirotae:baseObstacles).blocks(...args);}},castPositions:[],shirotae,setShirotaeActive(on){shrineNpcActive=Boolean(on);shirotae.setActive(on);},update};
+ const withKyubi=buildObstacleIndex([{x:kyubi.x,z:kyubi.z,rx:kyubi.r,rz:kyubi.r}]);
+ let shrineNpcActive=true,kyubiActive=false;
+ const kyubiPresent=()=>kyubiActive&&kyubi.isReady();
+ return {height:shrineHeight,obstacles:{blocks(...args){return (shrineNpcActive?withShirotae:baseObstacles).blocks(...args)||kyubiPresent()&&withKyubi.blocks(...args);}},castPositions:[],shirotae,kyubi,kyubiPresent,setKyubiActive(on){kyubiActive=Boolean(on);kyubi.setActive(kyubiActive);},setShirotaeActive(on){shrineNpcActive=Boolean(on);shirotae.setActive(on);},update};
 }
 

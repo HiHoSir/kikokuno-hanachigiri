@@ -72,9 +72,9 @@ test('painted understory reuses one cutout material and keeps wind anchors at th
  assert.equal(o.material.userData.coastalWind,true);
 });
 
-import {buildTenyoSanctum} from '../../game/tenyo-sanctum-scene.mjs?v=bridgeVillageSeparate1';
+import {buildTenyoSanctum} from '../../game/tenyo-sanctum-scene.mjs?v=kyubiReunion1';
 import {buildHanagasumino} from '../../game/hanagasumino-return-scene.mjs';
-import {shrineTerrain} from '../../game/tenyo-sanctum.mjs?v=bridgeVillageSeparate1';
+import {shrineTerrain} from '../../game/tenyo-sanctum.mjs?v=kyubiReunion1';
 import {islandSample,ISLAND_SEA} from '../../game/hanagasumino-return.mjs';
 test('sacred shrine and Hanagasumino retain their real land and protected water and path surfaces',()=>{
  for(const [build,name,read,protectedAt] of [

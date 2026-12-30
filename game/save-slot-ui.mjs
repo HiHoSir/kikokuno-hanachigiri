@@ -1,4 +1,4 @@
-import {heroGrowth} from './hero-growth.mjs?v=enemyRegions1';
+import {heroGrowth} from './hero-growth.mjs?v=kyubiReunion1';
 import {areaCaptionName} from './arrival-caption.mjs?v=shoreLanding1';
 import {roomPlotFor} from './room-entrances.mjs?v=eastHarborShell1';
 
