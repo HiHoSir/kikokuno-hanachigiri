@@ -2,6 +2,8 @@
 // These take precedence over automatic isolated-word readings; in particular
 // 化け狸 (rendaku), 土 (つち) and 石花姫 are character-specific.
 export const ENCOUNTER_RUBY=Object.freeze({
+ '赤背がに':[['赤背','あかせ'],['がに','']],
+ '赤い石':[['赤','あか'],['い',''],['石','いし']],
  '木霊':[['木霊','こだま']],
  '川姫':[['川姫','かわひめ']],
  '化け狸':[['化','ば'],['け',''],['狸','だぬき']],

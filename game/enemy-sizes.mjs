@@ -7,6 +7,7 @@ export const ENEMY_SIZES=Object.freeze({
  frog:size(.73,508,430,[.37,.25],.52),
  mouse:size(.57,506,407,[.23,.15],.42),
  crab:size(.84,502,344,[.47,.28],.64),
+ redCrab:size(.84,502,344,[.47,.28],.64),
  susuki:size(.96,820,700,[.34,.22],.55),
  tanuki:size(1.04,599,740,[.36,.24],.60),
  kodama:size(1.23,410,448,[.43,.28],.65),

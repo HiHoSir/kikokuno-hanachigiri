@@ -1,13 +1,14 @@
-import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=waterRare2';
-import {enemySizeRadius} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
+import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_CORRIDOR_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
+import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyRegions1';
 // Ordinary and rare foes use the real spawn position in front of accepted movement.
 // Rare sites describe natural encounter regions, not a precise hero position or compass heading.
 const pools={
  wind:WIND_HABITAT_POOLS,
+ corridor:WIND_CORRIDOR_HABITAT_POOLS,
  field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',45],['frog',15],['kawahime',40]],cliff:[['mouse',70],['kodama',30]]},
  world:{grass:[['susuki',50],['tanuki',35],['mouse',15]],wood:[['kodama',45],['tanuki',40],['susuki',15]],water:[['crab',55],['kawahime',45]],cliff:[['nurikabe',70],['tanuki',30]]},
- east:{grass:[['tanuki',45],['moguri',40],['susuki',15]],wood:[['tanuki',55],['kodama',25],['moguri',20]],water:[['kawahime',70],['crab',30]],cliff:[['nurikabe',65],['moguri',35]]},
- clay:{clay:[['moguri',75],['nurikabe',25]],water:[['crab',45],['kawahime',55]],cliff:[['nurikabe',65],['moguri',35]]}
+ east:{grass:[['tanuki',40],['moguri',50],['susuki',10]],wood:[['tanuki',45],['kodama',20],['moguri',35]],water:[['kawahime',70],['crab',30]],cliff:[['nurikabe',60],['moguri',40]]},
+ clay:{clay:[['moguri',75],['nurikabe',25]],water:[['redCrab',45],['kawahime',55]],cliff:[['nurikabe',65],['moguri',35]]}
 };
 // Conservative swept horizontal radius (half sprite width + motion margin).
 // Never use the narrower contact shadow as the visible body radius.
@@ -73,7 +74,7 @@ export const rareEvent=(r,p)=>({id:r.id,enemy:r.enemy,zone:r.zone,x:p.x,z:p.z,re
 // Water is a valid enemy surface, not an extension of the player's walk mesh.
 // Only aquatic or flying spirits/animals qualify. Terrain, props and safe areas
 // remain real obstacles; a narrow brook may have dry banks under the model edge.
-const WATER_ENEMIES=new Set(['frog','crab','kawahime','mirrorSpirit','kite','bell']);
+const WATER_ENEMIES=new Set(['frog','crab','redCrab','kawahime','mirrorSpirit','kite','bell']);
 export function waterEnemyCandidate(region,zone,hero,p,rare,{height,waterAt,obstacles,spawnObstacles,safe=()=>false,random=Math.random}){
  const waterY=waterAt(p.x,p.z);
  if(!Number.isFinite(waterY)||safe(p)||height(p.x,p.z)>waterY+.08||Math.abs(height(hero.x,hero.z)-waterY)>1.25)return null;

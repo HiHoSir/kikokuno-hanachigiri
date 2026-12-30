@@ -26,7 +26,10 @@ test('original battle shot and enemy framing contract is restored',()=>{
  const canonical=read('runtime/world-study/springs-encounter.mjs').toString().replace('../combat-lab/review/','../../../combat-lab/dist/review/');
  assert.equal(gitBlob(Buffer.from(canonical)),gitBlob(readFileSync(new URL('../../prototypes/current/dist/world-study/springs-encounter.mjs',import.meta.url))));
  // 2026-12-29: user-approved two-metre humanoid yokai; camera implementation above remains byte-identical.
- assert.equal(gitBlob(read('enemy-sizes.mjs')),'bff2ff2e73cf34cd0bc062ac01d2cd58b15b6a71');
+ // 2026-12-30: approved distinct red crab shares the existing crab dimensions.
+ const sizes=read('enemy-sizes.mjs').toString();
+ assert.match(sizes,/^ redCrab:size\(\.84,502,344,\[\.47,\.28\],\.64\),$/m);
+ assert.equal(gitBlob(Buffer.from(sizes.replace(/^ redCrab:size[^\n]*\n/m,''))),'bff2ff2e73cf34cd0bc062ac01d2cd58b15b6a71');
  const app=read('app.mjs').toString();
  assert.match(app,/enemySpriteFrame\(event\.enemy,\{x:fx,y,z:fz\}\)/);
  assert.doesNotMatch(read('style.css').toString(),/\[data-battle-layout[^\]]*\][^{\n]*#view/);

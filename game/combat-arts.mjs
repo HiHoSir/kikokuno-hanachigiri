@@ -1,4 +1,4 @@
-import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=waterRare2';
+import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
 // Shared technique economy and spell power, for allies and yokai.
 export const HERO_ARTS=Object.freeze({
  heroCast:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),
@@ -20,6 +20,7 @@ const values=Object.freeze({
  mouse:{mp:0,spellPower:2,actions:[]},
  susuki:{mp:4,spellPower:5,actions:[[action('double','穂の連撃'),.28]]},
  crab:{mp:0,spellPower:3,actions:[]},
+ redCrab:{mp:0,spellPower:4,actions:[]},
  kodama:{mp:8,spellPower:9,actions:[[heal('根の癒やし'),.65],[spell('葉の舞',.85,2,'wood'),.18]]},
  kawahime:{mp:12,spellPower:13,actions:[[heal('水の癒やし'),.75],[spell('水の術',.85,2,'water'),.36]]},
  tanuki:{mp:6,spellPower:8,actions:[[action('dazzle','化かしの葉',{cost:3}),.34]]},

@@ -4,7 +4,7 @@ import {GLTFLoader} from './assets/gltf/GLTFLoader.mjs';
 import {mergeGeometries} from './assets/gltf/BufferGeometryUtils.mjs';
 import {actorLightProfile,makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {ACTOR_ALPHA} from './character-cel.mjs';
-import {ENEMY_SIZES} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 
 export const WIND_DISPLAY=Object.freeze({
  weasel:{height:.91,shadow:[.26,.39]},kite:{height:1.35,shadow:[.31,.22],air:true},
@@ -12,7 +12,7 @@ export const WIND_DISPLAY=Object.freeze({
  bell:{height:1.42,shadow:[.29,.167],air:true},
  windWoman:{...ENEMY_SIZES.windWoman,air:true}
 });
-const names=new Set(['frog','mouse','crab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
+const names=new Set(['frog','mouse','crab','redCrab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
 export const hasEnemyModel=id=>names.has(id);
 const active=new Map(),raw=new Map();
 export function modelUsage(){return {buffers:[...raw.keys()],leases:[...active].map(([id,r])=>[id,r.count])};}
@@ -88,7 +88,7 @@ export async function acquireEnemyModel(id){
 }
 
 // The hit frame of the source clip, in normalized time. The field clock owns travel and damage.
-const peaks={frog:.65,crab:.53/1.2,tanuki:.53/1.2};
+const peaks={frog:.65,crab:.53/1.2,redCrab:.53/1.2,tanuki:.53/1.2};
 export function enemyMotionPhase(id,{mode,elapsed,timing,hold,reduced,anticipation}){
  if(reduced||hold||!timing||!['enemy','guard','whiteGuard'].includes(mode))return null;
  const start=mode==='enemy'?anticipation:0,impact=timing.impact,end=timing.length;

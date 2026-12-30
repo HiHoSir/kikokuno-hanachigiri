@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from '../../game/assets/three.mjs';
 import {prepareBattleActor,prepareEncounterActor,createEncounterActor,enemySpriteSpec} from '../../game/opening-encounter-actor.mjs';
-import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=yokaiTwoMetres1';
+import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=enemyRegions1';
 import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 import {WIND_ENEMY_DEFS} from '../../game/wind-enemies.mjs';
-const ids='frog mouse crab susuki tanuki kodama nurikabe moguri weasel kite gecko hermit bell windWoman kawahime stonePrincess'.split(' ');
+const ids='frog mouse crab redCrab susuki tanuki kodama nurikabe moguri weasel kite gecko hermit bell windWoman kawahime stonePrincess'.split(' ');
 test('real GLB loaders, independent transforms, clock sync and lease disposal',async t=>{
  const fetch=globalThis.fetch;
  globalThis.self=globalThis;

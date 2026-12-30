@@ -1,6 +1,6 @@
-import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=waterRare2';
+import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
 import {LOOT_IDS} from './loot-locations.mjs?v=eastHarborShell1';
-import {enemyArts} from './combat-arts.mjs?v=waterRare2';
+import {enemyArts} from './combat-arts.mjs?v=enemyRegions1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
  ...Object.fromEntries(Object.entries(WIND_ENEMY_DEFS).map(([id,{radius,heart,money,...enemy}])=>[id,Object.freeze(enemy)])),
@@ -8,6 +8,7 @@ export const ENEMIES=Object.freeze({
  mouse:{...enemyArts('mouse'),name:'笹ねずみ',hp:16,atk:19,def:2,speed:15,approach:'笹が揺れ、笹ねずみが飛び出した。',hit:'笹ねずみが足元に飛びかかった。'},
  susuki:{...enemyArts('susuki'),name:'すすきかぶり',hp:29,atk:23,def:4,speed:16,approach:'草の穂が揺れ、すすきかぶりが跳ね出した。',hit:'すすきかぶりが身をひねって飛びかかった。'},
  crab:{...enemyArts('crab'),shell:true,name:'石背がに',hp:21,atk:22,def:4,speed:7,approach:'水辺の石が動いた。石背がにだ。',hit:'石背がにがはさみを振った。'},
+ redCrab:{...enemyArts('redCrab'),shell:true,element:'earth',name:'赤背がに',hp:44,atk:33,def:13,speed:8,approach:'泉の赤い石が動いた。赤背がにだ。',hit:'赤背がにがはさみを振った。'},
  kodama:{...enemyArts('kodama'),element:'wood',name:'木霊',hp:24,atk:21,def:4,speed:10,approach:'葉が揺れ、木霊が姿を現した。',anticipation:'が枝をしならせた……',attackName:'枝打ち',hit:'枝が緋月を打った。'},
  kawahime:{...enemyArts('kawahime'),element:'water',name:'川姫',hp:29,atk:23,def:4,speed:15,approach:'川面から川姫が現れた。',anticipation:'が水をすくい上げた……',attackName:'水しぶき',hit:'水しぶきが緋月を襲った。'},
  tanuki:{...enemyArts('tanuki'),name:'化け狸',hp:34,atk:26,def:5,speed:16,approach:'化け狸が道に現れた。',anticipation:'が葉っぱを手に取った……',attackName:'葉っぱ投げ',hit:'葉っぱが緋月に飛んできた。'},

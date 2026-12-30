@@ -84,7 +84,7 @@ export const WIND_INSPECT_PAGES=Object.freeze({
  'forest-east-port':['東の港は、まだ船を出せないようだ。']
 });
 
-import {buyShopItem} from './lake-economy.mjs?v=waterRare2';
+import {buyShopItem} from './lake-economy.mjs?v=enemyRegions1';
 import {ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
 export const WIND_TEA_PRICE=6,WIND_TEA_HP=30,WIND_TEA_MP=8;
 export const WIND_TEA_CHOICES=Object.freeze({

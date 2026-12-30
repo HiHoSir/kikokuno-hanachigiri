@@ -20,18 +20,28 @@ export const WIND_ENEMY_DEFS=Object.freeze({
   actions:[odds(heal('鈴音の癒やし'),.55),odds(guard('鈴音の結界',true),.28),odds(spell('響風',.85,4),.33)],approach:'涼やかな鈴の音と共に、風鈴の精が現れた。',anticipation:'が鈴を鳴らした……',attackName:'響風',hit:'鈴の音と風が押し寄せた。'})
 });
 const weights=entries=>Object.freeze(entries.map(Object.freeze));
+// The land corridor is transitional; the island proper favors native wind
+// creatures. Shared species retain their exact fixed definitions everywhere.
+const WIND_WATER_POOL=weights([['kite',40],['hermit',30],['kawahime',30]]);
+export const WIND_CORRIDOR_HABITAT_POOLS=Object.freeze({
+ grass:weights([['weasel',45],['tanuki',25],['susuki',20],['windWoman',10]]),
+ wood:weights([['weasel',40],['windWoman',30],['kodama',20],['tanuki',10]]),
+ water:WIND_WATER_POOL,
+ cliff:weights([['gecko',45],['nurikabe',25],['kite',20],['windWoman',10]])
+});
 export const WIND_HABITAT_POOLS=Object.freeze({
- grass:weights([['weasel',46],['susuki',22],['tanuki',22],['windWoman',10]]),
- wood:weights([['weasel',31],['kodama',25],['windWoman',29],['tanuki',15]]),
- water:weights([['kite',40],['hermit',30],['kawahime',30]]),
- cliff:weights([['gecko',43],['kite',26],['nurikabe',21],['windWoman',10]])
+ grass:weights([['weasel',60],['windWoman',20],['tanuki',10],['susuki',10]]),
+ wood:weights([['weasel',40],['windWoman',40],['kodama',15],['tanuki',5]]),
+ water:WIND_WATER_POOL,
+ cliff:weights([['gecko',50],['kite',30],['nurikabe',10],['windWoman',10]])
 });
 export const WIND_BELL_SITE=Object.freeze({id:'rare-wind-bell',enemy:'bell',zone:'windfield',at:Object.freeze({x:213.8,z:50.65}),radius:.60,forward:Object.freeze([-Math.SQRT1_2,-Math.SQRT1_2]),hint:'島の道祖神から北西の海を向いて歩くと、風に鈴の音が混じることがある。'});
 const companions=Object.freeze({
  weasel:['gecko','susuki','weasel'],kite:['windWoman','hermit','kite'],gecko:['weasel','nurikabe'],hermit:['kite','kawahime'],windWoman:['kite','weasel'],susuki:['weasel','tanuki'],tanuki:['susuki','weasel'],kodama:['weasel','windWoman'],kawahime:['hermit','kite'],nurikabe:['gecko','kite']
 });
-export function windFormation(lead,habitat,joined,random=Math.random){
- const neutral=WIND_HABITAT_POOLS[habitat]??WIND_HABITAT_POOLS.grass;
+export function windFormation(lead,habitat,joined,random=Math.random,region='wind'){
+ const pools=region==='corridor'?WIND_CORRIDOR_HABITAT_POOLS:WIND_HABITAT_POOLS;
+ const neutral=pools[habitat]??pools.grass;
  if(!joined||!neutral.some(([id])=>id===lead)||random()>=.44)return [lead];
  // Pick from the habitat and adjacent compatible roles, fallback to same
  // species only when no mixed option belongs to this habitat.

@@ -10,7 +10,7 @@ import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFences1';
 import {roomTemplateFor} from './room-entrances.mjs?v=eastHarborShell1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {placeShopSigns} from './shop-signs.mjs?v=eastHarborShell1';
+import {placeShopSigns} from './shop-signs.mjs?v=enemyRegions1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
 import {windFloor,windTerrain} from './wind-field-model.mjs?v=eastHarborShell1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';

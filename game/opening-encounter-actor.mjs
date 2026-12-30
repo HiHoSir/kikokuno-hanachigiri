@@ -1,19 +1,20 @@
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
-import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=yokaiTwoMetres1';
+import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=enemyRegions1';
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
-import {ENEMY_SIZES} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 import * as T from './assets/three.mjs';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {createTenguModel} from './tengu-3d.mjs?v=tenguBond1';
 import {createWarajiSpirit} from './waraji-spirit.mjs?v=tsukumo1';
-import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=mirrorSpirit3d1';
+import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=enemyRegions1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
  windWoman:{file:'windWoman.webp',views:{left:'windWoman-left.webp',right:'windWoman-right.webp',back:'windWoman-back.webp'},anchor:[.5,.981]},
  frog:{file:'mischief-frog-cel.webp',views:{left:'frog-left.webp',right:'frog-right.webp',back:'frog-back.webp'},anchor:[.5,.968]},
  crab:{file:'river-stone-crab-cel.webp',views:{left:'crab-left.webp',right:'crab-right.webp',back:'crab-back.webp'},anchor:[.5,.968]},
+ redCrab:{file:'redCrab.webp',views:{left:'redCrab-left.webp',right:'redCrab-right.webp',back:'redCrab-back.webp'},anchor:[.5,.968]},
  susuki:{file:'susuki-kaburi.webp',asset:'./runtime/combat-lab/review/grassland-enemy/susuki-kaburi.webp',views:{left:'susuki-left.webp',right:'susuki-right.webp',back:'susuki-back.webp'},anchor:[.5,.981]},
  kodama:{file:'kodama.webp',views:{left:'kodama-left.webp',right:'kodama-right.webp',back:'kodama-back.webp'},anchor:[.5,.981]},
  kawahime:{file:'kawahime.webp',views:{left:'kawahime-left.webp',right:'kawahime-right.webp',back:'kawahime-back.webp'},anchor:[.5,.981]},

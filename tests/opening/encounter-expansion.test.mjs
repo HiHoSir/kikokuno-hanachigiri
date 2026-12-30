@@ -84,7 +84,7 @@ test('sampled real paths select diverse foes, with whole-sprite collision cleara
    const result=seek({x:x+off,z},heading,{...stage,random:()=>roll,handled:RARE_ENCOUNTERS.map(r=>r.id),safe});
    if(!result)continue;found.add(result.enemy);all.add(result.enemy);
    if(Number.isFinite(result.waterY)){
-    assert.ok(['frog','crab','kawahime','mirrorSpirit','kite','bell'].includes(result.enemy));
+    assert.ok(['frog','crab','redCrab','kawahime','mirrorSpirit','kite','bell'].includes(result.enemy));
     assert.ok(stage.height(result.x,result.z)<=result.waterY+.08);
     assert.ok(!stage.obstacles.blocks(result.x,result.z,result.x,result.z,encounterRadius(result.enemy)));
    }else assert.ok(clearEncounterFootprint(result,{...stage,walkable,safe:stage===field?()=>false:safe,radius:encounterRadius(result.enemy),slope:stage===clay?.30:.32}),result.enemy);

@@ -1,5 +1,5 @@
-import {heroGrowth} from './hero-growth.mjs?v=eastHarborShell1';
-import {areaCaptionName} from './arrival-caption.mjs?v=eastHarborShell1';
+import {heroGrowth} from './hero-growth.mjs?v=enemyRegions1';
+import {areaCaptionName} from './arrival-caption.mjs?v=enemyRegions1';
 import {roomPlotFor} from './room-entrances.mjs?v=eastHarborShell1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';

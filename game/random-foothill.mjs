@@ -1,5 +1,5 @@
 import {FIELD_BOUNDS,SHORE_LEVEL,fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=lakeInteriorFix1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=waterRare2';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=enemyRegions1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;

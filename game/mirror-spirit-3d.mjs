@@ -3,8 +3,8 @@
 import * as T from './assets/three.mjs';
 import {mergeGeometries} from './assets/gltf/BufferGeometryUtils.mjs';
 import {actorLightProfile,makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {enemyMotionPhase} from './enemy-models.mjs?v=yokaiTwoMetres1';
-import {ENEMY_SIZES} from './enemy-sizes.mjs?v=yokaiTwoMetres1';
+import {enemyMotionPhase} from './enemy-models.mjs?v=enemyRegions1';
+import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 
 const N=64,midY=.94,outerX=.59,outerY=.80,innerX=.466,innerY=.697;
 const C=v=>new T.Color(v),TAU=Math.PI*2;
