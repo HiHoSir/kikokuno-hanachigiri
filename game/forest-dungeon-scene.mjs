@@ -1,3 +1,5 @@
+import {contactShadeIndex,buildingContact,rockContact} from './contact-light.mjs';
+import {riparianScatter,riparianPebbles,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 // Three.js local forest, exact authored path / collision geometry in forest-dungeon-layout.
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
@@ -23,11 +25,12 @@ const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),mat);m.name=name;return 
 function box(g,x,y,z,w,h,d,c){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],v=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],D=[v[0],y+h,v[2]],E=[e[0],y+h,e[2]];for(const [p,q,r,t,f] of [[A,E,D,B,1.08],[a,b,B,A,.77],[b,v,D,B,.89],[v,e,E,D,1],[e,a,A,E,.84]])quad(g,p,q,r,t,C(c).multiplyScalar(f));}
 function mountGround(scene,L,soft){
  const b=L.bounds,minX=b.minX-9,maxX=b.maxX+9,minZ=b.minZ-9,maxZ=b.maxZ+9,Nx=Math.ceil((maxX-minX)/.40),Nz=Math.ceil((maxZ-minZ)/.40),p=[],rgb=[],soil=[],cover=[],dryCover=[],rock=[],indices=[];
+ const shade=contactShadeIndex([...L.trees.map(t=>({x:t.x,z:t.z,rx:t.r+.07,rz:t.r+.07,spread:.55,strength:.24})),...L.boulders.map(rockContact),...(L.props??[]).map(buildingContact),...(L===D?FOREST_CACHES.map(buildingContact):[{x:L.tree.x,z:L.tree.z,rx:2.8,rz:2.5,spread:1.4,strength:.26}])]);
  for(let j=0;j<=Nz;j++)for(let i=0;i<=Nx;i++){
   const x=minX+(maxX-minX)*i/Nx,z=minZ+(maxZ-minZ)*j/Nz,t=forestLocalTerrain(L.id,x,z),y=t.ground,noise=rand(i,j),trail=1-s(.90,1.52,t.road+.15*(noise-.5)),dry=t.plantation*(1-trail),wet=t.water?1:0;
   const col=C(0x778d4d).lerp(C(0xa9c675),t.gap*.68).lerp(C(0x514435),dry*.98).lerp(C(0xc3a377).lerp(C(0x806a49),t.plantation*.74),trail*.93).lerp(C(0x77775a),wet*.7);if(L===D&&!wet)col.lerp(C(0x5a6245),(1-s(.87,1.8,forestLocalStream(x,z).d))*.44);
   const dx=forestLocalGround(L.id,x+.35,z)-forestLocalGround(L.id,x-.35,z),dz=forestLocalGround(L.id,x,z+.35)-forestLocalGround(L.id,x,z-.35),slope=Math.hypot(dx,dz)/.7,edge=s(.9,2.1,slope);
-  col.lerp(C(0x757665),edge*.63).multiplyScalar(.92+.15*noise+.065*Math.max(-1,Math.min(1,(dx-dz))));
+  col.lerp(C(0x757665),edge*.63).multiplyScalar((.92+.15*noise+.065*Math.max(-1,Math.min(1,(dx-dz))))*shade(x,z));
   p.push(x,y,z);rgb.push(col.r,col.g,col.b);soil.push(Math.max(trail,dry*.90));cover.push((1-trail)*(.62+.09*(1-dry)));dryCover.push(dry);rock.push(edge);
   const k=j*(Nx+1)+i;if(i<Nx&&j<Nz)indices.push(k,k+Nx+1,k+1,k+1,k+Nx+1,k+Nx+2);
  }
@@ -67,8 +70,8 @@ function mountSpringSource(scene,L){
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));g.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:4},()=>C(0x97c9c2).toArray()).flat(),3));g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();
  const mat=createRegionalWater('spring',new T.Vector3(-22,28,14)),m=new T.Mesh(g,mat);m.name='forest-rock-spring';scene.add(m);return mat;
 }
-function mountWood(scene,L,soft,atlas,height){
- const plantation=L===D?L.trees.filter(p=>p.planted):[],natural=L.trees.filter(p=>!plantation.includes(p));
+export function mountForestWood(scene,L,soft,atlas,height,placements=L.trees,review=false){
+ const plantation=L===D?placements.filter(p=>p.planted):[],natural=placements.filter(p=>!plantation.includes(p));
  // Straight textured cedar trunks and real foliage spray cards. The canopy
  // begins high enough to leave a genuinely thin, dim forest floor.
  if(plantation.length){
@@ -90,7 +93,7 @@ function mountWood(scene,L,soft,atlas,height){
   }
  }
  const real=new T.Group();real.name='forest-bright-gap';const cells=new Map();for(const t of natural){const key=Math.floor(t.x/12)+','+Math.floor(t.z/12);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(t);}
- for(const [key,list] of cells){const w=regionalWoodland(list,atlas,'forest-natural-'+key,{height,volumeDistance:(x,z)=>forestLocalRoad(L.id,x,z),volumeBudget:2,boughAtlas:scene.userData.regionalBoughAtlas})??placeLibrary(inkTreeLibrary(true,false,true),list.map(t=>({...t,kind:t.outer?t.kind+'-far':t.kind})),false,'forest-natural-'+key);real.add(w);}scene.add(real);
+ for(const [key,list] of cells){const w=regionalWoodland(list,atlas,'forest-natural-'+key,{height,volumeDistance:(x,z)=>review===true?0:review==='far'?Infinity:forestLocalRoad(L.id,x,z),volumeBudget:review==='far'?0:2,boughAtlas:scene.userData.regionalBoughAtlas})??placeLibrary(inkTreeLibrary(true,false,true),list.map(t=>({...t,kind:t.outer?t.kind+'-far':t.kind})),false,'forest-natural-'+key);real.add(w);}scene.add(real);
 }
 function oldWork(scene,L,height){
  const root=new T.Group();root.name='forest-old-work-site';const g=meshData();
@@ -102,11 +105,11 @@ function oldWork(scene,L,height){
   // Naturally fallen timber, tapered with painted bark and irregular moss
   // on its upper surface; its axis lies on the physical bank.
   const tex=typeof document!=='undefined'?new T.TextureLoader().load(new URL('./assets/sacred-cedar-bark.webp?v=compactVillage2',import.meta.url).href):null;if(tex)tex.colorSpace=T.SRGBColorSpace;
-  const bark=celMaterial({color:0xb9ae95,map:tex??null,vertexColors:true}),end=celMaterial({color:0xab936e,vertexColors:true});
-  const A=new T.Vector3(p.x,height(p.x,p.z-p.d/2)+.22,p.z-p.d/2),B=new T.Vector3(p.x,height(p.x,p.z+p.d/2)+.32,p.z+p.d/2),axis=B.clone().sub(A),geo=new T.CylinderGeometry(.28,.17,axis.length(),18,5);
-  const col=[],pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const top=pos.getX(i),along=pos.getY(i),moss=top>.025&&Math.sin(along*4.8+pos.getZ(i)*15)>.0;const c=C(moss?0x7f965d:0xa89173);col.push(c.r,c.g,c.b);}geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  const bark=celMaterial({color:0xe5d8c0,map:tex??null,vertexColors:true}),end=celMaterial({color:0xab936e,vertexColors:true});
+  const A=new T.Vector3(p.x,height(p.x,p.z-p.d/2)+.11,p.z-p.d/2),B=new T.Vector3(p.x,height(p.x,p.z+p.d/2)+.20,p.z+p.d/2),axis=B.clone().sub(A),geo=new T.CylinderGeometry(.28,.17,axis.length(),18,5);
+  const col=[],pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const top=pos.getX(i),along=pos.getY(i),moss=top>.025&&Math.sin(along*4.8+pos.getZ(i)*15)>.0;const c=C(moss?0xa4b780:0xe5dbca);col.push(c.r,c.g,c.b);}geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
   const log=new T.Mesh(geo,[bark,end,end]);log.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());log.position.copy(A.clone().add(B).multiplyScalar(.5));root.add(log);
-  for(let i=0;i<3;i++){const z=p.z-p.d*.40+.62*i,x=p.x+(i%2?.11:-.12),r=.049+i*.012,twig=new T.Mesh(new T.CylinderGeometry(.018,r,.40,7),celMaterial({color:0x776146,map:tex??null}));twig.rotation.z=(i%2?-.80:.85);twig.position.set(x,height(p.x,z)+.39,z);root.add(twig);}
+  for(let i=0;i<3;i++){const z=p.z-p.d*.40+.62*i,x=p.x+(i%2?.11:-.12),r=.049+i*.012,twig=new T.Mesh(new T.CylinderGeometry(.018,r,.40,7),celMaterial({color:0x776146,map:tex??null}));twig.rotation.z=(i%2?-.80:.85);twig.position.set(x,height(p.x,z)+.26,z);root.add(twig);}
  }else{
   const n=4,r=.19,len=p.d;for(let i=0;i<n;i++){const x=p.x+(i-(n-1)/2)*.32;const cylinder=new T.Mesh(new T.CylinderGeometry(r,r*.9,len,12),[celMaterial({color:0x795c3b}),celMaterial({color:0xc3a472}),celMaterial({color:0xc3a472})]);cylinder.rotation.x=Math.PI/2;cylinder.position.set(x,height(x,p.z)+.19,p.z);root.add(cylinder);}
 
@@ -126,7 +129,7 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  const L=zone===D.id?D:S,height=(x,z)=>forestLocalHeight(zone,x,z),ground=(x,z)=>forestLocalGround(zone,x,z);
  scene.background=C(0xb4cbb0);scene.fog=new T.Fog(C(0xb7c8ab),21,65);scene.userData.actorEnvironment=zone;mountSettlementDaylight(scene);mountDaylightSky(scene,soft);
  const sea=new T.Group();sea.name='world-deep-sea';sea.visible=false;scene.add(sea);scene.userData.natureCraft=true;scene.userData.naturePolish=true;
- mountGround(scene,L,soft);mountWood(scene,L,soft,atlas,ground);if(L.boulders.length)scene.add(placeLibrary(inkRockLibrary(),L.boulders,false,'forest-local-slope-rocks'));
+ mountGround(scene,L,soft);mountForestWood(scene,L,soft,atlas,ground);if(L.boulders.length)scene.add(placeLibrary(inkRockLibrary(),L.boulders,false,'forest-local-slope-rocks'));
  const wind=createCoastalWind(soft),roots=[],plants=[],rocks=[],setHandled=L===D?mountCaches(scene,height):()=>{};
  if(L===D){mountBridges(scene,L);const work=oldWork(scene,L,height);roots.push(work.getObjectByName('forest-old-work-shelter'));}
  else{const tree=buildSacredYakusugi(L.sacred,p=>ground(p.x,p.z));scene.add(tree);roots.push(tree);const lantern={x:L.shrine.x+1.42,z:L.shrine.z+.69,width:.49,depth:.47};roots.push(mountSacredHokora(scene,L.sacred,lantern,p=>ground(p.x,p.z)));}
@@ -141,6 +144,7 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  // shader are shared with the lakeside villages.
  for(let i=0;i<plants.length;i+=150){const m=windPaintedPlants(plants.slice(i,i+150),scene.userData.regionalHerbAtlas,wind,'forest-herbs-'+i,150);if(m)scene.add(m);}
  if(!scene.userData.regionalHerbAtlas){const pockets=(L===D?[[P.gap.x,P.gap.z,2.4,2.8,40,'fern'],[P.falls.x-1,P.falls.z,1.6,1.9,24,'fern']]:[[-6,0,1.6,3,24,'fern'],[6,4,2,2,24,'fern']]);addUnderstory(scene,pockets,(x,z)=>forestLocalWalkable(zone,x,z,.22)&&forestLocalRoad(zone,x,z)>1.23?height(x,z):NaN,soft);}
+ if(L===D){const b=L.bounds,sample=(x,z)=>{const t=forestLocalTerrain(L.id,x,z),r=forestLocalStream(x,z).d;return {clear:r>.88&&r<2.10&&!t.bridge&&t.road>1.55,rootClear:!t.bridge&&t.road>1.4,ground:t.ground,waterLow:t.waterLevel,waterHigh:t.waterLevel};};const rows=riparianScatter({bounds:[b.minX,b.maxX,b.minZ,b.maxZ],sample,seed:64,limit:95,soft,spacing:.81});mountRiparian(scene,rows,soft,'forest-local-reeds',riparianPebbles(rows,sample,48));}
  const material=L===D?mountBrook(scene,L):null,source=L===D?mountSpringSource(scene,L):null;bindDaylightWater(scene);
  const clear=createForegroundClearance(roots,{soft}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !forestLocalWalkable(zone,x,z,r);}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:new Map(),isResolved:()=>true,forestLocal:true,setHandled,

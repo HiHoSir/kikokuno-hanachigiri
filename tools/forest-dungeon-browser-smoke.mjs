@@ -1,3 +1,4 @@
+import {roadsideInputYaw} from '../game/walking-camera.mjs';import {initialYaw} from '../game/view.mjs';
 import {FOREST_DUNGEON,FOREST_SANCTUM,FOREST_LOCAL_POINTS,FOREST_LOCAL_GATES} from '../game/forest-dungeon-layout.mjs';
 import {createRequire} from 'node:module';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {checkpoint} from './party-qa-fixtures.mjs';import {writeSuspend,saveKey} from '../game/suspend.mjs';import {toContinuousWorld} from '../game/wind-field-model.mjs';
@@ -16,10 +17,11 @@ async function open(name,viewport,zone,p,doTest){
  try{await page.goto(base+'/game/?qa=1&graphics=balanced&v=forestDungeon1',{waitUntil:'domcontentloaded'});console.log(name,'navigated');await page.locator('#game[data-ready=true]').waitFor();console.log(name,'ready');await page.locator('#opening-resume:not([disabled])').tap();await page.locator(`#game[data-cinema=done][data-zone=${zone}][data-hero="3d"]`).waitFor();await page.waitForTimeout(800);console.log(name,'resumed');await doTest(page);}
  catch(e){console.error(name,e.message,errors);await shot(page,name+'-failure').catch(()=>{});throw e;}finally{await context.close();}
 }
-async function move(page,key,ms=800){await page.keyboard.down(key);await page.waitForTimeout(ms);await page.keyboard.up(key);}
-async function cross(page,key,target,limit=130){const g=page.locator('#game');await page.keyboard.down(key);try{for(let i=0;i<limit;i++){if(await g.getAttribute('data-zone')===target)return;await page.waitForTimeout(250);if(i%8===0)console.log('cross',target,i,await g.getAttribute('data-hero-x'),await g.getAttribute('data-hero-z'));}throw Error('Did not reach '+target);}finally{await page.keyboard.up(key);}}
+async function position(page){return page.locator('#game').evaluate(e=>({x:Number(e.dataset.heroX??e.dataset.x),z:Number(e.dataset.heroZ??e.dataset.z),zone:e.dataset.zone}));}
+async function aim(page,ux,uz){const p=await position(page),yaw=p.zone==='world'?roadsideInputYaw(p,'world'):initialYaw,sx=ux*Math.cos(yaw)+uz*Math.sin(yaw),sy=-ux*Math.sin(yaw)+uz*Math.cos(yaw),b=await page.locator('#pad').boundingBox();const x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+sx*b.width*.24,y+sy*b.width*.24,{steps:4});}
+async function crossDir(page,[u,v],target){const g=page.locator('#game');await aim(page,u,v);try{for(let i=0;i<100;i++){if(await g.getAttribute('data-zone')===target)return;await page.waitForTimeout(250);if(i%8===0)console.log('cross',target,i,await position(page));}throw Error('Did not reach '+target);}finally{await page.mouse.up();}}
 try {
- for (const [name,view,zone,p] of [['dense',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['gap',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.gap],['sacred',landscape,'forest-sanctum',FOREST_LOCAL_POINTS.contract],['dense-portrait',portrait,'forest-dungeon',FOREST_LOCAL_POINTS.dense]]) {
+ for (const [name,view,zone,p] of [['dense',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['gap',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.gap],['sacred',landscape,'forest-sanctum',FOREST_LOCAL_POINTS.contract],['dense-portrait',portrait,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['hill',landscape,'forest-dungeon',{x:(840-490)/18,z:(740-772)/18}]]) {
  await open(name,view,zone,p,async page=>{await page.waitForTimeout(800);await shot(page,name);
  if(name==='dense'||name==='gap'){
   await page.keyboard.press('e');const story=page.locator('#story');await story.waitFor();assert.ok((await text(page.locator('#speaker'))).includes('緋月'));await shot(page,name+'-dialogue');
@@ -29,8 +31,10 @@ try {
  });
  }
  for(const g of FOREST_LOCAL_GATES){
- await open(g.id+'-exit',landscape,g.zone,g.inside,async page=>{await cross(page,g.out[1]>0?'ArrowDown':'ArrowUp','world');await shot(page,g.id+'-exit');});
- await open(g.id+'-entry',landscape,'world',toContinuousWorld(g.fieldBack),async page=>{await cross(page,g.id==='a'?'ArrowRight':g.id==='b'?'ArrowLeft':'ArrowUp',g.zone);await shot(page,g.id+'-entry');});
+ await open(g.id+'-roundtrip',landscape,g.zone,g.inside,async page=>{await crossDir(page,g.out,'world');await page.waitForTimeout(1000);await shot(page,g.id+'-exit');await crossDir(page,g.fieldThrough,g.zone);await page.waitForTimeout(1000);await shot(page,g.id+'-entry');console.log(g.id,'roundtrip verified');});
+ }
+ for(const b of FOREST_DUNGEON.bridges){
+ await open('bridge-'+b.id,landscape,FOREST_DUNGEON.id,b.a,async page=>{for(const [a,c] of [[b.a,b.b],[b.b,b.a]]){const dx=c.x-a.x,dz=c.z-a.z,len=Math.hypot(dx,dz);await aim(page,dx/len,dz/len);try{await page.waitForFunction(({a,dx,dz,len})=>{const e=document.querySelector('#game'),x=Number(e.dataset.heroX??e.dataset.x),z=Number(e.dataset.heroZ??e.dataset.z);return ((x-a.x)*dx+(z-a.z)*dz)/len>len-.25;},{a,dx,dz,len},{timeout:90000});}finally{await page.mouse.up();}const q=await position(page);assert.ok(Math.hypot(q.x-c.x,q.z-c.z)<.55,JSON.stringify(q));await shot(page,'bridge-'+b.id+'-'+(a===b.a?'out':'back'));}console.log(b.id,'bridge roundtrip verified');});
  }
  assert.deepEqual(errors,[]);console.log('forest local visual smoke verified');
 }finally{await browser.close();}
