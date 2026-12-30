@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as Rewards from '../../game/kyubi-shell-event.mjs';
+import {settleKyubiRewards} from '../../game/kyubi-shell-rewards.mjs';
+import {MOON_SHELLS,TIDE_BELL_ID} from '../../game/moon-shells.mjs';
+import * as Menu from '../../game/party-exploration-menu.mjs';
+import {equipmentEmpty} from '../../game/equipment.mjs';
+import {checkpoint} from '../../tools/party-qa-fixtures.mjs';
+import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
+const id='kyubi-shell-reward-bamboo-flask',first=Object.keys(MOON_SHELLS)[0],e=equipmentEmpty(),v={hp:40,mp:5,items:0};
+test('one shell unlocks the unique bamboo flask exactly once, including an existing bell owner',()=>{
+ const prior=[first,Rewards.KYUBI_REUNION_ID,TIDE_BELL_ID],r=settleKyubiRewards(prior,true,v,e);
+ assert.ok(r.handled.includes(id));assert.ok(r.handled.includes(TIDE_BELL_ID));assert.equal(r.vitals,v);assert.equal(r.equipment,e);
+ assert.ok(Rewards.validKyubiProgress(r.handled,true));assert.equal(Rewards.validKyubiProgress([first,id],true),false);
+ assert.ok(!settleKyubiRewards([first],false,v,e).handled.includes(id));assert.ok(!settleKyubiRewards([],true,v,e).handled.includes(id));
+ const again=settleKyubiRewards(r.handled,true,v,e);assert.deepEqual(again.handled,r.handled);assert.ok(!again.notices.some(p=>p[1].includes('竹水筒')));
+ const state=checkpoint('tenyo',{x:0,z:10},2);state.handled.push(...r.handled);
+ const bytes={},storage={getItem:k=>bytes[k]??null,setItem:(k,val)=>bytes[k]=val};assert.ok(writeSuspend(storage,state));assert.ok(loadSuspend(storage).handled.includes(id));
+});
+test('bamboo flask heals fixed 15 repeatedly, caps at max, does not change mp or other party members',()=>{
+ const party=[{id:'hizuki',base:{hp:85,mp:20},vitals:{hp:40,mp:5}},{id:'shirotae',base:{hp:200,mp:80},vitals:{hp:30,mp:6}}],flags=[id];
+ assert.deepEqual(Menu.bambooFlaskRecovery(flags,party,e,'hizuki'),{amount:15,patches:{hizuki:{hp:55}}});
+ assert.deepEqual(Menu.bambooFlaskRecovery(flags,party,e,'shirotae'),{amount:15,patches:{shirotae:{hp:45}}});
+ party[0].vitals.hp=55;assert.equal(Menu.bambooFlaskRecovery(flags,party,e,'hizuki').amount,15);
+ party[0].vitals.hp=80;assert.deepEqual(Menu.bambooFlaskRecovery(flags,party,e,'hizuki'),{amount:5,patches:{hizuki:{hp:85}}});
+ party[0].vitals.hp=85;assert.equal(Menu.bambooFlaskRecovery(flags,party,e,'hizuki'),null);
+ party[0].vitals.hp=0;assert.equal(Menu.bambooFlaskRecovery(flags,party,e,'hizuki'),null);
+ assert.equal(Menu.bambooFlaskRecovery([],party,e,'shirotae'),null);assert.equal(Menu.bambooFlaskRecovery(flags,party,e,'missing'),null);
+ assert.deepEqual(flags,[id]);
+});

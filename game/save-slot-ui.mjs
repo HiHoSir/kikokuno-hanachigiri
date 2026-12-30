@@ -1,4 +1,4 @@
-import {heroGrowth} from './hero-growth.mjs?v=tideBell1';
+import {heroGrowth} from './hero-growth.mjs?v=bambooFlask1';
 import {areaCaptionName} from './arrival-caption.mjs?v=shoreLanding1';
 import {roomPlotFor} from './room-entrances.mjs?v=eastHarborShell1';
 

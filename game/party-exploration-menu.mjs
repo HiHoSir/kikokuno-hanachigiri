@@ -1,6 +1,6 @@
 // One joined roster describes the state shown by Strength, Arts and recovery.
 // The real actor's progression and equipped stats are never borrowed from the leader.
-import {equippedActor} from './equipment.mjs?v=tideBell1';
+import {equippedActor} from './equipment.mjs?v=bambooFlask1';
 import {statusValues} from './status-panel.mjs?v=statuspanel1';
 import {spellHealing} from './combat-arts.mjs?v=enemyRegions1';
 import {villagerRelief} from './lake-economy.mjs?v=enemyRegions1';
@@ -43,4 +43,14 @@ export function innReliefPatches(money,party,equipment){
   const v=member.vitals,next=villagerRelief(money,v,equippedActor(member.base,equipment,member.id));
   return next===v?[]:[[member.id,{hp:next.hp,mp:next.mp}]];
  }));
+}
+
+// The reusable water bottle is a key item, not part of carried consumables.
+import {BAMBOO_FLASK_ID,BAMBOO_FLASK_HEAL} from './kyubi-shell-event.mjs?v=bambooFlask1';
+export function bambooFlaskRecovery(handled,party,equipment,targetId){
+ if(!handled.includes(BAMBOO_FLASK_ID))return null;
+ const target=party.find(m=>m.id===targetId);if(!target||target.vitals.hp<=0)return null;
+ const max=equippedActor(target.base,equipment,target.id).hp;
+ const amount=Math.max(0,Math.min(BAMBOO_FLASK_HEAL,max-target.vitals.hp));
+ return amount?{amount,patches:{[targetId]:{hp:target.vitals.hp+amount}}}:null;
 }
