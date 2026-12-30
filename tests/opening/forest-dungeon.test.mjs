@@ -52,3 +52,14 @@ test('ordinary forest encounters use fixed species, only on reachable local terr
  assert.ok(found);assert.ok(['kodama','tanuki','weasel','susuki'].includes(found.enemy));assert.ok(found.repeatable&&can(D.id,found.x,found.z,.16));
  for(const b of D.bridges)assert.equal(forestEncounterSite({x:(b.a.x+b.b.x)/2,z:(b.a.z+b.b.z)/2},[1,0],options),null);
 });
+import {LOOT,claimLoot,fieldLootTarget} from '../../game/exploration-loot.mjs';
+import {FOREST_CACHES,FOREST_LOCAL_POINTS} from '../../game/forest-dungeon-layout.mjs';
+test('each visible exploration chest has a reachable approach and persistent unique contents',()=>{
+ assert.equal(FOREST_CACHES.length,3);
+ for(const c of FOREST_CACHES){assert.ok(LOOT[c.id]?.visible);assert.ok(!can(D.id,c.x,c.z,.16));const p=FOREST_LOCAL_POINTS[c.site];assert.ok(can(D.id,p.x,p.z,.16));assert.equal(fieldLootTarget(D.id,p,[c.x-p.x,c.z-p.z])?.id,c.id);const state=checkpoint(D.id,p,2),r=claimLoot(c.id,[],state.combatVitals,state.equipment,10);assert.equal(r.status,'opened');assert.ok(r.handled.includes(c.id));assert.equal(claimLoot(c.id,r.handled,r.vitals,r.equipment,r.money).status,'taken');}
+});
+test('forest paths show meaningful real terrain relief and mixed natural trees without steep playable steps',()=>{
+ const heights=D.paths.flat().map(p=>h(D.id,p.x,p.z));assert.ok(Math.max(...heights)-Math.min(...heights)>4.5,'visible elevation difference');
+ assert.ok(new Set(D.trees.filter(p=>!p.outer&&terrain(D.id,p.x,p.z).plantation<.4).map(p=>p.kind)).size>=3,'mixed natural tree profiles');
+ for(const path of D.paths)for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],len=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(len/.2);let prev=h(D.id,a.x,a.z);for(let j=1;j<=n;j++){const t=j/n,y=h(D.id,a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);assert.ok(Math.abs(y-prev)/(len/n)<.78,'continuous walkable slope');prev=y;}}
+});

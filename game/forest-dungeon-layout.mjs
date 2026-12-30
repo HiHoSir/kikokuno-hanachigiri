@@ -1,8 +1,8 @@
-import {FOREST_ACCESS} from './forest-local-field-site.mjs';
+import {FOREST_ACCESS} from './forest-local-field-site.mjs?v=forestDungeon1';
 // Local metres derived from the 07:21 approved expanded forest structure.
 // The renderer, walk planes and directed gate transitions consume this data.
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=woodworkVillage1';
-import {FOREST_SACRED} from './forest-region.mjs?v=woodworkVillage1';
+import {FOREST_SACRED} from './forest-region.mjs?v=forestDungeon1';
 const pt=(x,z)=>Object.freeze({x,z}),F=Object.freeze;
 const q=(x,z)=>pt((x-490)/18,(z-772)/18),path=rows=>F(rows.map(p=>q(...p)));
 const paths=F([
@@ -23,7 +23,7 @@ const stream=path([[875,230],[820,310],[805,390],[755,430],[680,480],[620,490],[
 const makeBridge=(id,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);return F({id,a,b,length,ux:dx/length,uz:dz/length,halfWidth:.90});};
 const bridges=F([makeBridge('lower',q(470,735),q(388,649)),makeBridge('upper',q(802,485),q(710,380))]);
 const springRocks=F((()=>{const p=stream[0],b=stream[1],dx=b.x-p.x,dz=b.z-p.z,len=Math.hypot(dx,dz),u=dx/len,v=dz/len;
-return [{x:p.x-v*.83-u*.22,z:p.z+u*.83-v*.22,sx:.85,sy:1.2,sz:.85},{x:p.x+v*.83-u*.22,z:p.z-u*.83-v*.22,sx:.89,sy:1.3,sz:.86},{x:p.x-u*.75,z:p.z-v*.75,sx:1.05,sy:1.5,sz:1.0}].map(F);})());
+return [{x:p.x-v*.83-u*.22,z:p.z+u*.83-v*.22,sx:.79,sy:1.12,sz:.96},{x:p.x+v*.83-u*.22,z:p.z-u*.83-v*.22,sx:1.02,sy:1.44,sz:.71},{x:p.x-u*.75,z:p.z-v*.75,sx:.91,sy:1.3,sz:1.16}].map(F);})());
 const blocksSpring=(x,z,r=0)=>springRocks.some(p=>Math.hypot((x-p.x)/(p.sx*.76+r),(z-p.z)/(p.sz*.76+r))<1);
 
 const bounds=F({minX:-24,maxX:27.33,minZ:q(490,170).z,maxZ:q(490,1374).z});
@@ -44,18 +44,18 @@ function closest(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z
 function nearest(x,z,ss){let best={d:Infinity};for(const [a,b] of ss){const r=closest(x,z,a,b);if(r.d<best.d)best=r;}return best;}
 export const forestLocalRoad=(zone,x,z)=>nearest(x,z,zone==='forest-sanctum'?sacredSeg:roadSeg).d;
 export const forestLocalStream=(x,z)=>nearest(x,z,riverSeg);
-const streamLevel=p=>1.25-.025*p.z+.006*p.x;
+const streamLevel=p=>1.15-.034*p.z+.028*p.x;
 const g=(x,z,a,b,h,sx,sz)=>h*Math.exp(-(((x-a)/sx)**2+((z-b)/sz)**2));
-function base(x,z){return .8+.42*Math.sin(.125*x+.11*z)+.25*Math.cos(.20*z-.13*x)+g(x,z,-17,-24,1.9,7,9)+g(x,z,20,-3,1.65,8,12);}
+function base(x,z){return 1.35+.015*x+.016*z+.34*Math.sin(.23*x+.12*z)+.24*Math.cos(.23*z-.18*x)+g(x,z,-15,18,3.0,8,10)+g(x,z,13,16,3.8,10,12)+g(x,z,4,20,2.2,7,8)+g(x,z,18,-4,4.55,9,11)+g(x,z,-17,-24,5.10,8,8)+g(x,z,4,-24,1.65,9,10)+g(x,z,-2,4,1.0,9,11);}
 function edgeRelief(zone,x,z){const b=zone==='forest-sanctum'?sacredBounds:bounds,edge=Math.min(x-b.minX,b.maxX-x,z-b.minZ,b.maxZ-z),gate=Math.min(...gates.filter(a=>a.zone===zone).map(a=>Math.hypot(x-a.exit.x,z-a.exit.z)));return 2.5*(1-smooth(-1.2,1.25,edge))*smooth(1.7,3.7,gate);}
 function ground(zone,x,z){
  const rim=edgeRelief(zone,x,z);
- if(zone==='forest-sanctum')return rim+ .6+.22*Math.sin(x*.18)+.22*Math.cos(z*.18)+g(x,z,0,-6,.38,6,7);
+ if(zone==='forest-sanctum')return rim+.9+.4*Math.sin(x*.18)+.35*Math.cos(z*.18)+g(x,z,0,-7,1.4,7,8)+g(x,z,-9,-2,1.1,4,7)+g(x,z,9,-3,.9,4,7);
  const s=forestLocalStream(x,z),y=base(x,z),w=streamLevel(s.p);
  // Shared actual bed and banks. Water follows the continuous sloping channel.
- if(s.d>=2.6)return y+rim;
+ if(s.d>=4.3)return y+rim;
  const target=s.d<.85?w-.33:w+.24+.25*smooth(.85,2.0,s.d);
- return target*(1-smooth(1.1,2.6,s.d))+y*smooth(1.1,2.6,s.d)+rim*smooth(.85,2.6,s.d);
+ return target*(1-smooth(1.1,4.3,s.d))+y*smooth(1.1,4.3,s.d)+rim*smooth(.85,4.3,s.d);
 }
 export function forestBridgeCoordinates(p,b){const dx=p.x-b.a.x,dz=p.z-b.a.z;return {along:dx*b.ux+dz*b.uz,side:-dx*b.uz+dz*b.ux};}
 export function forestLocalBridge(p,r=0){return bridges.find(b=>{const c=forestBridgeCoordinates(p,b);return c.along>=-.015&&c.along<=b.length+.015&&Math.abs(c.side)<=b.halfWidth-r;})??null;}
@@ -66,23 +66,31 @@ function gateOpen(zone,x,z,r){return gates.some(a=>{if(a.zone!==zone)return fals
 export const FOREST_LOCAL_POINTS=F({
  dense:q(490,1255),gap:q(735,295),lookout:q(140,270),hut:q(110,980),timber:q(112,1220),bank:q(92,600),outlook:q(910,1160),falls:q(770,274),contract:pt(0,2.8)
 });
+export const FOREST_CACHES=F(['timber','outlook','bank'].map(site=>F({id:'forest-cache-'+site,site,x:FOREST_LOCAL_POINTS[site].x+.72,z:FOREST_LOCAL_POINTS[site].z+.58,r:1.45,w:.80,d:.54})));
 const props=F([
  {id:'old-workshop',x:q(110,980).x-1.5,z:q(110,980).z-1.4,w:1.9,d:1.5},
  {id:'timber',x:q(112,1220).x-1.25,z:q(112,1220).z+.15,w:1.55,d:1.2},
- {id:'fallen',x:q(770,274).x+.8,z:q(770,274).z-.9,w:.55,d:2.6}
+ {id:'fallen',x:q(770,274).x+1.65,z:q(770,274).z-1.55,w:.65,d:3.1}
 ].map(F));
 const blockedProp=(p,x,z,r)=>Math.abs(p.x-x)<p.w/2+r&&Math.abs(p.z-z)<p.d/2+r;
 const plantation=(x,z)=>smooth(-4,6,z);
 const gap=(x,z)=>1-smooth(1,8,Math.hypot(x-FOREST_LOCAL_POINTS.gap.x,z-FOREST_LOCAL_POINTS.gap.z));
+function makeBoulders(zone){const b=zone==='forest-dungeon'?bounds:sacredBounds,out=[];for(let i=Math.floor(b.minX/3.8);i<b.maxX/3.8;i++)for(let j=Math.floor(b.minZ/3.8);j<b.maxZ/3.8;j++){
+ const x=(i+.2+.6*rand(i,j+29))*3.8,z=(j+.2+.6*rand(j,i+31))*3.8,road=forestLocalRoad(zone,x,z),sy=Math.hypot(ground(zone,x+.6,z)-ground(zone,x-.6,z),ground(zone,x,z+.6)-ground(zone,x,z-.6))/1.2;
+ if(outside(b,x,z,1.0)||road<2.1||sy<.22||rand(i+57,j)<.55||gates.some(a=>a.zone===zone&&Math.hypot(x-a.exit.x,z-a.exit.z)<3)||zone==='forest-dungeon'&&(forestLocalStream(x,z).d<1.8||blocksSpring(x,z,.5)||props.some(p=>blockedProp(p,x,z,.9))||FOREST_CACHES.some(p=>blockedProp(p,x,z,.9)))||zone==='forest-sanctum'&&Math.hypot(x-sacredTree.tree.x,z-sacredTree.tree.z)<5.5)continue;
+ const r=.40+.55*rand(i+4,j+5);out.push(F({x,z,y:ground(zone,x,z)-.09,sx:r,sy:r*(.55+.30*rand(i,j+5)),sz:r*.76,angle:rand(j,i+13)*6.28,kind:'moss',r:r*.73}));
+ }return F(out);}
+const boulders=makeBoulders('forest-dungeon'),sacredBoulders=makeBoulders('forest-sanctum');
+const rocksBlock=(zone,x,z,r=0)=>(zone==='forest-dungeon'?boulders:sacredBoulders).some(p=>Math.hypot(x-p.x,z-p.z)<p.r+r);
 function makeTrees(zone){
  const b=zone==='forest-dungeon'?bounds:sacredBounds,arr=[];
  for(let i=Math.floor((b.minX-8)/2.2);i<=Math.ceil((b.maxX+8)/2.2);i++)for(let j=Math.floor((b.minZ-8)/2.2);j<=Math.ceil((b.maxZ+8)/2.2);j++){
  const x=(i+.16+.22*rand(i,j))*2.2,z=(j+.16+.22*rand(j,i+13))*2.2,road=forestLocalRoad(zone,x,z),outer=outside(b,x,z);
- if(road<1.8||gates.some(a=>a.zone===zone&&Math.hypot(x-a.exit.x,z-a.exit.z)<2.6))continue;
- if(zone==='forest-dungeon'&&(forestLocalStream(x,z).d<1.85||blocksSpring(x,z,.3)||Math.hypot(x-FOREST_LOCAL_POINTS.gap.x,z-FOREST_LOCAL_POINTS.gap.z)<4.2||props.some(p=>blockedProp(p,x,z,.8))||rand(i+3,j)<(.21+.7*gap(x,z))*(1-.65*plantation(x,z))))continue;
+ if(road<1.8||rocksBlock(zone,x,z,.4)||gates.some(a=>a.zone===zone&&Math.hypot(x-a.exit.x,z-a.exit.z)<2.6))continue;
+ if(zone==='forest-dungeon'&&(forestLocalStream(x,z).d<1.85||blocksSpring(x,z,.3)||FOREST_CACHES.some(p=>blockedProp(p,x,z,.5))||Math.hypot(x-FOREST_LOCAL_POINTS.gap.x,z-FOREST_LOCAL_POINTS.gap.z)<4.2||props.some(p=>blockedProp(p,x,z,.8))||rand(i+3,j)<(.21+.7*gap(x,z))*(1-.65*plantation(x,z))))continue;
  if(zone==='forest-sanctum'&&Math.hypot(x-sacredTree.tree.x,z-sacredTree.tree.z)<7.0)continue;
- const planted=zone==='forest-dungeon'&&plantation(x,z)>.5,h=planted?5.4+1.9*rand(i+3,j):3.9+2.4*rand(i+3,j);
- arr.push(F({x,z,y:ground(zone,x,z),kind:planted?'cedar':rand(i,j+7)<.45?'cedar':'maple',sx:h*(planted?.50:.86),sy:h,sz:h*(planted?.50:.78),angle:rand(i,j+12)*6.28,r:planted?.16:.24,outer}));
+ const density=plantation(x,z),seed=rand(i+3,j),planted=zone==='forest-dungeon'&&density>.5&&rand(i+7,j+3)>.08,h=planted?(seed<.17?3.35+2.0*seed:seed>.82?7.05+3.4*(seed-.82):4.7+3.1*seed):3.2+3.4*seed,shape=rand(i,j+7),kind=planted?'cedar':shape<.33?'cedar':shape<.55?'pine':'maple';
+ arr.push(F({x,z,y:ground(zone,x,z),kind,planted,sx:h*(planted?.41+.19*rand(i,j+22):.74+.19*rand(i,j+22)),sy:h,sz:h*(planted?.41+.19*rand(i+21,j):.70+.20*rand(i+21,j)),angle:rand(i,j+12)*6.28,r:planted?.12+.10*seed:.20+.07*seed,outer}));
  }
  if(zone==='forest-dungeon')for(let i=0;i<22;i++){
  const center=FOREST_LOCAL_POINTS.gap,a=i*2.39996,r=1.9+3.4*rand(i,12),x=center.x+Math.cos(a)*r,z=center.z+Math.sin(a)*r;
@@ -92,8 +100,8 @@ function makeTrees(zone){
  return F(arr);
 }
 const trees=makeTrees('forest-dungeon'),sacredTrees=makeTrees('forest-sanctum');
-export const FOREST_DUNGEON=F({id:'forest-dungeon',name:'雫森の奥',bounds,paths,stream,bridges,springRocks,trees,props});
-export const FOREST_SANCTUM=F({id:'forest-sanctum',name:'御神木の神域',bounds:sacredBounds,paths:sacredPaths,tree:sacredTree.tree,shrine:sacredTree.shrine,sacred:sacredTree,trees:sacredTrees});
+export const FOREST_DUNGEON=F({id:'forest-dungeon',name:'雫森の奥',bounds,paths,stream,bridges,springRocks,boulders,trees,props});
+export const FOREST_SANCTUM=F({id:'forest-sanctum',name:'御神木の神域',bounds:sacredBounds,paths:sacredPaths,tree:sacredTree.tree,shrine:sacredTree.shrine,sacred:sacredTree,boulders:sacredBoulders,trees:sacredTrees});
 const layouts=new Map([[FOREST_DUNGEON.id,FOREST_DUNGEON],[FOREST_SANCTUM.id,FOREST_SANCTUM]]);
 export const forestLocalZone=z=>layouts.has(z);
 export function forestLocalTerrain(zone,x,z){
@@ -106,11 +114,12 @@ function sacredBlocked(x,z,r){const p=sacredTree.tree;if(Math.hypot(x-p.x,z-p.z)
 export function forestLocalWalkable(zone,x,z,r=.16){
  const L=layouts.get(zone);if(!Number.isFinite(x)||!Number.isFinite(z)||!L)return false;
  if(outside(L.bounds,x,z,r)&&!gateOpen(zone,x,z,r))return false;
+ if(rocksBlock(zone,x,z,r))return false;
  if(zone==='forest-dungeon'){const s=forestLocalStream(x,z),b=forestLocalBridge({x,z},r+.065);
  if(!b&&s.d<.85+r)return false;
  // A bridge deck's visible rails are not traversable even outside the wet channel.
  const edge=forestLocalBridge({x,z},-r);if(edge&&!b)return false;
- if(blocksSpring(x,z,r)||props.some(p=>blockedProp(p,x,z,r)))return false;
+ if(blocksSpring(x,z,r)||FOREST_CACHES.some(p=>blockedProp(p,x,z,r))||props.some(p=>blockedProp(p,x,z,r)))return false;
  }else if(sacredBlocked(x,z,r))return false;
  const b=zone==='forest-dungeon'&&forestLocalBridge({x,z},r+.065);if(!b&&forestLocalRoad(zone,x,z)>1.25){const dx=(ground(zone,x+.20,z)-ground(zone,x-.20,z))/.40,dz=(ground(zone,x,z+.20)-ground(zone,x,z-.20))/.40;if(Math.hypot(dx,dz)>.94)return false;}
  return !L.trees.some(p=>!p.outer&&Math.abs(p.x-x)<p.r+r&&Math.abs(p.z-z)<p.r+r&&Math.hypot(p.x-x,p.z-z)<p.r+r);

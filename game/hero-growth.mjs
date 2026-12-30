@@ -1,5 +1,5 @@
 import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
-import {OPENING_HERO} from './opening-encounters.mjs?v=woodworkVillage1';
+import {OPENING_HERO} from './opening-encounters.mjs?v=forestDungeon1';
 const MAX_LEVEL=99;
 const rewards=Object.freeze({...Object.fromEntries(Object.entries(WIND_ENEMY_DEFS).map(([id,e])=>[id,e.heart])),warajiSpirit:58,frog:8,mouse:6,crab:8,redCrab:17,susuki:9,kodama:8,kawahime:10,tanuki:12,nurikabe:13,moguri:16,mirrorSpirit:18,stonePrincess:28,mizuchi:36,guardian:62,tengu:108});
 const increments={hp:6,mp:2,atk:2,def:1.5,speed:1.5,spellPower:2};

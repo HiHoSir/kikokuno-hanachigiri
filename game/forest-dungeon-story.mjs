@@ -1,12 +1,13 @@
 // The two observations can be discovered in either direction; no duplicate flags.
-import {FOREST_LOCAL_POINTS as P,FOREST_LOCAL_GATES,forestLocalTerrain,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs';
+import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTerrain,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestDungeon1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyRegions1';
 export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen']);
 export const FOREST_LOCAL_MARKERS=Object.freeze([
  {id:'forest-dense-observe',zone:'forest-dungeon',...P.dense,r:1.65},
  {id:'forest-gap-observe',zone:'forest-dungeon',...P.gap,r:1.65},
  {id:'forest-work-observe',zone:'forest-dungeon',...P.hut,r:1.5},
- {id:'forest-sacred-observe',zone:'forest-sanctum',...P.contract,r:1.9}
+ {id:'forest-sacred-observe',zone:'forest-sanctum',...P.contract,r:1.9},
+ ...FOREST_CACHES.map(c=>({...c,zone:'forest-dungeon'}))
 ].map(Object.freeze));
 const observations={
  'forest-dense-observe':{flag:FOREST_DISCOVERY_IDS[0],first:[['緋月','杉がこんなにたくさん生えているのに、どこか寂しい森だね。'],['白妙','地面に光が届いていないわ。若い木も細くて、草がほとんど育っていない。']],repeat:[['白妙','森は木の数だけでなく、そこに育つ命も大切なのね。']]},

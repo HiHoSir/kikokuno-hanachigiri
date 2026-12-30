@@ -1,3 +1,4 @@
+import {FOREST_CACHES} from './forest-dungeon-layout.mjs?v=forestDungeon1';
 import {MOON_SHELLS} from './moon-shells.mjs?v=bambooFlask1';
 import {WIND_STOPS,WIND_NORTHWEST_TREASURE} from './wind-road-stops.mjs?v=tsukumo1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=woodworkVillage1';
@@ -6,6 +7,7 @@ const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');
 // is the clue. Ordinary visible cave chests retain their existing interaction.
 export const LOOT=Object.freeze({
  ...MOON_SHELLS,
+ ...Object.fromEntries(FOREST_CACHES.map(c=>[c.id,{zone:'forest-dungeon',x:c.x,z:c.z,visible:true,reinspect:true,...(c.site==='timber'?{kind:'money',amount:72}:c.site==='bank'?{kind:'item',item:'spiritWater',amount:2}:{kind:'item',item:'medicine',amount:1})}])),
  'wind-cape-chest':{zone:'world',x:capeChest.x-WEST_REGION_OFFSET.x,z:capeChest.z-WEST_REGION_OFFSET.z,kind:'item',item:'medicine',amount:1,visible:true,reinspect:true},
  'wind-northwest-shell':{zone:'world',x:WIND_NORTHWEST_TREASURE.x-WEST_REGION_OFFSET.x,z:WIND_NORTHWEST_TREASURE.z-WEST_REGION_OFFSET.z,kind:'gear',gear:'tideCharm'},
  'foothill-stone':{zone:'field',x:11.85,z:-2.22,kind:'gear',gear:'trailTabi',visible:true},

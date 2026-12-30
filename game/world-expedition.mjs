@@ -9,12 +9,12 @@ import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=oldRoadHint1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=woodworkVillage1';
-import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=woodworkVillage1';
+import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=forestDungeon1';
 import {relativeMotion} from './view.mjs?v=walkAssist1';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
-import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=lakeInteriorFix1';
+import {makeExpeditionScene,makeWorldBoat,makeSpiritBird} from './world-expedition-scene.mjs?v=forestDungeon1';
 const $=id=>document.getElementById(id),canvas=$('expedition-view'),main=$('expedition'),query=new URLSearchParams(location.search);
 let renderer;try{const context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});if(context)renderer=new T.WebGLRenderer({canvas,context});}catch{}
 if(!renderer)renderer=makePaint3D(canvas);

@@ -1,5 +1,5 @@
-import {heroGrowth} from './hero-growth.mjs?v=woodworkVillage1';
-import {areaCaptionName} from './arrival-caption.mjs?v=woodworkVillage1';
+import {heroGrowth} from './hero-growth.mjs?v=forestDungeon1';
+import {areaCaptionName} from './arrival-caption.mjs?v=forestDungeon1';
 import {roomPlotFor} from './room-entrances.mjs?v=woodworkVillage1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';

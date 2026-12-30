@@ -1,4 +1,4 @@
-import {sacredFieldScale} from './forest-local-field-site.mjs';
+import {sacredFieldScale} from './forest-local-field-site.mjs?v=forestDungeon1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 // Shared main field, native Three.js geography and the existing Sawane water / plant family.
 import * as T from './assets/three.mjs';
@@ -8,7 +8,7 @@ import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
-import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,FOREST_WATER_ROCKS,FOREST_SHRINE_LANTERN,FOREST_WARAJI,forestBridgeHeight,forestStreamAt} from './forest-region.mjs?v=woodworkVillage1';
+import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,FOREST_WATER_ROCKS,FOREST_SHRINE_LANTERN,FOREST_WARAJI,forestBridgeHeight,forestStreamAt} from './forest-region.mjs?v=forestDungeon1';
 const C=x=>new T.Color(x),quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),wood);m.name=name;return m;};

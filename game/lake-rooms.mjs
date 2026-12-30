@@ -1,6 +1,6 @@
 import {launchMode} from './release-mode.mjs?v=actorShadowTrial1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=woodworkVillage1';
-import {installFurigana} from './furigana.mjs?v=woodworkVillage1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=forestDungeon1';
+import {installFurigana} from './furigana.mjs?v=forestDungeon1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=woodworkVillage1';

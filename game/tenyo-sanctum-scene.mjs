@@ -3,7 +3,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=cameraClear1';
-import {furiganaEnabled} from './furigana.mjs?v=woodworkVillage1';
+import {furiganaEnabled} from './furigana.mjs?v=forestDungeon1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=bambooFlask1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=bambooFlask1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=bambooFlask1';
@@ -12,7 +12,7 @@ import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=cameraClear1';
-import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=lakeInteriorFix1';
+import {groundFinishMaterial,paintPatch} from './sawane-ground-finish.mjs?v=forestDungeon1';
 import {createRegionalWater,updateRegionalWater,paintRegionalDepth} from './sawane-water-surface.mjs?v=waterPresence2';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {canopyShade} from './nature-polish.mjs?v=waterSky1';

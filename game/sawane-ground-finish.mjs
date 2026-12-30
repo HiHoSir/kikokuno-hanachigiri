@@ -77,18 +77,18 @@ export function paintPatch(buffer,points,sample){
   const f=sample(p[0],p[2]);buffer.p.push(...p);buffer.c.push(...f.rgb);buffer.mix.push(f.mix);buffer.forest?.push(f.forest??0);buffer.rock?.push(f.rock??0);
  }
 }
-export function groundFinishMaterial({forest=false,bedrock=false}={}){
+export function groundFinishMaterial({forest=false,bedrock=false,dryForest=false}={}){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx,forestMap=forest?maps.forestmat?.tx:null,rockMap=bedrock?naturalBedrockTexture():null;
  m.name='sawane-continuous-ground';
  if(bedrock)m.userData.naturalBedrock=true;
  if(!grass||!dirt)return m;
- m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap)+(bedrock?'-slope-soil1-'+Boolean(rockMap):'');
+ m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap)+(bedrock?'-slope-soil1-'+Boolean(rockMap):'')+(dryForest?'-dry-litter':'');
  m.onBeforeCompile=s=>{
   s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};if(forestMap)s.uniforms.forestFloor={value:forestMap};if(rockMap)s.uniforms.bedrockTexture={value:rockMap};
-  s.vertexShader=(rockMap?'attribute float bedrockPaint; varying float vBedrockPaint;\n':'')+(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(forestMap?'vForestCover=forestCover;':'')+(rockMap?'vBedrockPaint=bedrockPaint;':''));
-  s.fragmentShader=(rockMap?'uniform sampler2D bedrockTexture; varying float vBedrockPaint;\n':'')+(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.vertexShader=(dryForest?'attribute float dryForestCover; varying float vDryForestCover;\n':'')+(rockMap?'attribute float bedrockPaint; varying float vBedrockPaint;\n':'')+(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(dryForest?'vDryForestCover=dryForestCover;':'')+(forestMap?'vForestCover=forestCover;':'')+(rockMap?'vBedrockPaint=bedrockPaint;':''));
+  s.fragmentShader=(dryForest?'varying float vDryForestCover;\n':'')+(rockMap?'uniform sampler2D bedrockTexture; varying float vBedrockPaint;\n':'')+(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 k=vec2(vTerrainPaper.x,vTerrainPaper.z+vTerrainPaper.y*.47);
    vec2 kdx=dFdx(k),kdy=dFdy(k);
 
@@ -154,6 +154,7 @@ export function groundFinishMaterial({forest=false,bedrock=false}={}){
     }else{
      vegetation=textureGrad(forestFloor,q.xz,qdx.xz,qdy.xz).rgb;
     }
+    ${dryForest?`float litter=dot(vegetation,vec3(.28,.56,.16));vec3 needles=vec3(.42,.31,.20)*(.67+litter*1.30);vegetation=mix(vegetation,needles,clamp(vDryForestCover,0.,1.));`:''}
     float baseL=dot(diffuseColor.rgb,vec3(.29,.55,.16));
     float light=clamp(.64+baseL*1.42,.67,1.15);
     diffuseColor.rgb=mix(diffuseColor.rgb,vegetation*light,forestWeight*.90);
