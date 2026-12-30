@@ -1,4 +1,6 @@
-# Forest Thinning Contrast Implementation Plan
+# Forest Thinning Contrast Implementation Plan — SUPERSEDED
+
+**2026-12-31 07:03 JST**: この計画は旧広域内方式のため実行停止。最新設計の局所構造確認後、新計画に置き換える。
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
