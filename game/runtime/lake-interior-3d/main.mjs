@@ -15,7 +15,7 @@ import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=s
 import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=kyubiReunion1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=lakeInteriorFix1';
 import {mountInteriorParty} from './party.mjs?v=kyubiReunion1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=enemyRegions1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=kyubiReunion1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;

@@ -4,7 +4,7 @@ import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=enemyRegions1';
 import {PARAMETER_RUBY} from './parameter-labels.mjs?v=parameterLabels2';
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
-import {PHRASES,WORDS} from './furigana-data.mjs?v=oldRoadHint1';
+import {PHRASES,WORDS} from './furigana-data.mjs?v=kyubiReunion1';
 import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=enemyRegions1';
 const HAN=/[\p{Script=Han}々〆]/u;
 const trie={children:new Map()};

@@ -58,7 +58,7 @@ import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EART
 import {loadClayTextures} from './clay-scenery.mjs?v=kyubiReunion1';
 import {buildEarthScene} from './earth-scene.mjs?v=kyubiReunion1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=enemyRegions1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=kyubiReunion1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=kyubiReunion1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=kyubiReunion1';

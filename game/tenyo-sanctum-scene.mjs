@@ -3,7 +3,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=cameraClear1';
-import {furiganaEnabled} from './furigana.mjs?v=enemyRegions1';
+import {furiganaEnabled} from './furigana.mjs?v=kyubiReunion1';
 import {mountShirotae} from './tenyo-shirotae.mjs?v=kyubiReunion1';
 import {mountShallowRipples,makeSubmergedPebbles} from './tenyo-shallows.mjs?v=kyubiReunion1';
 import {mountGateRope,sacredTreePlacements,addSacredCedars,addSacredIwakura,placeRavineRocks,addSideCascades,addSacredHaze,addSpringBedrock,tenyoLightAt,addSacredLight,groundedRockY} from './tenyo-sacred.mjs?v=kyubiReunion1';
@@ -102,7 +102,7 @@ function torii(scene,g,solids){
 // ray hits them on the way to 緋月. This handles both directions and both
 // landscape and portrait without moving the camera or hiding the gate.
 export function makeToriiVisibility(group,gate,soft=false){
- const update=createForegroundClearance([group],{soft});
+ const update=createForegroundClearance([group],{soft,opacity:.16});
  return (cam,targets,t=performance.now()/1000)=>update(t,cam,Array.isArray(targets)?targets:targets?[targets]:[],shrineHeight);
 }
 
