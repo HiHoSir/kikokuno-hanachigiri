@@ -5,8 +5,7 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestDungeon1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
-import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
+import {mountNaturalTreeForm} from './forest-tree-form.mjs?v=forestDungeon1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
@@ -72,29 +71,11 @@ function mountSpringSource(scene,L){
 }
 export function mountForestWood(scene,L,soft,atlas,height,placements=L.trees,review=false){
  const plantation=L===D?placements.filter(p=>p.planted):[],natural=placements.filter(p=>!plantation.includes(p));
- // Straight textured cedar trunks and real foliage spray cards. The canopy
- // begins high enough to leave a genuinely thin, dim forest floor.
- if(plantation.length){
-  const group=new T.Group();group.name='forest-plantation';scene.add(group);
-  const loader=typeof document!=='undefined'?new T.TextureLoader():null;
-  const bark=loader?.load(new URL('./assets/sacred-cedar-bark.webp?v=compactVillage2',import.meta.url).href),sprig=loader?.load(new URL('./assets/sacred-cedar-sprig.webp?v=compactVillage2',import.meta.url).href);
-  if(bark){bark.colorSpace=T.SRGBColorSpace;bark.wrapS=bark.wrapT=T.RepeatWrapping;}if(sprig)sprig.colorSpace=T.SRGBColorSpace;
-  const trunkMat=celMaterial({color:0x84715c,map:bark??null}),leafMat=new T.MeshBasicMaterial({map:sprig??null,color:0x9aa682,alphaTest:.30,side:T.DoubleSide});
-  const trunkGeo=new T.LatheGeometry([new T.Vector2(1.32,-.50),new T.Vector2(1.04,-.48),new T.Vector2(.90,-.43),new T.Vector2(.79,-.23),new T.Vector2(.60,.1),new T.Vector2(.33,.5)],14),leafGeo=new T.PlaneGeometry(1,1),cells=new Map(),matrix=new T.Matrix4(),rot=new T.Quaternion(),pos=new T.Vector3(),scale=new T.Vector3();
-  for(const t of plantation){const i=Math.floor(t.x/9),j=Math.floor(t.z/9),k=i+','+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(t);}
-  for(const [key,list] of cells){const trunk=new T.InstancedMesh(trunkGeo,trunkMat,list.length),leaf=new T.InstancedMesh(leafGeo,leafMat,list.length*18);let n=0;
-   for(const [i,t] of list.entries()){
-    const h=t.sy,r=t.r*1.1;
-    pos.set(t.x,t.y+h/2-.03,t.z);rot.setFromAxisAngle(new T.Vector3(0,1,0),t.angle);scale.set(r,h,r);matrix.compose(pos,rot,scale);trunk.setMatrixAt(i,matrix);
-    for(let tier=0;tier<3;tier++)for(let k=0;k<6;k++){const a=k*Math.PI/3+t.angle+tier*.39,rad=(.91-tier*.26)*t.sx*(.33+.16*rand(i,k)),wide=(1.12-tier*.20)*t.sx*(.78+.42*rand(k,i+7)),up=h*(.51+.13*rand(i,11)+tier*.16)+.16*rand(i,k);
-     pos.set(t.x+Math.cos(a)*rad,t.y+up,t.z+Math.sin(a)*rad);rot.setFromEuler(new T.Euler(-.55+.12*Math.sin(k),a+Math.PI/2,.05*Math.sin(i+k),'YXZ'));scale.set(wide,wide*.43,1);matrix.compose(pos,rot,scale);leaf.setMatrixAt(n,matrix);leaf.setColorAt(n,C(0xffffff).lerp(C(0xadb291),.14+.38*rand(i,k+tier*9)));n++;}
-   }
-   trunk.computeBoundingSphere();leaf.computeBoundingSphere();trunk.name='cedar-trunks-'+key;leaf.name='cedar-sprays-'+key;group.add(trunk,leaf);
-  }
+ for(const [name,trees] of [['forest-plantation',plantation],['forest-bright-gap',natural]]){
+  const group=new T.Group();group.name=name;group.userData.natureCanopies=trees;scene.add(group);mountNaturalTreeForm(group,trees,height,{low:review==='far',lightweight:t=>review!==true&&forestLocalRoad(L.id,t.x,t.z)>4.8});
  }
- const real=new T.Group();real.name='forest-bright-gap';const cells=new Map();for(const t of natural){const key=Math.floor(t.x/12)+','+Math.floor(t.z/12);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(t);}
- for(const [key,list] of cells){const w=regionalWoodland(list,atlas,'forest-natural-'+key,{height,volumeDistance:(x,z)=>review===true?0:review==='far'?Infinity:forestLocalRoad(L.id,x,z),volumeBudget:review==='far'?0:2,boughAtlas:scene.userData.regionalBoughAtlas})??placeLibrary(inkTreeLibrary(true,false,true),list.map(t=>({...t,kind:t.outer?t.kind+'-far':t.kind})),false,'forest-natural-'+key);real.add(w);}scene.add(real);
 }
+
 function oldWork(scene,L,height){
  const root=new T.Group();root.name='forest-old-work-site';const g=meshData();
  for(const p of L.props){const y=height(p.x,p.z);

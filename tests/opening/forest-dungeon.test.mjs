@@ -63,3 +63,15 @@ test('forest paths show meaningful real terrain relief and mixed natural trees w
  assert.ok(new Set(D.trees.filter(p=>!p.outer&&terrain(D.id,p.x,p.z).plantation<.4).map(p=>p.kind)).size>=3,'mixed natural tree profiles');
  for(const path of D.paths)for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],len=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(len/.2);let prev=h(D.id,a.x,a.z);for(let j=1;j<=n;j++){const t=j/n,y=h(D.id,a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);assert.ok(Math.abs(y-prev)/(len/n)<.78,'continuous walkable slope');prev=y;}}
 });
+
+import {mountForestWood} from '../../game/forest-dungeon-scene.mjs';
+test('forest inspection and lightweight trees use the same species and trunk volumes',()=>{
+ for(const kind of ['cedar','pine','maple']){
+  const t=D.trees.find(t=>!t.planted&&!t.outer&&t.kind===kind&&t.sy>4.5),tree={...t,x:0,y:0,z:0,outer:false};
+  const a=new T.Scene(),b=new T.Scene();mountForestWood(a,D,true,null,()=>0,[tree],true);mountForestWood(b,D,true,null,()=>0,[tree],'far');
+  const A=new T.Box3().setFromObject(a),B=new T.Box3().setFromObject(b),as=A.getSize(new T.Vector3()),bs=B.getSize(new T.Vector3());
+  assert.ok(Math.abs(as.y-bs.y)<.12*tree.sy,kind);assert.ok(Math.abs(as.x-bs.x)<.15*tree.sy,kind);assert.ok(Math.abs(as.z-bs.z)<.15*tree.sy,kind);
+  assert.ok(A.min.y<0&&B.min.y<0,kind);assert.ok(as.y>.9*tree.sy,kind);
+  let verticesA=0,verticesB=0;for(const [group,count] of [[a,0],[b,1]])group.traverse(n=>{if(n.isMesh){const v=n.geometry.attributes.position.count;if(count===0)verticesA+=v;else verticesB+=v;}});assert.ok(verticesB<verticesA,kind);
+ }
+});
