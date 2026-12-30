@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as model from '../game/wind-field-model.mjs?v=bridgeVillageSeparate1';
-import {walkingRoutes,walkingTransition} from '../game/map-transitions.mjs?v=bridgeVillageSeparate1';
+import * as model from '../game/wind-field-model.mjs?v=shoreLanding1';
+import {walkingRoutes,walkingTransition} from '../game/map-transitions.mjs?v=shoreLanding1';
 import {roomPlotsFor,roomExteriorPoint} from '../game/room-entrances.mjs?v=bridgeVillageSeparate1';
 import {innCheckpoint} from '../game/inn-checkpoint.mjs?v=bridgeVillageSeparate1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE} from '../game/wind-village-layout.mjs?v=bridgeVillageSeparate1';
@@ -37,7 +37,7 @@ test('all bridge rooms only open from village and tea room removed',()=>{
  assert.ok(!WIND_STOP_MARKERS.some(s=>s.id==='wind-bridge-keeper'||s.id==='wind-tea-host'||s.id==='wind-traveler'));
  assert.ok(BRIDGE_VILLAGE_PEOPLE.some(n=>n.id==='wind-bridge-keeper'));
 });
-import {loadSuspend,writeSuspend,SUSPEND_KEY} from '../game/suspend.mjs?v=bridgeVillageSeparate1';
+import {loadSuspend,writeSuspend,SUSPEND_KEY} from '../game/suspend.mjs?v=shoreLanding1';
 const snapshot={version:1,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:true,lakeCrossed:true,earthSeen:true,earthResolved:true,handled:['mizuchi-boss','earth-guardian'],heart:150,money:100};
 const storage=(v)=>({getItem:()=>JSON.stringify(v)});
 test('old village room and former teahouse saves restore safely without losing money',()=>{
@@ -50,7 +50,7 @@ test('old village room and former teahouse saves restore safely without losing m
 import {sceneMusic} from '../game/bgm.mjs?v=bridgeVillageSeparate1';
 test('local village uses existing village BGM',()=>assert.equal(sceneMusic('off',false,'bridge-village'),'lake'));
 import * as T from '../game/assets/three.mjs';
-import {buildWindField,buildBridgeVillage} from '../game/wind-field-scene.mjs?v=bridgeVillageSeparate1';
+import {buildWindField,buildBridgeVillage} from '../game/wind-field-scene.mjs?v=shoreLanding1';
 test('wide scene has only village proxy; local scene has six detailed houses and bounded chunks',()=>{
  const world=new T.Scene(),wide=buildWindField(world,true,null),camera=new T.PerspectiveCamera(52,1,.1,160);
  const gate=model.VILLAGE_GATES.southReturn;camera.position.set(gate.x,8,gate.z+6);

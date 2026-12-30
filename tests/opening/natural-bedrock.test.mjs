@@ -14,9 +14,9 @@ test('steep intact bedrock is exposed in coherent patches, grassy slope stays ve
  for(const p of [sample({road:.6}),sample({shore:-1}),sample({protectedLand:1})])assert.equal(p.rock,0);
 });
 
-import {buildConnectedWind} from '../../game/wind-field-scene.mjs?v=bridgeVillageSeparate1';
+import {buildConnectedWind} from '../../game/wind-field-scene.mjs?v=shoreLanding1';
 import {overlandFloor,overlandGrid} from '../../game/overland.mjs';
-import {toContinuousWorld,WIND_STOPS,windTerrain,windFieldTerrain} from '../../game/wind-field-model.mjs?v=bridgeVillageSeparate1';
+import {toContinuousWorld,WIND_STOPS,windTerrain,windFieldTerrain} from '../../game/wind-field-model.mjs?v=shoreLanding1';
 import {regionalGroundSample,finishRegionalGround} from '../../game/sawane-regional-art.mjs';
 import {groundFinishMaterial} from '../../game/sawane-ground-finish.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';

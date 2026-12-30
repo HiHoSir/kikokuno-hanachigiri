@@ -1,4 +1,4 @@
-import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=eastHarborShell1';
+import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=shoreLanding1';
 import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=compactVillage2';
 import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastHarborShell1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=walkAssist1';
@@ -12,7 +12,7 @@ import {roomTemplateFor} from './room-entrances.mjs?v=eastHarborShell1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {placeShopSigns} from './shop-signs.mjs?v=enemyRegions1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=eastHarborShell1';
+import {windFloor,windTerrain} from './wind-field-model.mjs?v=shoreLanding1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';

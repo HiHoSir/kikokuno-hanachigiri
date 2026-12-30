@@ -1,5 +1,5 @@
 import {launchMode} from './release-mode.mjs?v=actorShadowTrial1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=enemyRegions1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=shoreLanding1';
 import {installFurigana} from './furigana.mjs?v=enemyRegions1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 

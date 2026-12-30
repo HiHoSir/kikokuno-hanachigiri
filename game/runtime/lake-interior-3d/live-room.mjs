@@ -1,7 +1,7 @@
 import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
 import {bindClassicShop} from '../../shop-menu.mjs?v=enemyRegions1';
 import {itemDescription} from '../../inventory.mjs?v=gearExplore1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=enemyRegions1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=shoreLanding1';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=enemyRegions1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=lakeInteriorFix1';
 
