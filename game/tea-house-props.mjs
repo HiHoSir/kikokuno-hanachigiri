@@ -25,7 +25,7 @@ export function renderTeaHouseProp({type,X,Y,Z,W,D,plan,instanceId,box,round,ova
  const tabletop=(h=.37)=>{
   for(const a of [-1,1])for(const b of [-1,1])B(a*W*.39,h*.47,b*D*.34,.065,h*.94,.065,dark);
   for(const a of [-1,1])B(a*W*.39,h-.065,0,.055,.072,D*.84,wood);
-  for(const b of [-1,1])B(0,h-.065,b*D*.36,W*.84,.072,.055,wood);
+  for(const b of [-1,1])B(0,h-.065,b*D*.36,W*.78-.055,.072,.055,wood);
   B(0,h+.034,0,W,.068,D,edge);B(0,h+.012,0,W*.985,.018,D*.985,wood);
   return h+.068;
  };
@@ -52,8 +52,8 @@ export function renderTeaHouseProp({type,X,Y,Z,W,D,plan,instanceId,box,round,ova
  };
  const tray=(x,y,z,w,d)=>{
   B(x,y+.016,z,w,.032,d,trayWood);
-  for(const a of [-1,1])B(x+a*(w/2-.013),y+.039,z,.026,.038,d,edge);
-  for(const a of [-1,1])B(x,y+.039,z+a*(d/2-.013),w-.052,.038,.026,edge);
+  for(const a of [-1,1])B(x+a*(w/2-.013),y+.045,z,.026,.026,d,edge);
+  for(const a of [-1,1])B(x,y+.045,z+a*(d/2-.013),w-.052,.026,.026,edge);
  };
  const kettle=(x,y,z,r=.10,teaPot=false)=>{
   const h=r*1.7,c=teaPot?blue:iron;
@@ -107,7 +107,7 @@ export function renderTeaHouseProp({type,X,Y,Z,W,D,plan,instanceId,box,round,ova
   }
   for(let j=0;j<4;j++){
    const x=(j-1.5)*W*.19;if(j<2){B(x,1.041+.075,0,.29,.15,D*.72,wood);B(x,1.041+.151,0,.31,.024,D*.76,edge);B(x,1.041+.175,0,.08,.024,.05,dark);}
-   else if(j===2){for(let k=0;k<3;k++)B(x,1.041+.027+k*.041,0,.25,.048,D*.70,k%2?cloth:warmCloth);}
+   else if(j===2){for(let k=0;k<3;k++)B(x,1.041+.024+k*.048,0,.25,.048,D*.70,k%2?cloth:warmCloth);}
    else jar(x,1.017,.01,.087,.21,blue);
   }
   return true;
@@ -136,10 +136,10 @@ export function renderTeaHouseProp({type,X,Y,Z,W,D,plan,instanceId,box,round,ova
   B(0,.095,0,W,.19,D,stone);
   B(0,.25,0,W*.94,.12,D*.94,earth);
   for(const a of [-1,1]){
-   B(a*W*.444,.36,0,W*.112,.34,D,stone);
-   B(0,.36,a*D*.444,W*.79,.34,D*.112,stone);
+   B(a*W*.444,.35375,0,W*.112,.3275,D,stone);
+   B(0,.35375,a*D*.444,W*.776,.3275,D*.112,stone);
    B(a*W*.443,.535,0,W*.114,.035,D,iron);
-   B(0,.535,a*D*.444,W*.82,.035,D*.112,iron);
+   B(0,.535,a*D*.444,W*.772,.035,D*.112,iron);
   }
   for(let i=0;i<8;i++){
    const x=((i%4)-1.5)*W*.16,z=(Math.floor(i/4)-.5)*D*.38;

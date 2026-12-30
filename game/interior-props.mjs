@@ -1,4 +1,4 @@
-import {renderTeaHouseProp} from './tea-house-props.mjs';
+import {renderTeaHouseProp} from './tea-house-props.mjs?v=lakeInteriorFix1';
 // Reusable furniture-scale still lifes. Dimensions are world metres, not
 // fractions of rack width: fixtures are collision envelopes, not object scales.
 // Only static primitives and the room's shared material families are used.
@@ -45,7 +45,7 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
  const bowl=(x,y,z,r,c=clay)=>{
   R(x,y+.025,z,r*.60,.044,r*.60,c);O(x,y+.06,z,r,.042,r,c);R(x,y+.092,z,r*.77,.012,r*.77,rim);
  };
- const shelf=(h)=>{B(0,h*.46,-D*.40,W*.96,h*.90,D*.15,dark);B(0,.10,0,W,.20,D,dark);for(const a of [-1,1])B(a*W*.46,h/2,0,.075,h,D,wood);B(0,h,0,W,.065,D,edge);};
+ const shelf=(h)=>{B(0,h*.46,-D*.40,W*.96,h*.90,D*.15,dark);B(0,.10,0,W,.20,D,dark);for(const a of [-1,1])B(a*W*.46,(h+.20-.0325)/2,0,.075,h-.20-.0325,D*.974,wood);B(0,h,0,W,.065,D,edge);};
  switch(type){
  case 'sawane-kamado':{
   // Clay hearth has a true recessed stoke opening, stone footing and two
@@ -120,7 +120,11 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
   return true;
  }
  case 'sawane-water-bucket':{
-  const r=Math.min(W,D)*.425,stave=.20*Math.PI*r;
+  const r=Math.min(W,D)*.425;
+  // Join each stave at its inner tangent; the outer edge shows a fine
+  // natural seam, rather than a second overlapping top face.
+  const stave=2*Math.max(.01,r*.90-.021)*Math.tan(Math.PI/16);
+  const band=2*Math.max(.01,r*.94-.0125)*Math.tan(Math.PI/16);
   R(0,.035,0,r*.87,.07,r*.87,m('wood',0x947a58));
   for(let i=0;i<16;i++){
    const a=2*Math.PI*i/16,rr=r*.90;
@@ -130,7 +134,7 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
   R(0,.279,0,r*.77,.014,r*.77,m('clay',0x748e89));
   for(let i=0;i<16;i++){
    const a=2*Math.PI*i/16,rr=r*.94;
-   for(const y of [.095,.264])B(Math.sin(a)*rr,y,Math.cos(a)*rr,stave,.028,.025,dark,a);
+   for(const y of [.095,.264])B(Math.sin(a)*rr,y,Math.cos(a)*rr,band,.028,.025,dark,a);
   }
   for(const a of [-1,1])B(a*r*.81,.365,0,.042,.29,.065,wood);
   B(0,.50,0,r*1.83,.052,.055,m('wood',0xc3a175));return true;
@@ -152,7 +156,7 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
   // Tapered pouring spout and a separate handle give the kettle a clear
   // silhouette even at normal exploration scale.
   O(.111,.493,D*.09,.067,.036,.029,metal);O(.163,.527,D*.09,.047,.027,.022,metal);
-  B(-.12,.49,D*.09,.033,.12,.038,dark);B(-.105,.547,D*.09,.056,.028,.038,dark);B(-.105,.437,D*.09,.056,.027,.038,dark);
+  B(-.12,.49,D*.09,.033,.12,.038,dark);B(-.105,.547,D*.09,.056,.028,.031,dark);B(-.105,.437,D*.09,.056,.027,.031,dark);
   const cloth=m('fabric',0xc2a98b);B(W*.33,.374,D*.29,.15,.019,.11,cloth);
   B(W*.33,.386,D*.29,.017,.008,.097,m('fabric',0xaa886b));return true;
  }
@@ -264,13 +268,13 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
    const x=a*W*.25;
    O(x,.032,0,r,.025,L,rope);
    for(let n=0;n<4;n++)B(x,.054,(-.6+n*.36)*L,r*1.5,.014,.012,edge);
-   for(const b of [-1,1])B(x+b*r*.32,.082,-L*.06,.035,.026,L*.99,fabric,b*.46);
+   for(const b of [-1,1])B(x+b*r*.32,.082+(b>0?.007:0),-L*.06,.035,.026,L*.99,fabric,b*.46);
    O(x,.088,-L*.52,.022,.018,.027,fabric);
   }return true;
  }
  case 'floatbox':{
   B(0,.045,0,W*.96,.09,D*.96,wood);
-  for(const side of [-1,1]){B(side*W*.46,.15,0,.035,.30,D*.92,wood);B(0,.15,side*D*.46,W*.96,.30,.035,wood);}
+  for(const side of [-1,1]){B(side*(W*.48-.0175),.195,0,.035,.21,D*.96,wood);B(0,.195,side*(D*.48-.0175),W*.96-.07,.21,.035,wood);}
   for(let i=0;i<3;i++)for(let j=0;j<2;j++){
    const x=(i-1)*W*.27,z=(j-.5)*D*.42,r=Math.min(W*.09,D*.16);
    if(profile==='shipwright')coil(x,.14,z,r,rope);
@@ -308,8 +312,8 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
  }
  case 'harvest': case 'basket':{
   const w=W*.9,d=D*.9;
-  B(0,.035,0,w,.07,d,rope);
-  for(const a of [-1,1]){B(a*w*.47,.13,0,.038,.26,d,rope);B(0,.13,a*d*.47,w,.26,.038,rope);}
+  B(0,.035,0,w-.008,.07,d-.008,rope);
+  for(const a of [-1,1]){B(a*(w*.5-.019),.16,0,.038,.20,d,rope);B(0,.16,a*(d*.5-.019),w-.076,.20,.038,rope);}
   for(let i=0;i<3;i++)for(let j=0;j<2;j++){
    const x=(i-1)*w*.27,z=(j-.5)*d*.45,r=Math.min(w*.115,d*.13);
    if(profile==='pottery')jar(x,z,r,.23,clay,.045);
@@ -429,7 +433,7 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
    for(const a of [-1,1])B(a*W*.39,.54,0,.05,1.08,D*.88,dark);
    for(let i=0;i<3;i++){
     let y=.25+i*.36;
-    B(0,y,0,W*.85,.045,D*.88,edge);
+    B(0,y,0,W*.85,.045,D*.85,edge);
     for(let j=0;j<4;j++){let z=(j-1.5)*D*.21,r=Math.min(W*.20,D*.085);R(0,y+.11,z,r,.16,r,m('fabric',[p.cloth,0xbfae91,0x8e6e61][(i+j)%3]));R(0,y+.03,z,r*1.1,.025,r*1.1,wood);R(0,y+.20,z,r*1.1,.025,r*1.1,wood);}
    }
   }else{

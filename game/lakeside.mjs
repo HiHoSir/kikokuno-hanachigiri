@@ -1,7 +1,8 @@
+import {regionalSlope} from './regional-bedrock.mjs?v=regionalRock1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
-import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,onFarPier,farPath} from './lake-voyage.mjs?v=partyPolish1';
+import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,farDockHalfWidth,onFarPier,farPath} from './lake-voyage.mjs?v=partyPolish1';
 export {PIER,LAKE_BOAT,PIER_LOOK} from './lake-voyage.mjs?v=partyPolish1';
 import {FISHER_POS,residentTarget} from './lake-residents.mjs?v=walkAssist1';
 
@@ -135,6 +136,20 @@ export function terrain(x,z){
  const farBlend=(1-ease(2.3,7.2,farD))*ease(25.95,27.20,x)*(1-ease(33.3,37.4,x));
  const farY=1.29+.18*Math.max(0,x-FAR_PIER.end)+.055*Math.max(0,farD-1.6)**2;
  y+=(farY-y)*farBlend;
+ // The widened dock overlaps the former steep hillside. Its entire physical
+ // footprint (including the flare) needs clearance from the rendered bed,
+ // not just the trail center. Reserve a mesh-cell apron so even the coarse
+ // terrain triangles cannot cut through the planks. Lower highs only; the
+ // existing submerged bed, lake level and natural side slopes are retained.
+ const dockDistance=Math.hypot(Math.max(0,FAR_PIER.start-x,x-FAR_PIER.end),Math.max(0,farD-farDockHalfWidth(x)));
+ if(dockDistance<5.5){
+  const clearance=farDockHeight(Math.min(x,FAR_PIER.end))-.16+.14*Math.max(0,x-FAR_PIER.end);
+  // Rise progressively into the adjacent hillside rather than producing a
+  // narrow near-vertical strip at the end of the cleared dock footprint.
+  const shoulder=Math.max(0,dockDistance-1.08);
+  const cutWeight=1-ease(4.3,5.5,dockDistance);
+  y-=Math.max(0,y-(clearance+.92*shoulder**1.8))*cutWeight;
+ }
  const springX=MIZUCHI_POOL.x-2.15,springBank=streamZ(springX)-streamWidth(springX);
  const springRock=bell(x,z,springX+.12,springBank-.62,.67,1.55)*.87;
  const poolRock=Math.max(springRock,z<streamZ(x)?poolInfluence(x)*ease(width+.12,width+.98,stream)*(1-ease(width+2.7,width+4.7,stream))*.92:0);
@@ -158,6 +173,9 @@ function terrainWalkable(x,z,r=.16,restored=false){
  for(const [a,b] of [[0,0],[-r,0],[r,0],[0,-r],[0,r]]){
   const p=terrain(x+a,z+b);
   if(p.edge<.28||(restored&&p.edge<2.7&&p.y<RESTORED_WATER+.08)||p.stream<p.width+.37||p.rise>4.35&&Math.min(p.road,p.detour,p.access)>2.7||x<-24&&nearest(x+a,z+b,MIZUCHI_TRAIL).d>2.25)return false;
+  // As on the foothill, near-vertical terrain is not walking ground,
+  // even if the old region mask treats its stream bank as open land.
+  if(regionalSlope('lake',terrain,x+a,z+b).slope>1.0)return false;
  }
  return true;
 }

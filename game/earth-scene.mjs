@@ -1,6 +1,6 @@
 import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=waterRare2';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=lakeInteriorFix1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -13,7 +13,7 @@ import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props
 import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=cameraClear1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=walkRead1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=lakeInteriorFix1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=localFences1';

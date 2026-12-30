@@ -58,3 +58,13 @@ test('index eliminates distant-tree comparisons without reducing density',()=>{
  assert.ok(indexed<linear*.05,`linear=${linear}, indexed=${indexed}`);
  console.log({linear,indexed,plants:actual.length});
 });
+test('regional dirt and grass use side projections on the steep bank, not a collapsed X/Z projection',()=>{
+ for(const k of ['grassmat','pathmat','forestmat'])maps[k]={tx:new T.Texture()};
+ const regional=source(groundFinishMaterial({forest:true,bedrock:true}));
+ assert.match(regional,/soilProjectionWeights/);
+ assert.match(regional,/textureGrad\(valleyGrass,vec2\(-soilP\.z,soilP\.y\)/);
+ assert.match(regional,/textureGrad\(valleyGrass,vec2\(soilP\.x,soilP\.y\)/);
+ assert.match(regional,/textureGrad\(valleyDirt,vec2\(-soilP\.z,soilP\.y\)/);
+ assert.match(regional,/textureGrad\(valleyDirt,vec2\(soilP\.x,soilP\.y\)/);
+ assert.doesNotMatch(source(groundFinishMaterial({forest:true})),/soilProjectionWeights/);
+});

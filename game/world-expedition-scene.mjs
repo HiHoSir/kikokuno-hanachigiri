@@ -8,7 +8,7 @@ import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClea
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=walkRead1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=lakeInteriorFix1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {shoreImpactSites,makeCoastalImpact} from './water-edge.mjs?v=waterPresence2';

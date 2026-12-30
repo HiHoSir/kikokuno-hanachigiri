@@ -83,7 +83,7 @@ export function groundFinishMaterial({forest=false,bedrock=false}={}){
  m.name='sawane-continuous-ground';
  if(bedrock)m.userData.naturalBedrock=true;
  if(!grass||!dirt)return m;
- m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap)+(bedrock?'-nature-air1-'+Boolean(rockMap):'');
+ m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap)+(bedrock?'-slope-soil1-'+Boolean(rockMap):'');
  m.onBeforeCompile=s=>{
   s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};if(forestMap)s.uniforms.forestFloor={value:forestMap};if(rockMap)s.uniforms.bedrockTexture={value:rockMap};
   s.vertexShader=(rockMap?'attribute float bedrockPaint; varying float vBedrockPaint;\n':'')+(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
@@ -97,9 +97,34 @@ export function groundFinishMaterial({forest=false,bedrock=false}={}){
    float grassDetail=0.,dirtDetail=0.;
    vec3 grassInk=vec3(0.);
    // Explicit gradients keep mip selection stable across blend boundaries.
-   if(${rockMap?'rockWeight<.97&&':''}soilWeight<1.){grassInk=textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb;grassDetail=dot(grassInk,vec3(.28,.56,.16));}
+   ${bedrock?`
+   // The tilted paper projection z+y*.47 becomes singular on a steep
+   // downhill bank. Keep it on gentle surfaces, blend to stable vertical
+   // projections on steep soil just as the forest and rock already do.
+   vec3 soilP=vTerrainPaper,soilDx=dFdx(soilP),soilDy=dFdy(soilP);
+   vec3 soilN=abs(normalize(cross(soilDx,soilDy)));
+   float sideMix=smoothstep(.08,.60,1.-soilN.y);
+   vec2 sideW=pow(soilN.xz,vec2(4.));sideW/=max(.00001,sideW.x+sideW.y);
+   vec3 soilProjectionWeights=vec3(sideW.x*sideMix,1.-sideMix,sideW.y*sideMix);
+   `:''}
+   if(${rockMap?'rockWeight<.97&&':''}soilWeight<1.){
+    ${bedrock?`
+    if(soilProjectionWeights.y>.003)grassInk=textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb*soilProjectionWeights.y;
+    if(soilProjectionWeights.x>.003)grassInk+=textureGrad(valleyGrass,vec2(-soilP.z,soilP.y)*.58,vec2(-soilDx.z,soilDx.y)*.58,vec2(-soilDy.z,soilDy.y)*.58).rgb*soilProjectionWeights.x;
+    if(soilProjectionWeights.z>.003)grassInk+=textureGrad(valleyGrass,vec2(soilP.x,soilP.y)*.58,soilDx.xy*.58,soilDy.xy*.58).rgb*soilProjectionWeights.z;
+    `:'grassInk=textureGrad(valleyGrass,k*.58,kdx*.58,kdy*.58).rgb;'}
+    grassDetail=dot(grassInk,vec3(.28,.56,.16));
+   }
    vec2 dirtScale=vec2(.68,.81);
-   if(${rockMap?'rockWeight<.97&&':''}soilWeight>0.)dirtDetail=dot(textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb,vec3(.31,.52,.17));
+   if(${rockMap?'rockWeight<.97&&':''}soilWeight>0.){
+    ${bedrock?`
+    vec3 dirtInk=vec3(0.);
+    if(soilProjectionWeights.y>.003)dirtInk=textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb*soilProjectionWeights.y;
+    if(soilProjectionWeights.x>.003)dirtInk+=textureGrad(valleyDirt,vec2(-soilP.z,soilP.y)*dirtScale,vec2(-soilDx.z,soilDx.y)*dirtScale,vec2(-soilDy.z,soilDy.y)*dirtScale).rgb*soilProjectionWeights.x;
+    if(soilProjectionWeights.z>.003)dirtInk+=textureGrad(valleyDirt,vec2(soilP.x,soilP.y)*dirtScale,soilDx.xy*dirtScale,soilDy.xy*dirtScale).rgb*soilProjectionWeights.z;
+    dirtDetail=dot(dirtInk,vec3(.31,.52,.17));
+    `:'dirtDetail=dot(textureGrad(valleyDirt,k*dirtScale,kdx*dirtScale,kdy*dirtScale).rgb,vec3(.31,.52,.17));'}
+   }
    float fine=mix((grassDetail-.29)*.43,(dirtDetail-.29)*.43,soilWeight);
    diffuseColor.rgb*=clamp(1.+fine*(1.-rockWeight),.83,1.14);
    ${bedrock?`

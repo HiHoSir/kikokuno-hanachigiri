@@ -1,12 +1,12 @@
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
-import {toWorld} from './plans.mjs?v=walkAssist1';
+import {toWorld} from './plans.mjs?v=lakeInteriorFix1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=waterPresence2';
 import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=cameraClear1';
-import {renderInteriorProp} from '../../interior-props.mjs?v=teaHouseDetail1';
-import {teaHouseRoom} from '../../tea-house-props.mjs?v=teaHouseDetail1';
+import {renderInteriorProp} from '../../interior-props.mjs?v=lakeInteriorFix1';
+import {teaHouseRoom} from '../../tea-house-props.mjs?v=lakeInteriorFix1';
 import {placeShopSigns} from '../../shop-signs.mjs?v=waterRare2';
 import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../interior-structure.mjs?v=roomFrontCut1';
 import {createForegroundClearance} from '../../foreground-clearance.mjs?v=cameraClear1';
@@ -150,21 +150,31 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
  plan.floors.forEach(([kind,x,z,w,d,y],i)=>{
   const excavated=mountExcavatedInteriorPond(g,plan,[kind,x,z,w,d,y],plan.pondOutline);if(excavated){waters.push(excavated.water.material);fishUpdates.push(excavated.updateKoi);return;}
   const [X,Z]=toWorld(plan,x+w/2,z+d/2),h=y*f;
+  // A later finish with the same floor footprint owns the actual surface.
+  // In the three homes the earth slab already replaces the full base slab.
+  const replaced=plan.floors.slice(i+1).some(([k,a,b,c,e,level])=>k==='earth'&&a===x&&b===z&&c===w&&e===d&&level===y);
+  if(replaced)return;
   if(['base','garden','stone','wharf','wood','boards','earth'].includes(kind)){
    const solidTread=kind==='stone'&&Number.isFinite(plan.stairFloorStart)&&z>=plan.stairFloorStart;
    if(solidTread){
     const bottom=-.26,top=h-.013;
     box(X,(bottom+top)/2,Z,w*f,top-bottom,d*f,surface('stone',0x898274));
-   }else box(X,h-.143,Z,w*f,.26,d*f,kind==='garden'||kind==='earth'?stone:beam);
+   }else{
+    // Overlay boards within a single slab need only their own thickness,
+    // not another full support with coincident exposed sides.
+    const under=kind==='wood'&&plan.floors.slice(0,i).filter(([k,a,b,c,e,l])=>k==='base'&&a<=x&&b<=z&&a+c>=x+w&&b+e>=z+d&&l<y).sort((a,b)=>b[5]-a[5])[0];
+    const top=h-.013,bottom=under?Math.min(top-.004,under[5]*f+.001):h-.273;
+    box(X,(top+bottom)/2,Z,w*f,top-bottom,d*f,kind==='garden'||kind==='earth'?stone:beam);
+   }
    if((kind==='base'||kind==='wharf')&&w*f>1&&d*f>1){
-    box(X,h-.055,Z+d*f*.5-.035,w*f,.105,.075,join);
-    box(X+w*f*.5-.032,h-.055,Z,.071,.105,d*f,join);
+    box(X,h-.055,Z+d*f*.5-.029,w*f+.012,.105,.075,join);
+    box(X+w*f*.5-.026,h-.055,Z-.0375,.071,.105,d*f-.075,join);
    }
   }
   if(plan.id==='tea'&&kind==='tatami'&&h>0){
    // The adopted raised tatami platform is a real frame resting on the base floor.
    // Floor height, stair footprint and collision are unchanged; no floating plane.
-   box(X,h*.50,Z,w*f,h-.008,d*f,surface('wood',0x806147));
+   box(X,h*.50,Z,w*f-.014,h-.008,d*f-.014,surface('wood',0x806147));
    box(X,h-.032,Z,w*f,.060,d*f,surface('wood',0x534437));
    box(X,.033,Z,w*f,.058,d*f,surface('wood',0x6d503b));
   }
@@ -193,28 +203,73 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    if(kind==='low'||kind==='cutside'||kind==='side')wallGroup.traverse(o=>{if(o.isMesh)o.castShadow=false;});
    wallGroups.push(wallGroup);
   }mount=g;};
-  const line=(y,t,d,mat=beam)=>box(A,base+y,B,len+.026,t,d,mat,angle);
-  const member=(t,y,H,width=.105,mat=beam)=>box(a+(c-a)*t,base+y,b+(d-b)*t,width,H,.18,mat,angle);
+  // Collinear wall sections form one timber run. Butt the horizontal
+  // rails at shared endpoints and let a single full post own that joint.
+  const adjacent=(px,pz)=>plan.walls.map((w,j)=>({w,j})).filter(({w,j})=>j!==index&&!isInteriorFrontCutaway(plan,w)&&
+   ((w[0]===px&&w[1]===pz)||(w[2]===px&&w[3]===pz))&&
+   Math.abs((X-x)*(w[3]-w[1])-(Z-z)*(w[2]-w[0]))<.001);
+  const left=adjacent(x,z),right=adjacent(X,Z);
+  const extendL=left.length?0:.013,extendR=right.length?0:.013;
+  const perpendicularJoint=(px,pz,d)=>{
+   if(kind==='window-wall'||kind==='sawane-side-window')return null;
+   for(const [j,w] of plan.walls.entries()){
+    if(j===index||isInteriorFrontCutaway(plan,w)||['window-wall','sawane-side-window'].includes(w[4]))continue;
+    const [ax,az,bx,bz]=w,dx=bx-ax,dz=bz-az;
+    if(Math.abs((X-x)*dx+(Z-z)*dz)>.001)continue;
+    if(Math.abs((px-ax)*dz-(pz-az)*dx)>.001||((px-ax)*dx+(pz-az)*dz)<0||((px-bx)*dx+(pz-bz)*dz)>0)continue;
+    const other=interiorWallMetrics(plan,w[4]);
+    if(Math.abs(other.base-base)>1e-6||Math.abs(other.height-h)>1e-6)continue;
+    // At a T joint the passing beam is uninterrupted. At a corner the
+    // longitudinal beam owns the corner and its crosspiece butts into it.
+    const endpoint=px===ax&&pz===az||px===bx&&pz===bz;
+    return !endpoint||axis?-d*.5:d*.5;
+   }
+   return null;
+  };
+  const line=(y,t,depth,mat=beam)=>{
+   const l=perpendicularJoint(x,z,depth)??extendL,r=perpendicularJoint(X,Z,depth)??extendR,v=(r-l)*.5;
+   box(A+(c-a)/len*v,base+y,B+(d-b)/len*v,len+l+r,t,depth,mat,angle);
+  };
+  const postRanges=t=>{
+   if(t===0||t===1){
+    if(kind==='rail'&&axis&&perpendicularJoint(t===0?x:X,t===0?z:Z,.19)!==null)return [];
+    let ranges=[[base,base+h]];
+    for(const {w,j} of t===0?left:right){
+     const other=interiorWallMetrics(plan,w[4]);
+     if(w[4]==='sawane-side-window'||other.height<h-1e-6||other.height<=h+1e-6&&j>index)continue;
+     const lo=other.base,hi=lo+other.height;
+     ranges=ranges.flatMap(([a,b])=>hi<=a||lo>=b?[[a,b]]:[...(lo>a?[[a,lo]]:[]),...(hi<b?[[hi,b]]:[])]);
+    }
+    return ranges;
+   }
+   return [[base,base+h]];
+  };
+  // Different timber sections have a real stepped profile: the collar
+  // envelops the upright, the rails terminate behind the upright face.
+  const member=(t,y,H,width=.105,mat=beam,depth=.184)=>box(a+(c-a)*t,base+y,b+(d-b)*t,width,H,depth,mat,angle);
   const wallFoot=contactShadow();wallFoot.rotation.z=angle;wallFoot.position.set(A,base+.019,B);wallFoot.scale.set(len,.43,1);g.add(wallFoot);
   if(kind==='window-wall'){
    let cursor=x;
    const fill=(L,R,U,H)=>{const [X]=toWorld(plan,(L+R)/2,z);box(X,U+H/2,B,(R-L)*f,H,.12,wallFinish);};
-   for(const aperture of plan.windows){
+   for(const [wi,aperture] of plan.windows.entries()){
     const {x:L,w,y:lo,h:height,cols,rows,kind}=aperture,R=L+w,lowY=lo*f,highY=(lo+height)*f;
     fill(cursor,L,0,h);fill(L,R,0,lowY);fill(L,R,highY,h-highY);
     const [X]=toWorld(plan,(L+R)/2,z),W=w*f,H=highY-lowY,Y=(highY+lowY)/2;
+    const sharedL=plan.windows[wi-1]?.x+plan.windows[wi-1]?.w===L;
+    const sharedR=plan.windows[wi+1]?.x===R;
+    const trimL=sharedL?0:.09,trimR=sharedR?0:.09,trimW=W+trimL+trimR,trimX=X+(trimR-trimL)/2;
     box(X,Y,B-.115,W,H,.021,surface(kind==='paper'?'paper':'plaster',{paper:0xeadcb9,water:0x728e81,garden:0xb9c8b6}[kind]));
     if(kind==='garden'){
      const mat=gardenWindowMaterial();
      if(mat){const foliage=new T.Mesh(new T.PlaneGeometry(W,H),mat);foliage.name='room-window-foliage';foliage.position.set(X,Y,B-.087);wallGroup.add(foliage);}
     }
     if(kind==='water')for(let n=0;n<5;n++)box(X+(rnd(n)-.5)*W*.51,lowY+H*(n+1)/7,B-.071,W*.27,.012,.013,0xadba9e);
-    for(let i=0;i<=cols;i++)box(X+W*(i/cols-.5),Y,B+.015,.044,H,.09,beam);
-    for(let i=0;i<=rows;i++)box(X,lowY+H*i/rows,B+.015,W,.046,.09,beam);
-    box(X,lowY-.021,B+.083,W+.18,.066,.32,join);
-    box(X,highY+.035,B+.04,W+.19,.086,.24,beam);
-    box(X-W*.5-.032,Y,B+.025,.091,H+.16,.20,join);
-    box(X+W*.5+.032,Y,B+.025,.091,H+.16,.20,join);
+    for(let i=1;i<cols;i++)box(X+W*(i/cols-.5),Y,B+.015,.044,H,.09,beam);
+    for(let i=1;i<rows;i++)box(X,lowY+H*i/rows,B+.015,W,.046,.076,beam);
+    box(trimX,lowY-.021,B+.083,trimW,.066,.32,join);
+    box(trimX,highY+.035,B+.04,trimW,.086,.24,beam);
+    if(!sharedL)box(X-W*.5-.032,Y,B+.025,.091,H+.16,.20,join);
+    box(X+W*.5+(sharedR?0:.032),Y,B+.025,sharedR?.128:.091,H+.16,.20,join);
     cursor=R;
    }
    fill(cursor,X,0,h);
@@ -222,7 +277,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    box(A,.205,B+.062,len,.387,.045,0x756958);
    const q=Math.max(2,Math.round(len/.29));
    for(let j=1;j<q;j++)box(a+(c-a)*j/q,.203,B+.091,.016,.344,.016,ink);
-   const posts=interiorWindowPosts(plan,wall);wallGroup.userData.interiorWall.posts=posts;posts.forEach(j=>member(j,h*.51,h,.14));
+   const posts=interiorWindowPosts(plan,wall);wallGroup.userData.interiorWall.posts=posts;posts.forEach(j=>postRanges(j).forEach(([a,b])=>member(j,(a+b)*.5-base,b-a,.14)));
    if(teaHouseRoom(plan,instanceId)){
     // Same tea-shop sign style as the outside, hung in the clear back-wall bay above the cupboard.
     const [signX]=toWorld(plan,124,z);updateTeaSign=placeShopSigns(wallGroup,[{kind:'tea',x:signX,eaves:1.40,wallFront:B+.063,mount:.092,underEave:true}]);
@@ -240,33 +295,38 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   }
   if(kind==='sawane-side-window'){
    const aperture=plan.sideWindows?.find(w=>w.startCM===z&&w.endCM===Z),sill=(aperture?.sillCM??101)*f-base,top=(aperture?.topCM??178)*f-base;
-   line(sill/2,sill,.13,wallFinish);line((top+h)/2,h-top,.13,wallFinish);
+   line(sill/2,sill,.13,wallFinish);
+   // The infill ends inside the adjoining structural post, so its upper
+   // cap cannot duplicate the post's exposed end grain.
+   const cutL=left.length?.0585:0,cutR=right.length?.0585:0,v=(cutL-cutR)*.5;
+   box(A+(c-a)/len*v,base+(top+h)/2,B+(d-b)/len*v,len-cutL-cutR,h-top,.13,wallFinish,angle);
    line((sill+top)/2,top-sill,.033,paperFinish);line(sill,.09,.21,join);line(top,.09,.21,join);
    const cols=aperture?.columns??5,rows=aperture?.rows??3;
-   for(let j=0;j<=cols;j++)member(j/cols,(sill+top)/2,top-sill,.045,beam);
+   for(let j=0;j<=cols;j++)member(j/cols,(sill+top)/2,top-sill,.045,beam,.104);
    for(let j=1;j<rows;j++)line(sill+(top-sill)*j/rows,.032,.085,join);
    done();continue;
   }
-  box(A,base+h/2,B,len,h,.095,kind==='shoji'||kind==='sawane-shoji'||kind==='fusuma'?paperFinish:wallFinish,angle);
+  box(A,base+(h-.012)/2,B,len,h-.012,.095,kind==='shoji'||kind==='sawane-shoji'||kind==='fusuma'?paperFinish:wallFinish,angle);
   line(.025,.116,.20);line(h,.108,low?.19:.26);
-  if(!low)line(h-.18,.037,.18,join);
+  if(!low)line(h-.18,.037,.162,join);
   if(low)line(h*.55,.043,.125,join);
   const div=Math.max(1,Math.ceil(len/((kind==='shoji'||kind==='sawane-shoji')?.55:1.45)));
   for(let i=0;i<=div;i++){
    const q=i/div;
-   member(q,h*.5,h,i===0||i===div?.117:.055,i===0||i===div?beam:join);
-   if(!low&&i%2===0&&kind!=='shoji')member(q,h-.12,.27,.16);
+   const ranges=postRanges(q);
+   for(const [a,b] of ranges)member(q,(a+b)*.5-base,b-a,i===0||i===div?.117:.055,i===0||i===div?beam:join);
+   if(!low&&i%2===0&&kind!=='shoji'&&ranges.some(([a,b])=>a<=base+h-.255&&b>=base+h-1e-6))member(q,h-.12,.27,.16,beam,.214);
   }
   // The actual dirt-floor side walls keep their full height; the low timber
   // boards protect the plaster from water and tools in a working farmhouse.
   if(plan.id==='sawane-home'&&kind==='side'&&((x===12&&X===12)||(z===12&&Z===12&&X<=265))){
-   line(.18,.34,.135,surface('plank',0x82684b));line(.365,.045,.18,join);
-   const n=Math.max(1,Math.round(len/.24));for(let j=1;j<n;j++)member(j/n,.18,.31,.016,surface('wood',0x65533e));
+   line(.18,.34,.135,surface('plank',0x82684b));line(.365,.045,.17,join);
+   const n=Math.max(1,Math.round(len/.24));for(let j=1;j<n;j++)member(j/n,.18,.31,.016,surface('wood',0x65533e),.149);
   }
   if(plan.id==='tea'&&kind==='side'){
    // Working-room timber wainscot, aligned with the existing window-wall panels.
    line(.20,.365,.135,surface('plank',0x82664c));line(.39,.045,.153,join);
-   const q=Math.max(1,Math.round(len/.30));for(let i=1;i<q;i++)member(i/q,.20,.34,.018,beam);
+   const q=Math.max(1,Math.round(len/.30));for(let i=1;i<q;i++)member(i/q,.20,.34,.018,beam,.149);
   }
   if(kind==='shoji'||kind==='sawane-shoji'||kind==='fusuma'){
    const n=(kind==='shoji'||kind==='sawane-shoji')?5:2;

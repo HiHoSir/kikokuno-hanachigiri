@@ -2,9 +2,9 @@ import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
 import * as T from './assets/three.mjs';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater,mountSubmergedStones} from './sawane-water-surface.mjs?v=waterPresence2';
-import {fieldBrook,fieldShore,fieldGround,fieldGrid,BROOK_SURFACE_REACH} from './northeast-field.mjs?v=foothillLife1';
+import {fieldBrook,fieldShore,fieldGround,fieldGrid,BROOK_SURFACE_REACH} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {face,geometryFor} from './ink-props.mjs?v=rockPaint1';
-import {FOOTHILL_SEEP_PATHS} from './foothill-spring-layout.mjs?v=foothillLife1';
+import {FOOTHILL_SEEP_PATHS} from './foothill-spring-layout.mjs?v=lakeInteriorFix1';
 
 // The bed is triangulated independently of the nominal brook width. Give
 // water enough room to meet that bed, and sample the actual signed contact
