@@ -14,7 +14,8 @@ const [middle,cedar,paint]=await Promise.all([loadValleyTreeAtlas(),loadComposed
 const atlas={middle,cedar};
 const planted=D.trees.filter(t=>t.planted&&!t.outer).sort((a,b)=>a.sy-b.sy);
 const best=(kind)=>D.trees.filter(t=>!t.planted&&!t.outer&&t.kind===kind&&t.sy>4).sort((a,b)=>Math.abs(a.sy-5.4)-Math.abs(b.sy-5.4))[0];
-const entries=mode==='lod'?[['天然林・杉（近景）',best('cedar'),true],['松（近景）',best('pine'),true],['広葉樹（近景）',best('maple'),true],['天然林・杉（通常景）',best('cedar'),false],['松（通常景）',best('pine'),false],['広葉樹（通常景）',best('maple'),false]]:[['人工林・若い杉',planted[8],true],['人工林・中齢の杉',planted[Math.floor(planted.length*.56)],true],['人工林・高い杉',planted[planted.length-5],true],['天然林・杉',best('cedar'),true],['天然林・松',best('pine'),true],['天然林・広葉樹',best('maple'),true]];
+const cedarSpecimen=best('cedar'),old=planted[planted.length-5],middleAge=planted[Math.floor(planted.length*.56)];
+const entries=mode==='lod'?[['天然林・杉（近景）',cedarSpecimen,true],['人工林・杉（近景）',old,true],['広葉樹（近景）',best('maple'),true],['天然林・杉（軽量景）',cedarSpecimen,false],['人工林・杉（軽量景）',old,false],['広葉樹（軽量景）',best('maple'),false]]:[['人工林・若い杉',planted[8],true],['人工林・中齢の杉',middleAge,true],['人工林・高い杉',old,true],['天然林・杉 1',cedarSpecimen,true],['天然林・杉 2',D.trees.filter(t=>!t.outer&&!t.planted&&t.kind==='cedar').sort((a,b)=>b.sy-a.sy)[3],true],['天然林・広葉樹（承認済）',best('maple'),true]];
 const scenes=[];
 for(const [name,t,near] of entries){
  const scene=new T.Scene();scene.background=new T.Color(0xe0dfd6);scene.userData.regionalBoughAtlas=paint?.trees;mountSettlementDaylight(scene);

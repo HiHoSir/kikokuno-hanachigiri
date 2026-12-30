@@ -33,21 +33,26 @@ export function treeForm(t,ground,wood,needles,broad,pinePads,low=false){
  limb(wood,us.map(stem),radii,low?6:9,tint);
  for(let j=0;j<(low?3:5);j++){const a=angle+j*TAU/(low?3:5)+.25*noise(k,j),dist=r*(1.75+1.0*noise(k+1,j)),p=add(root,a,dist),mid=add(root,a,dist*.46);p.y=(ground?.(p.x,p.z)??root.y)-.035;mid.y=(ground?.(mid.x,mid.z)??root.y)+r*.085;limb(wood,[root.clone().add(V(0,r*.49,0)),mid,p],[r*.40,r*.20,.008],5,tint);}
  if(cedar){
-  const base=young?.18:planted?Math.min(.51,.28+.025*h):.20,levels=young?8:12;
-  const maxR=h*(planted?.185:.275)*(1+.06*(noise(k,5)-.5)),leafTone=C(planted?0xa6b092:0xb6c49f);
+  // The photo-approved Cryptomeria outline is a continuous mass of small
+  // rounded awl-leaf tufts. Managed specimens have a long bare trunk and a
+  // narrow high crown; naturally grown trees have a fuller lower crown.
+  const base=young?.19:planted?Math.min(.57,.36+.025*h):.265+.025*noise(k,11),levels=young?7:planted?9:10;
+  const maxR=h*(young?.155:planted?.107:.196)*(1+.07*(noise(k,5)-.5)),leafTone=C(planted?0xe0e8d1:0xe2e9ce);
+  const count=4;
   for(let j=0;j<levels;j++){
-   const f=j/(levels-1),u=base+(1-base)*(.025+.93*f),rr=maxR*(.96-.87*f)*(.975+.05*noise(k,j+42)),a=angle+j*.84;
-   // A straight central leader and alternating, evenly filled whorls.
-   // Their radial lengths shrink smoothly toward the single pointed apex.
-   const count=5;for(let i=0;i<count;i++){
-    const az=a+i*TAU/count+(.07*noise(k+j,i)-.035),rad=rr*(.96+.08*noise(k+j,i+10)),s0=stem(u+.006*(noise(k+i,j)-.5)),tip=add(s0,az,rad,-rad*.14);
-    if(!low&&j<levels-2)limb(wood,[s0,add(s0,az,rad*.52,rad*.045),tip],[r*.23*(1-f),r*.11*(1-f),.004],5,tint);
-    const m=add(s0,az,rad*.58,rad*.015),w=rad*1.34+h*.013,hh=rad*.71+h*.022;
-    spray(needles,m,az,w,hh,.71+noise(k+i,j)*.14,leafTone.clone().multiplyScalar(.85+.15*noise(k+j,i+13)));
-    if(!low||j>levels-3)spray(needles,add(s0,az,rad*.28,rad*.09),az+Math.PI/2,w*.86,hh*.97,-.19,leafTone.clone().multiplyScalar(.92+noise(k,i+j)*.07));
+   const f=1-Math.pow(1-j/(levels-1),1.35),u=base+(1-base)*(.018+.955*f),rr=maxR*(f<.14?.65+2.5*f:Math.pow((1-f)/.86,.75)*.94+.06),a=angle+j*1.79;
+   for(let i=0;i<count;i++){
+    const az=a+i*TAU/count+(.25*noise(k+j,i)-.125),rad=rr*(.80+.36*noise(k+j,i+10)),s0=stem(u+.049*(1-f)*(noise(k+i,j)-.5)),tip=add(s0,az,rad*.76,rad*.07);
+    if(!low&&j<levels-2)limb(wood,[s0,add(s0,az,rad*.48,-rad*.015),tip],[r*.19*(1-f),r*.08*(1-f),.003],5,tint);
+    const m=add(s0,az,rad*.59,rad*.065),w=rad*1.18+h*.020,hh=w*(planted?1.24:1.09);
+    spray(needles,m,az+Math.PI/2,w,hh,.13+.30*(noise(k+i,j)-.5),leafTone.clone().multiplyScalar(.89+.15*noise(k+j,i+13)));
+    if(!low||j>levels-3)spray(needles,m,az+.07,w*.97,hh*.98,-.23,leafTone.clone().multiplyScalar(.91+noise(k,i+j)*.11));
    }
+   // Inner crown stops the whorl centers from showing through as isolated discs.
+   const w=rr*.78+h*.016;for(let q=0;q<2;q++)spray(needles,stem(u),a+q*Math.PI/2,w,w*1.25,.22,leafTone.clone().multiplyScalar(.89));
   }
-  for(let i=0;i<5;i++)spray(needles,stem(.957),angle+i*TAU/5,h*.073,h*.083,.10,leafTone);
+  for(let j=0;j<4;j++){const u=.916+j*.022,w=h*(.073-.013*j);for(let i=0;i<3;i++)spray(needles,stem(u),angle+j*.9+i*TAU/3,w,w*1.22,.16,leafTone);}
+  if(planted&&!young&&!low)for(let j=1;j<6;j++){const u=base*(.22+j*.11),a=angle+j*2.4,s0=stem(u),tip=add(s0,a,r*(.58+.34*noise(k,j)),r*.26);limb(wood,[s0,tip],[r*.11,.003],4,tint);}
  }else if(pine){
   // Use the actual project's red pine canopy painting, not cedar needles.
   // The upper bough is sampled as a shallow, needle-rich umbrella. Several
@@ -99,7 +104,7 @@ function pinePadTexture(loader){
 export function mountNaturalTreeForm(group,trees,ground,{low=false,lightweight=()=>false}={}){
  const loader=typeof document!=='undefined'?new T.TextureLoader():null;
  const texture=(name)=>{const tex=loader?.load(new URL('./assets/'+name,import.meta.url).href);if(tex){tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;}return tex??null;};
- const bark=texture('sacred-cedar-bark.webp?v=compactVillage2'),needle=texture('sacred-cedar-sprig.webp?v=compactVillage2'),leaf=texture('sawane-boughs.webp?v=rockPaint1'),pinePad=pinePadTexture(loader);if(bark)bark.wrapT=T.RepeatWrapping;
+ const bark=texture('sacred-cedar-bark.webp?v=compactVillage2'),needle=texture('forest-sugi-tuft.webp?v=forestDungeon1'),leaf=texture('sawane-boughs.webp?v=rockPaint1'),pinePad=pinePadTexture(loader);if(bark)bark.wrapT=T.RepeatWrapping;
  const cells=new Map();for(const t of trees){const key=Math.floor(t.x/12)+','+Math.floor(t.z/12);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(t);}
  for(const [key,list] of cells){const batches=[new Batch(),new Batch(),new Batch(),new Batch()];for(const t of list){const from=batches.map(b=>b.p.length);treeForm(t,ground,...batches,low||t.outer||lightweight(t));batches.forEach((b,i)=>b.record(from[i],t));}
   const names=['bark','needles','leaf','pine-needles'],maps=[bark,needle,leaf,pinePad];for(let i=0;i<4;i++){const mat=new T.MeshBasicMaterial({map:maps[i],vertexColors:true,side:T.DoubleSide,alphaTest:i?.31:0}),mesh=batches[i].mesh(mat,group.name+'-'+names[i]+'-'+key);if(mesh){regionalClearance(mesh,batches[i].anchors,true);group.add(mesh);}}
