@@ -95,3 +95,15 @@ test('all illustrated trees use shared camera-facing surfaces, rooted in the sam
   assert.ok(meshes>=6,`all sprite materials enabled: ${meshes}`);
  }
 });
+
+import {bambooTreeReplacements,undergrowthPatches,FOREST_BAMBOO_POCKETS,FOREST_DUNGEON_BRUSH} from '../../game/forest-understory-layout.mjs';
+import {mountUnderstorySprites} from '../../game/forest-understory.mjs';
+test('bamboo groves reuse existing natural forest trunks without altering collision sites or managed cedar',()=>{
+ const a=bambooTreeReplacements(D.trees,FOREST_BAMBOO_POCKETS),b=bambooTreeReplacements(D.trees,FOREST_BAMBOO_POCKETS);assert.ok(a.plants.length>=10);assert.deepEqual(a.plants,b.plants);
+ for(const p of a.plants){assert.ok(a.used.has(p.tree));assert.ok(!p.tree.planted&&!p.tree.outer);assert.equal(p.x,p.tree.x);assert.equal(p.z,p.tree.z);assert.equal(p.radius,p.tree.r);assert.ok(!can(D.id,p.x,p.z,.12));}
+});
+test('brush and sasa form deterministic walkable off-road pockets with distinct painted profiles',()=>{
+ const sample=(x,z)=>{const t=terrain(D.id,x,z);return t.road>1.8&&!t.water&&!t.bridge&&can(D.id,x,z,.12)?t.ground:null;},a=undergrowthPatches(FOREST_DUNGEON_BRUSH,sample);assert.deepEqual(a,undergrowthPatches(FOREST_DUNGEON_BRUSH,sample));assert.ok(a.length>70);assert.ok(a.some(p=>p.kind.startsWith('sasa'))&&a.some(p=>p.kind.startsWith('bush')));
+ for(const p of a){assert.ok(can(D.id,p.x,p.z,.12));assert.ok(terrain(D.id,p.x,p.z).road>1.8);assert.ok(!terrain(D.id,p.x,p.z).water);}
+ const group=mountUnderstorySprites(new T.Scene(),a,'qa',{textureFor:()=>new T.Texture()});assert.ok(group.children.length>=4);for(const m of group.children){assert.equal(m.userData.canopyCameraFacing.value,1);assert.ok(m.geometry.attributes.position.count>0);}
+});

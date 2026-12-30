@@ -11,6 +11,8 @@ import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=woodworkVillage1';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=lakeInteriorFix1';
+import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=forestUnderstory1';
+import {bambooTreeReplacements,undergrowthPatches,FOOTHILL_BAMBOO_POCKETS,FOOTHILL_BRUSH} from './forest-understory-layout.mjs?v=forestUnderstory1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
@@ -146,7 +148,9 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
   for(const p of back)nature.push({x:p.x,y:p.y,z:p.z,kind:p.pine?'cedar-far':'maple-far',
    angle:p.turn,sx:p.tall*.88,sy:p.tall,sz:p.tall*.93,tone:.80+.11*hash(p.x,p.z)});
  }
- const forest=(regional?regionalWoodland(nature,scene.userData.regionalTreeAtlas,'mainland-woodland',{height:yAt,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>{const p=fieldTerrain(x,z);return Math.min(p.road,p.lookout);}):undefined,volumeBudget:10}):null)??makeForestCards(nature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),nature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
+ const bamboo=regional&&scene.userData.regionalTreeAtlas?bambooTreeReplacements(nature,FOOTHILL_BAMBOO_POCKETS):{used:new Set(),plants:[]};
+ const visibleNature=nature.filter(t=>!bamboo.used.has(t));
+ const forest=(regional?regionalWoodland(visibleNature,scene.userData.regionalTreeAtlas,'mainland-woodland',{height:yAt,boughAtlas:scene.userData.regionalBoughAtlas,volumeDistance:scene.userData.regionalTreeVolume?((x,z)=>{const p=fieldTerrain(x,z);return Math.min(p.road,p.lookout);}):undefined,volumeBudget:10}):null)??makeForestCards(visibleNature,scene.userData.natureCards,'mainland-woodland')??placeLibrary(inkTreeLibrary(soft,Boolean(rich)),visibleNature,soft,'mainland-woodland');forest.userData.natureCanopies=nature;scene.add(forest);
 
  if(regional&&scene.userData.regionalTreeAtlas){
   mountDenseForest(scene,{bounds:[-32,33,-26,12],spacing:1.55,limit:WOODLAND_LIMITS.foothill,seed:8,
@@ -217,6 +221,15 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  }
  scene.add(mesh(sprigs,celMaterial({vertexColors:true,side:T.DoubleSide})));
  let last=-1;
+ if(regional&&scene.userData.regionalTreeAtlas){
+  const brush=undergrowthPatches(FOOTHILL_BRUSH,(x,z,h,kind)=>{
+   const g=fieldTerrain(x,z),b=g.brook;
+   if(!['grass','slope'].includes(g.type)||g.road<(kind==='bush'?2.15:1.8)||g.lookout<1.85||g.shore<2.8||b.wet||b.active&&b.distance<b.width+.6||Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)<2.2||Math.hypot(x-FIELD_OVERLOOK.x,z-FIELD_OVERLOOK.z)<2.2||solids.some(q=>Math.hypot(x-q.x,z-q.z)<Math.max(q.rx??0,q.rz??0)+.25))return null;
+   return yAt(x,z);
+  });
+  scene.userData.groundContacts.push(...undergrowthContacts(brush));
+  mountUnderstorySprites(scene,[...bamboo.plants,...brush],'foothill-painted-undergrowth');
+ }
  return {showHanagasumino,castPositions:[],obstacles:buildObstacleIndex(solids),spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...nature.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:nature,height:yAt,update(t,_opened,_camera,player){
   stream.update(t,player);
   if(last>=0&&Math.abs(t-last)<.055)return;
