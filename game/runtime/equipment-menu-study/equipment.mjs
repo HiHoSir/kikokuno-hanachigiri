@@ -1,5 +1,5 @@
 import {gear,totals,fresh,transact} from '../gear-study/shop.mjs';
-import {heroGrowth} from '../../hero-growth.mjs?v=bambooFlask1';
+import {heroGrowth} from '../../hero-growth.mjs?v=woodworkVillage1';
 
 export const slots=Object.freeze([
  {id:'weapon',label:'武器',original:'旅の刀'},

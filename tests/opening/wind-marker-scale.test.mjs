@@ -22,5 +22,5 @@ test('shared markers can switch from broad-field size to standard village size a
 });
 test('independent bridge village passes the same scale as other local maps',()=>{
  const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');
- assert.match(app,/windFlags\.update\([^\n]*s\?\.id,\(zone==='bridge-village'\|\|zone==='east-port'\)\?1:3-2\*\(roadsideFrame\?\.weight\?\?0\)\)/);
+ assert.match(app,/windFlags\.update\([^\n]*s\?\.id,\(zone==='bridge-village'\|\|zone==='east-port'\|\|zone==='woodwork-village'\)\?1:3-2\*\(roadsideFrame\?\.weight\?\?0\)\)/);
 });

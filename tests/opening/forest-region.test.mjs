@@ -1,3 +1,5 @@
+import {WOODWORK_FIELD_SITE} from '../../game/woodwork-field-site.mjs';
+import {fieldSettlementOccupied,fieldSettlementFence} from '../../game/field-settlement.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FOREST_ROUTES,FOREST_STREAM,FOREST_BRIDGE,forestStreamAt} from '../../game/forest-region.mjs';
@@ -7,8 +9,9 @@ test('the approved island keeps its coast and real main and returning branch pat
  for(const path of FOREST_ROUTES)for(let i=1;i<path.length;i++){
   const a=path[i-1],b=path[i],len=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(len/.20);let prev=null;
   for(let j=0;j<=n;j++){const t=j/n,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t},q=toContinuousWorld(p),h=windFloor(p);
-   assert.ok(continuousWalkable(q.x,q.z,.16,true,true,true),JSON.stringify(p));assert.ok(!continuousWalkable(q.x,q.z,.16,true,true,false));
-   if(prev!==null)assert.ok(Math.abs(h-prev)<.22,'road has natural grades');prev=h;
+   const village=fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,.16)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,.16);
+   assert.equal(continuousWalkable(q.x,q.z,.16,true,true,true),!village,JSON.stringify(p));assert.ok(!continuousWalkable(q.x,q.z,.16,true,true,false));
+   if(prev!==null&&!village)assert.ok(Math.abs(h-prev)<.22,'road has natural grades');prev=village?null:h;
   }
  }
  for(let x=245;x<338;x+=2)for(let z=30;z<103;z+=2){const old=futureIslandTerrain(x,z);if(old?.outlineIsland!=='forest')continue;const t=windTerrain(x,z);assert.equal(t.shore,old.shore);assert.equal(t.kind==='sea',old.kind==='sea');}

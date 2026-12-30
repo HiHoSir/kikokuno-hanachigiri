@@ -1,6 +1,6 @@
 import {MOON_SHELLS} from './moon-shells.mjs?v=bambooFlask1';
 import {WIND_STOPS,WIND_NORTHWEST_TREASURE} from './wind-road-stops.mjs?v=tsukumo1';
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=eastHarborShell1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=woodworkVillage1';
 const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');
 // Stable identities: never recycle a collected id. The physical prop itself
 // is the clue. Ordinary visible cave chests retain their existing interaction.

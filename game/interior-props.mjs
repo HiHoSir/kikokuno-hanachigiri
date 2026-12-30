@@ -23,7 +23,7 @@ const profiles={
 export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval,lathe,curve,surface,zone='lake',instanceId}){
  if(renderTeaHouseProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval,lathe,curve,surface,zone,instanceId}))return true;
  const profile=interiorPropProfile(zone,instanceId),p=profiles[profile];
- const isTool=String(instanceId).includes('tool-shop')||instanceId==='east-port-shop';
+ const isTool=String(instanceId).includes('tool-shop')||instanceId==='east-port-shop'||instanceId==='woodwork-goods';
  const m=(kind,color)=>surface(kind,color);
  const wood=m('wood',p.wood),dark=m('wood',0x594535),edge=m('wood',0xb3946a);
  const rope=m('fabric',p.rope),fabric=m('fabric',p.cloth),metal=m('metal',0x6e716d);
@@ -181,7 +181,7 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
  case 'counter': case 'shelf': case 'display':{
   const h=type==='counter'?.88:type==='shelf'?1.40:.65;
   // Regionally appropriate, visibly stocked shelves, and open frontage.
-  const mode=isTool?'tools':plan?.id==='tea'?'food':plan?.id==='gear'?'gear':profile==='pottery'?'pottery':'inn';
+  const mode=plan?.id==='woodwork-workshop'?'woodcraft':isTool?'tools':plan?.id==='tea'?'food':plan?.id==='gear'?'gear':profile==='pottery'?'pottery':'inn';
   if(type==='shelf'){
    for(const a of [-1,1])B(a*W*.46,h*.5,0,.06,h,D*.94,dark);
    B(0,h*.48,-D*.42,W*.92,h*.91,.045,wood);
@@ -190,7 +190,11 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
     const n=Math.max(2,Math.min(7,Math.floor(W/.19))),r=Math.min(D*.24,W/(n*2.7),.095);
     for(let j=0;j<n;j++){
      const x=(j+.5-n/2)*W*.88/n;
-     if(mode==='tools'&&i===1)coil(x,y+.045,0,r);
+     if(mode==='woodcraft'){
+      if(i===0){for(let k=0;k<3;k++)B(x,y+.055+k*.035,0,r*1.75,.028,D*.66,edge);}
+      else if(i===1){B(x,y+.064,0,r*1.53,.062,D*.54,wood);B(x,y+.106,D*.04,r*.48,.028,D*.23,metal);}
+      else{B(x,y+.047,-D*.04,r*.19,.021,D*.39,metal);B(x,y+.057,D*.21,r*.33,.035,D*.18,dark);}
+     }else if(mode==='tools'&&i===1)coil(x,y+.045,0,r);
      else if((mode==='tools'||mode==='inn')&&i===2){B(x,y+.12,0,r*1.8,.14,r*1.5,m('fabric',[p.cloth,0xb2a38a,0x978375][j%3]));B(x,y+.196,0,.022,.012,r*1.5,rope);}
      else jar(x,0,r,.22+(j%3)*.025,m('clay',[p.clay,0xb8a47d,0x657d77][j%3]),y+.034);
     }
@@ -320,6 +324,10 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
    else if(profile==='wind'||profile==='shipwright'){B(x,.15,z,r*1.6,.10,r*1.75,m('paper',[0xa96b55,0xb6a25e,0xc8c1a5][i]));}
    else {O(x,.15,z,r,.11,r,m('clay',[0xbfae79,0x888551,0xb87a49][i]));O(x,.25,z,r*.41,.05,r*.4,m('fabric',0x668051));}
   }return true;
+ }
+ case 'woodwork-bench':{
+  stand(.72);B(-W*.18,.80,0,W*.48,.055,D*.38,edge);B(W*.22,.80,-D*.16,.18,.075,.095,wood);B(W*.22,.847,-D*.16,.09,.025,.045,metal);B(W*.10,.797,D*.28,.35,.02,.035,metal);B(W*.28,.812,D*.28,.13,.048,.05,dark);
+  for(let i=0;i<8;i++)B(-W*.25+i*.032,.797,D*.28,.045,.009,.022,edge,i*.18);return true;
  }
  case 'woodpile':{
   const n=3,w=Math.min(W*.255,.18),d=D*.82;
