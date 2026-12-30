@@ -11,9 +11,9 @@ test('three collectible shells are save-safe, discoverable by investigation, and
  for(const [id,l] of entries){
   assert.ok(SAVED_ENCOUNTER_IDS.includes(id));
   assert.ok(!l.visible);
-  const p={x:l.x,z:l.z};
-  assert.equal(fieldLootTarget(l.zone,p,[1,0],[])?.id,id);
-  const vitals={},gear={},r=claimLoot(id,[],vitals,gear,10);
+  const p={x:l.x,z:l.z},prerequisite=l.afterDiscovery?['moon-shell-west-cape']:[];
+  assert.equal(fieldLootTarget(l.zone,p,[1,0],prerequisite)?.id,id);
+  const vitals={},gear={},r=claimLoot(id,prerequisite,vitals,gear,10);
   assert.equal(r.status,'opened');
   assert.match(r.notice,/月白の貝殻/);
   assert.equal(r.vitals,vitals);assert.equal(r.equipment,gear);assert.equal(r.money,10);
@@ -49,7 +49,7 @@ test('subtle glint pulses near the player, never far or collected, respects redu
  assert.equal(shellGlintState(1,7),0);assert.equal(shellGlintState(1,1,true),0);
  assert.equal(shellGlintState(1,1,false,true),shellGlintState(2,1,false,true));
  const scene=new T.Scene(),p=MOON_SHELLS['moon-shell-west-cape'],g=mountMoonShellGlints(scene,'world',()=>1);
- assert.equal(g.root.children.length,3);g.update(1,p,[]);
+ assert.equal(g.root.children.length,Object.values(MOON_SHELLS).filter(p=>p.zone==='world').length);g.update(1,p,[]);
  const sprite=g.root.children[0];assert.ok(sprite.visible);assert.ok(sprite.material.depthTest);assert.equal(sprite.material.depthWrite,false);
  assert.ok(sprite.scale.x<.5);assert.ok(sprite.position.y>1);
  g.setHandled(['moon-shell-west-cape']);assert.equal(sprite.visible,false);

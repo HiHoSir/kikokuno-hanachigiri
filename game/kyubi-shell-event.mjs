@@ -1,18 +1,21 @@
-import {moonShellCount,moonShellReunionAvailable} from './moon-shells.mjs';
+import {moonShellCount,moonShellReunionAvailable,TIDE_BELL_ID} from './moon-shells.mjs';
 // Settled on dry land, well clear of the corridor and the water gate.
 export const KYUBI_POSITION=Object.freeze({x:-1.28,z:11.23,r:.48,talkRadius:1.65,yaw:Math.PI/2});
 export const KYUBI_REUNION_ID='kyubi-shell-reunion';
 // Cumulative, never a purchase. Keep identities stable when extending the table.
 export const KYUBI_REWARDS=Object.freeze([
- Object.freeze({id:'kyubi-shell-reward-1',threshold:1,kind:'item',item:'spiritWater',amount:1}),
+ Object.freeze({id:TIDE_BELL_ID,threshold:1,kind:'key'}),
  Object.freeze({id:'kyubi-shell-reward-3',threshold:3,kind:'gear',gear:'moonShellNetsuke'})
 ]);
-export const KYUBI_HANDLED_IDS=Object.freeze([KYUBI_REUNION_ID,...KYUBI_REWARDS.map(r=>r.id)]);
+// Keep the old water award flag accepted for saves made before the reward changed.
+export const KYUBI_LEGACY_WATER_ID='kyubi-shell-reward-1';
+export const KYUBI_HANDLED_IDS=Object.freeze([KYUBI_REUNION_ID,KYUBI_LEGACY_WATER_ID,...KYUBI_REWARDS.map(r=>r.id)]);
 export const kyubiAvailable=moonShellReunionAvailable;
 export function kyubiFootBlocked(x,z,r=.16){return Math.hypot(x-KYUBI_POSITION.x,z-KYUBI_POSITION.z)<KYUBI_POSITION.r+r;}
 export function validKyubiProgress(handled=[],joined=false){
  const met=handled.includes(KYUBI_REUNION_ID);
  if(met&&!kyubiAvailable(handled,joined))return false;
+ if(handled.includes(KYUBI_LEGACY_WATER_ID)&&(!met||moonShellCount(handled)<1))return false;
  return KYUBI_REWARDS.every(r=>!handled.includes(r.id)||(met&&moonShellCount(handled)>=r.threshold));
 }
 const REUNION=Object.freeze([
