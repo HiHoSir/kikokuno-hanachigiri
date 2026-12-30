@@ -5,6 +5,7 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestDungeon1';
+import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=forestSpriteTrial1';
 import {mountNaturalTreeForm} from './forest-tree-form.mjs?v=forestDungeon1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
@@ -72,7 +73,7 @@ function mountSpringSource(scene,L){
 export function mountForestWood(scene,L,soft,atlas,height,placements=L.trees,review=false){
  const plantation=L===D?placements.filter(p=>p.planted):[],natural=placements.filter(p=>!plantation.includes(p));
  for(const [name,trees] of [['forest-plantation',plantation],['forest-bright-gap',natural]]){
-  const group=new T.Group();group.name=name;group.userData.natureCanopies=trees;scene.add(group);mountNaturalTreeForm(group,trees,height,{low:review==='far',lightweight:t=>review!==true&&forestLocalRoad(L.id,t.x,t.z)>4.8});
+  const group=new T.Group();group.name=name;group.userData.natureCanopies=trees;scene.add(group);if(atlas&&typeof document!=='undefined')mountForestSpriteTrees(group,trees,height,atlas,{far:t=>review==='far'||review!==true&&forestLocalRoad(L.id,t.x,t.z)>4.8});else mountNaturalTreeForm(group,trees,height,{low:review==='far',lightweight:t=>review!==true&&forestLocalRoad(L.id,t.x,t.z)>4.8});
  }
 }
 

@@ -75,3 +75,23 @@ test('forest inspection and lightweight trees use the same species and trunk vol
   let verticesA=0,verticesB=0;for(const [group,count] of [[a,0],[b,1]])group.traverse(n=>{if(n.isMesh){const v=n.geometry.attributes.position.count;if(count===0)verticesA+=v;else verticesB+=v;}});assert.ok(verticesB<verticesA,kind);
  }
 });
+
+import {forestSpriteKind,mountForestSpriteTrees} from '../../game/forest-sprite-trees.mjs';
+test('local forest sprite variation retains the foothill tree family and replaces pine visuals in both sites',()=>{
+ for(const l of [D,S]){
+  const natural=l.trees.filter(t=>!t.outer&&!t.planted),types=new Set(natural.map(forestSpriteKind));
+  for(const type of ['cedar','cedar-full','maple','momiji-red','momiji-green','kunugi'])assert.ok(types.has(type),`${l.id}: ${type}`);
+  assert.ok(!types.has('pine'));assert.ok(natural.filter(t=>t.kind==='maple').every(t=>forestSpriteKind(t)==='maple'));
+  assert.ok(l.trees.filter(t=>t.planted).every(t=>forestSpriteKind(t).startsWith('cedar')));
+ }
+});
+test('all illustrated trees use shared camera-facing surfaces, rooted in the same anchor for both rendering budgets',()=>{
+ const atlas={middle:new T.Texture(),cedar:new T.Texture()};
+ const types=['cedar','maple','cedar-column','cedar-full','momiji-red','momiji-green','kunugi'];
+ const trees=types.map((kind,i)=>({kind,x:i*8,z:0,y:2,sx:4,sy:5,sz:4,planted:false,outer:false,angle:0,r:.2}));
+ for(const forceFar of [false,true]){
+  const group=new T.Group();group.name='test';mountForestSpriteTrees(group,trees,()=>2,atlas,{far:()=>forceFar,textureFor:()=>new T.Texture()});
+  let meshes=0;group.traverse(o=>{if(o.userData.canopyCameraFacing){meshes++;assert.equal(o.userData.canopyCameraFacing.value,1);const anchor=o.geometry.attributes.treeAnchor;assert.ok(anchor);for(let i=0;i<anchor.count;i++){assert.equal(anchor.getY(i),2);assert.ok(trees.some(t=>t.x===anchor.getX(i)));}}});
+  assert.ok(meshes>=6,`all sprite materials enabled: ${meshes}`);
+ }
+});
