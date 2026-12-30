@@ -19,6 +19,7 @@ import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
 import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=enemyRegions1';
 import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=eastHarborShell1';
+import {conversationForegroundTargets} from './conversation-foreground.mjs?v=kyubiReunion2';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=tsukumo1';
 import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
@@ -2123,7 +2124,7 @@ function frame(now){
  const sceneClock=(now-start)/1000;
  scene.userData.foregroundClock=now/1000;
  const storyFocus=windChildrenShot?windEntrance.focus:display;
- scene.userData.foregroundTargets=[storyFocus,skirmish&&foe?{x:foe.root.position.x,z:foe.root.position.z}:earthEmergence||earthAwake&&talk&&!earthResolved?GUARDIAN_AT:windEntrance?.kind==='after'&&!windChildrenShot?windEntrance.at:null].filter(Boolean);
+ scene.userData.foregroundTargets=[storyFocus,skirmish&&foe?{x:foe.root.position.x,z:foe.root.position.z}:earthEmergence||earthAwake&&talk&&!earthResolved?GUARDIAN_AT:windEntrance?.kind==='after'&&!windChildrenShot?windEntrance.at:null,...conversationForegroundTargets(scene,talk,partyRig,skirmish)].filter(Boolean);
  stage.updateCaveOcclusion?.(scene.userData.foregroundClock,cam,scene.userData.foregroundTargets);
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
  stage.moonShellGlints?.update(sceneClock,hero,handled,reduce,cinema==='off'&&!skirmish&&!battleLoading&&!connection&&!boatFrame&&!lakeRooms.active);
