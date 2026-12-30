@@ -1,6 +1,6 @@
 import {moonShellCount} from './moon-shells.mjs';
-import {KYUBI_REUNION_ID,KYUBI_REWARDS,kyubiAvailable} from './kyubi-shell-event.mjs';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=enemyRegions1';
+import {KYUBI_REUNION_ID,KYUBI_REWARDS,kyubiAvailable} from './kyubi-shell-event.mjs?v=kyubiReunion1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=kyubiReunion1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
 // Call once when the completed conversation closes. All grants and flags
 // change together, so a full bag does not consume a one-time reward.

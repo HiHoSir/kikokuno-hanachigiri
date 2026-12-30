@@ -71,3 +71,13 @@ test('legacy resume that used fox position is gently recovered only when fox is 
  original.handled.push(shells[0]);bytes[saveKey('suspend',1)]=JSON.stringify(original);
  const resumed=loadSuspend(storage);assert.ok(resumed);assert.ok(shrineWalkable(resumed.x,resumed.z,.16,false,true));assert.ok(Math.hypot(resumed.x-KYUBI_POSITION.x,resumed.z-KYUBI_POSITION.z)<.9);assert.equal(moonShellCount(resumed.handled),1);
 });
+import {rollRareEquipment,settleRareEquipment} from '../../game/rare-equipment-drops.mjs';
+test('moon shell charm increases the actual ordinary victory reward roll; strongest hand/charm multiplier wins, no stacking',()=>{
+ let e=Equipment.grantEquipment(Equipment.equipmentEmpty(),'moonShellNetsuke');e=Equipment.selectEquipment(e,'charm','moonShellNetsuke');
+ const roll=()=>.043;assert.deepEqual(rollRareEquipment('crab','win',e,roll,1),[]);
+ assert.deepEqual(rollRareEquipment('crab','win',e,roll,Equipment.equipmentRareDropMultiplier(e,['hizuki'])),['shellCharm']);
+ assert.equal(settleRareEquipment(e,['shellCharm'],'win').bag.shellCharm,1);
+ e=Equipment.grantEquipment(e,'tsukumoGauntlet');e=Equipment.selectEquipment(e,'hands','tsukumoGauntlet');
+ assert.equal(Equipment.equipmentRareDropMultiplier(e,['hizuki']),1.15);
+ assert.deepEqual(rollRareEquipment('crab','lose',e,roll,1.15),[]);
+});

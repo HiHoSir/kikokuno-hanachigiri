@@ -1,7 +1,7 @@
 import {MOON_SHELL_NAME} from './moon-shells.mjs?v=eastHarborShell1';
 import {LOOT} from './loot-locations.mjs?v=eastHarborShell1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=enemyRegions1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=kyubiReunion1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};

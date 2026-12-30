@@ -1,4 +1,4 @@
-import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs';
+import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=kyubiReunion1';
 import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
 import {LOOT_IDS} from './loot-locations.mjs?v=eastHarborShell1';
 import {enemyArts} from './combat-arts.mjs?v=enemyRegions1';
