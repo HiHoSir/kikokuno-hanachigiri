@@ -5,7 +5,7 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestDungeon1';
-import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=forestSpriteTrial1';
+import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=forestSpriteTrial2';
 import {mountNaturalTreeForm} from './forest-tree-form.mjs?v=forestDungeon1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';

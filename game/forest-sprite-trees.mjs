@@ -4,8 +4,8 @@ import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=walkAssist1';
 import {regionalClearance,regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 const profiles=Object.freeze({
- 'cedar-column':{aspect:.248,pivot:.5295},'cedar-full':{aspect:.5495,pivot:.5014},
- 'momiji-red':{aspect:1.054,pivot:.5415},'momiji-green':{aspect:1.2155,pivot:.506},'kunugi':{aspect:.9265,pivot:.4943},
+ 'cedar-column':{aspect:0.2747,pivot:0.5069},'cedar-full':{aspect:0.5984,pivot:0.5055},
+ 'momiji-red':{aspect:1.0718,pivot:0.5143},'momiji-green':{aspect:1.2143,pivot:0.506},'kunugi':{aspect:0.9575,pivot:0.4965},
 });
 const maps=new Map();
 const noise=(x,z)=>{const n=Math.sin(x*31.53+z*87.13)*43758.5453;return n-Math.floor(n);};
@@ -18,7 +18,7 @@ export function forestSpriteKind(t){
 }
 const texture=key=>{
  if(!maps.has(key)){
-  const map=new T.TextureLoader().load(new URL('./assets/'+key+'.webp?v=forestSpriteTrial1',import.meta.url).href);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;maps.set(key,map);
+  const map=new T.TextureLoader().load(new URL('./assets/'+key+'.webp?v=forestSpriteTrial2',import.meta.url).href);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;maps.set(key,map);
  }return maps.get(key);
 };
 export function mountForestSpriteTrees(group,trees,height,atlas,{far=()=>false,textureFor=texture}={}){

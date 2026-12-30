@@ -21,3 +21,17 @@
 ## 試作検査
 
 `tools/forest-tree-sprite-review.html` と `tools/forest-tree-sprite-review-run.mjs` で同じ尺度・正面と斜めの画像レビュー。実ゲームの人工林、自然林、御神木、縦画面をChromiumで確認し、人工林・自然林で観察＋セーブ成功。実機iPhone未確認。ユーザー提示後、採用可否を確認してから本編用に仕上げる。
+
+## 画風統一版（08:47の再試作）
+
+利用者指摘：「描画密度？画風っていうのかな？ 既存の木と統一できる？」。初版（上の表）は履歴に保存。山裾の実素材 `sawane-middle-trees.webp` と `sawane-upright-cedar.webp` を直接参照して、新規5種の形状・色の区別を維持しつつ、葉のまとまり・陰影・幹の筆致を大きく簡略化した。元RGBAシート SHA256 `d7c9f2d8a64dbbd8f4d583a162ee58f5876e177b3737c2884540489cf3ede796` は利用者のLibraryに保存。
+
+|素材|寸法 px|根元横アンカー|新版SHA256|
+|---|---:|---:|---|
+|cedar-column.webp|136×495|0.5069|a3b9a953e508818e30aa5142993c0e92eff5e0822915af0ffc6fd4f55c344a66|
+|cedar-full.webp|298×498|0.5055|2aa0b1b0e84e4d70d45d162c5fae14d0406ca2d0a63b3d9986fa56ada581c7b7|
+|momiji-red.webp|463×432|0.5143|54975fac44d0253ab0dafaeefc07d2bbd59def5489a64db8c1688a7c133fc454|
+|momiji-green.webp|493×406|0.5060|aad1a4352148117a3adb68dd4286c9984312926ab215557d9a01f9a593b46217|
+|kunugi.webp|473×494|0.4965|3c67c68eda3326a291341ff9ff635bb0dad450f907da1d004e0b625137b41ed0|
+
+画風統一版の正面・斜めを実描画検査し、比較画像を提出した。山裾の既存樹木画像・御神木3D・地形・接触判定は変更なし。笹ねずみの生息環境の笹と竹林については別途イメージ提案段階。
