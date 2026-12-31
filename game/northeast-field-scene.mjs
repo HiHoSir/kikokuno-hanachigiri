@@ -12,7 +12,7 @@ import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=woodworkVillage1';
 import {addFieldBrook} from './foothill-brook-render.mjs?v=lakeInteriorFix1';
 import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=forestFloor1';
-import {bambooTreeReplacements,undergrowthPatches,FOOTHILL_BAMBOO_POCKETS,FOOTHILL_BRUSH} from './forest-understory-layout.mjs?v=forestUnderstory1';
+import {bambooTreeReplacements,woodlandUndergrowth,FOOTHILL_BAMBOO_POCKETS,FOOTHILL_BRUSH,FOOTHILL_SASA} from './forest-understory-layout.mjs?v=woodlandLandmarks1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
@@ -222,9 +222,9 @@ export function buildNorthEastField(scene,soft,ink,atmosphere=true){
  scene.add(mesh(sprigs,celMaterial({vertexColors:true,side:T.DoubleSide})));
  let last=-1;
  if(regional&&scene.userData.regionalTreeAtlas){
-  const brush=undergrowthPatches(FOOTHILL_BRUSH,(x,z,h,kind)=>{
+  const brush=woodlandUndergrowth(FOOTHILL_BRUSH,FOOTHILL_SASA,(x,z,h,kind)=>{
    const g=fieldTerrain(x,z),b=g.brook;
-   if(!['grass','slope'].includes(g.type)||g.road<(kind==='bush'?2.15:1.8)||g.lookout<1.85||g.shore<2.8||b.wet||b.active&&b.distance<b.width+.6||Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)<2.2||Math.hypot(x-FIELD_OVERLOOK.x,z-FIELD_OVERLOOK.z)<2.2||solids.some(q=>Math.hypot(x-q.x,z-q.z)<Math.max(q.rx??0,q.rz??0)+.25))return null;
+   if(!['grass','slope'].includes(g.type)||g.road<(kind==='bush'?2.15:h>1?2.15:1.8)||g.lookout<1.85||g.shore<2.8||b.wet||b.active&&b.distance<b.width+.6||Math.hypot(x-FIELD_RETURN.x,z-FIELD_RETURN.z)<2.2||Math.hypot(x-FIELD_OVERLOOK.x,z-FIELD_OVERLOOK.z)<2.2||solids.some(q=>Math.hypot(x-q.x,z-q.z)<Math.max(q.rx??0,q.rz??0)+.25))return null;
    return yAt(x,z);
   });
   scene.userData.groundContacts.push(...undergrowthContacts(brush));
