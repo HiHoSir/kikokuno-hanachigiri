@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../../game/assets/three.mjs';
+import {forestMiasmaTarget,forestMistSites,mountForestAtmosphere} from '../../game/forest-atmosphere.mjs';
+import {toContinuousWorld} from '../../game/wind-field-model.mjs';
+import {forestLocalRoad,forestLocalTerrain,FOREST_LOCAL_POINTS} from '../../game/forest-dungeon-layout.mjs';
+import {futureIslandTerrain} from '../../game/world-island-outlines.mjs';
+import {WEST_REGION_OFFSET} from '../../game/earth-journey.mjs';
+const atlas={x:283,z:72},world=toContinuousWorld(atlas),done=['forest-contract'];
+test('darkness is scoped to Shizukumori and the single saved contract flag',()=>{
+ assert.ok(forestMiasmaTarget('world',world,[])>.85);
+ assert.ok(forestMiasmaTarget('windfield',atlas,[])>.85);
+ assert.equal(forestMiasmaTarget('world',{x:0,z:0},[]),0);
+ assert.equal(forestMiasmaTarget('windfield',{x:211,z:60},[]),0);
+ for(const zone of ['forest-dungeon','forest-sanctum','woodwork-village']){assert.ok(forestMiasmaTarget(zone,{x:0,z:0},[])>.6);assert.equal(forestMiasmaTarget(zone,{x:0,z:0},done),0);}
+ assert.equal(forestMiasmaTarget('world',world,done),0);
+ assert.equal(forestMiasmaTarget('east-port',{x:0,z:0},[]),0);
+});
+test('mist centers are grounded and bounded, not floating over water or the walking trail',()=>{
+ const h=()=>2;
+ for(const zone of ['world','windfield','forest-dungeon','forest-sanctum','woodwork-village']){
+  const rows=forestMistSites(zone,h);assert.ok(rows.length>=8&&rows.length<=60,zone);
+  for(const p of rows){assert.ok(p.y>2&&p.y<9);assert.ok(p.w>0&&p.h>0);
+   if(zone==='world'||zone==='windfield'){const q=zone==='world'?{x:p.x+WEST_REGION_OFFSET.x,z:p.z+WEST_REGION_OFFSET.z}:p;assert.equal(futureIslandTerrain(q.x,q.z)?.outlineIsland,'forest');assert.ok(futureIslandTerrain(q.x,q.z).shore>1);}
+   if(zone==='forest-dungeon'){const q=forestLocalTerrain(zone,p.x,p.z);assert.ok(q.road>2&&!q.water&&!q.bridge);}
+  }
+ }
+});
+test('cleansing restores original fog, disables the one non-shadow haze batch and works with saved flag',()=>{
+ const scene=new T.Scene();scene.fog=new T.Fog(0xb7c8ab,21,65);const original=scene.fog.clone();
+ const fx=mountForestAtmosphere(scene,'forest-dungeon',()=>2);assert.equal(fx.mesh.material.depthWrite,false);assert.equal(fx.mesh.castShadow,false);assert.ok(fx.mesh.userData.staticShadowDisabled);
+ fx.setHandled([],true);fx.update(.1,1,FOREST_LOCAL_POINTS.dense,false);assert.ok(fx.mesh.visible);assert.ok(scene.fog.far<original.far);
+ fx.setHandled(done,true);fx.update(.1,2,FOREST_LOCAL_POINTS.dense,false);assert.equal(fx.mesh.visible,false);assert.equal(scene.fog.color.getHex(),original.color.getHex());assert.equal(scene.fog.near,original.near);assert.equal(scene.fog.far,original.far);
+});

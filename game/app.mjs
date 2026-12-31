@@ -1,3 +1,4 @@
+import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaTrial1';
 import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=npcContext1';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=bambooAspect1';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
@@ -273,6 +274,7 @@ function sceneFor(area,style){
   bindDaylightWater(world);
   if(cameraFacingTrees&&!soft)world.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});
   if(area!=='windfield'&&area!=='bridge-village'&&area!=='east-port'&&area!=='woodwork-village'&&!forestLocalZone(area)&&world.userData.sawaneRegional)finishRegionalGround(world,area);
+  region.forestAtmosphere=mountForestAtmosphere(world,area,region.height,{soft});
   region.localCastShadow=installLocalDirectionalShadows(world,area,soft,area==='field'?actorShadowTrial:null,{terrain:terrainShadowsEnabled});
   const foliage=[];
   world.traverse(o=>{if(o.userData.updateOccludingCanopy)foliage.push(o.userData.updateOccludingCanopy);});
@@ -799,7 +801,7 @@ function loadRegion(recoverSavedPosition=false){
  ({scene,stage}=sceneFor(zone,variant));scene.userData.npcFacingManaged=true;
  if(previousScene!==scene){releaseLocalDirectionalShadow(previousScene);if(previousScene?.userData?.actorEnvironment==='field')actorShadowTrial?.release();}
  scene.add(actor,shadow,flags.root,fieldFlags.root,lakeFlags.root,worldFlags.root,windFlags.root,islandFlags.root,shrineFlags.root,earthFlags.root);
- stage.setResolved?.(earthResolved);stage.setHandled?.(handled);stage.setWindPermit?.(Boolean(windStoryFlags&4));stage.setInnerVessel?.(innerSail,innerVesselDock,Boolean(windStoryFlags&WIND_FLAGS.bond),innerMooring);
+ stage.setResolved?.(earthResolved);stage.setHandled?.(handled);stage.forestAtmosphere?.setHandled(handled,true);stage.setWindPermit?.(Boolean(windStoryFlags&4));stage.setInnerVessel?.(innerSail,innerVesselDock,Boolean(windStoryFlags&WIND_FLAGS.bond),innerMooring);
  if(recoverSavedPosition&&(zone==='clay'||zone==='earth'))Object.assign(hero,earthResumePosition(zone,hero,stage.obstacles,earthResolved));
  if(transfer&&zone==='valley')scene.add(transfer.group);
  if(hero3d)scene.add(hero3d.root);
@@ -2190,6 +2192,7 @@ function frame(now){
  if(frameProbe&&zone==='valley'&&stage.elderRoutineStatus)game.dataset.elderLife=JSON.stringify(stage.elderRoutineStatus());
  updateNpcFacing(scene,display,talk?.npcId,dt,reduce);
  if(frameProbe&&stage.roadFacingSnapshot)game.dataset.roadFacing=JSON.stringify(stage.roadFacingSnapshot());else if(frameProbe)delete game.dataset.roadFacing;
+ if(stage.forestAtmosphere){stage.forestAtmosphere.setHandled(handled);stage.forestAtmosphere.update(dt,sceneClock,hero,reduce);if(frameProbe)game.dataset.forestAtmosphere=JSON.stringify(stage.forestAtmosphere.snapshot());}else if(frameProbe)delete game.dataset.forestAtmosphere;
  stage.localCastShadow?.(hero,String(earthResolved));
  if(actorShadowTrial){
   const on=actorShadowRequested&&zone==='field'&&cinema==='off'&&!skirmish&&!battleLoading&&!connection&&!boatFrame&&scene.userData.localDirectionalShadow?.actorReceivers>0&&hero3d?.root.visible;
