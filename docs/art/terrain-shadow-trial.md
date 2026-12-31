@@ -1,0 +1,13 @@
+# Terrain shadow trial (2026-12-31)
+- Goal: mountains and hills cast natural directional shadows onto terrain, without restoring rejected character directional shadows or disturbing existing scene object shadows.
+- Trial A: real terrain in existing 768/1024 static shadow map with receiver-plane slope bias. Actual Chromium world: 11 terrain meshes cast, one 4.5 MiB estimated existing shadow RT, no idle refresh; visible fine crosshatch/self-shadow on plain ground. Reject visually, not a release candidate. Screenshots and logs local QA archive.
+- Trial B: use actual surface geometry to rasterize a small world-aligned heightfield, project directional horizon occlusion in CPU, cache a tiny texture in the existing static-light registry. No terrain self-shadow depth comparisons, separate from object map, no per-frame shadow drawing, unchanged actors. Compare actual scene before/after and stationary repeated frames; do not infer iPhone performance from software Chromium.
+
+Trial B initial browser checks:
+- Chromium: World (pottery approach and lake east shore), foothill, both portrait and landscape, no shader errors, no idle or rotation re-projection. The directional mask and fixed terrain test detect real occlusion on leeward side; flat and gentle slopes remain unchanged. Same fixed scene at lake east shore shows shaded cliff face and ground with no crosshatch artefacts.
+- World mask 21,316 bytes; local 8,836 bytes estimated texture payload. Existing static shadow RT count remains one; actor directional shadows stay off.
+- Initial unoptimized mask build measured ~30–43 ms on the cloud Chromium machine; no physical iPhone measurement. CPU loop subsequently restricted to core cells; overlapping world-coordinate cells tested exactly identical after anchor moves. Actual iPhone performance not established.
+
+## Production adoption — 2026-12-31 22:02 JST
+The user approved the terrain-shadow approach, requested a stronger shadow, and identified isolated tree shadows on mountaintops as the concern. Terrain horizon opacity cap increases from .31 to .46, above object shadow strength (.30 wide / .40 local), so overlapping tree and hill occlusion uses the existing max-composition instead of darkening twice. Default on for outdoor scenes, including shared painted ground without a surface tag. Cave and software fallback remain excluded; the actor-shadow trial remains opt-in and unchanged. A QA-only `terrainShadow=0` comparison restores the former look; production still filters QA-only parameters. Cached inactive terrain textures are released and rebuilt on re-entry.
+No geography, collision, camera, scene transitions, enemy or save changes.
