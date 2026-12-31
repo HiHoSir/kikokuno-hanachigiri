@@ -1,4 +1,4 @@
-import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaMotion1';
+import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaDense1';
 import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=forestMiasmaTrial2';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=bambooAspect1';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
@@ -57,7 +57,7 @@ import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=earthCompact1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
-import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=tenguBond1';
+import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=forestContract1';
 import {walkingTransition} from './map-transitions.mjs?v=earthCompact1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=woodworkVillage1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=woodworkVillage1';
@@ -106,7 +106,7 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches,bambooFlaskRecovery} from './party-exploration-menu.mjs?v=forestFallen1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=forestMiasmaTrial2';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=forestContract1';
 import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=forestFallen1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=woodworkVillage1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=earthCompact1';
@@ -1064,7 +1064,7 @@ function refreshFieldMenu(){
  $('record-help').textContent=Boolean(innIdentity(zone,roomMenu?.interior.id))?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
  setRubyText(statusPanel.querySelector('[data-stat=money]'),money+' 両');
  const keyList=statusPanel.querySelector('[data-bond-instruments]');
- const keys=bondInstruments({mizuchiResolved,earthResolved,windFlags:windStoryFlags});
+ const keys=bondInstruments({mizuchiResolved,earthResolved,windFlags:windStoryFlags,handled});
  keyList.replaceChildren(...keys.map(item=>{const li=document.createElement('li');setRubyText(li,item.name);li.title=item.description;return li;}));
  const shells=moonShellCount(handled);
  if(shells){const li=document.createElement('li');setRubyText(li,MOON_SHELL_NAME+'　'+shells+'個');keyList.append(li);}
@@ -2230,7 +2230,7 @@ function frame(now){
  earthFlags.update(isEarthZone(zone)&&visible?(zone==='earth'?[...EARTH_RESIDENTS.map(p=>[p,p.id]),[EARTH_CRACK_LOOK,'earth-crack']]:zone==='clay'?[...(earthResolved?[[GUARDIAN_LOOK,'earth-guardian']]:[]),[CLAY_SITE,'clay-site'],[CLAY_WORKSITE,'clay-worksite'],[CLAY_TRACE,'clay-trace'],...CLAY_CACHES.filter(p=>!handled.includes(p.id)).map(p=>[p,p.id])]:[]).filter(([p])=>markerNear(hero,p,MARK_REACH.earth)).map(([,id])=>id):[],s?.id);
  const shrineIds=zone==='tenyo'&&visible?shrineMarkers(hero,!hasShirotae(),stage.kyubiPresent?.()===true).filter(id=>id!=='shirotae'||stage.shirotae?.isReady()):[];
  shrineFlags.update(shrineIds,s?.id);
- if(frameProbe){game.dataset.shirotaeFlags=String(shirotaeFlags);game.dataset.windStoryFlags=String(windStoryFlags);game.dataset.partyShirotae=hasShirotae()?JSON.stringify({...shirotaeProgress,ready:partyRig?.isReady()}):'none';game.dataset.voyage=voyage?'sailing':lakeCrossed?'crossed':'waiting';game.dataset.innerSail=innerSail?JSON.stringify(innerSail):'ashore';game.dataset.innerVesselDock=innerVesselDock;game.dataset.innerMooring=innerMooring?JSON.stringify({berth:innerMooring.berth,board:innerMooring.board}):'none';game.dataset.farStone=String(farStoneSeen);game.dataset.earthResolved=String(earthResolved);game.dataset.earthSeen=String(earthSeen);game.dataset.earthBell=String(earthBell);game.dataset.earthBriefed=String(earthBriefed);game.dataset.questInstruments=bondInstruments({mizuchiResolved,earthResolved,windFlags:windStoryFlags}).map(x=>x.id).join(',');}
+ if(frameProbe){game.dataset.shirotaeFlags=String(shirotaeFlags);game.dataset.windStoryFlags=String(windStoryFlags);game.dataset.partyShirotae=hasShirotae()?JSON.stringify({...shirotaeProgress,ready:partyRig?.isReady()}):'none';game.dataset.voyage=voyage?'sailing':lakeCrossed?'crossed':'waiting';game.dataset.innerSail=innerSail?JSON.stringify(innerSail):'ashore';game.dataset.innerVesselDock=innerVesselDock;game.dataset.innerMooring=innerMooring?JSON.stringify({berth:innerMooring.berth,board:innerMooring.board}):'none';game.dataset.farStone=String(farStoneSeen);game.dataset.earthResolved=String(earthResolved);game.dataset.earthSeen=String(earthSeen);game.dataset.earthBell=String(earthBell);game.dataset.earthBriefed=String(earthBriefed);game.dataset.questInstruments=bondInstruments({mizuchiResolved,earthResolved,windFlags:windStoryFlags,handled}).map(x=>x.id).join(',');}
  islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>markerNear(hero,p.at,MARK_REACH.island)).map(p=>p.id):[],s?.markerId??s?.id);
  if(frameProbe){game.dataset.markers=flagIds.join(',');game.dataset.worldMarkers=worldFlags.root.children.filter(n=>worldFlags.root.visible&&n.visible).map(n=>n.name).join(',');game.dataset.windMarkers=windFlags.root.children.filter(n=>windFlags.root.visible&&n.visible).map(n=>n.name).join(',');}
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');

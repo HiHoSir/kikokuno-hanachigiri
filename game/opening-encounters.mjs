@@ -1,4 +1,4 @@
-import {FOREST_DISCOVERY_IDS,FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=forestMiasmaTrial2';
+import {FOREST_DISCOVERY_IDS,FOREST_CHAPTER_FLAGS} from './forest-dungeon-story.mjs?v=forestContract1';
 import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=bambooFlask1';
 import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
 import {LOOT_IDS} from './loot-locations.mjs?v=forestFallen1';
@@ -28,7 +28,7 @@ export const ENCOUNTERS=Object.freeze([
 ]);
 // Prior versions stored wins on now-retired fixed mountain encounters.
 export const SAVED_ENCOUNTER_IDS=Object.freeze([
- ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu','woodwork-intro',...FOREST_DISCOVERY_IDS,FOREST_CONTRACT_FLAG,...LOOT_IDS,...KYUBI_HANDLED_IDS,'rare-mirror-spirit','rare-stone-princess','rare-waraji-spirit','waraji-rumor',WIND_BELL_SITE.id
+ ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu','woodwork-intro',...FOREST_DISCOVERY_IDS,...FOREST_CHAPTER_FLAGS,...LOOT_IDS,...KYUBI_HANDLED_IDS,'rare-mirror-spirit','rare-stone-princess','rare-waraji-spirit','waraji-rumor',WIND_BELL_SITE.id
 ]);
 export function findEncounter(zone,pos,travel,dx,dz,handled){
  if(travel<=.001)return null;

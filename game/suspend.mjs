@@ -1,3 +1,4 @@
+import {validForestProgress} from './forest-dungeon-story.mjs?v=forestContract1';
 import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=woodworkVillage1';
 import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=bambooFlask1';
@@ -17,7 +18,7 @@ import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
 import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=forestFallen1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=forestFallen1';
 import {MAX_MONEY} from './lake-economy.mjs?v=enemyRegions1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=forestMiasmaTrial2';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=forestContract1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=earthCompact1';
@@ -184,6 +185,7 @@ function validate(record,restore=false,garden=false){
  if(combatVitals?.inventory!==undefined&&(!validInventory(combatVitals.inventory)||combatVitals.items!==countItem(combatVitals,'hizuki','dumpling')))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
  if(!validKyubiProgress(handled??[],joined))return null;
+ if(!validForestProgress(handled??[],windFlags??0))return null;
  return {zone,x,z,face:[...face],...(sail?{innerSail:{x:sail.x,z:sail.z,yaw:sail.yaw}}:{}),...(innerVesselDock==='forest'?{innerVesselDock}:mooring?{innerVesselDock:'shore',innerMooring:{berth:{...mooring.berth},board:{...mooring.board}}}:{}),gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(windFlags?{windFlags}:{}),...(joined?{shirotaeProgress:{...shirotaeProgress}}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss,...(rescueBy!==undefined?{rescueBy}:{})}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 // Migrate only old outdoor coordinates and retired room IDs, never grant a story flag.

@@ -3,6 +3,29 @@ import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTer
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyRegions1';
 export const FOREST_CONTRACT_FLAG='forest-contract';
 export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen']);
+export const FOREST_ANGER_FLAG='forest-anger-quelled',FOREST_WOODCUTTER_FLAG='forest-woodcutter-agreed';
+export const FOREST_CHAPTER_FLAGS=Object.freeze([FOREST_ANGER_FLAG,FOREST_WOODCUTTER_FLAG,FOREST_CONTRACT_FLAG]);
+const discovered=ids=>FOREST_DISCOVERY_IDS.every(id=>ids.includes(id));
+export function forestChapterStage(ids=[]){
+ if(!discovered(ids))return 'observe';
+ if(!ids.includes(FOREST_ANGER_FLAG))return 'confront';
+ if(!ids.includes(FOREST_WOODCUTTER_FLAG))return 'woodcutter';
+ if(!ids.includes(FOREST_CONTRACT_FLAG))return 'contract';
+ return 'restored';
+}
+export function advanceForestChapter(ids=[],event){
+ const stage=forestChapterStage(ids);
+ const id=stage==='confront'&&event==='anger-victory'?FOREST_ANGER_FLAG:stage==='woodcutter'&&event==='woodcutter-agreement'?FOREST_WOODCUTTER_FLAG:stage==='contract'&&event==='contract'?FOREST_CONTRACT_FLAG:null;
+ return id&&!ids.includes(id)?[...ids,id]:ids;
+}
+// The old production saves have only observations. Later flags are accepted
+// only in the order the victory, the human vow, and the renewed contract arise.
+export function validForestProgress(ids=[],windFlags=0){
+ const victory=ids.includes(FOREST_ANGER_FLAG),promise=ids.includes(FOREST_WOODCUTTER_FLAG),contract=ids.includes(FOREST_CONTRACT_FLAG);
+ if(!victory&&!promise&&!contract)return true;
+ return Boolean(windFlags&16)&&discovered(ids)&&(!promise||victory)&&(!contract||promise&&victory);
+}
+
 export const FOREST_LOCAL_MARKERS=Object.freeze([
  {id:'forest-dense-observe',zone:'forest-dungeon',...P.dense,r:1.65},
  {id:'forest-gap-observe',zone:'forest-dungeon',...P.gap,r:1.65},

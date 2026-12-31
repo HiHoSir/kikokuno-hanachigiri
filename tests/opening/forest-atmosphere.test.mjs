@@ -46,7 +46,7 @@ test('local curse shades the actual nearby forest surfaces and sky without modif
 
 test('the chapter contract can be stored and restored through the actual save slots',async()=>{
  const {checkpoint}=await import('../../tools/party-qa-fixtures.mjs');const {writeSuspend,loadSuspend}=await import('../../game/suspend.mjs');
- const save=checkpoint('forest-sanctum',FOREST_LOCAL_POINTS.contract,2),bytes={};save.windFlags=31;save.innerVesselDock='forest';save.handled.push('wind-tengu','woodwork-intro','forest-dense-seen','forest-gap-seen','forest-contract');
+ const save=checkpoint('forest-sanctum',FOREST_LOCAL_POINTS.contract,2),bytes={};save.windFlags=31;save.innerVesselDock='forest';save.handled.push('wind-tengu','woodwork-intro','forest-dense-seen','forest-gap-seen','forest-anger-quelled','forest-woodcutter-agreed','forest-contract');
  const storage={getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v};assert.equal(writeSuspend(storage,save),true);assert.ok(loadSuspend(storage).handled.includes('forest-contract'));
 });
 
@@ -61,4 +61,10 @@ test('the anomaly has distinct rising plumes and low flowing banks, with one bou
  fx.update(.1,5,FOREST_LOCAL_POINTS.contract,false);assert.equal(fx.snapshot().surfaceShade,base.surfaceShade);assert.equal(fx.mesh.material.uniforms.mistTime.value,5);
  fx.update(.1,9,FOREST_LOCAL_POINTS.contract,true);assert.equal(fx.mesh.material.uniforms.mistTime.value,0);
  fx.setHandled(done,true);fx.update(.1,0,FOREST_LOCAL_POINTS.contract,true);assert.equal(fx.mesh.visible,false);assert.equal(fx.snapshot().surfaceShade,0);
+});
+
+test('the approved dark forest also restricts visibility before cleansing without changing its surface tint',()=>{
+ const scene=new T.Scene();scene.fog=new T.Fog(0xb7c8ab,21,65);const fx=mountForestAtmosphere(scene,'forest-sanctum',()=>2);
+ fx.setHandled([],true);fx.update(.1,3,FOREST_LOCAL_POINTS.contract,false);assert.equal(fx.snapshot().surfaceShade,.88);assert.ok(scene.fog.near<=3&&scene.fog.far<=13);assert.ok(fx.mesh.material.uniforms.nearFade.value>=1.2);
+ fx.setHandled(done,true);fx.update(.1,4,FOREST_LOCAL_POINTS.contract,false);assert.equal(scene.fog.near,21);assert.equal(scene.fog.far,65);assert.equal(fx.snapshot().surfaceShade,0);
 });
