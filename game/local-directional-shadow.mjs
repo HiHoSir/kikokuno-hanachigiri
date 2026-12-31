@@ -3,10 +3,12 @@ import {initialYaw} from './view.mjs?v=walkAssist1';
 import {clayLight} from './clay-layout.mjs';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 
-// User-approved static, camera-side projected shadows for local villages,
-// foothill and the clay cave. Broad world and wind field remain excluded.
+// Static camera-side projected shadows on outdoor scenery. Local scenes use
+// the established map; broad fields use the same bounded pass at lower density.
 const outdoorProfile=Object.freeze({extent:23,mapSize:1024,step:8,strength:.40,elevation:.55});
+const broadProfile=Object.freeze({extent:36,mapSize:768,step:12,strength:.30,elevation:.55});
 const profiles=Object.freeze({
+ world:broadProfile,windfield:broadProfile,
  lake:outdoorProfile,
  earth:outdoorProfile,
  field:outdoorProfile,
@@ -14,11 +16,17 @@ const profiles=Object.freeze({
 });
 const lightYaw=initialYaw-.24;
 export function localShadowProfile(area,soft=false){
- const p=soft?null:profiles[area];return p?{...p,direction:Object.freeze([-Math.sin(lightYaw),p.elevation,Math.cos(lightYaw)])}:null;
+ const p=soft||area==='room'||area==='interior'||!area?null:(profiles[area]??outdoorProfile);return p?{...p,direction:Object.freeze([-Math.sin(lightYaw),p.elevation,Math.cos(lightYaw)])}:null;
 }
 export const shadowAnchor=(p,profile)=>({x:Math.round(p.x/profile.step)*profile.step,z:Math.round(p.z/profile.step)*profile.step});
 export const caveShadowWeight=(x,z)=>1-.78*clayLight(x,z);
-const forbidden=/(?:water|foam|glint|splash|flame|smoke|resident|foreground|fade-|vault|ceiling|submerged|sky|horizon|understory|guardian|ripple|petal|marker)/i;
+const forbidden=/(?:water|foam|glint|splash|flame|smoke|resident|foreground|fade-|vault|ceiling|submerged|sky|horizon|understory|guardian|ripple|petal|marker|contact-shadow|distant|actor|(?:^|-)npc(?:-|$)|elder|wind-air|grass|herbs|shavings|stream|walking-sea|walking-lake|player-vessel|moored-boat|kite|banner-|sign-ruby)/i;
+const surfaceDecoration=/(?:^|[-_])(?:ground|floor|litter|gravel|margin|paddies|decal|shadow|footprint|road-surface|path-surface)(?:[-_]|$)/i;
+const solidName=/(?:carpentry|(?:^|-)building|cottage|house|shrine|torii|(?:^|-)gate(?:-|$)|fence|boundary|woodland|(?:^|-)woods|forest|(?:^|-)tree(?:-|$)|(?:^|-)rock(?:-|$)|stones|boulder|timber|well|workbench|(?:^|-)props|pier|landing|(?:^|-)bridge(?:-|$)|cache|dosojin|jizo|structure|monument)/i;
+const mats=o=>Array.isArray(o.material)?o.material:[o.material];
+function excluded(obj){
+ return obj.userData?.water||obj.userData?.staticShadowDisabled||obj.geometry?.attributes?.shoreInfo||mats(obj).some(m=>m?.userData?.waterFamily)||namesOf(obj).some(n=>forbidden.test(n));
+}
 const casters={
  field:/^(mainland-(?:woodland|rock)|foothill-(?:dense-forest|riparian|painterly-banks))/,
  lake:/^(lakeside-(?:carpentry|cottages|structures|grove|dense-forest)|shore-rocks|far-bank-two-petals|willow-|lakeside-willow)/,
@@ -29,16 +37,36 @@ export function shadowCasterRole(area,names){
  return Boolean(casters[area]&&!names.some(n=>forbidden.test(n))&&names.some(n=>casters[area].test(n)));
 }
 export function shadowReceiverRole(area,obj){
- if(!profiles[area]||obj.userData?.water||forbidden.test(obj.name))return false;
- if(area==='lake'||area==='field')return obj.userData?.surface===true;
+ if(!localShadowProfile(area)||excluded(obj))return false;
  if(area==='clay'&&/^(cave-solid-rock-|clay-rock-shelf-)/.test(obj.name))return true;
- return obj.name==='earth-broken-terrain'||obj.name==='earth-healed-terrain';
+ return obj.userData?.surface===true||obj.material?.name==='sawane-continuous-ground'||obj.name==='earth-broken-terrain'||obj.name==='earth-healed-terrain';
 }
-function bindPaintedGround(obj,light,uniforms,cave,actorCast=null){
- const m=obj.material;if(!m?.isMeshBasicMaterial)return;
+function commonCaster(area,obj){
+ if(excluded(obj)||!obj.geometry||obj.isSkinnedMesh||!mats(obj).every(m=>m&&m.visible!==false&&(!m.transparent||m.alphaTest>0)))return false;
+ const names=namesOf(obj);
+ if(shadowCasterRole(area,names))return true;
+ // Cave retains its authored lighting and ceiling exclusions.
+ if(area==='clay')return false;
+ for(let p=obj;p;p=p.parent)if(p.userData?.staticShadowCaster||p.userData?.natureCanopies||p.userData?.localFenceSegments)return true;
+ if(names.some(n=>surfaceDecoration.test(n)))return false;
+ if(solidName.test(names.join(' ')))return true;
+ // Default for unnamed authored solid scenery (including future map meshes).
+ // Ground is classified before this branch; alpha cards require a scenery tag.
+ const material=mats(obj);
+ if(!obj.geometry.attributes.color||!material.every(m=>m.vertexColors&&!m.transparent&&!m.map))return false;
+ obj.geometry.computeBoundingBox();
+ return obj.geometry.boundingBox.max.y-obj.geometry.boundingBox.min.y>.20;
+}
+function bindPaintedGround(obj,light,uniforms,cave,actorCast=null,materialCache){
+ const original=obj.material;if(!original?.isMeshBasicMaterial)return;
+ let m=materialCache.get(original);
+ if(!m){m=original.clone();m.onBeforeCompile=original.onBeforeCompile;m.customProgramCacheKey=original.customProgramCacheKey.bind(original);m.userData.sharedShadowReceiver=true;materialCache.set(original,m);materialCache.set(m,m);}
+ obj.material=m;
  // Sample the actual light view's packed depth map directly on the original
  // world-space terrain fragment. No separate terrain or screen-space overlay.
  if(cave){const p=obj.geometry.attributes.position,weights=new Float32Array(p.count),point=new T.Vector3();obj.updateWorldMatrix(true,false);for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i).applyMatrix4(obj.matrixWorld);weights[i]=caveShadowWeight(point.x,point.z);}obj.geometry.setAttribute('localCastWeight',new T.BufferAttribute(weights,1));}
+ if(!m.userData.shadowShaderBound){
+ m.userData.shadowShaderBound=true;
  const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.customProgramCacheKey=()=>key+':local-real-shadow-v1:'+Number(cave)+(actorCast?':actor-trial':'');
  m.onBeforeCompile=function(s,r){
@@ -68,12 +96,13 @@ float localCastAmount(){
 }
 `+s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight*=1.-${darkness};\n#include <opaque_fragment>`);
  };
+ m.needsUpdate=true;
+ }
  const before=obj.onBeforeRender;
  obj.onBeforeRender=function(...args){
   before.call(this,...args);const map=light.shadow.map;
   if(uniforms.localCastDepth.value!==map?.texture){uniforms.localCastDepth.value=map?.texture??null;uniforms.localCastReady.value=map?1:0;}
  };
- m.needsUpdate=true;
 }
 const namesOf=obj=>{const names=[];for(let p=obj;p;p=p.parent)if(p.name)names.push(p.name);return names;};
 // Returns a bounded shadow-map refresh function. The original caster meshes,
@@ -82,39 +111,52 @@ export function installLocalDirectionalShadows(scene,area,soft=false,actorTrial=
  const actorCast=area==='field'?actorTrial:null;
  const profile=localShadowProfile(area,soft);if(!profile)return null;
  const light=scene.children.find(n=>n.isDirectionalLight);if(!light)return null;
- const receivers=[],casters=[];scene.traverse(o=>{
-  if(!o.isMesh)return;
-  if(shadowReceiverRole(area,o)){receivers.push(o);return;}
-  if(shadowCasterRole(area,namesOf(o))&&o.material?.visible!==false&&(!o.material?.transparent||o.material.alphaTest>0))casters.push(o);
- });
- if(!receivers.length||!casters.length)return null;
  light.castShadow=true;light.shadow.autoUpdate=false;light.shadow.needsUpdate=true;light.shadow.mapSize.setScalar(profile.mapSize);
  const e=profile.extent;Object.assign(light.shadow.camera,{left:-e,right:e,top:e,bottom:-e,near:1,far:135});
  light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.00025;light.shadow.normalBias=.024;light.shadow.intensity=.78;light.shadow.radius=1;
  if(!light.target.parent)scene.add(light.target);
  const uniforms={localCastDepth:{value:null},localCastMatrix:{value:light.shadow.matrix},localCastTexel:{value:1/profile.mapSize},localCastStrength:{value:profile.strength},localCastReady:{value:0}};
- let actorReceivers=0;
- for(const o of receivers){
-  if(o.material?.isMeshBasicMaterial){bindPaintedGround(o,light,uniforms,area==='clay',actorCast);if(actorCast)actorReceivers++;}
-  else o.receiveShadow=true;
+ const receivers=new Set(),casters=new Set(),materialCache=new WeakMap(),boundReceivers=new WeakSet();
+ let last='',lastState='',updates=0,dirty=true;
+ const info={area,casters:0,receivers:0,actorReceivers:0,updates,mapSize:profile.mapSize,light};scene.userData.localDirectionalShadow=info;
+ const sync=()=>{info.casters=casters.size;info.receivers=receivers.size;info.actorReceivers=actorCast?[...receivers].filter(o=>o.material?.isMeshBasicMaterial).length:0;dirty=true;light.shadow.needsUpdate=true;};
+ function register(root){
+  let changed=false;
+  root.traverse(o=>{
+   if(!o.isMesh||receivers.has(o)||casters.has(o))return;
+   if(shadowReceiverRole(area,o)){
+    receivers.add(o);changed=true;
+    if(o.material?.isMeshBasicMaterial){if(!boundReceivers.has(o)){bindPaintedGround(o,light,uniforms,area==='clay',actorCast,materialCache);boundReceivers.add(o);}}
+    else o.receiveShadow=true;
+    return;
+   }
+   if(!commonCaster(area,o))return;
+   casters.add(o);changed=true;o.castShadow=true;
+   // Keep the accepted local self-shadow policy; new scenery projects onto
+   // terrain without an extra native shadow sample on every object surface.
+   o.receiveShadow=shadowCasterRole(area,namesOf(o))&&!o.material.isMeshBasicMaterial;
+   if(o.userData.canopyCameraFacing&&o.material.map){
+    const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:o.material.map,alphaTest:o.material.alphaTest,side:T.DoubleSide});
+    installCanopyFacing(m,o.userData.canopyCameraFacing);o.customDepthMaterial=m;
+   }
+  });
+  if(changed)sync();
  }
- for(const o of casters){
-  o.castShadow=true;o.receiveShadow=!o.material.isMeshBasicMaterial;
-  if(o.userData.canopyCameraFacing&&o.material.map){
-   const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:o.material.map,alphaTest:o.material.alphaTest,side:T.DoubleSide});
-   installCanopyFacing(m,o.userData.canopyCameraFacing);o.customDepthMaterial=m;
-  }
+ function unregister(root){
+  let changed=false;root.traverse(o=>{if(receivers.delete(o))changed=true;if(casters.delete(o)){changed=true;o.castShadow=false;if(o.customDepthMaterial){o.customDepthMaterial.dispose();o.customDepthMaterial=null;}}});
+  if(changed)sync();
  }
- let last='',lastState='',updates=0;const info={area,casters:casters.length,receivers:receivers.length,actorReceivers,updates,mapSize:profile.mapSize,light};scene.userData.localDirectionalShadow=info;
+ scene.userData.staticShadowRegistry={register,unregister};
+ register(scene);
  return (hero,state='')=>{
   if(!hero||!Number.isFinite(hero.x)||!Number.isFinite(hero.z))return;
   uniforms.localCastDepth.value=light.shadow.map?.texture??null;uniforms.localCastReady.value=light.shadow.map?1:0;
   const {x,z}=shadowAnchor(hero,profile),key=x+':'+z;
-  if(key===last&&state===lastState&&light.shadow.map)return;
+  if(!dirty&&key===last&&state===lastState&&light.shadow.map)return;
   // Before the first renderer pass, repeated game ticks must not change the
   // camera plane or native shadow target continuously.
-  if(key===last&&state===lastState&&light.shadow.needsUpdate)return;
-  last=key;lastState=state;
+  if(!dirty&&key===last&&state===lastState&&light.shadow.needsUpdate)return;
+  last=key;lastState=state;dirty=false;
   light.target.position.set(x,0,z);
   light.position.set(x+profile.direction[0]*60,profile.direction[1]*60,z+profile.direction[2]*60);
   light.target.updateMatrixWorld();light.shadow.needsUpdate=true;info.updates=++updates;

@@ -152,6 +152,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   let repairRows=null;
   if(hasLand){
    const landGeom=geom(pos,rgb,true),landMesh=new T.Mesh(landGeom,landMaterial);
+   landMesh.userData.surface=true;
    landMesh.userData.marineReef=samples.some(t=>t.reefFeature);
    landMesh.userData.outlineIslands=[...new Set(samples.map(t=>t.outlineIsland).filter(Boolean))];
    group.add(landMesh);
@@ -232,11 +233,11 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   if(!regional&&vista.x>=x0&&vista.x<x1&&vista.z>=z0&&vista.z<z1)appendWeatheredStone(g,{x:vista.x,z:vista.z-.58,y:floor({x:vista.x,z:vista.z-.58},stage),rx:.72,height:.48,rz:.45,color:0x8a8979});
   decorateChunk?.(group,{x0,z0,x1,z1,soft});
   if(g.p.length)group.add(mesh(g));
-  scene.add(group);const row={group,x:(x0+x1)/2,z:(z0+z1)/2,i,j,last:0,repairRows,clearance:createForegroundClearance(props,{soft})};chunks.set(key,row);if(repairProgress)applyRepair(row);return row;
+  scene.add(group);scene.userData.staticShadowRegistry?.register(group);const row={group,x:(x0+x1)/2,z:(z0+z1)/2,i,j,last:0,repairRows,clearance:createForegroundClearance(props,{soft})};chunks.set(key,row);if(repairProgress)applyRepair(row);return row;
  }
  // A chunk owns its tree materials and geometry, but shares terrain/sea/props
  // materials and atlas textures. Dispose owned GPU resources on eviction.
- function evict(o){wind?.release(o.group);scene.remove(o.group);const mats=new Set(),geoms=new Set();o.group.traverse(n=>{if(n.geometry)geoms.add(n.geometry);if(n.material&&!([landMaterial,waterMaterial,woodMat].includes(n.material)))mats.add(n.material);});for(const g of geoms)g.dispose();for(const m of mats)m.dispose();}
+ function evict(o){wind?.release(o.group);scene.userData.staticShadowRegistry?.unregister(o.group);scene.remove(o.group);const mats=new Set(),geoms=new Set();o.group.traverse(n=>{if(n.geometry)geoms.add(n.geometry);if(n.material&&!n.material.userData?.sharedShadowReceiver&&!([landMaterial,waterMaterial,woodMat].includes(n.material)))mats.add(n.material);});for(const g of geoms)g.dispose();for(const m of mats)m.dispose();}
  let updateKey='',tick=0;
  function update(p){
   tick++;farSea.position.x=p.x;farSea.position.z=p.z;
