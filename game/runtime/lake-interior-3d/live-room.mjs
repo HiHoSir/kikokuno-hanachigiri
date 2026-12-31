@@ -35,7 +35,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  const {room,bridge}=session;
  if((room==='gear'||room==='tea')&&bridge.readTrade&&bridge.commitTrade){
   const kind=room==='gear'?'gear':'item';
-  const title=kind==='gear'?(bridge.instanceId==='bridge-gear-shop'?'橋守の兵具屋':'鉄灯の兵具屋'):bridge.instanceId==='woodwork-goods'?'雫森の道具屋':['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'橋守の道具屋':bridge.restTea?'峠の茶屋':'茶店';
+  const title=bridge.serviceIdentity?.label??(kind==='gear'?(bridge.instanceId==='bridge-gear-shop'?'橋守の兵具屋':'鉄灯の兵具屋'):bridge.instanceId==='woodwork-goods'?'雫森の道具屋':['bridge-tool-shop','east-port-shop'].includes(bridge.instanceId)?'橋守の道具屋':bridge.restTea?'峠の茶屋':'茶店');
   return bindClassicShop(dialog,{title,read:()=>bridge.readTrade(kind),commit:request=>bridge.commitTrade(kind,request),equip:bridge.equipTrade,
    ...(bridge.restTea?{rest:bridge.restTea,restDescription:'お茶 '+WIND_TEA_PRICE+'両（体力を'+WIND_TEA_HP+'、技を'+WIND_TEA_MP+'回復）'}:{})},beforeOpen);
  }
@@ -59,7 +59,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   if(!state){confirm.disabled=true;return;}
   stats.textContent=`所持金 ${state.money}両　${PARAMETER_NAMES.hp} ${state.hp}/${state.maxHp}　${PARAMETER_NAMES.mp} ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
-   title.textContent=['bridge-tool-shop','east-port-shop','woodwork-goods'].includes(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘';
+   title.textContent=bridge.serviceIdentity?.name??(['bridge-tool-shop','east-port-shop','woodwork-goods'].includes(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘');
    details.textContent=`${state.itemName}　${state.price}両（最大体力の${state.itemRecovery}%回復、ふくろ ${state.items}）`;
    confirm.textContent='買う';
    confirm.disabled=state.money<state.price||state.items>=state.maxItems;
@@ -81,7 +81,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
     }
    }
   }else{
-   title.textContent='宿の仲居';
+   title.textContent=bridge.serviceIdentity?.name??'宿の仲居';
    if(state.money<bridge.price){
     details.textContent='お代が足りないようですね。賄いでよければお出ししましょう。体力と技が半分まで回復します。';
     confirm.textContent='賄いをいただく';confirm.disabled=!state.reliefAvailable;
@@ -130,6 +130,6 @@ function gearRoomService(dialog,bridge,beforeOpen){
    row.append(desc,button);list.append(row);
   }
  }
- return ()=>{if(dialog.open)return;beforeOpen();title.textContent='兵具屋の店主';details.textContent='旅の装備かい？　身を守る道具も揃えておくといいぞ。';result.textContent='';confirm.hidden=true;list.hidden=false;dialog.showModal();refresh();};
+ return ()=>{if(dialog.open)return;beforeOpen();title.textContent=bridge.serviceIdentity?.name??'兵具屋の店主';details.textContent='旅の装備かい？　身を守る道具も揃えておくといいぞ。';result.textContent='';confirm.hidden=true;list.hidden=false;dialog.showModal();refresh();};
 }
 

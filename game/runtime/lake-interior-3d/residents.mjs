@@ -2,8 +2,10 @@ import {registerNpcFacing,updateNpcFacing} from '../../npc-conversation.mjs?v=np
 import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=walkAssist1';
-import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=woodworkVillage1';
+import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=npcContext1';
 import {toWorld} from './plans.mjs?v=woodworkVillage1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=npcContext1';
+import {roomTemplateFor} from '../../room-entrances.mjs?v=woodworkVillage1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.
@@ -17,6 +19,9 @@ const CAST=Object.freeze(Object.fromEntries(Object.entries({
  inn:{id:'inn-traveller',x:226,z:318,yaw:1.2,r:.21,approach:{x:255,z:318},name:'宿の旅人',line:'湖の向こうまで行くつもりだったんだが、舟が出ないって聞いてな。水が戻るまで、ここで待つことにしたよ。'}
 }).map(([id,npc])=>[id,Object.freeze([Object.freeze({...npc,asset:WARDROBES[npc.id].asset,wardrobe:npc.id,approach:Object.freeze(npc.approach)})])])));
 const WIND_CAST=Object.freeze({
+ 'earth-tea':{id:'earth-tea-guest',name:'窯元の客',line:'今は粘土が届かなくて、器を焼けないんだ。ここで一息ついているよ。'},
+ 'earth-inn':{id:'earth-inn-guest',name:'器を買いに来た旅人',line:'土鈴の里の焼き物を買いに来たんだけど、窯の火が止まっているそうだ。'},
+ 'wind-road-tea':{id:'wind-indoor-guest',name:'茶屋の客',line:'街道を歩いてきたので、ここで一休みしているんだ。'},
  'woodwork-home-a':{id:'woodwork-home-daughter',name:'村の娘',line:'お父さんがお椀を彫るのを手伝っているの。'},
  'woodwork-home-b':{id:'woodwork-home-woman',name:'村人',line:'この座卓も昔、知り合いの木工職人に作ってもらったのよ。'},
  'woodwork-goods':{id:'woodwork-goods-customer',name:'旅の客',line:'森へ入るなら、薬草を用意しておかないとね。'},
@@ -37,10 +42,25 @@ const WIND_CAST=Object.freeze({
  'bridge-tool-shop':{id:'bridge-shop-customer',name:'旅の客',line:'橋を渡る前に道具をそろえておかないとね。'},
  'bridge-inn':{id:'bridge-inn-guest',name:'旅人',line:'風が静まるまで、ここで待つことにしたよ。'}
 });
-export const roomResidents=(id,travellerDeparted=false,zone='lake',instanceId=null)=>{
- if(instanceId&&Object.hasOwn(WIND_CAST,instanceId))return (CAST[id]??[]).map(n=>({...n,...WIND_CAST[instanceId],wardrobe:WIND_CAST[instanceId].id}));
- const cast=(CAST[id]??[]).filter(n=>!travellerDeparted||n.id!=='inn-traveller');
- return id==='tea'&&['world','windfield'].includes(zone)?cast.map(n=>({...n,id:'wind-indoor-guest',name:'茶屋の客',line:'ここで　ひとやすみ　しているんだ。'})):cast;
+// Template-only calls are explicitly the standalone room previews. The live
+// game supplies both zone and instance; unknown locations do not borrow cast.
+const zoneInstances=Object.freeze({
+ 'bridge-village':new Set(['bridge-keeper-home','bridge-home-a','bridge-home-b','bridge-tool-shop','bridge-inn']),
+ 'east-port':new Set(['east-port-home-a','east-port-home-b','east-port-home-c','east-port-home-d','east-port-home-e','east-port-home-f','east-port-boatwright','east-port-shop','east-port-inn']),
+ 'woodwork-village':new Set(['woodwork-home-a','woodwork-home-b','woodwork-goods','woodwork-inn','woodwork-shop','woodwork-timber'])
+});
+export const roomResidents=(id,travellerDeparted=false,zone='lake',instanceId=null,progress={})=>{
+ const base=CAST[id]??[];
+ if(instanceId!==null&&!['world','windfield'].includes(zone)&&roomTemplateFor(zone,instanceId)!==id)return [];
+ let cast=[];
+ if(zone==='lake'&&(instanceId===null||instanceId===id&&['tea','inn','home','cedar-home','plaster-home'].includes(id)))cast=base.filter(n=>!travellerDeparted||n.id!=='inn-traveller');
+ else if(zone==='earth'&&instanceId===id&&['tea','inn'].includes(id))cast=base.map(n=>({...n,...WIND_CAST['earth-'+id]}));
+ else if(zoneInstances[zone]?.has(instanceId)){
+  const variant=WIND_CAST[instanceId];
+  if(variant)cast=base.map(n=>({...n,...variant}));
+  else if(zone==='woodwork-village'&&((instanceId==='woodwork-shop'&&id==='woodwork-workshop')||(instanceId==='woodwork-timber'&&id==='woodwork-stock')))cast=base;
+ }else if(id==='tea'&&instanceId==='tea'&&['world','windfield'].includes(zone))cast=base.map(n=>({...n,...WIND_CAST['wind-road-tea']}));
+ return cast.map(n=>{const resident={...n,wardrobe:n.id,asset:WARDROBES[n.id].asset,baseLine:n.line};return {...resident,line:roomResidentLine(resident,progress)};});
 };
 
 const meters=(plan,a,b)=>Math.hypot(a.x-b.x,a.z-b.z)*plan.scale;
@@ -73,8 +93,8 @@ export function roomTarget(plan,p,residents,heading){
  if(best?.title==='受付'||best?.title==='注文台'||best?.title==='兵具の受付')best.label='話す';
  return best;
 }
-export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted=false,zone='lake',instanceId=null){
- const members=(await Promise.all(roomResidents(plan.id,travellerDeparted,zone,instanceId).map(async npc=>{
+export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted=false,zone='lake',instanceId=null,progress={}){
+ const members=(await Promise.all(roomResidents(plan.id,travellerDeparted,zone,instanceId,progress).map(async npc=>{
   try{
    const {geometry,texture}=await loadLakeResidentModel(npc);
    const actor=fitWardrobe(celActor(geometry,3,false,null,texture),geometry,npc.wardrobe),shadow=makeShadow();

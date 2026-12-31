@@ -3,6 +3,9 @@ import {HAIR_MASKS} from './hair-masks.mjs?v=lakeUniqueCast1';
 import {addTravellerKit} from './traveller-kit.mjs?v=lakeUniqueCast1';
 // Resident wardrobes: dye existing garment colors, preserving painted features and skin.
 export const WARDROBES=Object.freeze({
+ 'earth-tea-guest':{asset:'dyer-rust',shirt:[150,88,72],dye:[126,91,71],pants:[63,44,35],trousers:[98,103,119],hair:[93,84,69]},
+ 'earth-inn-guest':{asset:'fisher-indigo',shirt:[72,87,121],dye:[87,128,99],pants:[98,86,76],trousers:[124,103,83],hair:[82,76,62]},
+ 'wind-indoor-guest':{asset:'dyer-rust',shirt:[150,88,72],dye:[111,114,137],pants:[63,44,35],trousers:[89,80,59],hair:[66,51,47]},
  'woodwork-home-daughter':{asset:'errand-girl',shirt:[196,142,82],dye:[113,147,85],pants:[68,57,48],trousers:[79,83,70],hair:[68,56,39]},
  'woodwork-home-woman':{asset:'dyer-rust',shirt:[150,88,72],dye:[118,98,134],pants:[63,44,35],trousers:[80,72,84],hair:[87,77,62]},
  'woodwork-goods-customer':{asset:'dyer-rust',shirt:[150,88,72],dye:[153,118,75],pants:[63,44,35],trousers:[88,74,62],hair:[59,50,35]},
