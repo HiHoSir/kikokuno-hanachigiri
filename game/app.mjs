@@ -170,6 +170,7 @@ const {params:launchParams,qaEntry}=launchMode(location.search,document.document
 // not allocate a second shadow target or run a diagnostics sampler.
 const performanceEnabled=launchParams.get('perf')==='1';
 const actorShadowEnabled=launchParams.get('actorShadow')==='1';
+const terrainShadowTrial=launchParams.get('terrainShadow')==='1';
 let actorShadowRequested=actorShadowEnabled;
 const actorShadowTrial=actorShadowEnabled&&!renderer.isSoftware?createActorDirectionalShadow(localShadowProfile('field')):null;
 if(actorShadowTrial)actorShadowTrial.shader={vertex:actorShadowVertexGLSL,assign:actorShadowVertexAssignGLSL,fragment:actorShadowFragmentGLSL};
@@ -271,7 +272,7 @@ function sceneFor(area,style){
   bindDaylightWater(world);
   if(cameraFacingTrees&&!soft)world.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});
   if(area!=='windfield'&&area!=='bridge-village'&&area!=='east-port'&&area!=='woodwork-village'&&!forestLocalZone(area)&&world.userData.sawaneRegional)finishRegionalGround(world,area);
-  region.localCastShadow=installLocalDirectionalShadows(world,area,soft,area==='field'?actorShadowTrial:null);
+  region.localCastShadow=installLocalDirectionalShadows(world,area,soft,area==='field'?actorShadowTrial:null,{terrain:terrainShadowTrial});
   const foliage=[];
   world.traverse(o=>{if(o.userData.updateOccludingCanopy)foliage.push(o.userData.updateOccludingCanopy);});
   if(foliage.length)world.userData.regionalFoliageFocus=foliage;
@@ -2195,7 +2196,7 @@ function frame(now){
   else actorShadowTrial.uniforms.actorCastReady.value=0;
   if(frameProbe)game.dataset.actorShadow=JSON.stringify({...actorShadowTrial.info,ready:!!actorShadowTrial.uniforms.actorCastReady.value});
  }
- if(frameProbe){const q=scene.userData.localDirectionalShadow;game.dataset.localShadow=q?JSON.stringify({area:q.area,casters:q.casters,receivers:q.receivers,updates:q.updates,map:!!q.light.shadow.map,matrixValid:q.light.shadow.matrix.elements.every(Number.isFinite),mapSize:q.mapSize}):'off';}
+ if(frameProbe){const q=scene.userData.localDirectionalShadow;game.dataset.localShadow=q?JSON.stringify({area:q.area,casters:q.casters,receivers:q.receivers,terrainSources:q.terrainSources,terrainMask:q.terrainMask,updates:q.updates,map:!!q.light.shadow.map,matrixValid:q.light.shadow.matrix.elements.every(Number.isFinite),mapSize:q.mapSize}):'off';}
  const windAmbience=zone==='world'&&inWindRegion(hero);
  sound.update(windAmbience?toWindAtlas(listen):listen,viewYaw,opened,sceneClock,windAmbience?'windfield':zone,skirmish ? .18:1);
  const s=teaAction||connection||skirmish||voyage||earthEmergence||earthSceneFade||earthCutaway?null:actionTarget();

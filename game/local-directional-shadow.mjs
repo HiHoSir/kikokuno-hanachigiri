@@ -2,6 +2,7 @@ import * as T from './assets/three.mjs';
 import {initialYaw} from './view.mjs?v=walkAssist1';
 import {clayLight} from './clay-layout.mjs';
 import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
+import {createTerrainHorizon,terrainHorizonGLSL} from './terrain-horizon-shadow.mjs?v=terrainHorizon1';
 
 // Static camera-side projected shadows on outdoor scenery. Local scenes use
 // the established map; broad fields use the same bounded pass at lower density.
@@ -64,7 +65,7 @@ function commonCaster(area,obj){
  const bounds=obj.geometry.boundingBox.clone().applyMatrix4(obj.matrixWorld);
  return bounds.max.y-bounds.min.y>.20;
 }
-function bindPaintedGround(obj,light,uniforms,cave,actorCast=null,materialCache){
+function bindPaintedGround(obj,light,uniforms,cave,actorCast=null,materialCache,horizon=null){
  const original=obj.material;if(!original?.isMeshBasicMaterial)return;
  let m=materialCache.get(original);
  if(!m){m=original.clone();m.onBeforeCompile=original.onBeforeCompile;m.customProgramCacheKey=original.customProgramCacheKey.bind(original);m.userData.sharedShadowReceiver=true;materialCache.set(original,m);materialCache.set(m,m);}
@@ -75,18 +76,21 @@ function bindPaintedGround(obj,light,uniforms,cave,actorCast=null,materialCache)
  if(!m.userData.shadowShaderBound){
  m.userData.shadowShaderBound=true;
  const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
- m.customProgramCacheKey=()=>key+':local-real-shadow-v1:'+Number(cave)+(actorCast?':actor-trial':'');
+ m.customProgramCacheKey=()=>key+':local-real-shadow-v1:'+Number(cave)+(actorCast?':actor-trial':'')+(horizon?':terrain-horizon':'');
  m.onBeforeCompile=function(s,r){
   previous.call(this,s,r);Object.assign(s.uniforms,uniforms);
   if(actorCast)Object.assign(s.uniforms,actorCast.uniforms);
-  s.vertexShader='uniform mat4 localCastMatrix; varying vec4 vLocalCast;\n'+(actorCast?actorCast.shader.vertex+'\n':'')+(cave?'attribute float localCastWeight; varying float vLocalCastWeight;\n':'')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvLocalCast=localCastMatrix*modelMatrix*vec4(transformed,1.0);'+(cave?'vLocalCastWeight=localCastWeight;':'')+(actorCast?'\n'+actorCast.shader.assign:''));
+  if(horizon)Object.assign(s.uniforms,horizon.uniforms);
+  s.vertexShader=(horizon?'varying vec2 vTerrainShadowWorld;\n':'')+'uniform mat4 localCastMatrix; varying vec4 vLocalCast;\n'+(actorCast?actorCast.shader.vertex+'\n':'')+(cave?'attribute float localCastWeight; varying float vLocalCastWeight;\n':'')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvLocalCast=localCastMatrix*modelMatrix*vec4(transformed,1.0);'+(cave?'vLocalCastWeight=localCastWeight;':'')+(actorCast?'\n'+actorCast.shader.assign:'')+(horizon?'\nvTerrainShadowWorld=(modelMatrix*vec4(transformed,1.)).xz;':''));
   const staticDark='localCastAmount()*localCastStrength'+(cave?'*vLocalCastWeight':'');
-  const darkness=actorCast?'max('+staticDark+',actorCastAmount()*actorCastStrength)':staticDark;
+  const objectDarkness=actorCast?'max('+staticDark+',actorCastAmount()*actorCastStrength)':staticDark;
+  const darkness=horizon?'max('+objectDarkness+',terrainHorizonAmount())':objectDarkness;
   s.fragmentShader=`uniform sampler2D localCastDepth;
 uniform float localCastTexel,localCastStrength,localCastReady;
 varying vec4 vLocalCast;
 ${cave?'varying float vLocalCastWeight;':''}
 ${actorCast?actorCast.shader.fragment:''}
+${horizon?terrainHorizonGLSL:''}
 float localCastCompare(vec2 uv,float z){
  vec4 d=texture2D(localCastDepth,uv);
  float depth=dot(d,vec4(255./256.,255./65536.,255./16777216.,1./16777216.));
@@ -111,10 +115,25 @@ float localCastAmount(){
   if(uniforms.localCastDepth.value!==map?.texture){uniforms.localCastDepth.value=map?.texture??null;uniforms.localCastReady.value=map?1:0;}
  };
 }
+function bindNativeHorizon(obj,horizon,materialCache){
+ const original=obj.material;if(!original||Array.isArray(original))return;
+ let m=materialCache.get(original);
+ if(!m){m=original.clone();m.onBeforeCompile=original.onBeforeCompile;m.customProgramCacheKey=original.customProgramCacheKey.bind(original);materialCache.set(original,m);materialCache.set(m,m);}
+ obj.material=m;
+ if(m.userData.terrainHorizonBound)return;
+ m.userData.terrainHorizonBound=true;
+ const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.customProgramCacheKey=()=>key+':terrain-horizon';
+ m.onBeforeCompile=function(s,r){
+  previous.call(this,s,r);Object.assign(s.uniforms,horizon.uniforms);
+  s.vertexShader='varying vec2 vTerrainShadowWorld;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvTerrainShadowWorld=(modelMatrix*vec4(transformed,1.)).xz;');
+  s.fragmentShader=terrainHorizonGLSL+s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=1.-terrainHorizonAmount();\n#include <opaque_fragment>');
+ };m.needsUpdate=true;
+}
 const namesOf=obj=>{const names=[];for(let p=obj;p;p=p.parent)if(p.name)names.push(p.name);return names;};
 // Returns a bounded shadow-map refresh function. The original caster meshes,
 // material alpha tests and poses are used by Three's existing shadow pass.
-export function installLocalDirectionalShadows(scene,area,soft=false,actorTrial=null){
+export function installLocalDirectionalShadows(scene,area,soft=false,actorTrial=null,options={}){
  const actorCast=area==='field'?actorTrial:null;
  const profile=localShadowProfile(area,soft);if(!profile)return null;
  const light=scene.children.find(n=>n.isDirectionalLight);if(!light)return null;
@@ -123,18 +142,20 @@ export function installLocalDirectionalShadows(scene,area,soft=false,actorTrial=
  light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.00025;light.shadow.normalBias=.024;light.shadow.intensity=.78;light.shadow.radius=1;
  if(!light.target.parent)scene.add(light.target);
  const uniforms={localCastDepth:{value:null},localCastMatrix:{value:light.shadow.matrix},localCastTexel:{value:1/profile.mapSize},localCastStrength:{value:profile.strength},localCastReady:{value:0}};
- const receivers=new Set(),casters=new Set(),materialCache=new WeakMap(),boundReceivers=new WeakSet();
+ const receivers=new Set(),casters=new Set(),terrainSources=new Set(),materialCache=new WeakMap(),boundReceivers=new WeakSet();
+ const horizon=options.terrain&&area!=='clay'?createTerrainHorizon(profile):null;
  let last='',lastState='',updates=0,dirty=true;
- const info={area,casters:0,receivers:0,actorReceivers:0,updates,mapSize:profile.mapSize,light};scene.userData.localDirectionalShadow=info;
- const sync=()=>{info.casters=casters.size;info.receivers=receivers.size;info.actorReceivers=actorCast?[...receivers].filter(o=>o.material?.isMeshBasicMaterial).length:0;dirty=true;light.shadow.needsUpdate=true;};
+ const info={area,casters:0,receivers:0,terrainSources:0,terrainMask:null,actorReceivers:0,updates,mapSize:profile.mapSize,light};scene.userData.localDirectionalShadow=info;
+ const sync=()=>{info.casters=casters.size;info.receivers=receivers.size;info.terrainSources=terrainSources.size;horizon?.invalidate();info.actorReceivers=actorCast?[...receivers].filter(o=>o.material?.isMeshBasicMaterial).length:0;dirty=true;light.shadow.needsUpdate=true;};
  function register(root){
   let changed=false;
   root.traverse(o=>{
    if(!o.isMesh||receivers.has(o)||casters.has(o))return;
    if(shadowReceiverRole(area,o)){
     receivers.add(o);changed=true;
-    if(o.material?.isMeshBasicMaterial){if(!boundReceivers.has(o)){bindPaintedGround(o,light,uniforms,area==='clay',actorCast,materialCache);boundReceivers.add(o);}}
-    else o.receiveShadow=true;
+    if(o.material?.isMeshBasicMaterial){if(!boundReceivers.has(o)){bindPaintedGround(o,light,uniforms,area==='clay',actorCast,materialCache,horizon);boundReceivers.add(o);}}
+    else{ o.receiveShadow=true;if(horizon)bindNativeHorizon(o,horizon,materialCache);}
+    if(horizon&&o.userData?.surface===true)terrainSources.add(o);
     return;
    }
    if(!commonCaster(area,o))return;
@@ -150,7 +171,7 @@ export function installLocalDirectionalShadows(scene,area,soft=false,actorTrial=
   if(changed)sync();
  }
  function unregister(root){
-  let changed=false;root.traverse(o=>{if(receivers.delete(o))changed=true;if(casters.delete(o)){changed=true;o.castShadow=false;if(o.customDepthMaterial){o.customDepthMaterial.dispose();o.customDepthMaterial=null;}}});
+  let changed=false;root.traverse(o=>{if(receivers.delete(o))changed=true;if(terrainSources.delete(o))changed=true;if(casters.delete(o)){changed=true;o.castShadow=false;if(o.customDepthMaterial){o.customDepthMaterial.dispose();o.customDepthMaterial=null;}}});
   if(changed)sync();
  }
  scene.userData.staticShadowRegistry={register,unregister};
@@ -164,6 +185,7 @@ export function installLocalDirectionalShadows(scene,area,soft=false,actorTrial=
   // camera plane or native shadow target continuously.
   if(!dirty&&key===last&&state===lastState&&light.shadow.needsUpdate)return;
   last=key;lastState=state;dirty=false;
+  if(horizon&&terrainSources.size){horizon.refresh(terrainSources,{x,z},state);info.terrainMask=horizon.stats();}
   light.target.position.set(x,0,z);
   light.position.set(x+profile.direction[0]*60,profile.direction[1]*60,z+profile.direction[2]*60);
   light.target.updateMatrixWorld();light.shadow.needsUpdate=true;info.updates=++updates;
