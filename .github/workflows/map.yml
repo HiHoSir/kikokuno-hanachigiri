@@ -269,6 +269,7 @@ jobs:
         run: |
           python3 -m http.server 8899 --directory dist > /tmp/shadow-server.log 2>&1 &
           node tools/static-scene-shadow-browser-smoke.mjs
+          node tools/east-port-geography-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EAST_PORT} from '../../game/east-port-layout.mjs';
-import {windFloor,windTerrain,eastPortWalkable,walkEastPort,WIND_SHRINE} from '../../game/wind-field-model.mjs';
+import {eastPortFloor as windFloor,eastPortLocalTerrain as windTerrain,eastPortWalkable,walkEastPort,WIND_SHRINE} from '../../game/wind-field-model.mjs';
 test('wind shrine has a clearly walkable frontage from the village street, not a hidden gap',()=>{
  for(const x of [222.75,223.35,224.05])for(let z=44.9;z<=53.5;z+=.15){
   assert.ok(eastPortWalkable(x,z,.23),`approach blocked at ${x},${z.toFixed(2)}`);
@@ -27,7 +27,7 @@ test('shrine grounds are level, solid land and steps match the actual floor',()=
 });
 import * as T from '../../game/assets/three.mjs';
 import {EAST_PORT_SHRINE as S,EAST_PORT_SHRINE_STEPS as steps} from '../../game/east-port-layout.mjs';
-import {windGroundFloor} from '../../game/wind-field-model.mjs';
+import {eastPortGroundFloor as windGroundFloor} from '../../game/wind-field-model.mjs';
 import {mountEastPortShrine} from '../../game/east-port-shrine-scene.mjs';
 test('dedicated shrine geometry has solid terrace and each real stone tread agrees with the actor floor',()=>{
  const scene=new T.Scene(),stage=mountEastPortShrine(scene,{ground:windGroundFloor});scene.updateMatrixWorld(true);

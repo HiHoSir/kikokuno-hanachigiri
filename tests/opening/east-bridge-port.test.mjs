@@ -20,7 +20,7 @@ test('port is a compact field symbol with independent directed entrance and real
  assert.ok(W.windWalkable(back.x,back.z));
  for(const offset of [-.75,0,.75]){const a={x:field.x-.35,z:field.z+offset},b={x:field.x+.20,z:field.z+offset};assert.ok(W.windWalkable(b.x,b.z));assert.equal(walkingTransition('world',W.toContinuousWorld(a),W.toContinuousWorld(b),progress)?.map,'east-port');}
 });
-test('all distinct building doors are walkable and grounded, harbor is walkable only in the field',()=>{
+test('all distinct building doors are walkable and grounded, field harbor is geographically distinct from local inland coordinates',()=>{
  for(const p of L.EAST_PORT.plots){
   const d=roomExteriorPoint('east-port',p.id);
   assert.ok(d,p.id);assert.ok(W.eastPortWalkable(d.x,d.z),p.id);
@@ -28,11 +28,11 @@ test('all distinct building doors are walkable and grounded, harbor is walkable 
   assert.ok(roomTemplateFor('east-port',p.id));
   assert.ok(!roomExteriorPoint('world',p.id));
   for(const q of L.EAST_PORT.plots)if(q!==p)assert.ok(Math.abs(p.x-q.x)>(p.w+q.w)/2+.55||Math.abs(p.z-q.z)>(p.d+q.d)/2+.55,p.id+' '+q.id);
-  const top=Math.max(...[-1,1].flatMap(x=>[-1,1].map(z=>W.windFloor({x:p.x+x*p.w/2,z:p.z+z*p.d/2}))));
-  assert.ok(top-W.windFloor(d)<.65,p.id+' tall foundation');
+  const top=Math.max(...[-1,1].flatMap(x=>[-1,1].map(z=>W.eastPortFloor({x:p.x+x*p.w/2,z:p.z+z*p.d/2}))));
+  assert.ok(top-W.eastPortFloor(d)<.65,p.id+' tall foundation');
  }
  const p={x:W.WIND_PIER.b.x-.3,z:W.WIND_PIER.b.z};
- assert.ok(W.windWalkable(p.x,p.z));assert.ok(!W.eastPortWalkable(p.x,p.z));
+ assert.ok(W.windWalkable(p.x,p.z));assert.equal(W.eastPortLocalTerrain(p.x,p.z).kind,'land');assert.notDeepEqual(W.eastPortFieldPoint(p),p);
 });
 import {loadSuspend,loadRecord,writeSuspend,writeRecord,canRecordAt} from '../../game/suspend.mjs';
 import {innCheckpoint,EAST_PORT_INN} from '../../game/inn-checkpoint.mjs';
@@ -43,7 +43,7 @@ test('all doors and the east exit are reachable from the new entrance',()=>{
  const g=.25,nearest=p=>[Math.round(p.x/g),Math.round(p.z/g)],start=nearest(L.EAST_PORT_GATE.inside),todo=[start],seen=new Set([start.join(',')]);
  for(let i=0;i<todo.length;i++){const [x,z]=todo[i];for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
  const next=[x+u,z+v],k=next.join(','),p={x:next[0]*g,z:next[1]*g};
- if(seen.has(k)||!W.eastPortWalkable(p.x,p.z)||Math.abs(W.windFloor(p)-W.windFloor({x:x*g,z:z*g}))>.4)continue;seen.add(k);todo.push(next);
+ if(seen.has(k)||!W.eastPortWalkable(p.x,p.z)||Math.abs(W.eastPortFloor(p)-W.eastPortFloor({x:x*g,z:z*g}))>.4)continue;seen.add(k);todo.push(next);
  }}
  assert.ok(seen.size*g*g>350);
  for(const p of [...L.EAST_PORT.plots.map(p=>p.door),L.EAST_PORT_HARBOR_GATE.exit])assert.ok(seen.has(nearest(p).join(',')),JSON.stringify(p));
@@ -95,7 +95,7 @@ import {lakeCarpentry} from '../../game/architecture.mjs';
 import {meshData,geometryFor} from '../../game/ink-props.mjs';
 import {localExplorationPose,portraitCenterShift,applyWalkingLens} from '../../game/walking-camera.mjs';
 test('the actual common camera can see every door from its own approach, without another house in front',()=>{
- const floor=(x,z)=>W.windFloor({x,z});
+ const floor=(x,z)=>W.eastPortFloor({x,z});
  const meshes=L.EAST_PORT.plots.map(p=>{
   const g=meshData(),high=Math.max(floor(p.x,p.z),...[-1,1].flatMap(i=>[-1,1].map(j=>floor(p.x+i*p.w/2,p.z+j*p.d/2))));
   const y=Math.max(floor(p.x,p.z),high-.14)+.055;

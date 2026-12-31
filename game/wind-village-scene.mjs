@@ -12,7 +12,7 @@ import {roomTemplateFor} from './room-entrances.mjs?v=woodworkVillage1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {placeShopSigns} from './shop-signs.mjs?v=forestDungeon1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
-import {windFloor,windTerrain} from './wind-field-model.mjs?v=forestDungeon1';
+import {windFloor,windTerrain,eastPortFloor,eastPortLocalTerrain} from './wind-field-model.mjs?v=eastPortCoast1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
@@ -26,12 +26,12 @@ function box(g,x,y,z,w,h,d,c){
  const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c0=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],D=[c0[0],y+h,c0[2]],E=[e[0],y+h,e[2]];
  for(const [n,m,k,l,f] of [[A,E,D,B,1.07],[a,b,B,A,.77],[b,c0,D,B,.90],[c0,e,E,D,.97],[e,a,A,E,.85]])quad(g,n,m,k,l,color(c).multiplyScalar(f));
 }
-const floor=(x,z)=>windFloor({x,z});
+const fieldFloor=(x,z)=>windFloor({x,z});
 export function settlementCarpentryProfile(layout,b){
  const template=roomTemplateFor(layout.id,b.id)??b.kind;
  return template==='home'?'fisher':template;
 }
-function house(parent,b,index,layout){
+function house(parent,b,index,layout,floor=fieldFloor){
  const g=meshData(),base=floor(b.x,b.z);
  let low=base,high=base;
  for(const sx of [-1,1])for(const sz of [-1,1]){const y=floor(b.x+sx*b.w/2,b.z+sz*b.d/2);low=Math.min(low,y);high=Math.max(high,y);}
@@ -51,7 +51,7 @@ function house(parent,b,index,layout){
 }
 // Small reusable settlement dressing: rope bundles and baskets against
 // buildings; living paper pinwheels stand beside the child in the plaza.
-function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridgeVillagePathDistance,blocks=bridgeVillageBlocks,soft=false,roofWheels=[]){
+function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridgeVillagePathDistance,blocks=bridgeVillageBlocks,soft=false,roofWheels=[],floor=fieldFloor,terrain=windTerrain){
  const g=meshData(),patches=[],viewClear=frontagePlantClearance(layout.plots,floor);
  for(const [i,b] of layout.plots.entries()){
   const left=b.x-b.w/2+.36,front=b.z+b.d/2+.05,y=floor(left,front);
@@ -74,7 +74,7 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
   const beds=[[b.x-b.w/2-.35,b.z-.45],[b.x+b.w/2+.45,b.z-.35],[b.x-b.w/2-.5,b.z+b.d/2+.44]];
   for(const [j,[x,z]] of beds.entries())for(let k=0;k<6;k++){
    const a=k*2.399+i*1.61+j,r=.18+.48*Math.sqrt((k+.5)/6),X=x+r*Math.cos(a),Z=z+r*Math.sin(a);
-   if(!viewClear(X,Z)||windTerrain(X,Z).shore<.75||pathDistance({x:X,z:Z})<.88||blocks({x:X,z:Z},.22))continue;
+   if(!viewClear(X,Z)||terrain(X,Z).shore<.75||pathDistance({x:X,z:Z})<.88||blocks({x:X,z:Z},.22))continue;
    patches.push({x:X,z:Z,y:floor(X,Z)-.018,h:.25+.28*Math.sin(a*.7)**2,kind:['fern','sorrel','susuki','shrub'][k%4],seed:a});
   }
  }
@@ -84,9 +84,9 @@ function dressVillage(parent,scene,wind,layout=BRIDGE_VILLAGE,pathDistance=bridg
  return wheels.update;
 }
 export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null,layout=BRIDGE_VILLAGE,residents=BRIDGE_VILLAGE_PEOPLE}={}){
- const east=layout===EAST_PORT;
+ const east=layout===EAST_PORT,floor=east?(x,z)=>eastPortFloor({x,z}):fieldFloor,terrain=east?eastPortLocalTerrain:windTerrain;
  const root=new T.Group();root.name=layout.id;root.position.set(ox,0,oz);scene.add(root);
- const rows=layout.plots.map((p,i)=>house(root,p,i,layout)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks,soft,rows.map(r=>r.roofWheel).filter(Boolean));root.updateMatrixWorld(true);
+ const rows=layout.plots.map((p,i)=>house(root,p,i,layout,floor)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks,soft,rows.map(r=>r.roofWheel).filter(Boolean),floor,terrain);root.updateMatrixWorld(true);
  const people=residents.map(n=>({n,requested:false,actor:null}));
  const positions=new Map(residents.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}]));
  const load=member=>{

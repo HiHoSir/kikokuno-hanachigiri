@@ -38,7 +38,7 @@ test('every local fenced land boundary is visible and solid, while existing gate
 });
 
 test('east-port natural beach can be explored to dry shore, but water and boat departure remain unchanged',async()=>{
- const {windTerrain}=await import('../../game/wind-field-model.mjs');
+ const {eastPortLocalTerrain:windTerrain}=await import('../../game/wind-field-model.mjs');
  const {WIND_PIER}=await import('../../game/wind-field-model.mjs');
  const {EAST_PORT_GATE}=await import('../../game/east-port-layout.mjs');
  for(const soft of [true,false]){

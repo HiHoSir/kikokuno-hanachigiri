@@ -61,7 +61,24 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   assert.equal(await status('hp'),(20+8+Math.floor(w.spellPower*.5))+' / '+h.hp);assert.equal(await status('mp'),'10 / '+h.mp);
   await select('shirotae');assert.equal(await status('mp'),'10 / '+w.mp);assert.equal(await status('hp'),'10 / '+w.hp);
   await back();await choose('magic');await magic('hizuki');await cast('heroCast','shirotae');await back();
-  await choose('items');await panel.locator('[data-inventory-tab=bag]').tap();
+  await choose('items');
+  assert.equal(await panel.locator('[data-inventory-key]').isVisible(),false);
+  assert.equal(await panel.locator('.inventory-actions').isVisible(),true);
+  await panel.locator('[data-inventory-tab=key]').tap();
+  assert.equal(await panel.locator('[data-inventory-key]').isVisible(),true);
+  assert.equal(await panel.locator('[data-inventory-normal]').isVisible(),false);
+  assert.equal(await panel.locator('.inventory-actions').isVisible(),false);
+  const keys=panel.locator('[data-bond-instruments] > li');
+  assert.equal(await keys.count(),2); // water harp and earth bell, no normal rows
+  assert.equal(await panel.locator('[data-inventory-key] button').count(),0);
+  await page.screenshot({path:'test-results/'+name+'-key-items-landscape.png'});
+  await page.setViewportSize({width:393,height:852});
+  assert.equal(await panel.locator('[data-inventory-tab=key]').getAttribute('aria-pressed'),'true');
+  await page.screenshot({path:'test-results/'+name+'-key-items-portrait.png'});
+  await page.setViewportSize({width:852,height:393});
+  await panel.locator('[data-inventory-tab=bag]').tap();
+  assert.equal(await panel.locator('[data-inventory-key]').isVisible(),false);
+  assert.equal(await panel.locator('.inventory-actions').isVisible(),true);
   await panel.locator('[data-item-id=herb]').tap();await panel.locator('[data-inventory-transfer]').tap();await panel.locator('[data-inventory-destination=shirotae]').tap();
   await panel.locator('[data-inventory-tab=shirotae]').tap();await panel.locator('[data-item-id=herb]').tap();await panel.locator('[data-inventory-use]').tap();await panel.locator('[data-inventory-destination=shirotae]').tap();
   assert.equal(await panel.locator('[data-item-id=herb]').count(),0);

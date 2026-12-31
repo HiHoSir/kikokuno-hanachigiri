@@ -5,7 +5,7 @@
 // move. No new texture, shader, shadow, screen effect or terrain change.
 import * as T from './assets/three.mjs';
 import {COASTAL_WIND_DIR} from './coastal-wind.mjs?v=windWeather1';
-import {WIND_ROADS,WIND_STOPS,WIND_TREE_SPACING,windTerrain,windFloor,windWalkable,windBridgeAt,windPierAt,windTreeSite} from './wind-field-model.mjs?v=forestDungeon1';
+import {WIND_ROADS,WIND_STOPS,WIND_TREE_SPACING,windTerrain,windFloor,windWalkable,windBridgeAt,windPierAt,windTreeSite} from './wind-field-model.mjs?v=eastPortCoast1';
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -20,43 +20,44 @@ const STEP=.26, DUST_HALF=.20;
 const GROUND_TINTS=[new T.Color(0xd4bda0),new T.Color(0xe3cba7),new T.Color(0xc6ae89)];
 const LEAF_TINTS=[new T.Color(0xb79750),new T.Color(0x8f854c),new T.Color(0x9e743d),new T.Color(0x89934e)];
 const insideWind=t=>t.kind==='land'&&AIR_REGIONS.has(t.region);
-function terrainSlope(x,z){
+const defaultAirModel={terrain:windTerrain,floor:windFloor,walkable:windWalkable,treeSite:windTreeSite,routes:[...WIND_ROADS,...WIND_STOPS.map(s=>s.path)],bridgeAt:windBridgeAt,pierAt:windPierAt};
+function terrainSlope(x,z,model){
  const s=.33;
- return Math.hypot((windTerrain(x+s,z).y-windTerrain(x-s,z).y)/(2*s),
-  (windTerrain(x,z+s).y-windTerrain(x,z-s).y)/(2*s));
+ return Math.hypot((model.terrain(x+s,z).y-model.terrain(x-s,z).y)/(2*s),
+  (model.terrain(x,z+s).y-model.terrain(x,z-s).y)/(2*s));
 }
 // Actual surface semantics. Path widths and collision come from the same
 // field model; steep exposed slopes, pier/bridge, wet shores, western land
 // and any structure footprint can never be chosen as a particle origin.
-export function windAirPointEligible(kind,p){
+export function windAirPointEligible(kind,p,model=defaultAirModel){
  const {x,z}=p;if(!Number.isFinite(x)||!Number.isFinite(z)||x<151.5)return false;
- const t=windTerrain(x,z);
- if(!insideWind(t)||t.shore<1.30||windBridgeAt(p,-.24)||windPierAt(p,-.24))return false;
+ const t=model.terrain(x,z);
+ if(!insideWind(t)||t.shore<1.30||model.bridgeAt(p,-.24)||model.pierAt(p,-.24))return false;
  if(kind==='dust'&&(t.road>1.30||t.forest>.25))return false;
- if(terrainSlope(x,z)>(kind==='dust'?.57:.72))return false;
- return windWalkable(x,z,kind==='dust'?.10:.15);
+ if(terrainSlope(x,z,model)>(kind==='dust'?.57:.72))return false;
+ return model.walkable(x,z,kind==='dust'?.10:.15);
 }
-function crossFloor(x,z,d){
- const p={x:x+sx*d,z:z+sz*d};return windFloor(p);
+function crossFloor(x,z,d,model){
+ const p={x:x+sx*d,z:z+sz*d};return model.floor(p);
 }
 // Each path has a monotonically downwind component, bounded irregular
 // crosswind motion and certified dry ground on both sides of the dust
 // strip. Sampled heights use the real triangle interpolation (windFloor).
-export function windAirPath(kind,origin,seed=0){
+export function windAirPath(kind,origin,seed=0,model=defaultAirModel){
  const dust=kind==='dust',step=dust?STEP:.34,max=dust?lerp(2.1,3.35,hash(seed,1)):lerp(3.6,5.7,hash(seed,2));
  const points=[];
  let last=null,total=0;
  for(let d=0;d<=max+.001;d+=step){
   const side=(Math.sin(d*(dust?1.6:1.9)+seed)-Math.sin(seed))*(dust?.075:.17);
   const p={x:origin.x+ux*d+sx*side,z:origin.z+uz*d+sz*side};
-  if(!windAirPointEligible(kind,p))break;
-  if(dust&&[-DUST_HALF,DUST_HALF].some(w=>!windAirPointEligible(kind,{x:p.x+sx*w,z:p.z+sz*w})))break;
-  const y=windFloor(p);
+  if(!windAirPointEligible(kind,p,model))break;
+  if(dust&&[-DUST_HALF,DUST_HALF].some(w=>!windAirPointEligible(kind,{x:p.x+sx*w,z:p.z+sz*w},model)))break;
+  const y=model.floor(p);
   if(last&&Math.abs(y-last.y)>(dust?.15:.24))break;
   if(last)total+=dist(p,last);
-  const t=windTerrain(p.x,p.z);points.push({...p,y,d:total,shore:t.shore,
-   leftY:dust?crossFloor(p.x,p.z,-DUST_HALF):y,
-   rightY:dust?crossFloor(p.x,p.z,DUST_HALF):y});
+  const t=model.terrain(p.x,p.z);points.push({...p,y,d:total,shore:t.shore,
+   leftY:dust?crossFloor(p.x,p.z,-DUST_HALF,model):y,
+   rightY:dust?crossFloor(p.x,p.z,DUST_HALF,model):y});
   last=points.at(-1);
  }
  if(total<(dust?.77:1.18))return null;
@@ -75,9 +76,8 @@ function gust(t,p){
  const f=p.x*.091+p.z*.073;
  return .54+.31*Math.sin(t*2-f)+.15*Math.sin(t*4.8+f*2);
 }
-function rawRoadEmitters(){
+function rawRoadEmitters(routes=defaultAirModel.routes){
  const rows=[],seen=new Set();
- const routes=[...WIND_ROADS,...WIND_STOPS.map(s=>s.path)];
  for(let j=0;j<routes.length;j++)for(let k=1;k<routes[j].length;k++){
   const a=routes[j][k-1],b=routes[j][k],len=dist(a,b),n=Math.ceil(len/1.72);
   for(let i=0;i<n;i++){
@@ -177,12 +177,12 @@ function leafFacet(batch,path,t,life,soft,opacity){
  for(const [u,v0,k] of [[a,b,dark],[b,d,dark],[d,tip,shade],[tip,e,light],[e,f,light],[f,a,shade]])batch.tri(rib,u,v0,k,alpha,alpha,alpha);
  return true;
 }
-export function mountWindAirEffects(scene,soft=false,{ox=0,oz=0,wind=null,reducedMotion=false}={}){
+export function mountWindAirEffects(scene,soft=false,{ox=0,oz=0,wind=null,reducedMotion=false,model=defaultAirModel}={}){
  const root=new T.Group();root.name='wind-air-effects';root.position.set(ox,0,oz);scene.add(root);
  const dustLimit=soft?7:14,leafLimit=soft?9:16;
  const dust=makeBatch('wind-air-dust',dustLimit*(soft?48:72),soft,true),leaves=makeBatch('wind-air-leaves',leafLimit*18,soft,false);
  root.add(dust.o,leaves.o);
- const roads=rawRoadEmitters(),dustCache=new Map(),treeCache=new Map();
+ const roads=rawRoadEmitters(model.routes),dustCache=new Map(),treeCache=new Map();
  const motionQuery=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
  let dustPaths=[],leafPaths=[],lastHero=null,last=-Infinity,result={dust:0,leaves:0};
  function select(p){
@@ -192,14 +192,14 @@ export function mountWindAirEffects(scene,soft=false,{ox=0,oz=0,wind=null,reduce
   if(lastHero&&dist(lastHero,p)<2.1)return;lastHero={...p};
   dustPaths=[];
   const near=roads.filter(q=>dist(q,p)<RADIUS+3).sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,44);
-  for(const q of near){if(!dustCache.has(q.key))dustCache.set(q.key,windAirPath('dust',q,q.seed));
+  for(const q of near){if(!dustCache.has(q.key))dustCache.set(q.key,windAirPath('dust',q,q.seed,model));
    const path=dustCache.get(q.key);if(path)dustPaths.push(path);}
   const treeRows=[],grid=WIND_TREE_SPACING,rad=RADIUS+4;
   for(let i=Math.floor((p.x-rad)/grid);i<=Math.floor((p.x+rad)/grid);i++)for(let j=Math.floor((p.z-rad)/grid);j<=Math.floor((p.z+rad)/grid);j++){
    if(Math.hypot((i+.5)*grid-p.x,(j+.5)*grid-p.z)>rad+grid*.5)continue;
    const key=i+':'+j;
    if(!treeCache.has(key)){
-    const tree=windTreeSite(i,j);
+    const tree=model.treeSite(i,j);
     treeCache.set(key,tree?{...tree,key,seed:i*11.19+j*7.73}:null);
    }
    const tree=treeCache.get(key);if(tree&&dist(tree,p)<rad)treeRows.push(tree);
@@ -216,7 +216,7 @@ export function mountWindAirEffects(scene,soft=false,{ox=0,oz=0,wind=null,reduce
     for(const side of [-1,1]){
      const d=.63+hash(tree.seed,side)*.45,s=side*(.20+hash(tree.seed,6)*.20);
      const anchor={x:tree.x+ux*d+sx*s,z:tree.z+uz*d+sz*s};
-     const path=windAirPath('leaf',anchor,tree.seed+side*.82);
+     const path=windAirPath('leaf',anchor,tree.seed+side*.82,model);
      if(path)tree.paths.push(path);
     }
    }
@@ -239,10 +239,10 @@ export function mountWindAirEffects(scene,soft=false,{ox=0,oz=0,wind=null,reduce
    motionQuery?.matches){
    if(root.visible)clear();return;
   }
-  const p={x:hero.x-ox,z:hero.z-oz},region=windTerrain(p.x,p.z);
-  if(!insideWind(region)&&!windBridgeAt(p)&&!windPierAt(p)){if(root.visible)clear();lastHero=null;return;}
+  const p={x:hero.x-ox,z:hero.z-oz},region=model.terrain(p.x,p.z);
+  if(!insideWind(region)&&!model.bridgeAt(p)&&!model.pierAt(p)){if(root.visible)clear();lastHero=null;return;}
   if(Math.abs(time-last)<(soft?.083:.031)&&lastHero&&dist(lastHero,p)<2.1)return;
-  last=time;root.visible=true;select(p);p.y=windFloor(p);
+  last=time;root.visible=true;select(p);p.y=model.floor(p);
   let countDust=0,countLeaf=0;
   for(const path of dustPaths){
    if(countDust>=dustLimit)break;

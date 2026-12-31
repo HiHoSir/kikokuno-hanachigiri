@@ -32,9 +32,9 @@ import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow,localShadowProfile} from './local-directional-shadow.mjs?v=staticSceneShadow1';
 import {createActorDirectionalShadow,actorShadowVertexGLSL,actorShadowVertexAssignGLSL,actorShadowFragmentGLSL} from './actor-directional-shadow.mjs?v=actorShadowTrial1';
 import {createPerformanceHUD} from './performance-hud.mjs?v=actorShadowTrial1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=staticSceneShadow1';
-import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=forestDungeon1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=forestFallen1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=eastPortCoast1';
+import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=eastPortCoast1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=eastPortCoast1';
 import {WIND_INSPECT_PAGES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=woodworkVillage1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
@@ -57,7 +57,7 @@ import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=forestDungeon1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=tenguBond1';
-import {walkingTransition} from './map-transitions.mjs?v=forestFallen1';
+import {walkingTransition} from './map-transitions.mjs?v=eastPortCoast1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=woodworkVillage1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=woodworkVillage1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=woodworkVillage1';
@@ -83,7 +83,7 @@ import {finishRegionalGround} from './sawane-regional-art.mjs?v=forestFloor1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
 import {fieldRecovery} from './field-recovery.mjs?v=enemyRegions1';
-import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=parameterLabels2';
+import {bindExplorationMenu,renderMenuParty,inventoryLocations,KEY_INVENTORY_LOCATION} from './exploration-menu.mjs?v=keyItems1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemyRegions1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=woodworkVillage1';
 import {createLakeRooms} from './lake-rooms.mjs?v=shopCompact1';
@@ -105,7 +105,7 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches,bambooFlaskRecovery} from './party-exploration-menu.mjs?v=forestFallen1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=forestFallen1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=eastPortCoast1';
 import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=forestFallen1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=woodworkVillage1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=woodworkVillage1';
@@ -1104,23 +1104,32 @@ const inventoryTabs=statusPanel.querySelector('.inventory-tabs');
 const inventoryUse=statusPanel.querySelector('[data-inventory-use]'),inventoryTransfer=statusPanel.querySelector('[data-inventory-transfer]');
 const inventoryTargets=statusPanel.querySelector('[data-inventory-targets]');
 function selectInventoryLocation(location){
- inventorySelection={location,id:null,operation:null};renderInventoryMenu();menuNotice.textContent='';
+ inventorySelection={location,id:null,operation:null};renderInventoryMenu();statusPanel.querySelector('.inventory-scroll').scrollTop=0;menuNotice.textContent='';
 }
 function renderInventoryMenu(){
  const party=activeFieldParty(),holder=statusPanel.querySelector('[data-inventory-list]');
- const locations=[...party.map(p=>p.id),'bag'];
- if(!locations.includes(inventorySelection.location))inventorySelection={location:locations[0],id:null,operation:null};
- const {location}=inventorySelection;
+ const tabs=inventoryLocations(party);
+ if(!tabs.some(tab=>tab.id===inventorySelection.location))inventorySelection={location:tabs[0].id,id:null,operation:null};
+ const {location}=inventorySelection,isKey=location===KEY_INVENTORY_LOCATION;
+ statusPanel.querySelector('[data-inventory-normal]').hidden=isKey;
+ statusPanel.querySelector('[data-inventory-key]').hidden=!isKey;
+ inventoryUse.closest('.inventory-actions').hidden=isKey;
+ inventoryTabs.replaceChildren();inventoryTabs.dataset.count=String(tabs.length);
+ for(const {id:loc,label} of tabs){
+  const tab=document.createElement('button');tab.type='button';tab.dataset.inventoryTab=loc;
+  tab.setAttribute('aria-pressed',String(location===loc));setRubyText(tab,label);
+  tab.onclick=()=>{if(canUseMenu())selectInventoryLocation(loc);};inventoryTabs.append(tab);
+ }
+ if(isKey){
+  inventorySelection.id=null;inventorySelection.operation=null;
+  inventoryUse.disabled=inventoryTransfer.disabled=true;
+  inventoryTargets.replaceChildren();inventoryTargets.hidden=true;
+  return;
+ }
  const ids=Object.keys(ITEM_DEFS).filter(id=>countItem(combatVitals,location,id)>0);
  if(!ids.includes(inventorySelection.id)){inventorySelection.id=ids[0]??null;inventorySelection.operation=null;}
  const memberName=id=>id==='bag'?'ふくろ':party.find(m=>m.id===id)?.name??'';
  setRubyText(statusPanel.querySelector('[data-stat="items"]'),location==='bag'?'ふくろ '+ids.reduce((n,id)=>n+countItem(combatVitals,location,id),0)+' 個':memberName(location)+' '+carriedTotal(combatVitals,location)+'/'+CARRY_LIMIT+' 個');
- inventoryTabs.replaceChildren();
- for(const loc of locations){
-  const tab=document.createElement('button');tab.type='button';tab.dataset.inventoryTab=loc;
-  tab.setAttribute('aria-pressed',String(location===loc));setRubyText(tab,loc==='bag'?'ふくろ':memberName(loc)+'の所持品');
-  tab.onclick=()=>{if(canUseMenu())selectInventoryLocation(loc);};inventoryTabs.append(tab);
- }
  holder.replaceChildren();
  for(const id of ids){
   const row=document.createElement('button'),name=document.createElement('strong'),desc=document.createElement('small'),n=document.createElement('span');

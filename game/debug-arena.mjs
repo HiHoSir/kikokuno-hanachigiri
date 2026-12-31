@@ -1,5 +1,5 @@
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=forestDungeon1';
-import {toContinuousWorld} from './wind-field-model.mjs?v=forestDungeon1';
+import {toContinuousWorld} from './wind-field-model.mjs?v=eastPortCoast1';
 import {DEBUG_ZONES} from './debug-battle.mjs?v=forestFallen1';
 import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=forestFallen1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
