@@ -68,7 +68,7 @@ test('one advancing crest arrives at the shore, lifts water then retreats, and s
  assert(early.spray===0&&peak.spray>0&&late.spray<1e-12);
  assert(edge.shoreSwashState(.52,0).lift<peak.lift);
  const sea=createSeaWater({windShore:true});
- assert.match(sea.vertexShader,/shoreRunup\(phase,shoreWind\)/);
+ assert.match(sea.vertexShader,/shoreRunup\(phase,windy\)/);
  assert.match(sea.vertexShader,/vShoreInfo\.x\+=lift/);
  assert.match(sea.fragmentShader,/contact\.x\/max\(\.15,contact\.z\)/);
  assert.doesNotMatch(sea.fragmentShader,/float wave=sin\(d\*/);
@@ -144,4 +144,23 @@ test('shared shallow-water GLSL avoids WebGL2 reserved identifiers in every regi
   // the JS tests but rejected by both actual WebKit and Chromium.
   assert.doesNotMatch(m.fragmentShader,/\b(?:float|vec[234]|int|bool)\s+patch\b/);
  }
+});
+test('connected coast west and east use one sea-color function with actual physical depth and identical deep ocean color',async()=>{
+ const mod=await import('../../game/sawane-regional-water.mjs');
+ assert.equal(typeof mod.connectedSeaPaint,'function');
+ const shallow=mod.connectedSeaPaint(65,5,-.3,-.4),deep=mod.connectedSeaPaint(65,5,-.3,-10);
+ assert(shallow.r>deep.r&&shallow.g>deep.g);
+ assert.deepEqual(deep.toArray(),mod.connectedSeaPaint(102,11,-.3,-50).toArray());
+ const {readFileSync}=await import('node:fs');
+ for(const file of ['overland-scene.mjs','world-expedition-scene.mjs']){
+  assert.match(readFileSync(new URL('../../game/'+file,import.meta.url),'utf8'),/connectedSeaPaint\(/);
+ }
+});
+test('connected ocean winds vary continuously in world space instead of changing at a mesh edge',()=>{
+ const sea=createSeaWater({windShore:true,windTransition:[65,18]});
+ assert.deepEqual(sea.uniforms.shoreWindTransition.value.toArray(),[65,18]);
+ assert.match(sea.vertexShader,/regionalShoreWind\(p\)/);
+ assert.match(sea.fragmentShader,/regionalShoreWind\(p\)/);
+ assert.match(sea.fragmentShader,/smoothstep\(shoreWindTransition.x-shoreWindTransition.y/);
+ assert.equal(createSeaWater().uniforms.shoreWindTransition.value.y,0);
 });

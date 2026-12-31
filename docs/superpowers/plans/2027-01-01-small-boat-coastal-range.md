@@ -1,0 +1,14 @@
+# Small Boat Coastal Exploration Implementation Plan
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+**Goal:** let the existing two-person boat explore previously visited coasts, calm interior sea and the water route toward the fire island; preserve the later offshore breakthrough.
+**Architecture:** generate a compact deterministic navigation envelope from actual windTerrain land samples and keep hull/reef/pier/sea-level checks as the final physical authority. Reuse natural landing and save schemas, repair restoration and rescue for western waters. Fire island land itself remains its later map-making task.
+**Tech Stack:** ES modules, Node tests, existing Three.js world, Playwright.
+**Spec:** approved 2027-01-01 small boat revised range diagram and design-only branch spec; combat presentation separately reviewed.
+## Global constraints
+- two seats; no ferry; actual sea-only navigation. No land, bridge, reefs or storm.
+- Old maps, established rewards and terrain remain unchanged. No new land or ship assets before visual review. Ocean battle separately approved.
+- Sea map sampled from currently used terrain, actual rendered ground for each renderer, no skill-dependent changes. Existing saves preserve exact coordinates.
+## Tasks
+1. **Coastal navigability.** Add failing tests in tests/opening/sea-vessel-stage.test.mjs for legal western nearshore, forest east and fire strait; forbidden offshore and next islands. Generate deterministic sampled coast-area mask with 1m grid (allowed land preserved/corridor/wind/forest/islet/fire, distance <=16m, widened inner channel <=23m within approved bounds, margin 4m from unfinished islands). Keep old range compatible. Add lookup to game/sea-vessel-stage.mjs. Verify tests fail then pass. Survey pointwise hull pose routes with actual terrain.
+2. **Shore and save safety.** Add tests that an actual western or corridor berth can naturally land and reboard, old save can resume on water west of continuous-world seam, and no unwalkable shore can land. Extend shore region whitelist only for real walkable existing land; check real west renderer's terrainFloor and reef flags. Skip overland restore when a validated sailing position exists. Rescue keeps same connected mainland mooring and does not leave party stranded in forest. Verify explicit false forged or impossible saves and retained original tests. 
+3. **Visual and route QA.** Inspect west renderer sea geometry; verify both orientations in a browser at expanded sea positions and old/persisted boat saves, steering, landing and return. Check distinct safe port/next island. Version entry/imports as appropriate, full npm test and CI. Only merge if verified; state that fire-land story/landing and sea enemies remain separate.

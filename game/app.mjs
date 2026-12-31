@@ -16,8 +16,8 @@ import {safeExplorationPose,isExplorationEyeClear} from './exploration-camera-cl
 import {createNpcPassage,walkWithAssist,playerObstaclePolicy,playerObstacleIndex} from './player-walk.mjs?v=walkAssist1';
 import {launchMode} from './release-mode.mjs?v=actorShadowTrial1';
 import {FOREST_SITES,FOREST_WARAJI,warajiEncounter} from './forest-region.mjs?v=forestDungeon1';
-import {INNER_PORTS,INNER_BOAT_SPEED,innerHullClear,innerPortAt,innerBoatFrame,innerPortTravel,steerInner,innerShoreAt,innerShoreBoardable,validateInnerMooring,innerRescueDock} from './inner-sea-route.mjs?v=shoreLanding1';
-import {VESSELS,canBoardVessel} from './sea-vessel-stage.mjs?v=compactVillage2';
+import {INNER_PORTS,INNER_BOAT_SPEED,innerHullClear,innerPortAt,innerBoatFrame,innerPortTravel,steerInner,innerShoreAt,innerShoreBoardable,validateInnerMooring,innerRescueDock} from './inner-sea-route.mjs?v=coastalBoat1';
+import {VESSELS,canBoardVessel} from './sea-vessel-stage.mjs?v=coastalBoat1';
 import {EAST_PORT_GATE,EAST_PORT,EAST_PORT_SHRINE} from './east-port-layout.mjs?v=earthCompact1';
 import {hizukiBattlePose} from './hizuki-battle-pose.mjs?v=hizukiPose1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,windTenguAftermathEvent,windTenguSurvivesVictory,windTenguAftermathPose,windChildrenAt,windKitePose,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER,WIND_TENGU_CRANE,WIND_TENGU_CHILDREN,WIND_TENGU_RECONCILE} from './wind-tengu-event.mjs?v=forestDungeon1';
@@ -36,9 +36,9 @@ import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow,localShadowProfile} from './local-directional-shadow.mjs?v=terrainShadow1';
 import {createActorDirectionalShadow,actorShadowVertexGLSL,actorShadowVertexAssignGLSL,actorShadowFragmentGLSL} from './actor-directional-shadow.mjs?v=actorShadowTrial1';
 import {createPerformanceHUD} from './performance-hud.mjs?v=actorShadowTrial1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=earthCompact1';
-import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=earthCompact1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=forestContract2';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=coastalBoat1';
+import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=coastalBoat1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=coastalBoat1';
 import {WIND_INSPECT_PAGES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=woodworkVillage1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
@@ -109,7 +109,7 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches,bambooFlaskRecovery} from './party-exploration-menu.mjs?v=forestFallen1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=forestContract1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=coastalBoat1';
 import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=forestFallen1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=woodworkVillage1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=earthCompact1';
@@ -121,7 +121,7 @@ import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInteriorFix1';
 import {residentTalk} from './lake-residents.mjs?v=walkAssist1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake} from './lakeside.mjs?v=lakeInteriorFix1';
-import {buildOverland} from './overland-scene.mjs?v=earthCompact1';
+import {buildOverland} from './overland-scene.mjs?v=coastalBoat1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
 import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=earthCompact1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=bambooAspect1';
@@ -697,7 +697,7 @@ function returnAfterDefeat(){
  money=settled.money;combatVitals=settled.vitals;applyPartyPatches(recovery.patches);
  const inn=innCheckpoint(lastInn);
  const destination=inn??{...roomExteriorPoint('valley','sawane-home'),zone:'valley',face:[0,-1]};
- if(windStoryFlags&WIND_FLAGS.bond){const region=destination.zone==='world'?innerSeaTerrain(toWindAtlas(destination)).region:'wind',recovered=innerRescueDock(innerVesselDock,innerMooring,region,innerSeaTerrain);innerVesselDock=recovered.dock;innerMooring=recovered.mooring;}
+ if(windStoryFlags&WIND_FLAGS.bond){const region=destination.zone==='world'?innerSeaTerrain(toWindAtlas(destination)).region:destination.zone==='woodwork-village'?'forest':'wind',recovered=innerRescueDock(innerVesselDock,innerMooring,region,innerSeaTerrain);innerVesselDock=recovered.dock;innerMooring=recovered.mooring;}
  innerSail=null;voyage=null;zone=destination.zone;hero.x=destination.x;hero.z=destination.z;face=[...destination.face];
  loadRegion();
  let saveNotice='';

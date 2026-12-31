@@ -12,7 +12,7 @@ import {roomTemplateFor} from './room-entrances.mjs?v=woodworkVillage1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {placeShopSigns} from './shop-signs.mjs?v=forestDungeon1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
-import {windFloor,windTerrain,eastPortFloor,eastPortLocalTerrain} from './wind-field-model.mjs?v=earthCompact1';
+import {windFloor,windTerrain,eastPortFloor,eastPortLocalTerrain} from './wind-field-model.mjs?v=coastalBoat1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';

@@ -25,15 +25,25 @@ const daylightReflectionGLSL=`
   return mix(body,skyColor,clamp(strength*(.34+.63*fresnel),0.,.84));
  }
 `;
-export function createSeaWater({fog=true,windShore=false}={}){
+const connectedWindGLSL=`
+ uniform vec2 shoreWindTransition;
+ float regionalShoreWind(vec3 worldPoint){
+  return shoreWindTransition.y>0.?shoreWind*smoothstep(shoreWindTransition.x-shoreWindTransition.y,shoreWindTransition.x+shoreWindTransition.y,worldPoint.x):shoreWind;
+ }
+ float regionalShoreClock(float windy){
+  return shoreWindTransition.y>0.?daylightTime:mix(daylightTime,shoreClock,windy);
+ }
+`;
+export function createSeaWater({fog=true,windShore=false,windTransition=[0,0]}={}){
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexColors:true,fog,depthWrite:true,transparent:false,
-  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)},shoreClock:{value:0}},
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)},shoreClock:{value:0},shoreWindTransition:{value:new T.Vector2(...windTransition)}},
   vertexShader:`
    varying vec3 p,col;
    attribute vec3 shoreInfo; varying vec3 vShoreInfo;
    uniform float daylightTime,shoreWind,shoreClock;
    ${shoreCycleGLSL}
+   ${connectedWindGLSL}
    #include <fog_pars_vertex>
    void main(){
     p=(modelMatrix*vec4(position,1.)).xyz;col=color;vShoreInfo=shoreInfo;
@@ -41,8 +51,9 @@ export function createSeaWater({fog=true,windShore=false}={}){
     // coastal mesh vertices near zero signed depth can be displaced.
     float lift=0.;
     if(shoreInfo.y>.5&&shoreInfo.y<1.5){
-     float phase=shorePhase(p.xz,mix(daylightTime,shoreClock,shoreWind),shoreWind);
-     lift=shoreRunup(phase,shoreWind)*(1.-smoothstep(.22,1.20,abs(shoreInfo.x)));
+     float windy=regionalShoreWind(p);
+     float phase=shorePhase(p.xz,regionalShoreClock(windy),windy);
+     lift=shoreRunup(phase,windy)*(1.-smoothstep(.22,1.20,abs(shoreInfo.x)));
     }
     vec3 raised=position+vec3(0.,lift,0.);
     p=(modelMatrix*vec4(raised,1.)).xyz;vShoreInfo.x+=lift;
@@ -55,9 +66,10 @@ export function createSeaWater({fog=true,windShore=false}={}){
    #include <fog_pars_fragment>
    ${daylightReflectionGLSL}
    ${seaShoreGLSL}
+   ${connectedWindGLSL}
    void main(){
     float t=daylightTime;
-    float windy=shoreWind*(1.-smoothstep(1.45,1.55,vShoreInfo.y));
+    float windy=regionalShoreWind(p)*(1.-smoothstep(1.45,1.55,vShoreInfo.y));
     float ordinary=p.z*5.4+p.x*.28+sin(p.x*.73+p.z*.19)*1.7-t*.8;
     float coastal=(p.x*.94-p.z*.342)*4.0+.94*sin(p.x*.56+p.z*1.52)-t*2.02;
     float wave=sin(mix(ordinary,coastal,windy));
@@ -72,7 +84,7 @@ export function createSeaWater({fog=true,windShore=false}={}){
     vec3 body=col*(.96+.045*wave*nearDetail);
     vec3 water=daylightWater(body,p,.83,1.);
     water=mix(water,vec3(.73,.89,.96),wavelet*mix(.075,.18,windy));
-    if(vShoreInfo.y<1.5)water=shoreSeaWash(water,p,vShoreInfo,mix(t,shoreClock,shoreWind),windy);
+    if(vShoreInfo.y<1.5)water=shoreSeaWash(water,p,vShoreInfo,regionalShoreClock(windy),windy);
     gl_FragColor=vec4(water,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

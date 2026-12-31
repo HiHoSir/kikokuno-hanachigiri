@@ -3,14 +3,14 @@ import {FOREST_LOCAL_MARKERS,FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,for
 import {WOODWORK_PEOPLE} from './woodwork-village-layout.mjs?v=woodworkVillage1';
 import {SEA} from './overland.mjs?v=earthCompact1';
 import {FOREST_SITES,forestBridgeAt} from './forest-region.mjs?v=forestDungeon1';
-import {INNER_PORTS} from './inner-sea-route.mjs?v=shoreLanding1';
+import {INNER_PORTS} from './inner-sea-route.mjs?v=coastalBoat1';
 import {EAST_PORT_GATE,EAST_PORT_PEOPLE} from './east-port-layout.mjs?v=earthCompact1';
 import {windFormation} from './wind-enemies.mjs?v=enemyRegions1';
 import {BRIDGE_VILLAGE_PEOPLE} from './wind-village-layout.mjs?v=tsukumo1';
 import {WIND_STOP_MARKERS,WIND_DOSOJIN_MARKERS,stopSafe} from './wind-road-stops.mjs?v=tsukumo1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=enemyRegions1';
-import {WIND_ENTRY,WIND_JOIN_GATE,VILLAGE_GATES,WIND_BRIDGE,WIND_LANDMARKS,WIND_PIER,WIND_DOCK,windWalkable,forestWalkable,windBridgeAt,windPierAt,windTerrain,walkWind,walkContinuous,toContinuousWorld,toWindAtlas} from './wind-field-model.mjs?v=earthCompact1';
+import {WIND_ENTRY,WIND_JOIN_GATE,VILLAGE_GATES,WIND_BRIDGE,WIND_LANDMARKS,WIND_PIER,WIND_DOCK,windWalkable,forestWalkable,windBridgeAt,windPierAt,windTerrain,walkWind,walkContinuous,toContinuousWorld,toWindAtlas} from './wind-field-model.mjs?v=coastalBoat1';
 export const WIND_MARKERS=Object.freeze([...WIND_STOP_MARKERS,...WIND_DOSOJIN_MARKERS,...BRIDGE_VILLAGE_PEOPLE,...EAST_PORT_PEOPLE,...WOODWORK_PEOPLE,...FOREST_LOCAL_MARKERS,...WIND_LANDMARKS.map(q=>({...q,...(q.id==='wind-dock'?INNER_PORTS.wind.board:{}),r:2.0})),{id:'forest-dock',...INNER_PORTS.forest.board,r:2.0},{id:'forest-falls',...FOREST_SITES.falls,r:1.8},{id:'forest-sacred',...FOREST_SITES.clearing,r:1.8},{id:'forest-east-port',...FOREST_SITES.eastPort,r:1.8},{id:'wind-bridge-info',x:WIND_BRIDGE.a.x,z:WIND_BRIDGE.a.z+2.5,r:2.2}]);
 const localMarker=q=>WIND_STOP_MARKERS.includes(q)||WIND_DOSOJIN_MARKERS.includes(q)||BRIDGE_VILLAGE_PEOPLE.includes(q)||EAST_PORT_PEOPLE.includes(q)||WOODWORK_PEOPLE.includes(q)||FOREST_LOCAL_MARKERS.includes(q);
 const eastLocal=q=>EAST_PORT_PEOPLE.includes(q)||q.id==='wind-shrine';

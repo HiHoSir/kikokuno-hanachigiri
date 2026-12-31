@@ -1,6 +1,6 @@
 // One real ship, two distinct water berths and separate walkable pier anchors.
 // These atlas coordinates are in the same metres as windTerrain().
-import {VESSELS,canNavigateVessel} from './sea-vessel-stage.mjs?v=compactVillage2';
+import {VESSELS,canNavigateVessel} from './sea-vessel-stage.mjs?v=coastalBoat1';
 const pt=(x,z)=>Object.freeze({x,z}),port=(id,pier,berth,board,land)=>Object.freeze({id,pier:Object.freeze(pier),berth:Object.freeze(berth),board,land});
 export const INNER_PORTS=Object.freeze({
  wind:port('wind',{a:pt(228.6527624309392,53.43922651933702),b:pt(233.7527624309392,53.43922651933702),width:.86,y:1.02},{x:235.1027624309392,z:52.53922651933702,yaw:.12},pt(233.20,53.43922651933702),pt(230.5,53.43922651933702)),
@@ -53,7 +53,7 @@ export function innerPortAt(p,terrain,partySize=2){
 // Natural shore transfer. The deck remains at its actual navigable berth;
 // only a short crossing over the bank reaches a certified dry foot anchor.
 // All directions derive from the hull rather than a designer-placed trigger.
-const shoreRegion=t=>t?.region==='wind'||t?.region==='forest'||t?.region==='inner-islet';
+const shoreRegion=t=>['preserved','corridor','wind','forest','inner-islet'].includes(t?.region);
 const shoreDry=t=>shoreRegion(t)&&t.kind==='land'&&!t.tidePool&&!t.bridge&&!t.blockedRock&&!t.reef&&t.shore>=.38&&t.y>INNER_SEA_LEVEL+.08;
 const terrainSlope=(p,terrain)=>Math.hypot((terrain({x:p.x+.24,z:p.z}).y-terrain({x:p.x-.24,z:p.z}).y)/.48,(terrain({x:p.x,z:p.z+.24}).y-terrain({x:p.x,z:p.z-.24}).y)/.48);
 export function innerShoreAt(p,terrain,walkable,partySize=2){
@@ -108,8 +108,9 @@ export function restoreInnerSail(p,terrain,partySize=2){
 // Rescue to a different island cannot strand the party on the other side.
 export function innerRescueDock(dock,mooring,destinationRegion,terrain){
  const here=dock==='shore'?terrain(mooring?.board??INNER_PORTS.wind.land).region:dock;
+ const landmass=r=>['preserved','corridor','wind'].includes(r)?'wind':r;
  const target=destinationRegion==='forest'?'forest':'wind';
- return here===target?{dock,mooring}:{dock:target,mooring:null};
+ return landmass(here)===target?{dock,mooring}:{dock:target,mooring:null};
 }
 export function innerBoatFrame(p,time=0){
  const bob=.025*Math.sin(time*1.8),y=INNER_SEA_LEVEL+.015+bob,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
