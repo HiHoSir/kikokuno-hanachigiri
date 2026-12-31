@@ -1,4 +1,4 @@
-import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaTrial2';
+import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaMotion1';
 import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=forestMiasmaTrial2';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=bambooAspect1';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';

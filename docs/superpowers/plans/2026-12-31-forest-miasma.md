@@ -24,3 +24,8 @@
 - [ ] Test bounded one mesh (<=60 quads), no shadow/depth write, clear when flag present, outside region restored exactly, low motion snaps.
 - [ ] Hook scene after nature finish, saved state during loadRegion, update after stage update. Render only in relevant areas (world, windfield, woodwork-village, forest-dungeon, forest-sanctum). Use QA-only preview fixture, not a new progression bypass.
 - [ ] Chromium actual screenshots at world island, dense forest, clearing, sacred tree, both orientations, same checkpoint before/after. User review before production integration. Maintain tests and source branch.
+
+## 22:27 JST ユーザーレビュー反映
+- 暗さは承認（神域の面の暗化係数 .88 と元のfog補間を維持）。靄自体の流れを分かりやすくすること。
+- 低く横へ流れる霧と、御神木の根元からゆっくりうねって立ち上がる霧を一つのバッチで描画。地形に沿う位置を維持し、スクリーン全体への黒いフィルターは用いない。霧の座標と緋月の距離をフラグメント単位に評価し、手前にあってもキャラ付近を覆わない。動き軽減時は静止、浄化後は完全に非表示。
+- 通常motionでは同じ地点/画角で時刻1.7秒以上の差がある3枚を撮影し、実際に変形・流動することと面の暗さ不変を検査。低減/浄化後/保存復元も確認する。

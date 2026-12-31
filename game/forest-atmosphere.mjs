@@ -36,18 +36,26 @@ export function forestMistSites(zone,height){
   else if(zone==='forest-sanctum'){const t=forestLocalTerrain(zone,x,z);if(t.road<2||Math.hypot(x,z+3.7)<2.7)continue;}
   else if(Math.abs(x)<10&&Math.abs(z)<7)continue; // village centre remains legible
   const y=height(p.x,p.z);if(!Number.isFinite(y))continue;
-  const seed=rand(i+20,j+4),w=Math.min(maxWidth,(wide?6.5:3.6)+(wide?6.0:3.2)*seed),h=(wide?2.3:1.35)+(wide?2.2:1.4)*seed;
-  out.push({...p,y:y+(wide?1.95:1.20)+h*.34,w,h,seed,order:rand(i+35,j+81)});
+  const seed=rand(i+20,j+4),plume=seed>.73?1:0;
+  const w=Math.min(maxWidth,(wide?6.5:3.6)+(wide?6.0:3.2)*seed)*(plume?.73:1),h=plume?(wide?4.2:3.4)+seed*1.25:(wide?1.8:1.05)+(wide?1.5:1.1)*seed;
+  // Low moving banks reach the forest floor, with taller separate wisps
+  // rising where the actual forest is dense instead of a flat fog plane.
+  out.push({...p,y:y+(wide?.72:.35)+h*.47,w,h,seed,plume,order:rand(i+35,j+81)});
  }
- if(zone==='forest-sanctum')for(const [x,z,w,h,seed] of [[-4.6,-5.3,5.8,3.4,.31],[4.2,-5.1,5.2,3.1,.65],[-4.5,0,4.9,2.7,.17],[4.9,-.6,5.1,2.7,.81]]){const y=height(x,z);if(Number.isFinite(y))out.push({x,z,y:y+1.15+h*.25,w,h,seed,order:-1});}
+ if(zone==='forest-sanctum')for(const [x,z,w,h,seed,plume] of [[-4.6,-5.3,5.8,1.8,.31,0],[4.2,-5.1,5.2,1.7,.65,0],[-4.5,0,4.9,1.9,.17,0],[4.9,-.6,5.1,1.8,.81,0],[-3.0,-1.7,3.1,4.4,.22,1],[3.6,-2.6,3.0,4.1,.52,1],[-5.0,-4.0,3.2,4.7,.77,1],[5.2,-5.0,3.2,4.2,.38,1]]){
+  const y=height(x,z);if(Number.isFinite(y))out.push({x,z,y:y+.25+h*.46,w,h,seed,plume,order:-1});
+ }
  return out.sort((a,b)=>a.order-b.order).slice(0,60);
 }
-const vert=`attribute vec2 size;attribute float seed;uniform float mistTime;uniform vec2 mistViewer;uniform float nearFade;varying vec2 q;varying float vSeed,vFade;
-void main(){q=uv;vSeed=seed;vec3 p=position;float a=mistTime*.19+seed*6.283;p.x+=.30*sin(a);p.z+=.22*cos(a*.7);p.y+=.10*sin(a*1.39);vFade=smoothstep(nearFade,nearFade+3.,distance(p.xz,mistViewer));vec4 mv=modelViewMatrix*vec4(p,1.);mv.xy+=(uv-.5)*size;gl_Position=projectionMatrix*mv;}`;
-const frag=`uniform float mistTime,mistAmount;varying vec2 q;varying float vSeed,vFade;
+// The horizontal banks and the rising curled wisps use the same geometry
+// and draw call. Per-fragment proximity attenuation follows the billboard's
+// actual projected position, so even a broad patch cannot hide the party.
+const vert=`attribute vec2 size;attribute float seed,plume;uniform float mistTime;varying vec2 q,vMistWorld;varying float vSeed,vPlume;
+void main(){q=uv;vSeed=seed;vPlume=plume;vec3 p=position;float a=mistTime*.36+seed*6.283;p.x+=mix(.82,.40,plume)*sin(a);p.z+=mix(.42,.25,plume)*cos(a*.76);p.y+=mix(.10,.28,plume)*sin(a*1.39);vec2 offset=(uv-.5)*size;vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);vec3 up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vMistWorld=(p+right*offset.x+up*offset.y).xz;vec4 mv=modelViewMatrix*vec4(p,1.);mv.xy+=offset;gl_Position=projectionMatrix*mv;}`;
+const frag=`uniform float mistTime,mistAmount,nearFade;uniform vec2 mistViewer;varying vec2 q,vMistWorld;varying float vSeed,vPlume;
 float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1.,0.)),f.x),mix(H(i+vec2(0.,1.)),H(i+1.),f.x),f.y);}
-void main(){vec2 uv=q;vec2 p=uv*vec2(4.3,2.8)+vec2(vSeed*21.+mistTime*.10,vSeed*13.);float n=.65*N(p)+.25*N(p*2.05)+.10*N(p*4.8);float edge=1.-smoothstep(.35,.97,length((uv-.5)*2.));float alpha=edge*smoothstep(.23,.76,n)*mistAmount*vFade*.76;vec3 col=mix(vec3(.009,.012,.019),vec3(.055,.049,.078),n);gl_FragColor=vec4(col,alpha);
+void main(){float t=mistTime;vec2 uv=q;float curl=sin(uv.y*7.1-t*.64+vSeed*7.5)*.14+sin(uv.y*15.+t*.35+vSeed*12.)*.04;uv.x+=vPlume*curl;vec2 drift=mix(vec2(-t*.27,t*.04),vec2(sin(t*.28+vSeed)*.50,-t*.44),vPlume);vec2 p=uv*mix(vec2(5.3,2.6),vec2(3.8,5.0),vPlume)+vec2(vSeed*21.,vSeed*13.)+drift;float warp=N(p*.63+vec2(t*.06,-t*.09));p.x+=warp*.75;float n=.62*N(p)+.27*N(p*2.05)+.11*N(p*4.8);float r=length((uv-.5)*2.);float edge=1.-smoothstep(.30,.96,r+(warp-.5)*.14);float nearClear=smoothstep(nearFade,nearFade+2.8,distance(vMistWorld,mistViewer));float alpha=edge*smoothstep(.17,.70,n)*mistAmount*nearClear*mix(.88,.97,vPlume);vec3 col=mix(vec3(.004,.005,.009),vec3(.055,.039,.075),n);gl_FragColor=vec4(col,alpha);
 #include <colorspace_fragment>
 }`;
 // Shade nearby surfaces as well as distant fog. Use scene-local clones,
@@ -74,9 +82,9 @@ function bindLocalForestTint(scene,shade){
 export function mountForestAtmosphere(scene,zone,height,{soft=false}={}){
  if(soft||!localZones.has(zone)&&!worldZones.has(zone))return null;
  const surfaceShade={value:0};if(localZones.has(zone))bindLocalForestTint(scene,surfaceShade);
- const sites=forestMistSites(zone,height),positions=[],sizes=[],seed=[],uv=[],idx=[];
- for(const p of sites){const j=positions.length/3;for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){positions.push(p.x,p.y,p.z);sizes.push(p.w,p.h);seed.push(p.seed);uv.push(u,v);}idx.push(j,j+1,j+2,j,j+2,j+3);}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('size',new T.Float32BufferAttribute(sizes,2));geo.setAttribute('seed',new T.Float32BufferAttribute(seed,1));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);
+ const sites=forestMistSites(zone,height),positions=[],sizes=[],seed=[],plumes=[],uv=[],idx=[];
+ for(const p of sites){const j=positions.length/3;for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){positions.push(p.x,p.y,p.z);sizes.push(p.w,p.h);seed.push(p.seed);plumes.push(p.plume);uv.push(u,v);}idx.push(j,j+1,j+2,j,j+2,j+3);}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('size',new T.Float32BufferAttribute(sizes,2));geo.setAttribute('seed',new T.Float32BufferAttribute(seed,1));geo.setAttribute('plume',new T.Float32BufferAttribute(plumes,1));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);
  const material=new T.ShaderMaterial({uniforms:{mistTime:{value:0},mistAmount:{value:0},mistViewer:{value:new T.Vector2()},nearFade:{value:worldZones.has(zone)?2.8:2.1}},vertexShader:vert,fragmentShader:frag,transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide});
  const mesh=new T.Mesh(geo,material);mesh.name='forest-anomaly-smoke';mesh.userData.staticShadowDisabled=true;mesh.frustumCulled=false;mesh.renderOrder=5;mesh.visible=false;scene.add(mesh);
  const baseline=scene.fog?.clone(),dark=new T.Color(0x292b32),wide=worldZones.has(zone);let handled=[],amount=0,opacity=0,initial=true;
@@ -94,5 +102,5 @@ export function mountForestAtmosphere(scene,zone,height,{soft=false}={}){
    if(fog.isFogExp2)fog.density=lerp(baseline.density,.031,amount);
    else{fog.near=lerp(baseline.near,zone==='woodwork-village'?12:7,amount);fog.far=lerp(baseline.far,zone==='woodwork-village'?45:29,amount);}}
  }
- return {mesh,setHandled,update,snapshot:()=>({amount,opacity,surfaceShade:surfaceShade.value,sites:sites.length})};
+ return {mesh,setHandled,update,snapshot:()=>({amount,opacity,surfaceShade:surfaceShade.value,sites:sites.length,plumes:sites.filter(p=>p.plume).length,time:material.uniforms.mistTime.value})};
 }

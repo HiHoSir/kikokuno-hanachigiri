@@ -49,3 +49,16 @@ test('the chapter contract can be stored and restored through the actual save sl
  const save=checkpoint('forest-sanctum',FOREST_LOCAL_POINTS.contract,2),bytes={};save.windFlags=31;save.innerVesselDock='forest';save.handled.push('wind-tengu','woodwork-intro','forest-dense-seen','forest-gap-seen','forest-contract');
  const storage={getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v};assert.equal(writeSuspend(storage,save),true);assert.ok(loadSuspend(storage).handled.includes('forest-contract'));
 });
+
+test('the anomaly has distinct rising plumes and low flowing banks, with one bounded animated batch',()=>{
+ const rows=forestMistSites('forest-sanctum',()=>2);
+ assert.ok(rows.filter(p=>p.plume===1&&p.h>=3.4).length>=4,'visible wisps rising around the sacred tree');
+ assert.ok(rows.filter(p=>p.plume===0&&p.w>p.h).length>=8,'low drifting mist in the woodland');
+ assert.ok(rows.length<=60);
+ const scene=new T.Scene();scene.fog=new T.Fog(0xb7c8ab,21,65);const fx=mountForestAtmosphere(scene,'forest-sanctum',()=>2);
+ assert.ok(fx.mesh.geometry.getAttribute('plume'));assert.equal(fx.mesh.geometry.getAttribute('position').count,rows.length*4);
+ fx.setHandled([],true);fx.update(.1,1,FOREST_LOCAL_POINTS.contract,false);const base=fx.snapshot();assert.equal(base.surfaceShade,.88);assert.equal(fx.mesh.material.uniforms.mistTime.value,1);
+ fx.update(.1,5,FOREST_LOCAL_POINTS.contract,false);assert.equal(fx.snapshot().surfaceShade,base.surfaceShade);assert.equal(fx.mesh.material.uniforms.mistTime.value,5);
+ fx.update(.1,9,FOREST_LOCAL_POINTS.contract,true);assert.equal(fx.mesh.material.uniforms.mistTime.value,0);
+ fx.setHandled(done,true);fx.update(.1,0,FOREST_LOCAL_POINTS.contract,true);assert.equal(fx.mesh.visible,false);assert.equal(fx.snapshot().surfaceShade,0);
+});
