@@ -29,6 +29,7 @@ jobs:
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           DEBUG=pw:browser node tools/map-browser-smoke.mjs
           node tools/hozuki-browser-smoke.mjs
+          node tools/shop-layout-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
