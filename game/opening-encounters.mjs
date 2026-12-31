@@ -1,3 +1,4 @@
+import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattleTrial1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {FOREST_DISCOVERY_IDS,FOREST_CHAPTER_FLAGS} from './forest-dungeon-story.mjs?v=forestContract1';
 import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=bambooFlask1';
@@ -6,7 +7,7 @@ import {LOOT_IDS} from './loot-locations.mjs?v=forestFallen1';
 import {enemyArts} from './combat-arts.mjs?v=enemyRegions1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({
- ...Object.fromEntries(Object.entries({...WIND_ENEMY_DEFS,...FOREST_ENEMY_DEFS}).map(([id,{radius,heart,money,...enemy}])=>[id,Object.freeze(enemy)])),
+ ...Object.fromEntries(Object.entries({...WIND_ENEMY_DEFS,...FOREST_ENEMY_DEFS,...SEA_ENEMY_DEFS}).map(([id,{radius,heart,money,...enemy}])=>[id,Object.freeze(enemy)])),
  frog:{...enemyArts('frog'),name:'いたずら蛙',hp:10,atk:11,def:2,speed:10,approach:'水たまりから、いたずら蛙が跳ね出した。',hit:'蛙が水をはねかけた。'},
  mouse:{...enemyArts('mouse'),name:'笹ねずみ',hp:16,atk:19,def:2,speed:15,approach:'笹が揺れ、笹ねずみが飛び出した。',hit:'笹ねずみが足元に飛びかかった。'},
  susuki:{...enemyArts('susuki'),name:'すすきかぶり',hp:29,atk:23,def:4,speed:16,approach:'草の穂が揺れ、すすきかぶりが跳ね出した。',hit:'すすきかぶりが身をひねって飛びかかった。'},

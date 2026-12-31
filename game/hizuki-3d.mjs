@@ -91,6 +91,8 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
   const active=combat?.sample(mode,elapsed,acted,now,reduced);
   if(active){root.rotation.y=angle;lastMode='combat';lastAt=now;}
   return active;
+ },shortOffset(ms,reduced){return combat?.shortOffset(ms,reduced)??0;
+ },shortBladeAt(ms,reduced,out){return combat?.shortBladeAt(ms,reduced,out);
  },leapBladeAt(seconds,out){return combat?.bladeAt(seconds,out);
  },battleJump(pose,angle,now){
   if(!combat)return null;

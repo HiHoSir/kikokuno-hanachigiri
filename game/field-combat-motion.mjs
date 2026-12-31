@@ -1,3 +1,4 @@
+import {katanaFootCenter,seaKatanaOffset} from './sea-battle-layout.mjs?v=seaBattleTrial1';
 import * as T from './assets/three.mjs';
 import {readLeapTip} from './field-leap-brush.mjs?v=flowerStorm2';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
@@ -50,6 +51,8 @@ export function mountFieldCombat(root,positions,refresh,software,data){
  const v=new T.Vector3(),q=new T.Quaternion();
  const from=new Float32Array(positions.length),to=new Float32Array(positions.length);
  const attack=data.clips.katana, grip=data.clips[battleGripAnchor.clip];
+ const deckCenters=Array.from({length:attack.bank.count},(_,i)=>seaKatanaOffset(katanaFootCenter(attack.bank,i)));
+ const shortTime=(ms,reduced)=>reduced?ms/1000:expressiveAttackTime(ms/1000,attack.clip.seconds);
  let propFrom,propTo,last='',transitionAt=0,lastAbsolute=-Infinity;
  root.add(sword,saya);
  function endpoint(source,t,dst){
@@ -83,6 +86,9 @@ export function mountFieldCombat(root,positions,refresh,software,data){
   saya.visible=false;
   refresh();
   return kind;
+ },shortOffset(ms,reduced){
+  const t=Math.min(1,Math.max(0,shortTime(ms,reduced)/attack.clip.seconds))*(attack.clip.count-1),i=Math.floor(t),j=Math.min(attack.clip.count-1,i+1);return deckCenters[i]*(1-t+i)+deckCenters[j]*(t-i);
+ },shortBladeAt(ms,reduced,out){return readLeapTip(attack.track,attack.clip,shortTime(ms,reduced),out);
  },bladeAt(seconds,out){
   const {track,clip}=data.clips.leap;return readLeapTip(track,clip,seconds,out);
  },jump(pose,now){

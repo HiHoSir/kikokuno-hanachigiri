@@ -291,7 +291,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  return {update,setStage,setRepairProgress,occlusion,chunkCount:()=>chunks.size,releaseChunks(){for(const o of chunks.values())evict(o);chunks.clear();updateKey='';}};
 }
 // Japanese wooden transport: reusable narrow double ended hull and cloth sail.
-export function makeWorldBoat(){
+export function makeWorldBoat({furled=false}={}){
  const vessel=VESSELS.inner,{length:L,width:W,seats}=vessel,g=meshData(),rows=[[-.5,.06],[-.35,.68],[-.15,.96],[.15,1],[.35,.65],[.5,.03]];
  for(let i=0;i<rows.length-1;i++){const [a,r]=rows[i],[b,s]=rows[i+1];for(const sign of [-1,1]){
   const A=[r*W*.5*sign,.47,a*L],B=[s*W*.5*sign,.47,b*L],C0=[s*W*.32*sign,.03,b*L*.84],D=[r*W*.32*sign,.03,a*L*.84];
@@ -306,7 +306,12 @@ export function makeWorldBoat(){
   cube(g,q.x,q.y-.11,q.z,.94,.11,.37,0xbc925e);
  }
  cube(g,0,.16,0,.12,3.10,.12,0x7d583c);cube(g,0,3.08,0,2.40,.11,.09,0x8e6844);
- for(let i=0;i<8;i++){const a=-1.14+i*2.28/8,b=-1.14+(i+1)*2.28/8;quad(g,[a,2.98,.02],[b,2.98,.02],[b*.92,1.42,.25+Math.cos(b)*.22],[a*.92,1.42,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
+ if(furled){
+  // Physically rolled cloth at the yardarm, rather than alpha or a
+  // camera-facing omission of the mast. The deck is unchanged.
+  for(let i=0;i<10;i++){const a=i*Math.PI/5,b=(i+1)*Math.PI/5,at=(x,t)=>[x,3.07+.125*Math.cos(t),.04+.125*Math.sin(t)];quad(g,at(-1.14,a),at(1.14,a),at(1.14,b),at(-1.14,b),C(i%2?0xe9ddbf:0xf3e5c6));}
+  for(const x of [-1.03,0,1.03])cube(g,x,2.945,.04,.045,.25,.25,0x90714a);
+ }else for(let i=0;i<8;i++){const a=-1.14+i*2.28/8,b=-1.14+(i+1)*2.28/8;quad(g,[a,2.98,.02],[b,2.98,.02],[b*.92,1.42,.25+Math.cos(b)*.22],[a*.92,1.42,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
  // Steering tiller on the stern instead of using an undersized lake oar.
  cube(g,0,.035,-L*.49,.12,.57,.26,0x805435);cube(g,0,.52,-L*.43,.12,.12,.60,0x9e7249);
  const o=mesh(g);o.userData.vessel=vessel.id;o.userData.seatAnchors=seats;return o;

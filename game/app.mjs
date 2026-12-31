@@ -1,3 +1,4 @@
+import {seaBattleAnchors,seaBattleCamera,seaBattleSite,seaMeleeClock} from './sea-battle-layout.mjs?v=seaBattleTrial1';
 import {mountForestStoryVision,forestVisionDuration,forestContractShot} from './forest-story-vision.mjs';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {ailmentLabels} from './battle-ailments.mjs';
@@ -328,7 +329,7 @@ if(transfer)scene.add(transfer.group);
 let innerSail=null,innerVesselDock='wind',innerMooring=null;
 let voyage=null,lakeCrossed=false,farStoneSeen=false,earthSeen=false,earthResolved=false,earthTrace=false,earthBell=false,earthBriefed=false,earthEmergence=null,earthAwake=false,earthCutaway=null,earthSceneFade=null,earthMovie=null,shirotaeFlags=0,windStoryFlags=0,shirotaeProgress=null,shrineRetreat=null,teaAction=null,islandShot=false,lookMill=false,lookMizuchi=false,mizuchiSeen=false,mizuchiSince=0,mizuchiResolved=false,bondSince=0,forestRitual=null,forestVision=null,forestVisionSince=0,forestBoundarySince=0,stoneSeen=false,lakeClues=0,connection=null;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
-const foothillPace=createFoothillPace(),overlandPace=createOverlandPace(),clayPace=createClayPace(),windPace=createOverlandPace();let windWasSafe=false;
+const foothillPace=createFoothillPace(),overlandPace=createOverlandPace(),clayPace=createClayPace(),windPace=createOverlandPace(),seaPace=createFoothillPace(Math.random,25,42);let windWasSafe=false,seaQAUsed=false;
 const campaignBattleTiming={...encounterTiming(addBattleBreathingRoom(jumpBattleTiming)),paper:{impact:1170,length:2000},spell:{impact:1660,length:2440},whiteGuard:{impact:1000*34/30,length:1000*67/30}};
 const battleFloor=(x,z)=>zone==='valley'?surfaceHeight(x,z,cellSize):stage.height(x,z);
 let windEntrance=null;
@@ -572,6 +573,8 @@ function updateWindEntrance(dt){
 }
 function beginLoadedCombat(event,[sprite,second]){
  clear();
+ const sea=event.sea&&innerSail?seaBattleAnchors(innerSail,event.side,0,event.enemy):null;
+ if(sea)Object.assign(hero,toContinuousWorld(sea.hero));
  const enemy=ENEMIES[event.enemy];
  const dx=event.x-hero.x,dz=event.z-hero.z,d=Math.hypot(dx,dz)||1;
  const fx=d>.55?event.x:hero.x+face[0]*.82,fz=d>.55?event.z:hero.z+face[1]*.82;
@@ -621,7 +624,7 @@ function beginLoadedCombat(event,[sprite,second]){
  }
  return {actor,kind,fx,fz,foeY,foeFraming,gap,face,clearAdvance,clearRecoil,waterY};
  }
- const slots=[placement(foe,event.enemy,fx,fz,y,foeFraming,event.waterY)];
+ const slots=[sea?{actor:foe,kind:event.enemy,fx,fz,foeY:y,foeFraming,gap,face:[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)],clearAdvance:0,clearRecoil:0,waterY:event.waterY}:placement(foe,event.enemy,fx,fz,y,foeFraming,event.waterY)];
  if(event.enemies){
   const {enemy:kind,x,z}=event.enemies[1],y=battleFloor(x,z);
   const actor=createEncounterActor(kind,second,renderer.isSoftware);
@@ -630,8 +633,8 @@ function beginLoadedCombat(event,[sprite,second]){
   slots.push(placement(actor,kind,x,z,y,enemySpriteFrame(kind,{x,y,z})));
  }
  face=slots[0].face;
- let whitePosition=null;
- if(hasShirotae()){
+ let whitePosition=sea?toContinuousWorld(sea.white):null;
+ if(hasShirotae()&&!sea){
   // Score safe footprints against the already-authored wide battle shot,
   // not a new camera. A left/right assumption hid White in portrait mode.
   const cameraBase={eye:cam.position.toArray(),focus:look.toArray(),fov:playLens()};
@@ -789,7 +792,7 @@ function completeInnerPortTravel(trip,change){
 }
 function beginInnerSail(port){
  if(!(windStoryFlags&WIND_FLAGS.bond)||innerVesselDock!==port.id||port.id==='shore'&&!shoreBoardTarget()||!canBoardVessel(VESSELS.inner,innerPartySize())||!innerHullClear(port.berth,innerTerrain,innerPartySize()))return false;
- const trip=innerPortTravel(zone,'board',port);
+ seaPace.reset();const trip=innerPortTravel(zone,'board',port);
  return completeInnerPortTravel(trip,()=>{innerSail={...port.berth};});
 }
 function landInnerSail(port){
@@ -1798,8 +1801,17 @@ function frame(now){
    if(speed<.0001&&dt>.001)stopEncounterWalk();
   }
  }
- if(innerSail&&intent&&!statusPanel.open&&!talk&&!connection&&cinema==='off'){
-   const [wx,wz]=relativeMotion(intent.x,intent.z,roadsideInputYaw(hero,'world'));steerInner(innerSail,wx,wz,dt*INNER_BOAT_SPEED,innerTerrain,innerPartySize());
+ const seaQAKind=document.documentElement.dataset.releaseMode!=='production'&&frameProbe?launchParams.get('seaBattle'):null;
+ if(innerSail&&!skirmish&&!battleLoading&&!statusPanel.open&&!talk&&!connection&&cinema==='off'){
+  let sailed=0;
+  if(intent){const [wx,wz]=relativeMotion(intent.x,intent.z,roadsideInputYaw(hero,'world'));sailed=steerInner(innerSail,wx,wz,dt*INNER_BOAT_SPEED,innerTerrain,innerPartySize());}
+  const landing=Boolean(innerArrival());
+  if(landing)seaPace.reset();
+  const forced=seaQAKind&&!seaQAUsed;
+  if(!landing&&now>=encounterDelay&&(forced||enableRandomEncounters&&sailed>.001&&seaPace.step(sailed*encounterPaceMultiplier(equipment,activeFieldParty().filter(m=>m.vitals.hp>0).map(m=>m.id))))){
+   const encounter=seaBattleSite(innerSail,innerTerrain,{landing,kind:forced?seaQAKind:null,partySize:innerPartySize()});
+   if(encounter){seaQAUsed ||= Boolean(forced);seaPace.reset();startCombat({...encounter,...toContinuousWorld(encounter)});}else seaPace.defer();
+  }
  }
  if(!debugConfig&&intent&&!innerSail&&!voyage&&!retreating&&!statusPanel.open&&!talk&&!teaAction&&!connection&&!skirmish&&!battleLoading&&!windEntrance&&!earthEmergence&&!earthSceneFade&&!earthCutaway&&cinema==='off'){
    const yaw=zone==='tenyo'?SHRINE_YAW:(zone==='world'||zone==='windfield')?roadsideInputYaw(hero,zone):zone==='island'?ISLAND_YAW:initialYaw;
@@ -1917,7 +1929,17 @@ function frame(now){
   }
  }
  let boatFrame=null;
- if(innerSail){boatFrame=innerVisualFrame(reduce?0:(now-start)/1000);Object.assign(hero,{x:boatFrame.hero.x,z:boatFrame.hero.z});face=[Math.sin(boatFrame.bearing),Math.cos(boatFrame.bearing)];speed=0;}
+ if(innerSail){
+  const t=reduce?0:(now-start)/1000;boatFrame=innerVisualFrame(t);
+  if(skirmish?.event.sea){
+   const a=seaBattleAnchors(innerSail,skirmish.event.side,t,skirmish.kind),h=toContinuousWorld(a.hero),w=toContinuousWorld(a.white);
+   const target={x:skirmish.fx,z:skirmish.fz};
+   const healfocus=skirmish.state.mode==='spell'&&['whiteHeal','whitePurify'].includes(skirmish.state.whiteArt)&&skirmish.state.actionTarget==='hizuki'?h:target;
+   boatFrame={...boatFrame,hero:h,passenger:{...w,bearing:Math.atan2(healfocus.x-w.x,healfocus.z-w.z),seated:false}};
+   skirmish.whitePosition=w;face=skirmish.face;
+  }else face=[Math.sin(boatFrame.bearing),Math.cos(boatFrame.bearing)];
+  Object.assign(hero,{x:boatFrame.hero.x,z:boatFrame.hero.z});speed=0;
+ }
  if(voyage){
   voyage.elapsed=Math.min(VOYAGE_SECONDS,voyage.elapsed+(document.hidden?0:dt));
   boatFrame=voyagePose(voyage.elapsed,voyage.returning,voyage.start,voyage.passengerStart);
@@ -1972,15 +1994,17 @@ function frame(now){
  if(skirmish&&foe){
   const state=skirmish.state,p=phaseLab(state,skirmish.t),m=state.mode;
   const {fx,fz,foeY}=skirmish;
-  const height=battleFloor;
+  const sea=Boolean(skirmish.event.sea&&innerSail);
+  const height=sea?(x,z)=>ground:battleFloor;
   const blocked=(x,z)=>zone==='clay'&&height(x,z)>ground+1.1||stage.obstacles.blocks(x,z,x,z,.06)||stage.architectureBounds?.some(b=>
    x>=b.min.x-.12&&x<=b.max.x+.12&&z>=b.min.z-.12&&z<=b.max.z+.12);
   pose=fieldCombatShot({base:{...pose,fov:pose.fov??playLens()},hero:{...hero,y:ground},foe:{x:fx,y:foeY,z:fz},
    mode:m,progress:p,aspect:cam.aspect,height,blocked,reduced:reduce,leap:m==='attack',foeFraming:skirmish.foeFraming,billboardFit:Boolean(skirmish.foeFraming&&!skirmish.boss&&!skirmish.stoneBoss&&!skirmish.windBoss)});
   const elapsed=skirmish.t-state.phaseAt,attackCue=jumpBattleTiming.attack.impact;
   const offensiveArt=m==='heroCast'&&state.heroArt&&state.heroArt!=='heroCast';
-  const cut=offensiveArt?'wide':fieldBattleCut(m);
-  if(cut==='hero'){
+  const cut=sea||offensiveArt?'wide':fieldBattleCut(m);
+  if(sea){const s=seaBattleCamera(innerSail,skirmish.event.side,cam.aspect),convert=([x,y,z])=>{const p=toContinuousWorld({x,z});return [p.x,y,p.z];};pose={eye:convert(s.eye),focus:convert(s.focus),fov:s.fov};}
+  else if(cut==='hero'){
    pose=fieldCommandShot({hero:{...hero,y:ground},foe:{x:fx,z:fz},wide:pose,aspect:cam.aspect,height,blocked,progress:elapsed/850,reduced:reduce});
   }else if(!reduce&&m==='attack'){
    const beat=Math.max(0,1-Math.abs(elapsed-attackCue)/290);
@@ -1993,7 +2017,24 @@ function frame(now){
   const strikeTime=elapsed-(m==='enemy'?ENEMY_ANTICIPATION:0);
   const strikePhase=(m==='enemy'||m==='guard')?Math.max(0,Math.min(1,strikeTime/jumpBattleTiming[m].length)):0;
   const strike=!reduce&&!shellHold?Math.sin(Math.PI*strikePhase)**5:0;
-  if(m==='attack'){
+  if(m==='attack'&&sea){
+   const ms=seaMeleeClock(elapsed,attackCue,jumpBattleTiming.attack.length),d=hero3d.shortOffset(ms,reduce),ax=hero.x+face[0]*d,az=hero.z+face[1]*d;
+   combatDisplay={x:ax,z:az,y:ground,lift:0};
+   const criticalAge=skirmish.criticalAt===undefined?Infinity:skirmish.t-skirmish.criticalAt;
+   const hit=state.acted&&!state.dodged,tipAt=t=>{
+    const c=seaMeleeClock(t,attackCue,jumpBattleTiming.attack.length);
+    if(!hero3d.shortBladeAt(c,reduce,beamTip))return null;
+    const offset=hero3d.shortOffset(c,reduce),[dx,dz]=face,wx=hero.x+dx*offset,wz=hero.z+dz*offset;
+    return {x:wx+beamTip.x*dz+beamTip.z*dx,z:wz-beamTip.x*dx+beamTip.z*dz,y:ground+.026+beamTip.y};
+   };
+   if((elapsed>=attackCue-94&&elapsed<attackCue+132)||criticalAge<CRITICAL_BRUSH_MS){
+    const target={x:fx,y:foeY,z:fz,height:enemySpriteSpec(skirmish.kind).height};
+    const contact=hit?brushContact(tipAt(attackCue),target,face):null,criticalCue=criticalBrushCue({age:criticalAge,hit,critical:state.critical,reduced:reduce}),cue=leapBrushCue({elapsed,impact:attackCue,hit,close:!!contact,reduced:reduce});
+    const tipTime=Math.min(elapsed,attackCue+9),tips=cue.slash>0?Array.from({length:7},(_,i)=>tipAt(tipTime-(6-i)*11)).filter(Boolean):[];
+    brushFrame={cue,contact,tips,criticalCue,criticalTips:criticalCue?Array.from({length:11},(_,i)=>tipAt(attackCue+9-(10-i)*8.8)).filter(Boolean):[],reduced:reduce};
+   }
+   if(frameProbe){game.dataset.leapStage='deck';game.dataset.leapHeight='0';game.dataset.leapTravel=d.toFixed(3);}
+  }else if(m==='attack'){
    combatJump=jumpAttackPose(elapsed,skirmish.gap,skirmish.clearAdvance,reduce,skirmish.stoneBoss||skirmish.windBoss?4.5:3.08);
    const d=combatJump.distance,ax=hero.x+face[0]*d,az=hero.z+face[1]*d;
    combatDisplay={x:ax,z:az,y:height(ax,az),lift:combatJump.lift};
@@ -2158,9 +2199,10 @@ function frame(now){
   const jumpClip=combatJump&&hero3d.battleJump(combatJump,bearing,now);
   const battleAge=skirmish?skirmish.t-skirmish.state.phaseAt:0;
   const dodgeStart=campaignBattleTiming.enemy.impact-320;
-  const heroDodging=skirmish?.state.mode==='enemy'&&skirmish.state.enemyTarget!=='white'&&skirmish.state.dodged&&battleAge>=dodgeStart;
+  const heroDodging=!skirmish?.event.sea&&skirmish?.state.mode==='enemy'&&skirmish.state.enemyTarget!=='white'&&skirmish.state.dodged&&battleAge>=dodgeStart;
   const restingFoe=skirmish&&skirmish.state.mode==='enemy'&&(!enemyArtAttacks(skirmish.state.enemyAction)||skirmish.state.enemyTarget==='white');
   const heroBattlePose=skirmish&&hizukiBattlePose(skirmish,{heroDodging,restingFoe,battleAge,dodgeStart,anticipation:ENEMY_ANTICIPATION});
+  if(skirmish?.event.sea&&heroBattlePose?.mode==='attack')heroBattlePose.elapsed=seaMeleeClock(battleAge,jumpBattleTiming.attack.impact,jumpBattleTiming.attack.length);
   const battleClip=jumpClip||(heroBattlePose&&hero3d.battle(heroBattlePose.mode,heroBattlePose.elapsed,heroBattlePose.acted,bearing,now,reduce));
   if(frameProbe&&heroBattlePose)game.dataset.hizukiPose=heroBattlePose.mode;else delete game.dataset.hizukiPose;
   if(skirmish)game.dataset.battleMotion=battleClip?(heroDodging?'dodge':skirmish.state.mode):'world';
@@ -2223,7 +2265,7 @@ function frame(now){
  stage.updateWaterStrike?.(skirmish?.boss&&['enemy','guard'].includes(skirmish.state.mode)&&enemyArtAttacks(skirmish.state.enemyAction)?skirmish.t-skirmish.state.phaseAt:-Infinity,skirmish?.boss?campaignBattleTiming[skirmish.state.mode]?.impact:0,{x:MIZUCHI_POOL.x,z:MIZUCHI_POOL.z+1.05},hero,streamY(MIZUCHI_POOL.x),ground,reduce);
  stage.updateGuardian?.(sceneClock,display,Boolean(skirmish?.stoneBoss),bondSince?(now-bondSince)/1000:Infinity,reduce,skirmish?.stoneBoss&&['enemy','guard'].includes(skirmish.state.mode)&&enemyArtAttacks(skirmish.state.enemyAction)?(skirmish.t-skirmish.state.phaseAt-campaignBattleTiming[skirmish.state.mode].impact)/1000:-Infinity,earthEmergence?.age??-Infinity,earthAwake);
  stage.updateMizuchi?.(sceneClock,display,skirmish?.boss?0:mizuchiReveal(mizuchiSeen,mizuchiSince?now-mizuchiSince:Infinity,reduce),reduce,bondSince?(now-bondSince)/1000:Infinity);
- stage.setInnerVessel?.(innerSail,innerVesselDock,Boolean(windStoryFlags&WIND_FLAGS.bond),innerMooring);
+ stage.setInnerVessel?.(innerSail,innerVesselDock,Boolean(windStoryFlags&WIND_FLAGS.bond),innerMooring,Boolean(skirmish?.event.sea));
  stage.update(reduce?0:sceneClock,opened,cam,storyFocus,gateStory,reduce?(gateStory==='unmet'?.65:sceneClock):sceneClock,heldTea,zone==='lake'&&cinema==='off'?sceneClock:undefined,Boolean(talk||statusPanel.open||lakeRooms.active||connection||voyage||showIsland||millShot),mizuchiResolved,boatFrame?.boat,zone==='valley'?{thanked,teaState,paused:Boolean(talk||teaAction||statusPanel.open||cinema!=='off'||connection||skirmish),npcPartner:talk?.npcId,reduce}:undefined);
  if(frameProbe&&zone==='valley'&&stage.elderRoutineStatus)game.dataset.elderLife=JSON.stringify(stage.elderRoutineStatus());
  updateNpcFacing(scene,display,talk?.npcId,dt,reduce);
