@@ -4,6 +4,10 @@
 const size=(height,sourceWidth,sourceHeight,shadow,minRadius)=>Object.freeze({height,sourceWidth,sourceHeight,aspect:sourceWidth/sourceHeight,shadow:Object.freeze(shadow),minRadius});
 export const HUMANOID_YOKAI_HEIGHT=2.00; // User-approved two-metre humanoid yokai
 export const ENEMY_SIZES=Object.freeze({
+ bambooMouse:size(.65,506,407,[.25,.17],.55),
+ oldKodama:size(1.38,410,448,[.46,.30],.73),
+ mossWall:size(1.95,457,381,[.86,.51],1.20),
+ sawaHime:size(2.00,494,449,[.51,.33],.77),
  frog:size(.73,508,430,[.37,.25],.52),
  mouse:size(.57,506,407,[.23,.15],.42),
  crab:size(.84,502,344,[.47,.28],.64),

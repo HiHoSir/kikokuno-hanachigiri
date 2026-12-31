@@ -4,6 +4,10 @@ import {grantEquipment} from './equipment.mjs?v=forestFallen1';
 export const RARE_EQUIPMENT=Object.freeze({
  crab:Object.freeze({id:'shellCharm',chance:.04}),
  redCrab:Object.freeze({id:'shellCharm',chance:.04}),
+ oldKodama:Object.freeze({id:'oldBarkCharm',chance:.035}),
+ bambooMouse:Object.freeze({id:'bambooShoes',chance:.035}),
+ mossWall:Object.freeze({id:'mossHandGuard',chance:.03}),
+ sawaHime:Object.freeze({id:'streamCharm',chance:.03}),
  kodama:Object.freeze({id:'seedCharm',chance:.03}),
  weasel:Object.freeze({id:'galeClaw',chance:.025}),
  kite:Object.freeze({id:'featherCharm',chance:.025}),

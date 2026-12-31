@@ -6,7 +6,7 @@ export function battleCall(state,elapsed=Infinity){
  if(state.extraAttack&&['attack','paper'].includes(mode))return {side:'ally',text:'九十九神が力を貸した！ 追い撃ち！'};
  if(mode==='attack')return {side:'ally',text:'緋月の攻撃！'};
  if(setup?.white&&mode==='paper')return {side:'ally',text:'白妙の式神！'};
- if(setup?.white&&mode==='spell')return {side:'ally',text:state.whiteArt==='whiteHeal'?'白妙の回復術！':'白妙の風の術！'};
+ if(setup?.white&&mode==='spell')return {side:'ally',text:state.whiteArt==='whiteHeal'?'白妙の回復術！':state.whiteArt==='whitePurify'?'白妙の清め！':state.whiteArt==='whiteLullaby'?'白妙の花眠り！':'白妙の風の術！'};
  if(mode==='heroCast')return {side:'ally',text:'緋月の術「'+(HERO_ARTS[state.heroArt]?.name??'つむぎ')+'」！'};
  if(mode==='enemy'||mode==='guard'||mode==='whiteGuard'){
   const enemy=setup?.enemy;

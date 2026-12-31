@@ -1,3 +1,4 @@
+import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
 // Shared technique economy and spell power, for allies and yokai.
 export const HERO_ARTS=Object.freeze({
@@ -29,11 +30,12 @@ const values=Object.freeze({
  mirrorSpirit:{mp:12,spellPower:16,actions:[[guard('水鏡の結界',true),.35],[spell('水鏡の波',.85,2,'water'),.42]]},
  stonePrincess:{mp:12,spellPower:17,actions:[[heal('石花の癒やし'),.65],[spell('石花の舞',.85,2,'earth'),.35],[guard('石花の結界',true),.23]]},
  mizuchi:{mp:12,spellPower:18,actions:[[heal('水の癒やし'),.55],[charge('水を集める','大水撃'),.25],[spell('水撃',.85,2,'water'),.22]]},
+ forestWrath:{mp:28,spellPower:50,actions:[[charge('根に力を集める','大樹の一撃'),.34],[spell('荒ぶる枝葉',.92,5,'wood'),.37],[guard('古木の構え',true),.21]]},
  tengu:{mp:20,spellPower:24,actions:[[charge('風を集める','烈風'),.33],[spell('風刃',.9,5,'wind'),.34],[guard('風の結界',true),.18]]},
  guardian:{mp:8,spellPower:14,actions:[[charge('鈴に力を込める','地鳴り'),.40],[guard('大地の構え'),.25]]}
 });
-export const enemyArts=id=>values[id]??(WIND_ENEMY_DEFS[id]&&(({mp,spellPower,actions})=>({mp,spellPower,actions}))(WIND_ENEMY_DEFS[id]))??{mp:0,spellPower:0,actions:[]};
-export const enemyArtAttacks=art=>!art||['attack','spell','heavy','double','dazzle'].includes(art.kind);
+export const enemyArts=id=>values[id]??((FOREST_ENEMY_DEFS[id]??WIND_ENEMY_DEFS[id])&&(({mp,spellPower,actions})=>({mp,spellPower,actions}))(FOREST_ENEMY_DEFS[id]??WIND_ENEMY_DEFS[id]))??{mp:0,spellPower:0,actions:[]};
+export const enemyArtAttacks=art=>!art||['attack','spell','heavy','double','dazzle','poison'].includes(art.kind);
 export const enemyArtName=art=>art?.name??'攻撃';
 export function chooseEnemyArt(enemy,state,random=Math.random){
  if(!enemy)return ATTACK;
@@ -44,7 +46,7 @@ export function chooseEnemyArt(enemy,state,random=Math.random){
  for(const [art,chance] of enemy.actions??[]){
   if(art.cost>(state.enemyMP??0))continue;
   if(art.kind==='heal'&&(state.enemy>enemy.hp*.45||state.enemyHealCount>=2||state.lastEnemyKind==='heal'))continue;
-  if(['guard','charge','dazzle'].includes(art.kind)&&state.lastEnemyKind===art.kind)continue;
+  if(['guard','charge','dazzle','ailment'].includes(art.kind)&&state.lastEnemyKind===art.kind)continue;
   if(random()<chance)return art;
  }
  return ATTACK;

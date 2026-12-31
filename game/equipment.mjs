@@ -29,29 +29,44 @@ const starterHizuki=[
  hizukiGear('plainTravelWear','木綿の旅装束','armor',1,null,[])
 ];
 const LAKE=['lake'],EARTH=['earth'],WIND=['bridge-village'],LAKE_EARTH=['lake','earth'],EARTH_WIND=['earth','bridge-village'];
+const FOREST=['woodwork-village'];
 const genericGear=[
  hizukiGear('plainBlade','無銘の刀','weapon',6,30,LAKE),
  hizukiGear('katana','刀','weapon',10,88,LAKE_EARTH),
  hizukiGear('uchigatana','打刀','weapon',16,190,EARTH_WIND),
- hizukiGear('tachi','太刀','weapon',20,460,WIND),
+ hizukiGear('tachi','太刀','weapon',20,460,[...WIND,...FOREST]),
  hizukiGear('cottonWear','木綿の胴','armor',4,24,LAKE),
  hizukiGear('leatherWear','革の胴','armor',8,78,LAKE_EARTH),
  hizukiGear('ironWear','鉄の胴','armor',12,164,EARTH_WIND),
- hizukiGear('platedWear','鉄板の胴','armor',16,320,WIND),
+ hizukiGear('platedWear','鉄板の胴','armor',16,320,[...WIND,...FOREST]),
  hizukiGear('leatherHands','革の籠手','hands',2,14,LAKE),
  hizukiGear('hardHands','硬革の籠手','hands',4,48,LAKE_EARTH),
  hizukiGear('ironHands','鉄の籠手','hands',6,94,EARTH_WIND),
- hizukiGear('platedHands','重ねの籠手','hands',8,170,WIND),
+ hizukiGear('platedHands','重ねの籠手','hands',8,170,[...WIND,...FOREST]),
  ...[
-  ['strawSandals','草履',1,10,LAKE],['waraji','草鞋',2,22,LAKE_EARTH],['clothTabi','足袋',3,42,EARTH_WIND],['legWraps','脚絆',5,96,WIND]
+  ['strawSandals','草履',1,10,LAKE],['waraji','草鞋',2,22,LAKE_EARTH],['clothTabi','足袋',3,42,EARTH_WIND],['legWraps','脚絆',5,96,[...WIND,...FOREST]]
  ].map(([id,name,bonus,price,regions])=>hizukiGear(id,name,'feet',bonus,price,regions,{allowedActors:Object.freeze(['hizuki','shirotae','ainagi'])})),
  ...[
   ['foldedPaper','折り紙の形代','weapon',4,30],['silkPaper','絹紙の形代','weapon',10,150],
   ['hempMiko','麻の巫女衣','armor',4,32],['windMiko','風織の巫女衣','armor',9,136],
   ['cottonKnot','木綿の腕飾り','hands',2,14],['silkKnot','絹紐の腕飾り','hands',5,72]
- ].map(([id,name,slot,bonus,price])=>hizukiGear(id,name,slot,bonus,price,WIND,{allowedActors:Object.freeze(['shirotae'])}))
+ ].map(([id,name,slot,bonus,price])=>hizukiGear(id,name,slot,bonus,price,[...WIND,...FOREST],{allowedActors:Object.freeze(['shirotae'])}))
 ];
 const STARTER_GEAR_BY_ACTOR=Object.freeze({hizuki:Object.freeze(starterHizuki.map(g=>g.id)),shirotae:Object.freeze(starterGear.map(g=>g.id))});
+// Shizukumori keeps a reachable previous tier and rewards further training.
+const forestGear=[
+ hizukiGear('oakTachi','樫の太刀','weapon',22,570,FOREST,{element:'wood',description:'攻撃力 +22・木属性'}),
+ hizukiGear('greatTachi','大太刀','weapon',30,1100,FOREST),
+ hizukiGear('layeredArmor','重ねの胴','armor',20,580,FOREST),
+ hizukiGear('steelArmor','鋼の胴','armor',25,980,FOREST),
+ hizukiGear('steelHands','鋼の籠手','hands',11,340,FOREST),
+ hizukiGear('leatherTabi','革の足袋','feet',7,280,FOREST,{allowedActors:Object.freeze(['hizuki','shirotae','ainagi'])}),
+ ...[
+ ['woodTalisman','木札の形代','weapon',13,350],['goldPaper','金箔の形代','weapon',18,760],
+ ['layeredMiko','重ねの巫女衣','armor',13,300],['silkMiko','絹の巫女衣','armor',17,650],
+ ['wovenBrace','組紐の腕飾り','hands',8,270]
+ ].map(([id,name,slot,bonus,price])=>hizukiGear(id,name,slot,bonus,price,FOREST,{allowedActors:Object.freeze(['shirotae'])}))
+];
 // Unique endgame set: only equipment worn by a single actor counts.
 export const TSUKUMO_PARTS=Object.freeze({weapon:'tsukumoBlade',armor:'tsukumoArmor',hands:'tsukumoGauntlet',feet:'tsukumoWaraji'});
 const tsukumoGear=[
@@ -61,6 +76,12 @@ const tsukumoGear=[
  {id:TSUKUMO_PARTS.feet,name:'九十九の草鞋',slot:'feet',bonus:6,description:'素早さ +6・緋月の走行速度10%増',runMultiplier:1.10}
 ].map(g=>({...g,price:null,setId:'tsukumo'}));
 const treasureGear=[
+ {id:'tideKnotNetsuke',name:'潮路の根付',slot:'charm',bonus:0,description:'素早さ +3・水属性の被害を15%軽減',price:null,speedBonus:3,elementDefense:Object.freeze({water:85})},
+ {id:'oldBarkCharm',name:'古木のお守り',slot:'charm',bonus:4,description:'守備力 +4・木属性の被害を25%軽減',price:null,elementDefense:Object.freeze({wood:75})},
+ {id:'bambooShoes',name:'竹編みの足袋',slot:'feet',bonus:8,description:'素早さ +8',price:null},
+ {id:'mossHandGuard',name:'苔石の手甲',slot:'hands',bonus:10,description:'守備力 +10・大地属性の被害を20%軽減',price:null,elementDefense:Object.freeze({earth:80})},
+ {id:'streamCharm',name:'清流のお守り',slot:'charm',bonus:3,description:'守備力 +3・水属性の被害を30%軽減',price:null,elementDefense:Object.freeze({water:70})},
+
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
  {id:'moonShellNetsuke',name:'月白の根付',slot:'charm',bonus:0,description:'素早さ +2・通常レアドロップ率1.1倍',price:null,speedBonus:2,dropMultiplier:1.1},
@@ -79,7 +100,7 @@ const treasureGear=[
  {id:'stoneFlowerCharm',name:'石花の守り石',slot:'charm',bonus:3,description:'守備力 +3・戦闘中1度だけ致命傷を体力1で耐える',price:null,rareEffect:'lastStand'},
  {id:'bellCharm',name:'風除けの鈴',slot:'charm',bonus:2,description:'守備力 +2・素早さ +2・通常遭遇が約30%減',price:null,speedBonus:2,rareEffect:'windWard'}
 ];
-export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['lake','earth'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...starterHizuki,...genericGear,...treasureGear,...tsukumoGear].map(Object.freeze));
+export const GEAR_GOODS=Object.freeze([...gear.goods.map(item=>({...item,description:item.description.replace(/^攻撃 /,'攻撃力 ').replace(/^守備 /,'守備力 '),price:prices[item.id],allowedActors:Object.freeze(['hizuki']),shopRegions:Object.freeze(['lake','earth'])})),earthHizukiGear,...windHizukiGear,...shirotaeGear,...starterGear,...starterHizuki,...genericGear,...forestGear,...treasureGear,...tsukumoGear].map(Object.freeze));
 export const gearGoodsForRegion=region=>GEAR_GOODS.filter(g=>Number.isSafeInteger(g.price)&&(!g.shopRegions||g.shopRegions.includes(region))&&!g.excludeShopRegions?.includes(region));
 const slots=Object.freeze([...originalSlots,{id:'feet',label:'足',original:'なし'},{id:'charm',label:'お守り',original:'なし'}]);
 export const EQUIPMENT_SLOTS=slots;

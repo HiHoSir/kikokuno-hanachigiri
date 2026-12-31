@@ -91,13 +91,13 @@ function landscaping(root,s,wind,herbs){
  }
  if(path.p.length)root.add(mesh(path,'wind-stop-stepping-stones-'+s.id));
 }
-function chest(root){
- const at=WIND_STOPS[0].solids[0],x=at.x,z=at.z,y=floor(x,z);
+export function mountRoadChest(root,at=WIND_STOPS[0].solids[0],id='wind-cape-chest'){
+ const x=at.x,z=at.z,y=floor(x,z);
  const g=meshData();box(g,x,y-.015,z,.76,.34,.49,0x81583b);box(g,x,y+.27,z,.79,.05,.51,0x553d30);
  box(g,x,y+.025,z,.70,.045,.45,0x392d24);
  for(const dx of [-.31,.31])box(g,x+dx,y+.01,z+.255,.055,.30,.026,0x66503d);
  box(g,x,y+.18,z+.262,.12,.11,.03,0xc8a360);
- root.add(mesh(g,'wind-cape-chest'));
+ root.add(mesh(g,id));
  const lidData=meshData();
  // hinge is behind the chest; rotate the actual lid back with the save bit
  for(let i=0;i<5;i++){
@@ -105,7 +105,7 @@ function chest(root){
   box(lidData,0,0,Z,.79,h,.54/5+.006,0x9b6e43+i%2*0x070301);
  }
  for(const X of [-.31,.31])box(lidData,X,.035,.27,.05,.105,.56,0x69523a);
- const lid=mesh(lidData,'wind-cape-chest-lid');
+ const lid=mesh(lidData,id+'-lid');
  lid.position.set(x,y+.315,z-.263);root.add(lid);return lid;
 }
 function pottery(g,x,z,w,h,bottom=floor(x,z),col=0x88725c){
@@ -145,7 +145,7 @@ export function mountWindRoadStops(scene,soft,{ox=0,oz=0,wind=null,sites=WIND_ST
   if(s.id==='sea-overlook'){
    const g=meshData();
    rail(g,[183.1,154.05],[183.1,156.55]);rail(g,[180.45,156.55],[183.1,156.55]);
-   const r=mesh(g,'wind-cape-railing');root.add(r);lid=chest(root);
+   const r=mesh(g,'wind-cape-railing');root.add(r);lid=mountRoadChest(root);
   }else monument(root);
   landscaping(root,s,wind,scene.userData.regionalHerbAtlas);
   return {s,root,lid,fade,people:s.people.map(n=>({n,loaded:false,o:null}))};

@@ -4,7 +4,8 @@ import {isGoodsRoomInstance} from './room-service-kind.mjs?v=npcContext1';
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
 import {WIND_ROAD_DIALOGUES} from './wind-field-text.mjs?v=woodworkVillage1';
 import {roomPlotFor,roomTemplateFor} from './room-entrances.mjs?v=woodworkVillage1';
-export const FOREST_CONTRACT_FLAG='forest-contract';
+import {FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=forestMiasmaTrial2';
+export {FOREST_CONTRACT_FLAG};
 export function npcStoryContext(state={}){
  const handled=Array.isArray(state.handled)?state.handled:[];
  return Object.freeze({mizuchiResolved:Boolean(state.mizuchiResolved),lakeCrossed:Boolean(state.lakeCrossed),earthResolved:Boolean(state.earthResolved),windFlags:Number(state.windFlags)||0,forestRestored:handled.includes(FOREST_CONTRACT_FLAG),warajiRestored:handled.includes('rare-waraji-spirit')});
@@ -35,8 +36,8 @@ const windAfter={
 };
 const forestAfter={
  'woodwork-forester':[['木こり','森を育てるための手入れを再開するよ。御神木の森には手を付けん。']],
- 'woodwork-villager':[['村人','桶はまだできないけれど、職人さんたちがまた仕事を始めるそうだよ。']],
- 'woodwork-apprentice':[['木工職人','使える木を大切に選んで、また道具を作ろうと思う。']],
+ 'woodwork-villager':[['村人','桶はまだできないけれど、職人さんたちがまた仕事を始めるそうだよ。'],['村人','子供たちも森で木の実を拾ってきたの。こんな笑顔、久しぶりだよ。']],
+ 'woodwork-apprentice':[['木工職人','使える木を大切に選んで、また道具を作ろうと思う。'],['木工職人','新しい苗も用意したよ。今度は俺たちが、次の世代のために森を育てるんだ。']],
 };
 export function windRoadDialogue(id,progress={}){
  const p=npcStoryContext(progress);

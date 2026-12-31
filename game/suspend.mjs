@@ -1,3 +1,4 @@
+import {validForestProgress} from './forest-dungeon-story.mjs?v=forestContract1';
 import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=woodworkVillage1';
 import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=bambooFlask1';
@@ -17,7 +18,7 @@ import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
 import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=forestFallen1';
 import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=forestFallen1';
 import {MAX_MONEY} from './lake-economy.mjs?v=enemyRegions1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=forestFallen1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=forestContract1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=earthCompact1';
@@ -66,7 +67,7 @@ function validate(record,restore=false,garden=false){
   if(!sail)return null;
   if(sail!==innerSail){sailingFoot=toContinuousWorld(innerBoatFrame(sail).hero);({x,z}=sailingFoot);}
  }
- const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>sailingFoot?Math.hypot(sailingFoot.x-x,sailingFoot.z-z)<.02:continuousWalkable(x,z,.16,lakeCrossed,earthResolved,seaPermit):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined),Array.isArray(handled)&&kyubiAvailable(handled,Boolean(windFlags&WIND_FLAGS.joined))):checks.get(zone);
+ const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='woodwork-village'?(x,z)=>woodworkVillageWalkable(x,z,.16,handled):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>sailingFoot?Math.hypot(sailingFoot.x-x,sailingFoot.z-z)<.02:continuousWalkable(x,z,.16,lakeCrossed,earthResolved,seaPermit):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined),Array.isArray(handled)&&kyubiAvailable(handled,Boolean(windFlags&WIND_FLAGS.joined))):checks.get(zone);
  if((zone==='woodwork-village'||forestLocalZone(zone))&&(!seaPermit||!lakeCrossed||!earthResolved))return null;
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(restore&&lakeCrossed&&earthResolved&&(zone==='windfield'||zone==='world'&&x>=64.75)&&!walkable(x,z)){
@@ -78,6 +79,13 @@ function validate(record,restore=false,garden=false){
    if(!safe)return null;
    ({x,z}=safe);
   }else if(isFarRegion(x,z)&&!lakeCrossed)return null;
+ }
+ // The forest armorer is a new footprint on formerly open village ground.
+ if(restore&&zone==='woodwork-village'&&!walkable(x,z)&&!interior){
+  const ox=x,oz=z;for(let d=.10;d<=3&&!walkable(x,z);d+=.10)for(let i=0;i<24;i++){
+   const a=i*Math.PI/12,xx=ox+d*Math.cos(a),zz=oz+d*Math.sin(a);
+   if(walkable(xx,zz)){x=xx;z=zz;break;}
+  }
  }
  // Older saves can occupy ground that now belongs to the moved house.
  if(restore&&zone==='lake'){
@@ -184,6 +192,7 @@ function validate(record,restore=false,garden=false){
  if(combatVitals?.inventory!==undefined&&(!validInventory(combatVitals.inventory)||combatVitals.items!==countItem(combatVitals,'hizuki','dumpling')))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
  if(!validKyubiProgress(handled??[],joined))return null;
+ if(!validForestProgress(handled??[],windFlags??0))return null;
  return {zone,x,z,face:[...face],...(sail?{innerSail:{x:sail.x,z:sail.z,yaw:sail.yaw}}:{}),...(innerVesselDock==='forest'?{innerVesselDock}:mooring?{innerVesselDock:'shore',innerMooring:{berth:{...mooring.berth},board:{...mooring.board}}}:{}),gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(windFlags?{windFlags}:{}),...(joined?{shirotaeProgress:{...shirotaeProgress}}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss,...(rescueBy!==undefined?{rescueBy}:{})}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 // Migrate only old outdoor coordinates and retired room IDs, never grant a story flag.

@@ -1,3 +1,4 @@
+import {FOREST_HABITAT_POOLS} from './forest-enemies.mjs';
 // Fixed rank-9–12 enemy roster. No scaling by the player's progression.
 const art=(kind,name,extra={})=>Object.freeze({kind,name,...extra});
 const odds=(a,p)=>Object.freeze([a,p]);
@@ -40,14 +41,14 @@ const companions=Object.freeze({
  weasel:['gecko','susuki','weasel'],kite:['windWoman','hermit','kite'],gecko:['weasel','nurikabe'],hermit:['kite','kawahime'],windWoman:['kite','weasel'],susuki:['weasel','tanuki'],tanuki:['susuki','weasel'],kodama:['weasel','windWoman'],kawahime:['hermit','kite'],nurikabe:['gecko','kite']
 });
 export function windFormation(lead,habitat,joined,random=Math.random,region='wind'){
- const pools=region==='corridor'?WIND_CORRIDOR_HABITAT_POOLS:WIND_HABITAT_POOLS;
+ const pools=region==='forest'?FOREST_HABITAT_POOLS:region==='corridor'?WIND_CORRIDOR_HABITAT_POOLS:WIND_HABITAT_POOLS;
  const neutral=pools[habitat]??pools.grass;
  if(!joined||!neutral.some(([id])=>id===lead)||random()>=.44)return [lead];
  // Pick from the habitat and adjacent compatible roles, fallback to same
  // species only when no mixed option belongs to this habitat.
  const legal=new Set(neutral.map(([id])=>id));
  const adjacent=(habitat==='grass'?['gecko']:habitat==='wood'?['kite']:habitat==='water'?['windWoman']:['weasel']);
- const choices=(companions[lead]??[]).filter(e=>legal.has(e)||adjacent.includes(e));
+ const choices=(region==='forest'?neutral.map(([id])=>id):companions[lead]??[]).filter(e=>legal.has(e)||adjacent.includes(e));
  if(!choices.length)return [lead,lead];
  return [lead,choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))]];
 }

@@ -1,3 +1,4 @@
+import {INNER_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
 import {frontagePlantClearance} from './frontage-geometry.mjs?v=forestDungeon1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
@@ -19,7 +20,7 @@ import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=earth
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=eastPortCoast1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=forestDungeon1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=forestDungeon1';
+import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=forestDungeon1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=staticSceneShadow1';
@@ -28,7 +29,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=forestFloor1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=earthCompact1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=earthCompact1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -38,8 +39,34 @@ function box(g,x,y,z,w,h,d,col){
  for(const [n,m,k,l,f] of [[A,E,D,B,1.07],[a,b,B,A,.77],[b,c,D,B,.90],[c,e,E,D,.97],[e,a,A,E,.85]])quad(g,n,m,k,l,C(col).multiplyScalar(f));
 }
 const mesh=(g,mat=wood)=>new T.Mesh(geometryFor(g),mat);
+function mountTideKnotIslet(root){
+ const {x,z}=INNER_ISLET.shrine,y=windGroundFloor({x,z}),g=meshData();
+ // Tiny weathered stone roadside shrine, sized to the actual island.
+ box(g,x,y-.05,z,.79,.15,.68,0x797f72);
+ box(g,x,y+.10,z,.56,.57,.48,0x998f7b);
+ box(g,x,y+.23,z+.249,.24,.32,.028,0x433e32);
+ box(g,x,y+.13,z+.34,.46,.09,.22,0x8b8675);
+ for(const side of [-1,1]){
+  const rz=z+side*.37;
+  quad(g,[x-.43,y+.67,rz],[x+.43,y+.67,rz],[x+.39,y+.87,z],[x-.39,y+.87,z],C(0x747567));
+ }
+ box(g,x,y+.85,z,.83,.075,.17,0x868777);
+ // Faint rope and two weathered paper streamers are recognizable from the
+ // boat, without an artificial arrow directing the player to the reward.
+ box(g,x,y+.61,z+.255,.53,.032,.04,0xc1a578);
+ for(const dx of [-.12,.12])quad(g,[x+dx-.04,y+.61,z+.28],[x+dx+.04,y+.61,z+.28],[x+dx+.02,y+.44,z+.31],[x+dx-.05,y+.47,z+.31],C(0xc7c2ad));
+ const shrine=mesh(g);shrine.name='tide-knot-islet-shrine';root.add(shrine);
+ // Sparse beach grasses remain decorative and low enough to read the sand.
+ const plants=meshData();for(let i=0;i<26;i++){const a=i*2.39996,r=.9+(i%7)*.16,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,h=windGroundFloor({x:px,z:pz});
+  if(windTerrain(px,pz).shore<1.2)continue;
+  for(let k=0;k<4;k++){const ang=a+k*1.58,d=.07+.03*hash(i,k),height=.10+.15*hash(k,i);quad(plants,[px-.022,h,pz],[px+.022,h,pz],[px+Math.cos(ang)*d,h+height,pz+Math.sin(ang)*d],[px+Math.cos(ang)*d-.01,h+height,pz+Math.sin(ang)*d],C(0x879357).multiplyScalar(.75+hash(i,k)*.35));}}
+ const grass=mesh(plants);grass.name='tide-knot-islet-grasses';root.add(grass);
+ return shrine;
+}
+
 function windSurface(t,x,z,dx,dz,base){
  if(t.region==='preserved')return base;
+ if(t.region==='inner-islet'&&t.kind==='land'){const green=Math.max(0,Math.min(.58,(t.shore-1.65)*.48));return {...base,color:C(0xd0b78d).lerp(C(0x82965b),green*(.72+.28*Math.sin(x*1.9+z*2.1))),soil:1,cover:0,rock:0};}
  if(t.kind!=='land'||!['corridor','wind','forest'].includes(t.region))return {...base,rock:0};
  const foliage=Math.min(.97,t.forest*1.18),moisture=Math.max(0,Math.min(1,(4.2-t.shore)/4.2))*.40;
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:t.road,shore:t.shore,forest:foliage,soil:base.soil,moisture,protectedLand:0,color:base.color});
@@ -234,7 +261,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
  const guardians=mountRoadsideDosojin(scene,soft);mountVillageFieldGate(scene,soft);
  const offshore=mountOffshoreKaisen(scene);mountPier(scene,soft,INNER_PORTS.wind,0,true,true);
  const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16,policy=null){
-  if(!windWalkable(x,z,r))return true;
+  if(!windWalkable(x,z,r)&&!forestWalkable({x,z},r))return true;
   if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r,policy);}
   return false;
  }};
@@ -314,13 +341,15 @@ export function buildConnectedWind(scene,soft,atlas,west){
   const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
   decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,herbAtlas:scene.userData.regionalHerbAtlas,seaY:SEA});
  }});
+ mountTideKnotIslet(props);
+ const coveLid=mountRoadChest(props,FOREST_TIDE_COVE.chest,'forest-tide-cove-chest');
  const forestLandscape=mountForestLandscape(scene,props,{atlas,ground:windGroundFloor,convert:loc,unconvert:shift,soft});
  const old=west.obstacles,oldSpawn=west.spawnObstacles;
  function blocks(ox,oz,x,z,r=.16,policy=null){
   if(x<edge)return old.blocks(ox,oz,x,z,r,policy);
   return !continuousWalkable(x,z,r,true,true,true)||old.blocks(ox,oz,x,z,r,policy);
  }
- return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
+ return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);coveLid.rotation.x=ids?.includes('forest-tide-cove-chest')?-1.15:0;},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
  }},waterObstacles:{blocks(ox,oz,x,z,r){const a=shift(point(ox,oz)),b=shift(point(x,z));return windWaterObstacles.blocks(a.x,a.z,b.x,b.z,r);}},seaY:SEA,connectedWind:true,setInnerVessel,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
  update(t,opened,cam,hero,...args){

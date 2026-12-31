@@ -53,7 +53,7 @@ export function innerPortAt(p,terrain,partySize=2){
 // Natural shore transfer. The deck remains at its actual navigable berth;
 // only a short crossing over the bank reaches a certified dry foot anchor.
 // All directions derive from the hull rather than a designer-placed trigger.
-const shoreRegion=t=>t?.region==='wind'||t?.region==='forest';
+const shoreRegion=t=>t?.region==='wind'||t?.region==='forest'||t?.region==='inner-islet';
 const shoreDry=t=>shoreRegion(t)&&t.kind==='land'&&!t.tidePool&&!t.bridge&&!t.blockedRock&&!t.reef&&t.shore>=.38&&t.y>INNER_SEA_LEVEL+.08;
 const terrainSlope=(p,terrain)=>Math.hypot((terrain({x:p.x+.24,z:p.z}).y-terrain({x:p.x-.24,z:p.z}).y)/.48,(terrain({x:p.x,z:p.z+.24}).y-terrain({x:p.x,z:p.z-.24}).y)/.48);
 export function innerShoreAt(p,terrain,walkable,partySize=2){

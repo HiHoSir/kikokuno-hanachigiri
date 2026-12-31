@@ -13,7 +13,7 @@ test('all real room instances have distinct residents and a matching wardrobe, w
  const outside=[...lakeResidentsFor(true),...EARTH_RESIDENTS,...BRIDGE_VILLAGE_PEOPLE,...EAST_PORT_PEOPLE,...WOODWORK_PEOPLE];
  const ids=new Set(outside.map(n=>n.id));
  assert.equal(ids.size,outside.length,'outdoor roles are unique');
- assert.equal(zones.flatMap(roomPlotsFor).length,31);
+ assert.equal(zones.flatMap(roomPlotsFor).length,32);
  for(const zone of zones)for(const p of roomPlotsFor(zone)){
   const id=roomTemplateFor(zone,p.id);
   const cast=roomResidents(id,false,zone,p.id);

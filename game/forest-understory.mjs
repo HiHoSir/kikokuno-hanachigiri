@@ -13,9 +13,9 @@ export function mountUnderstorySprites(scene,plants,name,{textureFor=texture}={}
   const h=tall?Math.min(q.h,Math.max(.40,q.radius*2.35)/(s.a*s.base)):q.h;
   const w=tall?h*s.a:(q.width??h*s.a);
   const profile={tile:0,standalone:true,w,h,pivot:flip?1-s.p:s.p,reversed:flip,bend:tall?.16:.12,lift:0,columns:tall?5:3,rows:tall?5:3};
-  const surface=crownSurface(q,profile);surface.anchor=[q.x,q.y,q.z,h];
+  const surface=crownSurface(q,profile);surface.anchor=[q.x,q.y,q.z,tall?h:Math.max(h,w)];
   if(!buckets.has(q.kind))buckets.set(q.kind,[]);buckets.get(q.kind).push(surface);
  }
- for(const [kind,surfaces] of buckets){const m=displayComposedTrees(surfaces,textureFor(kind),name+'-'+kind);if(!m)continue;if(kind.startsWith('bamboo'))regionalClearance(m,surfaces);m.userData.canopyCameraFacing.value=1;group.add(m);}
+ for(const [kind,surfaces] of buckets){const m=displayComposedTrees(surfaces,textureFor(kind),name+'-'+kind);if(!m)continue;if(kind.startsWith('bamboo'))regionalClearance(m,surfaces);else if(kind.startsWith('bush')||kind.startsWith('sasa'))regionalClearance(m,surfaces,false,0,true);m.userData.canopyCameraFacing.value=1;group.add(m);}
  scene.add(group);return group;
 }

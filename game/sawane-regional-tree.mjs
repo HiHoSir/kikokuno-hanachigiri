@@ -5,8 +5,8 @@ import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=walkAssist1';
 
-export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
- const focus={value:new T.Vector3(1e5,1e5,1e5)},opponent={value:new T.Vector3(1e5,1e5,1e5)},opponentActive={value:0},active={value:0},trees=[];
+export function regionalClearance(mesh,surfaces,precise=false,windPadding=0,battleOnly=false){
+ const focus={value:new T.Vector3(1e5,1e5,1e5)},opponent={value:new T.Vector3(1e5,1e5,1e5)},opponentActive={value:0},companion={value:new T.Vector3(1e5,1e5,1e5)},companionActive={value:0},battleClear={value:0},active={value:0},trees=[];
  for(const q of surfaces){
   for(let i=0;i<q.p.length;i+=3)trees.push(...q.anchor);
  }
@@ -18,21 +18,22 @@ export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
   material.customProgramCacheKey=()=>'sawane-regional-whole-tree-alpha-'+pass+(mesh.userData.foregroundPaint?'-leaf-paint':brush?'-brush3':volume?'-sprays3':'')+(precise?'-wide':'')+(windPadding?'-gust-'+windPadding:'');
   material.onBeforeCompile=(s,r)=>{
    brush?.call(material,s,r);
-   s.uniforms.regionalFocus=focus;s.uniforms.regionalOpponent=opponent;s.uniforms.regionalOpponentActive=opponentActive;s.uniforms.regionalFadeActive=active;
+   s.uniforms.regionalFocus=focus;s.uniforms.regionalOpponent=opponent;s.uniforms.regionalOpponentActive=opponentActive;s.uniforms.regionalCompanion=companion;s.uniforms.regionalCompanionActive=companionActive;s.uniforms.regionalBattleClear=battleClear;s.uniforms.regionalFadeActive=active;
    s.vertexShader='attribute vec4 treeAnchor; varying vec4 linkTree;\n'+s.vertexShader.replace(
     '#include <begin_vertex>','#include <begin_vertex>\nlinkTree=treeAnchor;');
-   s.fragmentShader='uniform vec3 regionalFocus; uniform vec3 regionalOpponent; uniform float regionalOpponentActive; uniform float regionalFadeActive; varying vec4 linkTree;\n'+s.fragmentShader.replace(
+   s.fragmentShader='uniform vec3 regionalFocus; uniform vec3 regionalOpponent; uniform float regionalOpponentActive; uniform vec3 regionalCompanion; uniform float regionalCompanionActive; uniform float regionalBattleClear; uniform float regionalFadeActive; varying vec4 linkTree;\n'+s.fragmentShader.replace(
     '#include <alphatest_fragment>',`#include <alphatest_fragment>
     float fade=0.;
     if(regionalFadeActive>.5){
-     for(int k=0;k<2;k++){
+     for(int k=0;k<3;k++){
      if(k==1&&regionalOpponentActive<.5)continue;
-     vec3 subject=k==0?regionalFocus:regionalOpponent;
+     if(k==2&&regionalCompanionActive<.5)continue;
+     vec3 subject=k==0?regionalFocus:(k==1?regionalOpponent:regionalCompanion);
      vec2 ray=subject.xz-cameraPosition.xz;
      float t=dot(linkTree.xz-cameraPosition.xz,ray)/max(dot(ray,ray),.0001);
      vec2 nearest=cameraPosition.xz+ray*clamp(t,0.,1.);
      float yy=mix(cameraPosition.y,subject.y,clamp(t,0.,1.));
-     float cover=(1.-smoothstep(.23,max(.82,linkTree.w*${precise?'.48':'.40'})+${windPadding.toFixed(3)},distance(nearest,linkTree.xz)))
+     float cover=(1.-smoothstep(.23,max(.82,linkTree.w*mix(${precise?'.48':'.40'},.61,regionalBattleClear))+${windPadding.toFixed(3)},distance(nearest,linkTree.xz)))
       *smoothstep(-.075,.17,t)*(1.-smoothstep(.91,1.04,t))
       *smoothstep(linkTree.y-.20,linkTree.y+.30,yy)
       *(1.-smoothstep(linkTree.y+linkTree.w*.72,linkTree.y+linkTree.w+.22,yy));
@@ -41,11 +42,15 @@ export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
      float nearEye=(1.-smoothstep(lensRange*.54,lensRange,distance(cameraPosition.xz,linkTree.xz)))
       *smoothstep(linkTree.y-1.05,linkTree.y-.15,cameraPosition.y)
       *(1.-smoothstep(linkTree.y+linkTree.w,linkTree.y+linkTree.w+1.05,cameraPosition.y));
-     fade=max(fade,max(smoothstep(.34,.66,cover),nearEye));
+     // During action/ritual, wide billboard crowns and low brush must not
+     // hide allies even when the camera is looking across their roots.
+     float battleCover=(1.-smoothstep(max(.32,linkTree.w*.52),max(.60,linkTree.w*.83),distance(nearest,linkTree.xz)))
+      *smoothstep(-.20,.02,t)*(1.-smoothstep(.98,1.12,t));
+     fade=max(fade,max(max(smoothstep(.34,.66,cover),nearEye),battleCover*regionalBattleClear));
      }
     }
     ${pass==='solid'?'if(fade>.001)discard;':`if(fade<=.001)discard;
-    ${pass==='color'?`diffuseColor.a=mix(1.,${opacity},fade);`:''}`}
+    ${pass==='color'?`diffuseColor.a=mix(1.,mix(${opacity},0.12,regionalBattleClear),fade);`:''}`}
     `);
   };
  };
@@ -59,10 +64,11 @@ export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
  const depth=new T.Mesh(subset.geometry,depthMat),color=new T.Mesh(subset.geometry,colorMat);
  depth.name=mesh.name+'-fade-depth';color.name=mesh.name+'-fade-color';
  setForegroundOrder(depth,color);mesh.add(depth,color);
- mesh.userData.updateOccludingCanopy=(hero,cam,enemy=null)=>{
-  if(!hero){active.value=0;depth.visible=color.visible=false;subset.update(null,cam);return;}
+ mesh.userData.updateOccludingCanopy=(hero,cam,enemy=null,ally=null,clearCombat=false)=>{
+  battleClear.value=clearCombat?1:0;companionActive.value=ally?1:0;if(ally)companion.value.copy(ally);
+  if(!hero||battleOnly&&!clearCombat){active.value=0;depth.visible=color.visible=false;subset.update(null,cam);return;}
   focus.value.copy(hero);opponentActive.value=enemy?1:0;if(enemy)opponent.value.copy(enemy);
-  const needed=subset.update(hero,cam,enemy);
+  const needed=subset.update(hero,cam,enemy,ally,clearCombat);
   active.value=needed?1:0;depth.visible=color.visible=needed;
  };
 

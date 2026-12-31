@@ -119,6 +119,14 @@ export function forestLocalTerrain(zone,x,z){
 function sacredBlocked(x,z,r){const p=sacredTree.tree;if(Math.hypot(x-p.x,z-p.z)<sacredTree.trunkRadius+r)return true;if(Math.abs(x-sacredTree.shrine.x)<sacredTree.shrineWidth+r&&Math.abs(z-sacredTree.shrine.z)<sacredTree.shrineDepth+r)return true;
  if(Math.abs(x-(sacredTree.shrine.x+1.42))<.245+r&&Math.abs(z-(sacredTree.shrine.z+.69))<.235+r)return true;
  return sacredTree.roots.some(k=>closest(x,z,pt(p.x+Math.cos(k.angle)*1.9,p.z+Math.sin(k.angle)*1.9),pt(p.x+Math.cos(k.angle)*k.length,p.z+Math.sin(k.angle)*k.length)).d<k.width*.71+r);}
+// Aquatic enemies do not obey foot-only water exclusion, but still respect
+// solid stream rocks, bridge decks, bankside props and map bounds.
+export function forestLocalWaterClear(x,z,r=.16){
+ const L=FOREST_DUNGEON;
+ return !outside(L.bounds,x,z,r)&&!rocksBlock(L.id,x,z,r)&&!forestLocalBridge({x,z},-r)&&!blocksSpring(x,z,r)
+  &&!FOREST_CACHES.some(p=>blockedProp(p,x,z,r))&&!FOREST_JIZO.some(p=>blockedProp(p,x,z,r))
+  &&!props.some(p=>blockedProp(p,x,z,r))&&!L.trees.some(p=>!p.outer&&Math.hypot(x-p.x,z-p.z)<p.r+r);
+}
 export function forestLocalWalkable(zone,x,z,r=.16){
  const L=layouts.get(zone);if(!Number.isFinite(x)||!Number.isFinite(z)||!L)return false;
  if(outside(L.bounds,x,z,r)&&!gateOpen(zone,x,z,r))return false;

@@ -38,7 +38,7 @@ export const archiveTiming=Object.freeze({
  guard:{length:920,impact:510},enemy:{length:1200,impact:470},leave:{length:820}
 });
 export const motionForBattle=(mode,acted)=>({
- enter:'draw',ready:'ready',attack:'katana',heroCast:'cast',prepareGuard:'ready',
+ enter:'draw',status:'ready',ready:'ready',attack:'katana',heroCast:'cast',prepareGuard:'ready',
  guard:'guard',useItem:'ready',dodge:'dodge',enemy:acted?'hit':'ready',win:'victory',lose:'fall'
 })[mode];
 const unit=x=>Math.max(0,Math.min(1,x));

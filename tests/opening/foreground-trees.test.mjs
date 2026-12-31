@@ -93,3 +93,23 @@ test('shared foreground transparency also protects the battle opponent',()=>{
  assert.ok(shader.uniforms.regionalOpponent);
  assert.match(shader.fragmentShader,/regionalOpponent/);
 });
+
+test('battle clearance includes a broad canopy over the companion and returns to ordinary fade after battle',()=>{
+ const tree={kind:'maple',x:1.9,y:0,z:5,sx:4,sy:4,sz:4,angle:0,tone:1},tex=new T.Texture();
+ const mesh=regionalWoodland([tree],{middle:tex,cedar:tex},'battle-grove').children[0],color=mesh.getObjectByName(mesh.name+'-fade-color');
+ const cam=new T.Vector3(0,3,9),hero=new T.Vector3(-9,1,0),enemy=new T.Vector3(-7,1,0),companion=new T.Vector3(0,1,0);
+ mesh.userData.updateOccludingCanopy(hero,cam,enemy,companion,true);assert.ok(color.visible);
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <alphatest_fragment>'};color.material.onBeforeCompile(shader);
+ assert.equal(shader.uniforms.regionalCompanionActive.value,1);assert.equal(shader.uniforms.regionalBattleClear.value,1);assert.match(shader.fragmentShader,/mix\(0\.46,0\.12,regionalBattleClear\)/);
+ mesh.userData.updateOccludingCanopy(hero,cam);assert.equal(shader.uniforms.regionalCompanionActive.value,0);assert.equal(shader.uniforms.regionalBattleClear.value,0);assert.equal(color.visible,false);
+});
+
+test('wide painted understory can clear battle subjects without changing exploration',async()=>{
+ const {mountUnderstorySprites}=await import('../../game/forest-understory.mjs');
+ const group=mountUnderstorySprites(new T.Scene(),[{kind:'bush-0',x:1.8,y:0,z:5,h:1.5}],'battle-brush',{textureFor:()=>new T.Texture()});
+ const mesh=group.children[0],color=mesh.getObjectByName(mesh.name+'-fade-color'),cam=new T.Vector3(0,2,8),hero=new T.Vector3(0,.75,0);
+ assert.equal(typeof mesh.userData.updateOccludingCanopy,'function');
+ mesh.userData.updateOccludingCanopy(hero,cam,null,null,false);assert.equal(color.visible,false);
+ mesh.userData.updateOccludingCanopy(hero,cam,null,null,true);assert.equal(color.visible,true);
+ mesh.userData.updateOccludingCanopy(hero,cam,null,null,false);assert.equal(color.visible,false);
+});

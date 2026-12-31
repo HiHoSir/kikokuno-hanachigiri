@@ -4,7 +4,7 @@ export const WHITE_PAPER_APPEAR=467;
 export const WHITE_PAPER_RELEASE=releaseAt;
 export const WHITE_PAPER_IMPACT=paperAt;
 export const WHITE_MOTION_KEYS=Object.freeze({paper:Object.freeze([0,.30,.467,.800,1.170,2]),wind:Object.freeze([0,.50,1.20,1.66,2.44]),heal:Object.freeze([0,.50,1.20,1.66,2.44])});
-export function battleMotionFor({mode,whiteArt}={}){return mode==='paper'?'paper':mode==='spell'?(whiteArt==='whiteHeal'?'heal':'wind'):null;}
+export function battleMotionFor({mode,whiteArt}={}){return mode==='paper'?'paper':mode==='spell'?(['whiteHeal','whitePurify'].includes(whiteArt)?'heal':'wind'):null;}
 export function releaseAnchor(previous,key,elapsed,hand,exactRelease=null){
  if(previous?.key===key&&previous.frozen)return previous;
  const frozen=elapsed>=WHITE_PAPER_RELEASE;
