@@ -1,5 +1,5 @@
 import {forestLocalZone} from './forest-dungeon-layout.mjs?v=forestFallen1';
-import {FOREST_LOCAL_MARKERS,FOREST_WOODCUTTER_MARKER,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=forestFallen1';
+import {FOREST_LOCAL_MARKERS,FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,forestWoodcutterPresent,forestChapterStage} from './forest-dungeon-story.mjs?v=forestFallen1';
 import {WOODWORK_PEOPLE} from './woodwork-village-layout.mjs?v=woodworkVillage1';
 import {SEA} from './overland.mjs?v=earthCompact1';
 import {FOREST_SITES} from './forest-region.mjs?v=forestDungeon1';
@@ -15,7 +15,7 @@ export const WIND_MARKERS=Object.freeze([...WIND_STOP_MARKERS,...WIND_DOSOJIN_MA
 const localMarker=q=>WIND_STOP_MARKERS.includes(q)||WIND_DOSOJIN_MARKERS.includes(q)||BRIDGE_VILLAGE_PEOPLE.includes(q)||EAST_PORT_PEOPLE.includes(q)||WOODWORK_PEOPLE.includes(q)||FOREST_LOCAL_MARKERS.includes(q);
 const eastLocal=q=>EAST_PORT_PEOPLE.includes(q)||q.id==='wind-shrine';
 const matchesZone=(q,zone)=>forestLocalZone(zone)?q.zone===zone:FOREST_LOCAL_MARKERS.includes(q)?false:zone==='woodwork-village'?WOODWORK_PEOPLE.includes(q):zone==='east-port'?eastLocal(q):zone==='bridge-village'?BRIDGE_VILLAGE_PEOPLE.includes(q)||q.id==='wind-bridge-monument':!eastLocal(q)&&!WOODWORK_PEOPLE.includes(q)&&!BRIDGE_VILLAGE_PEOPLE.includes(q)&&q.id!=='wind-bridge-monument';
-const storyMarkerVisible=(q,zone,handled)=>q.id===FOREST_WOODCUTTER_MARKER.id||q.id==='woodwork-forester'?forestWoodcutterPresent(zone,handled):true;
+const storyMarkerVisible=(q,zone,handled)=>q.id===FOREST_BOUNDARY_MARKER.id?forestChapterStage(handled)==='boundary':q.id===FOREST_WOODCUTTER_MARKER.id||q.id==='woodwork-forester'?forestWoodcutterPresent(zone,handled):true;
 export const windMarkers=(p,zone='windfield',handled=[])=>WIND_MARKERS.filter(q=>matchesZone(q,zone)&&storyMarkerVisible(q,zone,handled)).filter(q=>markerNear(p,q,localMarker(q)?Math.min(q.r,MARK_REACH.world):MARK_REACH.world)).map(q=>q.id);
 export const windAction=(p,face,zone='windfield',handled=[])=>{const q=WIND_MARKERS.filter(q=>matchesZone(q,zone)&&storyMarkerVisible(q,zone,handled)).filter(q=>markedReach(p,q,localMarker(q)?q.r:MARK_REACH.world,face,q.r)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];return q?{...q,label:'調べる'}:null;};
 const near=(p,q,r)=>Math.hypot(p.x-q.x,p.z-q.z)<r;

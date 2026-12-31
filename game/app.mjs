@@ -1468,7 +1468,7 @@ function action(){
   dialogue(beat.pages,()=>{
    if(beat.flag&&!handled.includes(beat.flag))handled=[...handled,beat.flag];
    if(beat.action==='confront'){const event=forestConfrontation(handled);if(event)startCombat(event);}
-   else if(beat.action==='woodcutter-agreement'){handled=advanceForestChapter(handled,beat.action);stage.setHandled?.(handled);}
+   else if(beat.action==='woodcutter-agreement'||beat.action==='boundary-renewed'){handled=advanceForestChapter(handled,beat.action);stage.setHandled?.(handled);}
    else if(beat.action==='contract'){handled=advanceForestChapter(handled,'contract');stage.setHandled?.(handled);dialogue(FOREST_REWARD_PAGES,null,true);}
   },true);return;}}
  if(zone==='woodwork-village'&&s?.id==='woodwork-forester'){if(handled.includes(FOREST_CONTRACT_FLAG))dialogue(windRoadDialogue(s.id,npcNarrative()));else if(handled.includes('woodwork-intro'))dialog('木こり',['森へ行くなら気をつけるんじゃよ。']);else dialogue(windRoadDialogue(s.id,npcNarrative()),()=>{handled=[...new Set([...handled,'woodwork-intro'])];},true);return;}

@@ -1,13 +1,14 @@
-// The two observations can be discovered in either direction; no duplicate flags.
+// The three observations can be discovered in either direction; no duplicate flags.
 import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTerrain,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyRegions1';
 export const FOREST_CONTRACT_FLAG='forest-contract';
-export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen']);
-export const FOREST_ANGER_FLAG='forest-anger-quelled',FOREST_WOODCUTTER_FLAG='forest-woodcutter-agreed';
-export const FOREST_CHAPTER_FLAGS=Object.freeze([FOREST_ANGER_FLAG,FOREST_WOODCUTTER_FLAG,FOREST_CONTRACT_FLAG]);
+export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen','forest-history-seen']);
+export const FOREST_ANGER_FLAG='forest-anger-quelled',FOREST_WOODCUTTER_FLAG='forest-woodcutter-agreed',FOREST_BOUNDARY_FLAG='forest-boundary-renewed';
+export const FOREST_CHAPTER_FLAGS=Object.freeze([FOREST_ANGER_FLAG,FOREST_WOODCUTTER_FLAG,FOREST_BOUNDARY_FLAG,FOREST_CONTRACT_FLAG]);
 export const FOREST_WOODCUTTER_MARKER=Object.freeze({id:'forest-reconcile-forester',zone:'forest-sanctum',x:-3.1,z:3.7,r:1.65,asset:'fisher-indigo',wardrobe:'woodwork-forester',yaw:1.6});
+export const FOREST_BOUNDARY_MARKER=Object.freeze({id:'forest-boundary-renew',zone:'forest-sanctum',x:-5.0,z:1.8,r:1.65});
 export function forestWoodcutterPresent(zone,ids=[]){
- const stage=forestChapterStage(ids),away=stage==='woodcutter'||stage==='contract';
+ const stage=forestChapterStage(ids),away=stage==='woodcutter'||stage==='boundary'||stage==='contract';
  return zone==='forest-sanctum'?away:zone==='woodwork-village'?!away:false;
 }
 export function forestConfrontation(ids=[]){
@@ -17,27 +18,28 @@ export const FOREST_AFTER_VICTORY_PAGES=Object.freeze([
  ['御神木の精','……わしは、守ろうとしていた森の小さな命さえ、見失っていたのか。'],['緋月','木を守ることと、森を育てること。その両方ができるはずだよ。'],['木こり','おおい！　無事か！　森の奥で何かが起きたと聞いて、いてもたってもいられなんだ。'],['白妙','木こりさんが来てくれたわ。二人で話を聞きましょう。']
 ]);
 export const FOREST_REWARD_PAGES=Object.freeze([
- ['御神木の精','森に再び、風と光が戻った。これを持ってお行き。'],['御神木の精','枝の響きに、わしらの約束を宿したものだ。'],['','森の木琴を手に入れた！'],['白妙','……あの黒い靄。消えたのではなく、森の外へ流れていったような……。']
+ ['御神木の精','森に再び、風と光が戻った。これを持ってお行き。'],['御神木の精','枝の響きに、わしらの約束を宿したものだ。'],['','森の木琴を手に入れた！'],['','……約束を、いつまで守れる。'],['緋月','今のは……御神木の声じゃない！'],['白妙','あの黒い靄。消えたのではなく、一筋だけ森の外へ流れていったような……。']
 ]);
 const discovered=ids=>FOREST_DISCOVERY_IDS.every(id=>ids.includes(id));
 export function forestChapterStage(ids=[]){
  if(!discovered(ids))return 'observe';
  if(!ids.includes(FOREST_ANGER_FLAG))return 'confront';
  if(!ids.includes(FOREST_WOODCUTTER_FLAG))return 'woodcutter';
+ if(!ids.includes(FOREST_BOUNDARY_FLAG))return 'boundary';
  if(!ids.includes(FOREST_CONTRACT_FLAG))return 'contract';
  return 'restored';
 }
 export function advanceForestChapter(ids=[],event){
  const stage=forestChapterStage(ids);
- const id=stage==='confront'&&event==='anger-victory'?FOREST_ANGER_FLAG:stage==='woodcutter'&&event==='woodcutter-agreement'?FOREST_WOODCUTTER_FLAG:stage==='contract'&&event==='contract'?FOREST_CONTRACT_FLAG:null;
+ const id=stage==='confront'&&event==='anger-victory'?FOREST_ANGER_FLAG:stage==='woodcutter'&&event==='woodcutter-agreement'?FOREST_WOODCUTTER_FLAG:stage==='boundary'&&event==='boundary-renewed'?FOREST_BOUNDARY_FLAG:stage==='contract'&&event==='contract'?FOREST_CONTRACT_FLAG:null;
  return id&&!ids.includes(id)?[...ids,id]:ids;
 }
 // The old production saves have only observations. Later flags are accepted
 // only in the order the victory, the human vow, and the renewed contract arise.
 export function validForestProgress(ids=[],windFlags=0){
- const victory=ids.includes(FOREST_ANGER_FLAG),promise=ids.includes(FOREST_WOODCUTTER_FLAG),contract=ids.includes(FOREST_CONTRACT_FLAG);
- if(!victory&&!promise&&!contract)return true;
- return Boolean(windFlags&16)&&discovered(ids)&&(!promise||victory)&&(!contract||promise&&victory);
+ const victory=ids.includes(FOREST_ANGER_FLAG),promise=ids.includes(FOREST_WOODCUTTER_FLAG),boundary=ids.includes(FOREST_BOUNDARY_FLAG),contract=ids.includes(FOREST_CONTRACT_FLAG);
+ if(!victory&&!promise&&!boundary&&!contract)return true;
+ return Boolean(windFlags&16)&&discovered(ids)&&(!promise||victory)&&(!boundary||promise)&&(!contract||boundary);
 }
 
 export const FOREST_LOCAL_MARKERS=Object.freeze([
@@ -45,7 +47,7 @@ export const FOREST_LOCAL_MARKERS=Object.freeze([
  {id:'forest-gap-observe',zone:'forest-dungeon',...P.gap,r:1.65},
  {id:'forest-work-observe',zone:'forest-dungeon',...P.hut,r:1.5},
  {id:'forest-sacred-observe',zone:'forest-sanctum',...P.contract,r:1.9},
- FOREST_WOODCUTTER_MARKER,
+ FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,
  ...FOREST_CACHES.map(c=>({...c,zone:'forest-dungeon'}))
 ].map(Object.freeze));
 const observations={
@@ -54,19 +56,26 @@ const observations={
 };
 export function forestLocalStory(id,handled=[]){
  if(observations[id]){const o=observations[id],seen=handled.includes(o.flag);return {pages:seen?o.repeat:o.first,flag:seen?null:o.flag};}
- if(id==='forest-work-observe')return {pages:[['緋月','昔はここで森の手入れをしていたみたい。']],flag:null};
+ if(id==='forest-work-observe'){
+  const seen=handled.includes(FOREST_DISCOVERY_IDS[2]);return {pages:seen?[['白妙','神域を守りながら、木を植え育ててきた記録ね。']]:[['緋月','昔の作業小屋だ。こんなところに、木を植えた数まで書いてある。'],['白妙','必要な分だけ木を切って、若い木を育てていたのね。森を育てるのも、木こりたちの務めだったんだわ。'],['緋月','……この後の記録だけ、急に木を切った数が増えている。'],['白妙','神域との境を示す木札まで倒されている。御神木が怒ったのには、理由があったのね。']],flag:seen?null:FOREST_DISCOVERY_IDS[2]};}
+ if(id===FOREST_BOUNDARY_MARKER.id){
+  if(forestChapterStage(handled)!=='boundary')return null;
+  return {pages:[['緋月','この古い木札が、森と植林の境だったんだ。'],['木こり','先代たちの約束を、俺たちが違えてしまった。言葉だけでは、もう信じてもらえん。'],['木こり','この先は神域。人の植えた林は責任を持って手入れする。もう一度ここに境を立てよう。'],['','木こりは古い境の木札を立て直した。'],['御神木の精','……今度は、その木札が倒れぬよう。共に守っていこう。']],flag:null,action:'boundary-renewed'};
+ }
  if(id===FOREST_WOODCUTTER_MARKER.id){
   if(!forestWoodcutterPresent('forest-sanctum',handled))return null;
+  if(forestChapterStage(handled)==='boundary')return {pages:[['木こり','神域との境に古い木札がある。まずはあれを立て直そう。']],flag:null};
   if(forestChapterStage(handled)==='contract')return {pages:[['木こり','神域は守る。植えた林は育てる。今度こそ、守り抜くよ。']],flag:null};
-  return {pages:[['木こり','木の恵みを、もらうことばかり考えていた。それではいかんかったな。'],['白妙','木が密になりすぎた植林では、地面に光が届かず、小さな命が育たなくなっています。'],['木こり','人が植えた林は、ちゃんと間伐して世話をする。必要な分だけ使い、新たな木も育てる。神域の自然な森には手を出さない。'],['御神木の精','……人の手で育った森は、人が育て続けるのか。ならば、その約束を信じてみよう。']],flag:null,action:'woodcutter-agreement'};
+  return {pages:[['木こり','木の恵みを、もらうことばかり考えていた。それではいかんかったな。'],['白妙','木が密になりすぎた植林では、地面に光が届かず、小さな命が育たなくなっています。'],['木こり','人が植えた林は、ちゃんと間伐して世話をする。必要な分だけ使い、新たな木も育てる。神域の自然な森には手を出さない。'],['御神木の精','……人の手で育った森は、人が育て続けるのか。'],['木こり','まずは守れなかった境を立て直す。あの古い木札のところへ行こう。']],flag:null,action:'woodcutter-agreement'};
  }
  if(id==='forest-sacred-observe'){
   const d=handled.includes(FOREST_DISCOVERY_IDS[0]),g=handled.includes(FOREST_DISCOVERY_IDS[1]),stage=forestChapterStage(handled);
   if(stage==='restored')return {pages:[['御神木の精','静かに耳を澄ませてみよ。小さな命の声が聞こえるじゃろう。']],flag:null};
-  if(stage==='contract')return {pages:[['木こり','森の恵みに感謝して、これからも大切に手を入れていく。'],['御神木の精','わしも、森を育む人を見守ろう。今度は共に、この森を守るのだ。'],['緋月','じゃあ、花契りを交わそう。'],['白妙','結ばれた縁に、新しい約束を。','flower-bond']],flag:null,action:'contract'};
+  if(stage==='boundary')return {pages:[['白妙','言葉だけでなく、二人の約束を形にしましょう。西側の古い境の木札へ行きましょう。']],flag:null};
+  if(stage==='contract')return {pages:[['白妙','花結びは、離れた縁を結び直すもの。でも結ばれた縁がこれからどう続くのかは、二人に委ねられているのね。'],['緋月','それなら、これからのことを約束しよう。'],['木こり','神域は守る。人が植えた林は、光が届き、新しい命が育つように手を入れる。もらった恵みを次の世代へ返す。'],['御神木の精','わしも、森と共に生きる人を守ろう。人の言葉を聞き、森の声を伝えよう。'],['緋月','結ばれた縁に、これからの約束を。'],['白妙','……花契り。','flower-bond']],flag:null,action:'contract'};
   if(stage==='woodcutter')return {pages:[['御神木の精','お前たちの言葉は分かった。だが、木を育てる者自身の声も聞きたい。'],['白妙','あそこに木こりさんが来ているわ。']],flag:null};
-  if(stage==='confront')return {pages:[['御神木の精','幾度も、必要以上に木を奪われた。幼い命までも。人の斧など、二度と入れさせぬ！'],['緋月','でも、木が密集して地面に光が届かない林もあったよ。'],['白妙','自然に育った神域と、人が植えた林は違うのです。植えた林は、育てるための手入れが必要なのです。'],['御神木の精','人間の言葉など、もう信じぬ……！'],['','黒い靄が根や枝を巻き上げ、怒りが姿を得た。']],flag:null,action:'confront'};
-  return {pages:[['白妙',d?'沢の近くには、また違う森の姿があるかもしれないわ。':g?'木こりが手入れしていた森の様子も、確かめてみましょう。':'この森で何が起きているのか、もう少し確かめてみましょう。']],flag:null};
+  if(stage==='confront')return {pages:[['御神木の精','人の手が森を整えていた頃は、その音を好んでおった。'],['御神木の精','いつからか育てる音ではなく、奪う音ばかりになった。境の木札を越え、幼い命まで奪われた。人の斧など二度と入れさせぬ！'],['緋月','昔の小屋で、木を植えた記録と、倒された境の木札のことを読んだよ。'],['緋月','でも、木が密集して地面に光が届かない林もあったよ。'],['白妙','自然に育った神域と、人が植えた林は違うのです。植えた林は、育てるための手入れが必要なのです。'],['','……また、約束を破られるぞ。'],['白妙','今の声……？'],['御神木の精','人間の言葉など、もう信じぬ……！'],['','黒い靄が根や枝を巻き上げ、怒りが姿を得た。']],flag:null,action:'confront'};
+  return {pages:[['白妙',d&&g?'古い作業小屋には、昔の森の手入れについて何か残されているかもしれないわ。':d?'沢の近くには、また違う森の姿があるかもしれないわ。':g?'木こりが手入れしていた森の様子も、確かめてみましょう。':'この森で何が起きているのか、もう少し確かめてみましょう。']],flag:null};
  }
  return null;
 }

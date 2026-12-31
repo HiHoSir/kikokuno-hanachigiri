@@ -46,7 +46,7 @@ test('local curse shades the actual nearby forest surfaces and sky without modif
 
 test('the chapter contract can be stored and restored through the actual save slots',async()=>{
  const {checkpoint}=await import('../../tools/party-qa-fixtures.mjs');const {writeSuspend,loadSuspend}=await import('../../game/suspend.mjs');
- const save=checkpoint('forest-sanctum',FOREST_LOCAL_POINTS.contract,2),bytes={};save.windFlags=31;save.innerVesselDock='forest';save.handled.push('wind-tengu','woodwork-intro','forest-dense-seen','forest-gap-seen','forest-anger-quelled','forest-woodcutter-agreed','forest-contract');
+ const save=checkpoint('forest-sanctum',FOREST_LOCAL_POINTS.contract,2),bytes={};save.windFlags=31;save.innerVesselDock='forest';save.handled.push('wind-tengu','woodwork-intro','forest-dense-seen','forest-gap-seen','forest-history-seen','forest-anger-quelled','forest-woodcutter-agreed','forest-boundary-renewed','forest-contract');
  const storage={getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v};assert.equal(writeSuspend(storage,save),true);assert.ok(loadSuspend(storage).handled.includes('forest-contract'));
 });
 

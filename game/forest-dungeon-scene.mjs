@@ -22,7 +22,7 @@ import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClea
 import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
 import {mountSacredHokora} from './forest-landscape-scene.mjs?v=forestDungeon1';
 import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable,forestPropCoordinates} from './forest-dungeon-layout.mjs?v=forestFallen1';
-import {FOREST_WOODCUTTER_MARKER,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=forestContract2';
+import {FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,FOREST_BOUNDARY_FLAG,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=forestContract2';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
@@ -42,6 +42,15 @@ function mountReconciliationForester(scene,zone,height,soft){
   }).catch(error=>{pending=false;console.warn('Forest forester',error);});
  }
  return {setHandled,ready:()=>!shown||Boolean(actor),blocks:(x,z,r)=>shown&&Math.hypot(x-n.x,z-n.z)<.23+r};
+}
+function mountForestBoundary(scene,height){
+ const p=FOREST_BOUNDARY_MARKER,root=new T.Group();root.name='forest-old-boundary-marker';root.position.set(p.x,height(p.x,p.z),p.z);
+ const weathered=new T.MeshStandardMaterial({color:0x806348,roughness:1}),newWood=new T.MeshStandardMaterial({color:0xae8a63,roughness:1});
+ const post=new T.Mesh(new T.BoxGeometry(.13,1.06,.12),weathered);post.position.y=.53;root.add(post);
+ const board=new T.Mesh(new T.BoxGeometry(.58,.27,.10),weathered);board.position.set(0,.85,.02);root.add(board);
+ for(let i=0;i<3;i++){const mark=new T.Mesh(new T.BoxGeometry(.034,.13,.013),new T.MeshStandardMaterial({color:0x554137,roughness:1}));mark.position.set((i-1)*.11,.85,.078);root.add(mark);}
+ root.rotation.z=-.75;root.rotation.y=.25;scene.add(root);
+ return {setHandled(ids){const renewed=ids.includes(FOREST_BOUNDARY_FLAG);root.rotation.z=renewed?0:-.75;post.material=board.material=renewed?newWood:weathered;},blocks(x,z,r){return Math.hypot(x-p.x,z-p.z)<.12+r;}};
 }
 const C=n=>new T.Color(n),rand=(i,j)=>{const n=Math.sin(i*91.7+j*35.25)*43758.3;return n-Math.floor(n);},s=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
 const mat=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -161,8 +170,8 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
   mountUnderstorySprites(scene,[...details,...(L.jizo??[]).map(p=>({...p,y:ground(p.x,p.z)-.014,width:p.w}))],'forest-floor-details');
  }
  if(L.boulders.length)scene.add(placeLibrary(inkRockLibrary(),L.boulders,false,'forest-local-slope-rocks'));
- const wind=createCoastalWind(soft),roots=[],plants=[],rocks=[],setCaches=L===D?mountCaches(scene,height):()=>{},forester=L===S?mountReconciliationForester(scene,zone,height,soft):null;
- const setHandled=ids=>{setCaches(ids);forester?.setHandled(ids);};
+ const wind=createCoastalWind(soft),roots=[],plants=[],rocks=[],setCaches=L===D?mountCaches(scene,height):()=>{},forester=L===S?mountReconciliationForester(scene,zone,height,soft):null,boundary=L===S?mountForestBoundary(scene,height):null;
+ const setHandled=ids=>{setCaches(ids);forester?.setHandled(ids);boundary?.setHandled(ids);};
  if(L===D){mountBridges(scene,L);const work=oldWork(scene,L,height,soft);roots.push(work.getObjectByName('forest-old-work-shelter'));}
  else{const tree=buildSacredYakusugi(L.sacred,p=>ground(p.x,p.z));scene.add(tree);roots.push(tree);const lantern={x:L.shrine.x+1.42,z:L.shrine.z+.69,width:.49,depth:.47};roots.push(mountSacredHokora(scene,L.sacred,lantern,p=>ground(p.x,p.z)));}
  for(let i=Math.floor(L.bounds.minX/.9);i<=L.bounds.maxX/.9;i++)for(let j=Math.floor(L.bounds.minZ/.9);j<=L.bounds.maxZ/.9;j++){
@@ -178,7 +187,7 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  if(!scene.userData.regionalHerbAtlas){const pockets=(L===D?[[P.gap.x,P.gap.z,2.4,2.8,40,'fern'],[P.falls.x-1,P.falls.z,1.6,1.9,24,'fern']]:[[-6,0,1.6,3,24,'fern'],[6,4,2,2,24,'fern']]);addUnderstory(scene,pockets,(x,z)=>forestLocalWalkable(zone,x,z,.22)&&forestLocalRoad(zone,x,z)>1.23?height(x,z):NaN,soft);}
  if(L===D){const b=L.bounds,sample=(x,z)=>{const t=forestLocalTerrain(L.id,x,z),r=forestLocalStream(x,z).d;return {clear:r>.88&&r<2.10&&!t.bridge&&t.road>1.55,rootClear:!t.bridge&&t.road>1.4,ground:t.ground,waterLow:t.waterLevel,waterHigh:t.waterLevel};};const rows=riparianScatter({bounds:[b.minX,b.maxX,b.minZ,b.maxZ],sample,seed:64,limit:95,soft,spacing:.81});mountRiparian(scene,rows,soft,'forest-local-reeds',riparianPebbles(rows,sample,48));}
  const material=L===D?mountBrook(scene,L):null,source=L===D?mountSpringSource(scene,L):null;bindDaylightWater(scene);
- const clear=createForegroundClearance(roots,{soft}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !forestLocalWalkable(zone,x,z,r)||Boolean(forester?.blocks(x,z,r));}};
+ const clear=createForegroundClearance(roots,{soft}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !forestLocalWalkable(zone,x,z,r)||Boolean(forester?.blocks(x,z,r)||boundary?.blocks(x,z,r));}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:new Map(),isResolved:()=>true,forestLocal:true,setHandled,forestForesterReady:()=>forester?.ready()??true,
  update(t,_opened,cam,hero){if(material)updateRegionalWater(material,t,true);if(source)updateRegionalWater(source,t,true);if(hero&&cam){clear(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);}}};
 }
