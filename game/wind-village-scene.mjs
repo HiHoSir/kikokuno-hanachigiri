@@ -17,7 +17,7 @@ import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=woodworkVillage1';
+import {fitWardrobe,outdoorWardrobeId} from './runtime/lake-interior-3d/wardrobes.mjs?v=npcContext1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
@@ -93,7 +93,7 @@ export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null,layout=BRIDGE
   member.requested=true;
   const {n}=member;
   void loadLakeResidentModel(n,true).then(({geometry,texture})=>{
-   const o=fitWardrobe(celActor(geometry,3,soft,null,texture),geometry,n.wardrobe);
+   const o=fitWardrobe(celActor(geometry,3,soft,null,texture),geometry,outdoorWardrobeId(n));
    const y=floor(n.x,n.z);o.name=n.id;o.position.set(n.x,y,n.z);o.rotation.y=n.yaw;
    const shadow=makeContactShadow(.21,.13,soft);placeContactShadow(shadow,n.x,n.z,y,floor);
    root.add(o,shadow);member.actor=o;member.shadow=shadow;

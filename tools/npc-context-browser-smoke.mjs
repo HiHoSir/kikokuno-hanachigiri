@@ -52,10 +52,11 @@ try{
    await frame.locator('#screen').tap();const speech=frame.locator('#speech:not([hidden])');await speech.waitFor({timeout:30000});
    assert.equal(await frame.locator('#speech-speaker').evaluate(withoutRuby),npc.name);
    assert.equal(await frame.locator('#speech-line').evaluate(withoutRuby),npc.line);
-   await page.screenshot({path:'screens/npc-'+name+'.png'});
+   console.log('conversation verified',name,npc.id,npc.line);
+   await page.screenshot({path:'screens/npc-'+name+'.png',timeout:120000});
    assert.deepEqual(errors,[]);
    console.log('PASS',name,npc.id,npc.line);
-  }catch(e){await page.screenshot({path:'screens/npc-'+name+'-fail.png'}).catch(()=>{});console.error(name,e.message,errors);throw e;}
+  }catch(e){await page.screenshot({path:'screens/npc-'+name+'-fail.png',timeout:15000}).catch(()=>{});console.error(name,e.message,errors);throw e;}
   finally{await ctx.close();}
  }
 }finally{await browser.close();}

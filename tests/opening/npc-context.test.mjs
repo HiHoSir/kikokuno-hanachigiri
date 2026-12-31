@@ -105,3 +105,18 @@ test('general goods stores do not inherit a tea-shop cook or cooking fixtures',a
  }
  assert.equal(roomMerchandiseProps(tea,'earth','tea'),tea.props);
 });
+test('distinct outdoor jobs do not borrow the same visible costume, except the scripted lake-to-earth traveller',async()=>{
+ const {outdoorWardrobeId}=await import('../../game/runtime/lake-interior-3d/wardrobes.mjs');
+ const all=[...EARTH_RESIDENTS,...BRIDGE_VILLAGE_PEOPLE,...EAST_PORT_PEOPLE,...WOODWORK_PEOPLE];
+ const ids=new Set();
+ for(const person of all){
+  const id=outdoorWardrobeId(person);
+  assert.ok(WARDROBES[id],person.id);
+  assert.equal(WARDROBES[id].asset,person.geometryAsset??person.asset);
+  assert.ok(!ids.has(id),person.id);ids.add(id);
+ }
+ assert.equal(outdoorWardrobeId(EARTH_RESIDENTS.find(n=>n.id==='earth-traveller')),'inn-traveller');
+ const traveler=outdoorWardrobeId(BRIDGE_VILLAGE_PEOPLE.find(n=>n.id==='wind-traveler'));
+ assert.notEqual(traveler,'inn-traveller');
+ assert.ok(WARDROBES[traveler].travellerKit);
+});
