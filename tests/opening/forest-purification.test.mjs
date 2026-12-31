@@ -5,6 +5,7 @@ import {buildForestLocal} from '../../game/forest-dungeon-scene.mjs';
 test('forest atmosphere darkens and restores the same scene without rebuilding terrain or moving actors',()=>{
  const s=new T.Scene(),stage=buildForestLocal(s,'forest-dungeon',true);
  const ground=s.getObjectByName('forest-dungeon-ground'),fog=s.fog.color.getHex(),far=s.fog.far,initial=stage.height(0,0),paint=ground.material.color.getHex();
+ const stream=s.getObjectByName('forest-local-stream').material;
  const lamp=s.children.find(o=>o.isDirectionalLight),sun=lamp.intensity;
  assert.equal(typeof stage.setCorruption,'function');
  stage.setCorruption(1);
@@ -12,6 +13,7 @@ test('forest atmosphere darkens and restores the same scene without rebuilding t
  assert.notEqual(s.fog.color.getHex(),fog);
  assert.ok(lamp.intensity<sun);
  assert.notEqual(ground.material.color.getHex(),paint);
+ assert.equal(stream.uniforms.forestCorruption?.value,1);
  assert.ok(s.getObjectByName('forest-corruption-mist').visible);
  stage.update(23,false,null,{x:0,z:0});
  assert.equal(s.getObjectByName('forest-dungeon-ground'),ground);
@@ -21,5 +23,6 @@ test('forest atmosphere darkens and restores the same scene without rebuilding t
  assert.equal(s.fog.far,far);
  assert.equal(lamp.intensity,sun);
  assert.equal(ground.material.color.getHex(),paint);
+ assert.equal(stream.uniforms.forestCorruption?.value,0);
  assert.equal(s.getObjectByName('forest-corruption-mist').visible,false);
 });
