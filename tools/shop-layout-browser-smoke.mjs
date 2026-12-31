@@ -19,8 +19,8 @@ for(const [name,kind] of [['chromium',chromium],['webkit',webkit]]){
    try{
     const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
     const url=new URL('__shop-layout-fixture.html',base).href;await page.route(url,r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fixture}));await page.goto(url);
-    const action=(a,v)=>page.locator('[data-shop-action='+a+']'+(v?'[data-shop-value='+v+']':''));
-    await action('buy').tap();
+    const action=(a,v)=>page.locator('[data-shop-action='+a+']'+(v!==undefined?('[data-shop-value='+JSON.stringify(String(v))+']'):''));
+    await action('category','all').waitFor();assert.match(await page.locator('.classic-range').innerText(),/20/);await action('compare','shirotae').tap();
     const list=page.locator('.classic-list');await list.locator('button').last().scrollIntoViewIfNeeded();
     const before=await list.evaluate(e=>e.scrollTop);await action('pick','knotBrace').tap();
     const check=await page.evaluate(()=>{
@@ -31,8 +31,21 @@ for(const [name,kind] of [['chromium',chromium],['webkit',webkit]]){
     });
     assert.deepEqual(check.failures,[],`${name} ${width}x${height} row content overlaps`);assert.ok(check.footVisible,`${name} ${width}x${height} footer clipped`);
     if(before>5)assert.ok(check.listScroll>5,`${name} ${width}x${height} selection must not reset scroll`);
-    await page.screenshot({path:`test-results/${name}-shop-${width}x${height}.png`});
-    await action('next').tap();assert.equal(await action('target','hizuki').isDisabled(),true);await action('target','shirotae').tap();await action('next').tap();await action('yes').tap();await action('equip-yes').tap();assert.match(await page.locator('.classic-prompt').innerText(),/装備/);assert.deepEqual(errors,[]);
+    const initialRange=await page.locator('.classic-range').innerText();assert.match(initialRange,/20/);console.log(name,width+'x'+height,'gear range',initialRange.replace(/\n/g,' '));
+    const detail=await page.locator('.classic-detail').evaluate(e=>({height:e.clientHeight,scrollHeight:e.scrollHeight}));assert.ok(detail.height>=65,'comparison pane collapsed');await page.screenshot({path:`test-results/${name}-shop-${width}x${height}.png`});
+    await action('purchase','equip').tap();await action('yes').tap();assert.match(await page.locator('.classic-prompt').innerText(),/装備/);await action('continue').tap();assert.equal(await action('compare','shirotae').getAttribute('aria-pressed'),'true');assert.equal(await action('pick','knotBrace').getAttribute('aria-pressed'),'true');assert.equal(await action('category','all').getAttribute('aria-pressed'),'true');assert.match(await page.locator('.classic-wallet').innerText(),/274/);
+    if(before>5)assert.ok(await list.evaluate(e=>e.scrollTop)>5,'post-purchase scroll preserved');
+    await action('category','weapon').tap();assert.equal(await list.locator('button').count(),6);
+    await action('pick','windCutter').tap();assert.equal(await action('purchase','equip').isDisabled(),true);assert.equal(await action('purchase','bag').isDisabled(),false);
+    await action('purchase','bag').tap();await action('back').count().then(async n=>{if(n)await action('back').tap();});assert.match(await page.locator('.classic-wallet').innerText(),/274/);assert.deepEqual(errors,[]);
+    const tea=fixture.replace("kind:'gear'","kind:'item'").replace("title:'橋守の兵具屋'","title:'茶店',rest:()=>{s={...s,money:s.money-6};return '体力と技が回復しました。';},restDescription:'お茶 6両（体力を30、技を8回復）'");
+    const teaUrl=new URL('__tea-layout-fixture.html',base).href;await page.route(teaUrl,r=>r.fulfill({contentType:'text/html; charset=utf-8',body:tea}));await page.goto(teaUrl);
+    await action('owner','bag').tap();await action('pick','herb').tap();await action('add','1').tap();assert.match(await page.locator('.classic-quantity-value').innerText(),/2/);
+    const teaRange=await page.locator('.classic-range').innerText();assert.match(teaRange,/5/);console.log(name,width+'x'+height,'tea range',teaRange.replace(/\n/g,' '));
+    await page.screenshot({path:`test-results/${name}-tea-${width}x${height}.png`});
+    await action('purchase').tap();await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/284/);assert.match(await page.locator('.classic-detail').innerText(),/2.*個/s);
+    await action('sell').tap();await action('sell-location','bag').tap();await action('pick','herb').tap();await action('purchase').tap();await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/288/);
+    await action('rest').tap();await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/282/);assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   }
  }finally{await browser.close();}

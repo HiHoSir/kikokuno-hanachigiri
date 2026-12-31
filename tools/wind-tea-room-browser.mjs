@@ -57,11 +57,10 @@ export async function checkWindTeaRoom(page,name,game){
  await action('rest').tap();await action('yes').tap();
  assert.match(await store.locator('.classic-prompt').innerText(),/回復|元気/);
  await action('continue').tap();
- await action('buy').tap();await action('pick','dumpling').tap();await action('next').tap();
- await action('target','bag').tap();await action('next').tap();await action('next').tap();await action('yes').tap();
+ await action('buy').tap();await action('pick','dumpling').tap();await action('owner','bag').tap();await action('purchase').tap();await action('yes').tap();
  assert.match(await store.locator('.classic-prompt').innerText(),/団子.*買/);
  await action('continue').tap();await action('sell').tap();await action('sell-location','bag').tap();
- await action('pick','dumpling').tap();await action('next').tap();await action('next').tap();await action('yes').tap();
+ await action('pick','dumpling').tap();await action('purchase').tap();await action('yes').tap();
  assert.match(await store.locator('.classic-prompt').innerText(),/団子.*売/);
  await action('close').tap();
  await roomFrame().locator('#room-service').waitFor({state:'hidden'});

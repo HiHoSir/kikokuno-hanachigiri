@@ -1,7 +1,7 @@
 // One set of purchase/sale rules for all settlements. No DOM or mutable
 // shopping state here; the parent game owns money, inventory and equipment.
 import {ITEM_DEFS,itemsForRegion,ACTOR_IDS,BAG_LIMIT,CARRY_LIMIT,countItem,carriedTotal,grantItemTo,removeItemQuantity,itemDescription} from './inventory.mjs?v=gearExplore1';
-import {GEAR_GOODS,gearGoodsForRegion,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment} from './equipment.mjs?v=forestFallen1';
+import {GEAR_GOODS,gearGoodsForRegion,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment,equipmentBaseName} from './equipment.mjs?v=forestFallen1';
 export const SHOP_MONEY_LIMIT=99999;
 const actors=s=>(Array.isArray(s.party)?s.party:[]).filter(p=>ACTOR_IDS.includes(p.id)&&p.base&&typeof p.name==='string');
 const places=s=>['bag',...actors(s).map(p=>p.id)];
@@ -39,7 +39,9 @@ export function shopTradeView(s){
  const party=actors(s).map(p=>({id:p.id,name:p.name,level:p.base.level}));
  const goods=buyGoods(s).map(g=>({...g,owned:s.kind==='gear'?equipmentAvailable(s.equipment,g.id):countItem(s.vitals,'bag',g.id),
   limits:Object.fromEntries(places(s).map(place=>[place,shopQuantityLimit(s,'buy',g.id,place)])),
-  ...(s.kind==='gear'?{comparisons:Object.fromEntries(actors(s).map(p=>[p.id,previewGear(p.base,s.equipment,g.id,p.id)]))}:{})}));
+  ...(s.kind==='gear'?{comparisons:Object.fromEntries(actors(s).map(p=>[p.id,previewGear(p.base,s.equipment,g.id,p.id)])),
+   equippedNames:Object.fromEntries(actors(s).map(p=>[p.id,GEAR_GOODS.find(item=>item.id===equipmentActorSlots(s.equipment,p.id)[g.slot])?.name??equipmentBaseName(p.id,g.slot)])),
+   equippedCounts:Object.fromEntries(actors(s).map(p=>[p.id,equipmentActorSlots(s.equipment,p.id)[g.slot]===g.id?1:0]))}:{ownedBy:Object.fromEntries(places(s).map(place=>[place,countItem(s.vitals,place,g.id)]))})}));
  const sales=s.kind==='gear'?GEAR_GOODS.filter(g=>s.equipment.bag[g.id]).map(g=>({...g,location:'bag',price:gearSellPrice(g.id),owned:equipmentAvailable(s.equipment,g.id),worn:ACTOR_IDS.reduce((n,actor)=>n+Object.values(equipmentActorSlots(s.equipment,actor)).filter(id=>id===g.id).length,0),limit:shopQuantityLimit(s,'sell',g.id)})):
   places(s).flatMap(location=>Object.entries(ITEM_DEFS).filter(([id])=>countItem(s.vitals,location,id)>0).map(([id,g])=>({id,name:g.name,description:itemDescription(id),location,price:itemSellPrice(id),owned:countItem(s.vitals,location,id),limit:shopQuantityLimit(s,'sell',id,location)})));
  return {kind:s.kind,money:s.money,party,goods,sales};

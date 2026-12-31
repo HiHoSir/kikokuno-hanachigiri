@@ -73,3 +73,79 @@
  .classic-shop-root[data-screen=root]{max-width:430px;margin:auto}
  .classic-shop-root .classic-stat{padding:4px;gap:2px}
 }
+
+/* Compact shop browser. Keep the buy/sell/owner controls and footer fixed;
+   only the stock list scrolls. All counts come from the active inventory. */
+#room-service[data-classic-shop]{padding:7px;font-size:13px}
+#room-service[data-classic-shop] .classic-title{font-size:16px}
+#room-service[data-classic-shop] .classic-button{padding:3px 6px;min-height:44px;font-size:12px}
+#room-service[data-classic-shop] .classic-row{min-height:44px;padding:3px 7px;gap:6px}
+#room-service[data-classic-shop] .classic-row-left{font-size:13px;line-height:1.25}
+#room-service[data-classic-shop] .classic-desc{font-size:10px;line-height:1.35}
+#room-service[data-classic-shop] .classic-price{font-size:12px;white-space:nowrap}
+#room-service[data-classic-shop] .classic-delta{font-size:11px;text-align:right;max-width:43%;min-width:0;line-height:1.35}
+#room-service[data-classic-shop] .classic-unaffordable .classic-price{opacity:.65}
+#room-service[data-classic-shop] .classic-tabs button{font-size:11px!important;line-height:1.3;padding-inline:2px!important}
+.classic-range,.classic-range-tail{color:#ead8b5;font-size:11px;line-height:1.5;flex:none}
+.classic-range-tail{text-align:right;min-height:16px}
+.classic-list{scrollbar-width:thin;scrollbar-color:#d9b579 #211922;gap:2px;overflow-y:auto;overscroll-behavior:contain}
+.classic-overflow{border-right:2px solid #ba925d66;padding-right:3px}
+.classic-list::-webkit-scrollbar{width:5px}
+.classic-list::-webkit-scrollbar-thumb{background:#d9b579;border-radius:4px}
+.classic-list::-webkit-scrollbar-track{background:#211922}
+#room-service[data-classic-shop] .classic-detail{padding:6px;gap:2px;min-height:0;overflow:auto}
+#room-service[data-classic-shop] .classic-pane-title{font-size:13px;display:flex;justify-content:space-between;gap:5px;margin:0;align-items:center}
+#room-service[data-classic-shop] .classic-note{font-size:11px;margin:0;line-height:1.35}
+#room-service[data-classic-shop] .classic-compact-stat,.classic-compact-total{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+#room-service[data-classic-shop] .classic-quantity{grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:4px}
+#room-service[data-classic-shop] .classic-quantity-value{font-size:16px}
+.classic-actions-gear{grid-template-columns:repeat(3,minmax(0,1fr))}
+.classic-shop-root[data-screen=list] .classic-content{overflow:hidden;min-height:0;flex:1 1 auto;gap:5px}
+.classic-shop-root[data-screen=list] .classic-stock{padding:5px;min-height:0;overflow:hidden;flex:1 1 auto;gap:3px}
+@media(orientation:portrait){
+ .classic-shop-root[data-screen=list] .classic-content{display:flex;flex-direction:column}
+ .classic-shop-root[data-screen=list] .classic-content>.classic-tabs{flex:none}
+ .classic-shop-root[data-screen=list] .classic-detail{flex:0 1 auto;max-height:36%}
+}
+@media(orientation:landscape){
+ .classic-shop-root[data-screen=list]{height:calc(100dvh - 44px)}
+ .classic-shop-root[data-screen=list] .classic-content{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+ .classic-mode-tabs{grid-row:1;grid-column:1}
+ .classic-actor-tabs,.classic-owner-tabs{grid-row:1;grid-column:2}
+ .classic-category-tabs{grid-row:2;grid-column:1}
+ .classic-shop-root[data-screen=list] .classic-stock{grid-column:1;grid-row:3}
+ .classic-shop-root[data-screen=list] .classic-detail{grid-column:2;grid-row:2/span 2}
+ .classic-content:not(:has(.classic-category-tabs)) .classic-stock{grid-row:2/span 2}
+ .classic-content:not(:has(.classic-category-tabs)) .classic-mode-tabs{grid-column:1}
+}
+/* Layout the three control groups as one row on wide short screens. */
+.classic-toolbar{display:flex;flex-direction:column;gap:5px;flex:none;min-width:0}
+#room-service[data-classic-shop] .classic-row .classic-delta{flex:none;max-width:35%;text-align:right;margin-inline:4px}
+#room-service[data-classic-shop] .classic-item-title{flex:1;min-width:0}
+@media(orientation:portrait){
+ .classic-shop-root[data-screen=list] .classic-detail{flex:none;max-height:42%}
+ .classic-shop-root[data-screen=list] .classic-stock{flex:1 1 0;min-height:60px}
+}
+@media(orientation:landscape){
+ .classic-shop-root[data-screen=list] .classic-content{grid-template-rows:auto minmax(0,1fr)}
+ .classic-toolbar{grid-column:1/-1;grid-row:1;flex-direction:row;align-items:stretch;gap:5px}
+ .classic-mode-tabs{flex:2 1 0}
+ .classic-actor-tabs,.classic-owner-tabs{flex:2.6 1 0}
+ .classic-category-tabs{flex:6 1 0}
+ .classic-shop-root[data-screen=list] .classic-stock{grid-row:2;grid-column:1}
+ .classic-shop-root[data-screen=list] .classic-detail{grid-row:2;grid-column:2}
+ .classic-content:not(:has(.classic-category-tabs)) .classic-stock{grid-row:2}
+ .classic-range-tail{display:none}
+}
+/* Landscape: spend the full lower-left column on stock. Controls belong
+   beneath the detail at right, not across the list's available height. */
+@media(orientation:landscape){
+ #room-service[data-classic-shop]{width:min(96vw,820px)}
+ .classic-shop-root[data-screen=list]{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:5px}
+ .classic-shop-root[data-screen=list]>.classic-header{grid-column:1/-1;grid-row:1}
+ .classic-shop-root[data-screen=list]>.classic-content{display:contents}
+ .classic-shop-root[data-screen=list] .classic-toolbar{grid-column:1/-1;grid-row:2}
+ .classic-shop-root[data-screen=list] .classic-stock{grid-column:1;grid-row:3/span 2}
+ .classic-shop-root[data-screen=list] .classic-detail{grid-column:2;grid-row:3}
+ .classic-shop-root[data-screen=list]>.classic-actions{grid-column:2;grid-row:4}
+}
