@@ -56,7 +56,7 @@ test('the anomaly has distinct rising plumes and low flowing banks, with one bou
  assert.ok(rows.filter(p=>p.plume===0&&p.w>p.h).length>=8,'low drifting mist in the woodland');
  assert.ok(rows.length<=60);
  const scene=new T.Scene();scene.fog=new T.Fog(0xb7c8ab,21,65);const fx=mountForestAtmosphere(scene,'forest-sanctum',()=>2);
- assert.ok(fx.mesh.geometry.getAttribute('plume'));assert.equal(fx.mesh.geometry.getAttribute('position').count,rows.length*4);
+ assert.ok(fx.mesh.geometry.getAttribute('plume'));assert.equal(fx.mesh.geometry.getAttribute('position').count,(rows.length+2)*4);
  fx.setHandled([],true);fx.update(.1,1,FOREST_LOCAL_POINTS.contract,false);const base=fx.snapshot();assert.equal(base.surfaceShade,.88);assert.equal(fx.mesh.material.uniforms.mistTime.value,1);
  fx.update(.1,5,FOREST_LOCAL_POINTS.contract,false);assert.equal(fx.snapshot().surfaceShade,base.surfaceShade);assert.equal(fx.mesh.material.uniforms.mistTime.value,5);
  fx.update(.1,9,FOREST_LOCAL_POINTS.contract,true);assert.equal(fx.mesh.material.uniforms.mistTime.value,0);
@@ -65,6 +65,21 @@ test('the anomaly has distinct rising plumes and low flowing banks, with one bou
 
 test('the approved dark forest also restricts visibility before cleansing without changing its surface tint',()=>{
  const scene=new T.Scene();scene.fog=new T.Fog(0xb7c8ab,21,65);const fx=mountForestAtmosphere(scene,'forest-sanctum',()=>2);
- fx.setHandled([],true);fx.update(.1,3,FOREST_LOCAL_POINTS.contract,false);assert.equal(fx.snapshot().surfaceShade,.88);assert.ok(scene.fog.near<=3&&scene.fog.far<=13);assert.ok(fx.mesh.material.uniforms.nearFade.value>=1.2);
+ fx.setHandled([],true);fx.update(.1,3,FOREST_LOCAL_POINTS.contract,false);assert.equal(fx.snapshot().surfaceShade,.88);assert.ok(scene.fog.near<=3&&scene.fog.far<=13);assert.ok(fx.snapshot().envelopment>=.6);
  fx.setHandled(done,true);fx.update(.1,4,FOREST_LOCAL_POINTS.contract,false);assert.equal(scene.fog.near,21);assert.equal(scene.fog.far,65);assert.equal(fx.snapshot().surfaceShade,0);
+});
+
+test('nearby haze envelops both characters without a clear circle, remains in the same depth-tested batch, and vanishes on cleansing or outside the forest',()=>{
+ const scene=new T.Scene();scene.fog=new T.Fog(0xb7c8ab,21,65);const fx=mountForestAtmosphere(scene,'forest-sanctum',()=>2);
+ fx.setHandled([],true);fx.update(.1,1,FOREST_LOCAL_POINTS.contract,false);
+ assert.ok(fx.snapshot().envelopment>=.6);
+ assert.equal(fx.mesh.material.uniforms.nearFade,undefined);
+ assert.equal(fx.mesh.geometry.getAttribute('nearLayer').array.filter(n=>n>0).length,8);
+ assert.ok(fx.mesh.material.depthTest&&!fx.mesh.material.depthWrite);
+ assert.ok(fx.mesh.geometry.getAttribute('position').count<=60*4);
+ fx.setHandled(done,true);fx.update(.1,2,FOREST_LOCAL_POINTS.contract,false);
+ assert.equal(fx.snapshot().envelopment,0);assert.equal(fx.mesh.visible,false);
+ const wideScene=new T.Scene();wideScene.fog=new T.FogExp2(0xb9cdd2,.0101);const wide=mountForestAtmosphere(wideScene,'world',()=>2);
+ wide.setHandled([],true);wide.update(.1,1,{x:17,z:-7},false);assert.equal(wide.snapshot().envelopment,0);
+ wide.update(1,2,world,false);assert.ok(wide.snapshot().envelopment>0);
 });
