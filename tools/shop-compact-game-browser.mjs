@@ -5,17 +5,19 @@ import fs from 'node:fs';
 import {roomExteriorPoint} from '../game/room-entrances.mjs';
 import {checkpoint} from './party-qa-fixtures.mjs';
 import {interiorWalkingYaw} from '../game/interior-view.mjs';
-import {writeSuspend} from '../game/suspend.mjs';
+import {writeSuspend,saveKey} from '../game/suspend.mjs';
 const base=(process.env.MAP_TEST_URL||'http://127.0.0.1:8898/').replace(/\/$/,'');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 fs.mkdirSync('test-results',{recursive:true});
 try{
- for(const scenario of [{zone:'bridge-village',room:'bridge-gear-shop',type:'gear',target:{x:211,z:137}},{zone:'lake',room:'tea',type:'tea',target:{x:126,z:149}}]){
+ const forest=process.env.SHOP_CASE==='forest';
+ for(const scenario of forest?[{zone:'woodwork-village',room:'woodwork-gear',type:'gear',target:{x:211,z:137}},{zone:'woodwork-village',room:'woodwork-goods',type:'tea',target:{x:126,z:149}}]:[{zone:'bridge-village',room:'bridge-gear-shop',type:'gear',target:{x:211,z:137}},{zone:'lake',room:'tea',type:'tea',target:{x:126,z:149}}]){
+  const gearId=forest?'oakTachi':'windPinwheel',actor=forest?'hizuki':'shirotae',item=forest?'purifyingMedicine':'herb',money=forest?1300:300;
   const ctx=await browser.newContext({viewport:process.env.SHOP_LANDSCAPE_ONLY==='1'?{width:852,height:393}:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message);});
   const p=roomExteriorPoint(scenario.zone,scenario.room);
   const fromCounter=process.env.SHOP_START_COUNTER!=='0';
-  const save={...checkpoint(scenario.zone,p,2),money:300,...(fromCounter?{interior:{id:scenario.room,...scenario.target,heading:Math.PI}}:{})};
+  const save={...checkpoint(scenario.zone,p,2),money,...(forest?{windFlags:31,innerVesselDock:'forest',handled:['mizuchi-boss','earth-guardian','wind-tengu','woodwork-intro']}:{}),...(fromCounter?{interior:{id:scenario.room,...scenario.target,heading:Math.PI}}:{})};
   const data={};assert.ok(writeSuspend({getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=v},save));
   await ctx.addInitScript(bytes=>{for(const [k,v] of Object.entries(bytes))if(!localStorage.getItem(k))localStorage.setItem(k,v);},data);
   await page.goto(base+'/game/?qa=1&graphics=balanced&v=shopCompact1',{waitUntil:'domcontentloaded'});
@@ -45,17 +47,17 @@ try{
   if(!fromCounter)console.log(scenario.type,'counter',await read());await frame.locator('#screen').tap();await frame.locator('#room-service[open]').waitFor({timeout:45000});
   const shop=frame.locator('.classic-shop-root'),action=(name,value)=>shop.locator('[data-shop-action="'+name+'"]'+(value!==undefined?'[data-shop-value="'+value+'"]':''));
   if(scenario.type==='gear'){
-   await action('compare','shirotae').tap();await action('pick','windPinwheel').tap();assert.equal(await action('purchase','equip').isDisabled(),false);
-  }else{await action('owner','bag').tap();await action('pick','herb').tap();await action('add',1).tap();}
+   await action('compare',actor).tap();await action('pick',gearId).tap();assert.equal(await action('purchase','equip').isDisabled(),false);
+  }else{await action('owner','bag').tap();await action('pick',item).tap();await action('add',1).tap();}
   await shop.locator('.classic-range').getByText(/品/).count().catch(()=>0);
   for(let i=0;i<20&&!((await shop.locator('.classic-range').innerText()).includes('品'));i++)await page.waitForTimeout(200);
   const tall=await shop.locator('.classic-range').innerText();assert.match(tall,/品/);
-  if(process.env.SHOP_LANDSCAPE_ONLY!=='1'){console.log(scenario.type,'portrait',tall);await page.screenshot({path:'test-results/live-shop-'+scenario.type+'-portrait.png',timeout:90000});await page.setViewportSize({width:852,height:393});await page.waitForTimeout(700);}
+  if(process.env.SHOP_LANDSCAPE_ONLY!=='1'){console.log(scenario.type,'portrait',tall);await page.screenshot({path:'test-results/live-shop-'+(forest?'forest-':'')+scenario.type+'-portrait.png',timeout:90000});await page.setViewportSize({width:852,height:393});await page.waitForTimeout(700);}
   console.log(scenario.type,'landscape',await shop.locator('.classic-range').innerText());
-  await page.screenshot({path:'test-results/live-shop-'+scenario.type+'-landscape.png',timeout:90000});
+  await page.screenshot({path:'test-results/live-shop-'+(forest?'forest-':'')+scenario.type+'-landscape.png',timeout:90000});
   const wallet=shop.locator('.classic-wallet');
-  if(scenario.type==='gear'){await action('purchase','equip').tap();await action('yes').tap();assert.match(await shop.locator('.classic-prompt').innerText(),/装備/);await action('continue').tap();assert.match(await wallet.innerText(),/242/);assert.equal(await action('compare','shirotae').getAttribute('aria-pressed'),'true');assert.equal(await action('pick','windPinwheel').getAttribute('aria-pressed'),'true');assert.match(await shop.locator('.classic-detail').innerText(),/風車/);}
-  else {await action('purchase').tap();await action('yes').tap();assert.match(await shop.locator('.classic-prompt').innerText(),/買/);await action('continue').tap();assert.match(await wallet.innerText(),/284/);assert.match(await shop.locator('.classic-detail').innerText(),/2.*個/);}
-  console.log(scenario.type,'transaction and return verified');assert.deepEqual(errors,[]);await ctx.close();
+  if(scenario.type==='gear'){await action('purchase','equip').tap();await action('yes').tap();assert.match(await shop.locator('.classic-prompt').innerText(),/装備/);await action('continue').tap();assert.match(await wallet.innerText(),forest?/730/:/242/);assert.equal(await action('compare',actor).getAttribute('aria-pressed'),'true');assert.equal(await action('pick',gearId).getAttribute('aria-pressed'),'true');assert.match(await shop.locator('.classic-detail').innerText(),forest?/樫.*太刀/:/風車/);}
+  else {await action('purchase').tap();await action('yes').tap();assert.match(await shop.locator('.classic-prompt').innerText(),/買/);await action('continue').tap();assert.match(await wallet.innerText(),forest?/1216/:/284/);assert.match(await shop.locator('.classic-detail').innerText(),/2.*個/);}
+  console.log(scenario.zone,scenario.type,'transaction and return verified');assert.deepEqual(errors,[]);await ctx.close();
  }
 }finally{await browser.close();}

@@ -51,3 +51,13 @@ test('existing coast detour uses real natural landing, openable chest and shell 
  for(const a of route.slice(1)){const b=toContinuousWorld(a),dx=b.x-q.x,dz=b.z-q.z,d=Math.hypot(dx,dz),n=walkContinuous(q,dx/d,dz/d,d,world.obstacles,true,true,true);assert.ok(n>=d-.02,JSON.stringify({q,b,n,d,soft}));}
  const c=toContinuousWorld(approach);assert.equal(fieldLootTarget('world',c,[1,0],[])?.id,'forest-tide-cove-chest');const reward=claimLoot('forest-tide-cove-chest',[],{},equipmentEmpty(),0);assert.equal(reward.money,180);world.setHandled(reward.handled);assert.equal(chest.rotation.x,-1.15);assert.equal(claimLoot('forest-tide-cove-chest',reward.handled,{},reward.equipment,180).money,180);}
 });
+
+test('cove has a small natural line of sight to the treasure, not a broad clearing through the forest',async()=>{
+ const {forestScenicClearance}=await import('../../game/forest-region.mjs');
+ const {windTreeSite}=await import('../../game/wind-field-model.mjs');
+ // Existing tall canopy directly between the shared camera and chest.
+ assert.equal(forestScenicClearance({x:253.83541320429745,z:65.55038721062289}),true);
+ assert.equal(windTreeSite(74,19),null);
+ assert.equal(forestScenicClearance({x:257.6797598293051,z:66.02059577912091}),false);
+ assert.ok(windTreeSite(75,19));
+});

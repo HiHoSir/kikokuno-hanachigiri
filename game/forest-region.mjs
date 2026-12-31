@@ -1,3 +1,4 @@
+import {FOREST_TIDE_COVE} from './inner-detours.mjs';
 import {FOREST_ACCESS,forestAccessNear,sacredFieldScale} from './forest-local-field-site.mjs?v=forestDungeon1';
 // Shizukumori — approved geography and route sheet, atlas metres only.
 // Keep the original coast. Interior relief, road grades, stream and footbridge
@@ -46,6 +47,10 @@ const gauss=(x,z,[a,b,h,u,v])=>h*Math.exp(-((x-a)**2/u**2+(z-b)**2/v**2));
 // from the existing fixed world camera; do not adjust its pose or FOV.
 export function forestScenicClearance(p){
  if(forestAccessNear(p.x,p.z))return true;
+ // Let the small beach treasure be found from its actual approach. Keep the
+ // inland canopy rather than widening a production road to the detour.
+ const c=FOREST_TIDE_COVE.chest,dx=p.x-c.x,dz=p.z-c.z,along=dx*.38+dz*.924,side=-dx*.924+dz*.38;
+ if(dist(p,c)<1.55||along>-.5&&along<4.1&&Math.abs(side)<.9+along*.23)return true;
  if(dist(p,FOREST_WARAJI.shrine)<2.6||dist(p,FOREST_WARAJI.trigger)<2.05)return true;
  if(dist(p,FOREST_SACRED.tree)<5.6*sacredFieldScale||dist(p,FOREST_SACRED.shrine)<1.8)return true;
  return [FOREST_SITES.falls,FOREST_SITES.clearing,FOREST_SITES.junction,FOREST_SITES.village,FOREST_SITES.eastPort].some(a=>{

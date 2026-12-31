@@ -22,12 +22,12 @@ function petalShape(){
 }
 export function mountForestStoryVision(scene,kind,height,{tree={x:0,z:-2},forester={x:-3.1,z:3.7}}={}){
  const group=new T.Group();group.name=kind;group.visible=false;scene.add(group);
- const duration=FOREST_VISION_SECONDS[kind],base=(x,z)=>height(x,z);
+ const base=(x,z)=>height(x,z);
  const petals=[],ribbons=[];
  if(kind==='forest-black-thread'){
   // Three closely spaced ribbons form one narrow, crooked intention. Drift
   // away from the sacred root towards the outer forest rather than dissipate.
-  ribbons.push(ribbon(group,28,0x211321,.075),ribbon(group,28,0x4b3156,.039),ribbon(group,28,0x100b1c,.020));
+  ribbons.push(ribbon(group,28,0x211321,.115),ribbon(group,28,0x735078,.052),ribbon(group,28,0x100b1c,.028));
  }else if(kind==='flower-contract'){
   for(const c of [0xfbd999,0xf3a0a4,0xffefcf,0xffcfbf])ribbons.push(ribbon(group,32,c,.033));
   const geo=petalShape();
@@ -36,6 +36,9 @@ export function mountForestStoryVision(scene,kind,height,{tree={x:0,z:-2},forest
   const geo=new T.SphereGeometry(.045,6,4);
   for(let i=0;i<44;i++){const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:i%3===0?0xffe5b0:0xe6ce84,transparent:true,opacity:0,depthWrite:false}));group.add(m);petals.push(m);}
  }
+ // The transient magical effects are visible through the near mist layer,
+ // but retain depth testing against real geometry and do not cast shadows.
+ group.traverse(o=>{if(o.isMesh){o.material.fog=false;o.renderOrder=6;o.userData.staticShadowDisabled=true;}});
  return {kind,update(age,reduced=false){
   const dur=forestVisionDuration(kind,reduced),p=clamp(age/dur),f=Math.sin(Math.PI*p);
   group.visible=age>=0&&age<=dur;

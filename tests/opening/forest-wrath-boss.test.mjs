@@ -27,3 +27,10 @@ test('the approved boss is a separate mobile-sized six-part textured GLB with id
  assert.deepEqual(new Set(j.animations.map(a=>a.name)),new Set(['idle','attack']));
  assert.ok(j.meshes.flatMap(m=>m.primitives).reduce((sum,p)=>sum+j.accessors[p.indices].count/3,0)<60000);
 });
+
+test('prepared play at 13–15 ranks is viable while repeated offence at 13 ranks with bridge gear is genuinely risky',async()=>{
+ const {forestBalanceProbe}=await import('../../tools/forest-boss-balance.mjs');
+ const sample=100,raw=forestBalanceProbe(13,'bridge',false,sample),prepared=forestBalanceProbe(13,'bridge',true,sample),premium=forestBalanceProbe(13,'forest',true,sample);
+ assert.ok(raw.wins<=30,JSON.stringify(raw));assert.ok(prepared.wins>=60,JSON.stringify(prepared));assert.ok(premium.wins>=80,JSON.stringify(premium));assert.ok(prepared.guards>=1&&prepared.heals>=2);
+ const trained=forestBalanceProbe(15,'bridge',true,sample);assert.ok(trained.wins>=85,JSON.stringify(trained));
+});
