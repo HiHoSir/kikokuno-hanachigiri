@@ -6,7 +6,7 @@ import {naturalBedrockExposure,ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedroc
 import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance,FIELD_SETTLEMENT_SITES,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthCompact1';
 import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=regionalRock1';
 import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=forestDungeon1';
-import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=shoreLanding1';
+import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=coastalBoat1';
 import {futureIslandTerrain} from './world-island-outlines.mjs?v=woodworkVillage1';
 import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=earthCompact1';
 import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
@@ -14,7 +14,7 @@ import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeV
 // terrain directly adjoining the restored western broad-field exit.
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
-import {geography as oldGeography,overlandWalkable,WORLD_EAST_LIMIT} from './overland.mjs?v=earthCompact1';
+import {geography as oldGeography,overlandWalkable,overlandFloor,overlandGrid,WORLD_EAST_LIMIT} from './overland.mjs?v=earthCompact1';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
 import {WIND_STOPS,WIND_NORTHWEST_TRAIL,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=tsukumo1';
 export {WIND_STOPS};
@@ -527,6 +527,14 @@ export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forest
 // natural landings, steering and persisted mooring validation.
 export function innerSeaTerrain(p){
  const t=windTerrain(p.x,p.z);
+ // West of the join the shared scene renders the original terrain grid,
+ // not windGroundFloor; check both real render densities along the coast.
+ if(p.x<=OLD_EDGE&&!t.outlineIsland){
+  const q=toContinuousWorld(p),g=oldGeography(q.x,q.z,false,true);
+  const kind=g.s<=0?'sea':g.l<0?'lake':'land';
+  const actual=marineTerrain({...t,shore:g.s,kind,y:g.y,region:kind==='land'?'preserved':kind,road:Math.min(g.road,g.east,g.side),tidePool:g.tidePool});
+  return kind==='sea'?{...actual,surface:Math.max(overlandFloor(q.x,q.z,overlandGrid(false),true),overlandFloor(q.x,q.z,overlandGrid(true),true))}:actual;
+ }
  return t.kind==='sea'&&t.shore>-4?{...t,surface:windGroundFloor(p)}:t;
 }
 export function innerSeaFootWalkable(p){

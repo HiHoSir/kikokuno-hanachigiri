@@ -1,7 +1,7 @@
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {fieldHamletHouse} from './field-settlement-art.mjs?v=settlementArea1';
 import {marineCoastPaint} from './marine-coast.mjs?v=regionalRock1';
-import {VESSELS} from './sea-vessel-stage.mjs?v=compactVillage2';
+import {VESSELS} from './sea-vessel-stage.mjs?v=coastalBoat1';
 export {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import * as T from './assets/three.mjs';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';

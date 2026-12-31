@@ -3,12 +3,12 @@ import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs?v
 import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=woodworkVillage1';
 import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=bambooFlask1';
 import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=earthCompact1';
-import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreInnerSail} from './inner-sea-route.mjs?v=shoreLanding1';
+import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreInnerSail} from './inner-sea-route.mjs?v=coastalBoat1';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=earthCompact1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=forestFallen1';
 import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=woodworkVillage1';
-import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=earthCompact1';
+import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=coastalBoat1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=earthCompact1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=earthCompact1';
@@ -73,7 +73,7 @@ function validate(record,restore=false,garden=false){
  if(restore&&lakeCrossed&&earthResolved&&(zone==='windfield'||zone==='world'&&x>=64.75)&&!walkable(x,z)){
   const safe=restoreWindRoadPosition({x,z},zone==='windfield');if(safe)({x,z}=safe);
  }
- if(zone==='world'){
+ if(zone==='world'&&!sailingFoot){
   if(restore&&!(x>=64.75&&walkable(x,z))){
    const safe=restoreOverlandPosition(x,z,lakeCrossed===true,earthResolved===true);
    if(!safe)return null;

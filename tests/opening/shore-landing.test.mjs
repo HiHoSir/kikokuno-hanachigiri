@@ -38,3 +38,29 @@ test('the common landing rule rejects steep coast, blocked shallow water and no 
  const p={x:240,z:50,yaw:0},flat=q=>q.x<242?{kind:'sea',region:'sea',shore:q.x-242,y:-1}:{kind:'land',region:'wind',shore:q.x-242,y:.2};
  const dry=q=>q.x>=242.38;assert(S.innerShoreAt(p,flat,dry));assert.equal(S.innerShoreAt(p,q=>({...flat(q),...(q.x>=242?{y:2.4}:{})}),dry),null);assert.equal(S.innerShoreAt(p,q=>({...flat(q),...(q.x>241&&q.x<242?{reef:true}:{})}),dry),null);assert.equal(S.innerShoreAt(p,flat,()=>false),null);
 });
+test('mainland coasts permit natural landing only where existing land is walkable',()=>{
+ for(const berth of [{x:201.5,z:88.5,yaw:0},{x:148.5,z:180.5,yaw:Math.PI/2}]){
+  const q=S.innerShoreAt(berth,terrain,walk,2);assert(q,JSON.stringify(berth));assert(walk(q.board));assert(S.innerShoreBoardable(q,q.board,walk));
+  const region=terrain(q.board).region;assert(['corridor','preserved'].includes(region));
+  assert.deepEqual(S.innerRescueDock('shore',q,'wind',terrain),{dock:'shore',mooring:q});
+ }
+});
+test('valid western coastal sailing positions survive save and resume without foot-position recovery',()=>{
+ const innerSail={x:35,z:170,yaw:0};assert(S.innerHullClear(innerSail,terrain));
+ const start={...checkpoint('world',W.toContinuousWorld(S.innerBoatFrame(innerSail).hero),2),innerSail,windFlags:31,handled:['mizuchi-boss','earth-guardian','wind-tengu']};
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+ assert(writeSuspend(storage,start));const result=loadSuspend(storage);assert(result);assert.deepEqual(result.innerSail,innerSail);
+ assert.equal(result.x,start.x);assert.equal(result.z,start.z);
+});
+test('real hull steering reaches western and southern coastal waters, forest east and fire strait from the original harbor',()=>{
+ const legs=[[[243,53],[249,53],[253,49],[253,45],[249,41],[239,41],[237,39],[235,39],[229,33],[227,33],[221,27],[209,27],[205,31],[203,31],[173,61],[173,73],[175,75],[175,101],[163,113],[141,113],[139,115],[131,115],[129,117],[95,117],[93,115],[89,115],[87,113],[47,113],[33,127],[33,129],[31,131],[31,135],[29,137],[29,165],[33,169]],[[243,53],[243,59],[215,87],[215,103],[213,105],[213,109],[211,111],[211,113],[209,115],[209,145],[173,181],[171,181],[169,183],[157,183],[131,209],[115,209],[113,211]],[[243,53],[243,63],[241,65],[241,73],[255,87],[257,87],[271,101],[279,101],[283,105],[309,105],[315,111]],[[243,53],[249,53],[253,49],[253,43],[263,33],[275,33],[281,27],[287,27],[289,25],[323,25],[339,41],[339,57],[335,61]]];
+ for(const route of legs){
+  const p={...S.INNER_PORTS.wind.berth};
+  for(const [x,z] of [...route,...route.slice(0,-1).reverse()]) {
+   const distance=Math.hypot(x-p.x,z-p.z);if(distance<.01)continue;
+   const moved=S.steerInner(p,x-p.x,z-p.z,distance,terrain);
+   assert(moved>=distance-.05&&Math.hypot(x-p.x,z-p.z)<.05,'route blocked at '+x+','+z);
+  }
+  assert(Math.hypot(p.x-243,p.z-53)<.05);
+ }
+});

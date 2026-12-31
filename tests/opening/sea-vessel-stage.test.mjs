@@ -69,3 +69,12 @@ test('the small inner-sea ship has a real larger two-seat hull with separate sea
   assert.ok(hit);assert.ok(Math.abs(hit.point.y-s.y)<.04);
  }
 });
+test('small boat can travel along the old continent, the forest coast and fire strait while not crossing to the outer sea',()=>{
+ const water=p=>windTerrain(p.x,p.z);
+ for(const [x,z] of [[25,157],[40,111],[35,170],[208,90],[290,105],[308,95],[314,110],[338,65]]) {
+  assert.ok(canNavigateVessel(VESSELS.inner,{x,z},{partySize:2,terrain:water}),`coastal water ${x},${z}`);
+ }
+ for(const [x,z] of [[109.5,27.3],[238,180],[350,160],[-20,50],[500,375]]) {
+  assert.equal(canNavigateVessel(VESSELS.inner,{x,z},{partySize:2,terrain:water}),false,`outer or unfinished waters ${x},${z}`);
+ }
+});
