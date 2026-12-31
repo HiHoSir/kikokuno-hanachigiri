@@ -29,9 +29,11 @@ try{
    await page.waitForFunction(zone=>{try{const d=JSON.parse(document.querySelector('#game').dataset.localShadow);return d.area===zone&&d.map&&d.matrixValid&&d.casters>0&&d.receivers>0&&d.mapSize<=1024;}catch{return false}},zone,{timeout:90000});
    await page.waitForTimeout(750);
    const first=JSON.parse(await game.getAttribute('data-local-shadow'));
+   if(zone==='clay')assert.equal(first.terrainMask,null,'torch-lit caves do not use terrain horizon');
+   else{assert.ok(first.terrainSources>0,zone+' actual terrain must participate by default');assert.ok(first.terrainMask?.updates>=1&&first.terrainMask.estimatedBytes<=25000,zone+' bounded horizon mask');}
    await page.screenshot({path:'test-results/'+engine+'-static-shadow-'+zone+'-landscape.png',timeout:90000});
    await page.setViewportSize({width:393,height:852});await page.waitForTimeout(750);
-   const second=JSON.parse(await game.getAttribute('data-local-shadow'));assert.equal(second.updates,first.updates,zone+' idle/rotation should not re-render shadow');assert.ok(second.map&&second.matrixValid);
+   const second=JSON.parse(await game.getAttribute('data-local-shadow'));assert.equal(second.updates,first.updates,zone+' idle/rotation should not re-render shadow');assert.ok(second.map&&second.matrixValid);if(first.terrainMask)assert.equal(second.terrainMask.updates,first.terrainMask.updates,zone+' idle/rotation terrain mask');
    assert.deepEqual(errors,[],zone+' shader errors');
    await page.screenshot({path:'test-results/'+engine+'-static-shadow-'+zone+'-portrait.png',timeout:90000});
    console.log(zone,JSON.stringify(first),'both orientations');
