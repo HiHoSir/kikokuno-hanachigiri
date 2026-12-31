@@ -36,8 +36,8 @@ const windAfter={
 };
 const forestAfter={
  'woodwork-forester':[['木こり','森を育てるための手入れを再開するよ。御神木の森には手を付けん。']],
- 'woodwork-villager':[['村人','桶はまだできないけれど、職人さんたちがまた仕事を始めるそうだよ。']],
- 'woodwork-apprentice':[['木工職人','使える木を大切に選んで、また道具を作ろうと思う。']],
+ 'woodwork-villager':[['村人','桶はまだできないけれど、職人さんたちがまた仕事を始めるそうだよ。'],['村人','子供たちも森で木の実を拾ってきたの。こんな笑顔、久しぶりだよ。']],
+ 'woodwork-apprentice':[['木工職人','使える木を大切に選んで、また道具を作ろうと思う。'],['木工職人','新しい苗も用意したよ。今度は俺たちが、次の世代のために森を育てるんだ。']],
 };
 export function windRoadDialogue(id,progress={}){
  const p=npcStoryContext(progress);

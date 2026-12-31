@@ -58,7 +58,7 @@ export function buildWoodworkVillage(scene,soft=false,atlas=null){
  const houseRoots=[],signs=[];
  for(const b of V.plots){const root=new T.Group();root.name=b.id;scene.add(root);const g=meshData();let y=height(b.x,b.z),lo=y,hi=y;for(const u of [-1,1])for(const v of [-1,1]){const a=height(b.x+u*b.w/2,b.z+v*b.d/2);lo=Math.min(lo,a);hi=Math.max(hi,a);}y=hi+.03;box(g,b.x,lo-.06,b.z,b.w+.10,y-lo+.06,b.d+.10,0x95876f);lakeCarpentry(g,{...b,y,id:b.template.startsWith('woodwork-')?'cedar-home':b.template==='home'?'fisher':b.template,detailed:true,exterior:true});
   const dy=Math.max(.03,y-height(b.door.x,b.door.front+.35));box(g,b.door.x,y-dy,b.door.front+.18,.9,dy,.30,0x9f9684);root.add(mesh(g,b.id+'-carpentry'));houseRoots.push(root);
-  if(['tea','inn'].includes(b.kind))signs.push(placeShopSigns(root,[settlementShopFrontage(b,y,b.kind==='tea'?'goods':'inn')]));
+  if(['tea','inn','gear'].includes(b.kind))signs.push(placeShopSigns(root,[settlementShopFrontage(b,y,b.kind==='tea'?'goods':b.kind)]));
  }
  const props=new T.Group();props.name='woodwork-timber-stack';scene.add(props);const L=V.logs;
  for(let j=0;j<2;j++)for(let k=0;k<4-j;k++){const x=L.x-(3-j)*.16+k*.32,z=L.z;roundWood(props,x,height(x,z)+.15+j*.27,z,.15,1.25,true);}

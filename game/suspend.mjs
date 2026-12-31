@@ -67,7 +67,7 @@ function validate(record,restore=false,garden=false){
   if(!sail)return null;
   if(sail!==innerSail){sailingFoot=toContinuousWorld(innerBoatFrame(sail).hero);({x,z}=sailingFoot);}
  }
- const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>sailingFoot?Math.hypot(sailingFoot.x-x,sailingFoot.z-z)<.02:continuousWalkable(x,z,.16,lakeCrossed,earthResolved,seaPermit):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined),Array.isArray(handled)&&kyubiAvailable(handled,Boolean(windFlags&WIND_FLAGS.joined))):checks.get(zone);
+ const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='woodwork-village'?(x,z)=>woodworkVillageWalkable(x,z,.16,handled):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>sailingFoot?Math.hypot(sailingFoot.x-x,sailingFoot.z-z)<.02:continuousWalkable(x,z,.16,lakeCrossed,earthResolved,seaPermit):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined),Array.isArray(handled)&&kyubiAvailable(handled,Boolean(windFlags&WIND_FLAGS.joined))):checks.get(zone);
  if((zone==='woodwork-village'||forestLocalZone(zone))&&(!seaPermit||!lakeCrossed||!earthResolved))return null;
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(restore&&lakeCrossed&&earthResolved&&(zone==='windfield'||zone==='world'&&x>=64.75)&&!walkable(x,z)){
@@ -79,6 +79,13 @@ function validate(record,restore=false,garden=false){
    if(!safe)return null;
    ({x,z}=safe);
   }else if(isFarRegion(x,z)&&!lakeCrossed)return null;
+ }
+ // The forest armorer is a new footprint on formerly open village ground.
+ if(restore&&zone==='woodwork-village'&&!walkable(x,z)&&!interior){
+  const ox=x,oz=z;for(let d=.10;d<=3&&!walkable(x,z);d+=.10)for(let i=0;i<24;i++){
+   const a=i*Math.PI/12,xx=ox+d*Math.cos(a),zz=oz+d*Math.sin(a);
+   if(walkable(xx,zz)){x=xx;z=zz;break;}
+  }
  }
  // Older saves can occupy ground that now belongs to the moved house.
  if(restore&&zone==='lake'){

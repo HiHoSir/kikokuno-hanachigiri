@@ -9,6 +9,7 @@ const palettes={
  'woodwork-village/woodwork-inn':[[117,109,104],[128,105,72]],
  'bridge-village/bridge-tool-shop':[[82,65,47],[100,115,145]],
  'east-port/east-port-shop':[[48,48,58],[136,97,82]],
+ 'woodwork-village/woodwork-gear':[[71,54,37],[119,127,72]],
  'woodwork-village/woodwork-goods':[[106,99,75],[127,105,72]],
  'lake/gear':[[81,74,69],null], 'earth/gear':[[115,100,84],null],
  'bridge-village/bridge-gear-shop':[[56,53,57],null],

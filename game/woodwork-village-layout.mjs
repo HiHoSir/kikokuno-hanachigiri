@@ -15,6 +15,7 @@ const plots=freeze([
  plot('woodwork-home-a','民家','fisher',3.2,-4.5,3.05,2.3,1.85,'cedar-home'),
  plot('woodwork-inn','雫森の宿','inn',8.1,-4.35,3.6,2.6,1.98,'inn'),
  plot('woodwork-home-b','民家','fisher',-5.5,4.5,3.2,2.4,1.88,'plaster-home'),
+ plot('woodwork-gear','兵具屋','gear',-.8,4.65,3.4,2.5,1.95,'gear'),
  plot('woodwork-timber','材木置場','fisher',4.4,4.5,3.9,2.7,1.82,'woodwork-stock')]);
 const gates=freeze([
  {id:'west',field:west,fieldBack:pt(262.9,55.55),fieldThrough:freeze([1,0]),exit:pt(-12,0),inside:pt(-10.75,0),out:freeze([-1,0]),halfWidth:1.5,caption:'西港への道'},

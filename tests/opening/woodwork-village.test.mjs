@@ -11,8 +11,8 @@ test('three field gates are on the existing forest routes and the settlement is 
  for(const g of WOODWORK_GATES){assert.ok(forestRoadAt(g.field.x,g.field.z).d<.15,g.id);for(const p of [g.field,g.fieldBack]){const t=forestRegionTerrain(p.x,p.z);assert.equal(t.kind,'land');assert.ok(t.shore>.8);}assert.ok(!fieldSettlementOccupied(WOODWORK_FIELD_SITE,g.field,.16));assert.ok(!fieldSettlementFence(WOODWORK_FIELD_SITE,g.field,.16));}
  assert.equal(fieldSettlementOccupied(WOODWORK_FIELD_SITE,pt(267,57),.16),true);
 });
-test('local independent layout has six approved plots and the three entrances plus usable door approaches',()=>{
- assert.equal(WOODWORK_VILLAGE.plots.length,6);assert.equal(WOODWORK_VILLAGE.plots.filter(p=>p.kind==='inn').length,1);
+test('local independent layout has seven plots and the three entrances plus usable door approaches',()=>{
+ assert.equal(WOODWORK_VILLAGE.plots.length,7);assert.equal(WOODWORK_VILLAGE.plots.filter(p=>p.kind==='inn').length,1);
  for(const b of WOODWORK_VILLAGE.plots){assert.ok(!woodworkVillageWalkable(b.x,b.z));assert.ok(woodworkVillageWalkable(b.door.x,b.door.z),b.id);assert.ok(woodworkVillageWalkable(b.door.x,b.door.z+.45),b.id);}
  const seen=new Set(),q=[WOODWORK_GATES[0].inside];const key=p=>`${Math.round(p.x*4)},${Math.round(p.z*4)}`;
  for(let i=0;i<q.length;i++){const p=q[i],k=key(p);if(seen.has(k)||!woodworkVillageWalkable(p.x,p.z))continue;seen.add(k);for(const [u,v] of [[.25,0],[-.25,0],[0,.25],[0,-.25]]){const t=pt(p.x+u,p.z+v);if(!seen.has(key(t)))q.push(t);}}
@@ -27,7 +27,7 @@ test('field and local counterpart gates cross in only the intended direction',()
  assert.deepEqual(a.position,g.inside);assert.ok(woodworkVillageWalkable(g.inside.x,g.inside.z));}
 });
 
-test('actual woodwork scene builds all six detailed buildings, physical props and inland terrain',async()=>{
+test('actual woodwork scene builds all seven detailed buildings, physical props and inland terrain',async()=>{
  const T=await import('../../game/assets/three.mjs');
  const {buildWoodworkVillage}=await import('../../game/woodwork-village-scene.mjs');
  const scene=new T.Scene(), region=buildWoodworkVillage(scene,true,null);const h=region.height(0,0);
