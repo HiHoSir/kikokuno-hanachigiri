@@ -1,6 +1,6 @@
 // Shizukumori woodwork hamlet: atlas-scale footprint and separate local metres.
 // Approved 31 Dec: west harbor, north stream trail, southeast old logging road.
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=woodworkVillage1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
 const pt=(x,z)=>Object.freeze({x,z}),freeze=Object.freeze;
 import {WOODWORK_FIELD_SITE,west,east,south} from './woodwork-field-site.mjs?v=woodworkVillage1';
 export {WOODWORK_FIELD_SITE};

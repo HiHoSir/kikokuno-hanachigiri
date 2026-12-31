@@ -52,22 +52,23 @@ export const LAKE_FIELD_SITE=Object.freeze({
   {x:-4.5,z:-21.12,padY:2.18,w:1.77,d:1.23,h:1.11,wall:0xc9b092,roof:0x855e4b}
  ].map(Object.freeze))
 });
-const D=Math.hypot(.87,.48),earthFrame=Object.freeze({x:45,z:-3.2,u:.87/D,v:-.48/D});
+const D=Math.hypot(.87,.48),earthFrame=Object.freeze({x:45+3.6*.87/D,z:-3.2-3.6*.48/D,u:.87/D,v:-.48/D});
 const fromFrame=(f,x,z)=>f?pt(f.x-f.v*x+f.u*z,f.z+f.u*x+f.v*z):pt(x,z);
 const earthProp=(x,z,p)=>Object.freeze({...fromFrame(earthFrame,x,z),...p});
 export const EARTH_FIELD_SITE=Object.freeze({
- id:'earth',frame:earthFrame,bounds:Object.freeze({minX:-1.0,maxX:3.65,minZ:0,maxZ:13.0}),
- // One continuous village including its narrow clay-road extension. The
- // west-side field road remains outside this stepped outline.
- parts:Object.freeze([{minX:-1.0,maxX:3.65,minZ:0,maxZ:4.7},{minX:.55,maxX:3.65,minZ:4.7,maxZ:13.0}].map(Object.freeze)),
- outline:Object.freeze([[-1,0],[3.65,0],[3.65,13],[.55,13],[.55,4.7],[-1,4.7]].map(Object.freeze)),
- south:Object.freeze({...fromFrame(earthFrame,2.1,13),edge:'south',halfWidth:1.0}),
+ id:'earth',frame:earthFrame,bounds:Object.freeze({minX:-1.10,maxX:5.10,minZ:0,maxZ:7.9}),
+ // Balanced compact settlement on both banks of the existing fissure.
+ // Only the small west-side notch leaves the established bypass road clear.
+ parts:Object.freeze([{minX:-1.10,maxX:5.10,minZ:0,maxZ:4.0},{minX:-.45,maxX:5.10,minZ:4.0,maxZ:7.9}].map(Object.freeze)),
+ outline:Object.freeze([[-1.10,0],[5.10,0],[5.10,7.9],[-.45,7.9],[-.45,4.0],[-1.10,4.0]].map(Object.freeze)),
+ south:Object.freeze({...fromFrame(earthFrame,2.1,7.9),edge:'south',halfWidth:1.0}),
  north:gate(earthFrame.x,earthFrame.z,'north',1.0),
- feature:Object.freeze({x:49.6,z:-1.95,style:'earth',scale:.75}),
+ lane:Object.freeze([[0,0],[1.28,.8],[1.42,2.35],[2.1,4.6],[2.1,7.9]].map(([x,z])=>fromFrame(earthFrame,x,z))),
+ feature:Object.freeze({...fromFrame(earthFrame,4.25,7.0),style:'earth',scale:.65}),
  houses:Object.freeze([
-  earthProp(.2,1.76,{padY:1.61,w:1.45,d:1.0,h:.73,wall:0xc0a47b,roof:0x82614a}),
-  earthProp(2.6,1.45,{padY:2.08,w:1.12,d:.94,h:.72,wall:0xc0a47b,roof:0x82614a}),
-  earthProp(1.4,3.6,{padY:2.16,w:1.30,d:.96,h:.75,wall:0xc0a47b,roof:0x82614a})
+  earthProp(.2,1.2,{padY:1.58,w:1.45,d:1.0,h:.73,wall:0xc0a47b,roof:0x82614a}),
+  earthProp(2.34,1.35,{padY:1.62,w:1.12,d:.94,h:.72,wall:0xc0a47b,roof:0x82614a}),
+  earthProp(4.30,1.25,{padY:1.85,w:1.30,d:.96,h:.75,wall:0xc0a47b,roof:0x82614a})
  ])
 });
 export const WEST_FIELD_SETTLEMENT_SITES=Object.freeze([LAKE_FIELD_SITE,EARTH_FIELD_SITE]);

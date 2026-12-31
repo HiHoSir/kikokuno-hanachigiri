@@ -1,12 +1,12 @@
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
-import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=woodworkVillage1';
+import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=earthCompact1';
 import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 // The next mainland chapter uses the established world, village and cave
 // controls. Metres, X east / Z south, shared height and collision.
 export const EARTH_WORLD_GATE=Object.freeze({x:EARTH_FIELD_SITE.north.x,z:EARTH_FIELD_SITE.north.z,r:.85});
-export const EARTH_WORLD_RETURN=Object.freeze({x:43.4,z:-2.33});
+export const EARTH_WORLD_RETURN=Object.freeze({x:EARTH_WORLD_GATE.x-EARTH_FIELD_SITE.frame.u*1.8,z:EARTH_WORLD_GATE.z-EARTH_FIELD_SITE.frame.v*1.8});
 export const EARTH_ENTRY=Object.freeze({x:0,z:13.6,r:.84});
 export const EARTH_START=Object.freeze({x:0,z:12.1});
 // World landmarks share coordinates with the actual field terrain.

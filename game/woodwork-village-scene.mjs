@@ -4,7 +4,7 @@ import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props
 import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFences1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
-import {fieldSettlementFenceSegments} from './field-settlement.mjs?v=woodworkVillage1';
+import {fieldSettlementFenceSegments} from './field-settlement.mjs?v=earthCompact1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {placeShopSigns} from './shop-signs.mjs?v=forestDungeon1';
 import {settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=forestDungeon1';

@@ -1,6 +1,6 @@
 import {RIDGE,LOCAL_START} from './lakeside.mjs?v=lakeInteriorFix1';
 import {initialYaw} from './view.mjs?v=walkAssist1';
-import {localExplorationPose} from './walking-camera.mjs?v=forestDungeon1';
+import {localExplorationPose} from './walking-camera.mjs?v=earthCompact1';
 
 const mix=(a,b,t)=>a+(b-a)*t;
 function smooth(lo,hi,v){
