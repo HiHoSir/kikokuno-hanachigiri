@@ -202,3 +202,27 @@ test('equipment and inventory of distinct party members round trip through the e
  assert.deepEqual(r.equipment,ekip);
  assert.deepEqual(r.combatVitals.inventory,v.inventory);
 });
+
+test('compact gear selection retains buyer and category, confirms once, then resumes browsing',()=>{
+ let data={...state(),kind:'gear',region:'bridge-village',money:300},calls=0;
+ const flow=createShopFlow({read:()=>S.shopTradeView(data),commit:req=>(calls++,data=S.commitTrade(data,req)),equip:(a,id)=>(data=S.equipTrade(data,a,id))});
+ flow.dispatch('buy');flow.dispatch('compare','shirotae');flow.dispatch('category','feet');flow.dispatch('pick','clothTabi');
+ assert.equal(flow.state.compareActor,'shirotae');assert.equal(flow.state.category,'feet');
+ assert.equal(flow.dispatch('purchase','equip'),true);assert.equal(flow.state.location,'shirotae');assert.equal(calls,0);
+ flow.dispatch('back');assert.equal(flow.state.screen,'list');assert.equal(flow.state.id,'clothTabi');
+ flow.dispatch('purchase','equip');flow.dispatch('yes');flow.dispatch('yes');
+ assert.equal(calls,1);assert.equal(data.money,258);assert.equal(E.equipmentActorSlots(data.equipment,'shirotae').feet,'clothTabi');
+ flow.dispatch('continue');assert.equal(flow.state.screen,'list');assert.equal(flow.state.category,'feet');assert.equal(flow.state.compareActor,'shirotae');assert.equal(flow.state.id,'clothTabi');
+ flow.dispatch('category','all');flow.dispatch('pick','windCutter');assert.equal(flow.state.compareActor,'shirotae');assert.equal(flow.dispatch('purchase','equip'),false);
+ assert.equal(flow.dispatch('purchase','bag'),true);flow.dispatch('yes');assert.equal(data.money,162);assert.equal(E.equipmentAvailable(data.equipment,'windCutter'),1);
+});
+test('compact consumable widgets select owner, quantity, confirm and repeat without reset',()=>{
+ let data=state(),calls=0;
+ const flow=createShopFlow({read:()=>S.shopTradeView(data),commit:req=>(calls++,data=S.commitTrade(data,req))});
+ flow.dispatch('buy');flow.dispatch('pick','herb');flow.dispatch('owner','shirotae');flow.dispatch('add',2);
+ assert.equal(flow.state.quantity,3);assert.equal(flow.dispatch('purchase'),true);assert.equal(calls,0);
+ flow.dispatch('yes');flow.dispatch('yes');assert.equal(calls,1);assert.equal(data.money,76);assert.equal(I.countItem(data.vitals,'shirotae','herb'),3);
+ flow.dispatch('continue');assert.equal(flow.state.screen,'list');assert.equal(flow.state.location,'shirotae');assert.equal(flow.state.id,'herb');
+ flow.dispatch('sell');flow.dispatch('sell-location','shirotae');flow.dispatch('pick',{id:'herb',location:'shirotae'});flow.dispatch('add',1);
+ flow.dispatch('purchase');flow.dispatch('yes');assert.equal(data.money,84);assert.equal(I.countItem(data.vitals,'shirotae','herb'),1);
+});
