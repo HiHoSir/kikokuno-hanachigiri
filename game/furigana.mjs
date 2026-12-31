@@ -6,6 +6,13 @@ import {PARAMETER_RUBY} from './parameter-labels.mjs?v=parameterLabels2';
 // Readings are generated offline, with a small project-specific lexicon.
 import {PHRASES,WORDS} from './furigana-data.mjs?v=npcContext1';
 import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=enemyRegions1';
+const FOREST_RUBY=Object.freeze({
+ '御神木':[['御神木','ごしんぼく']], '植林':[['植林','しょくりん']], '間伐':[['間伐','かんばつ']],
+ '神域':[['神域','しんいき']], '木琴':[['木琴','もっきん']], '根や枝':[['根','ね'],['や',''],['枝','えだ']],
+ '黒い靄':[['黒','くろ'],['い',''],['靄','もや']], '手を出さない':[['手','て'],['を',''],['出','だ'],['さない','']],
+ '森を育む':[['森','もり'],['を',''],['育','はぐく'],['む','']], '必要な分':[['必要','ひつよう'],['な',''],['分','ぶん']],
+ '密になりすぎた':[['密','みつ'],['になりすぎた','']], '巻き上げ':[['巻','ま'],['き',''],['上','あ'],['げ','']]
+});
 const HAN=/[\p{Script=Han}々〆]/u;
 const trie={children:new Map()};
 function insert(text,segments){
@@ -23,10 +30,11 @@ for(const [phrase,segments] of Object.entries(PARAMETER_RUBY))insert(phrase,segm
 for(const [phrase,segments] of Object.entries(WIND_TEXT_RUBY))insert(phrase,segments);
 for(const [phrase,segments] of Object.entries(SHOP_RUBY))insert(phrase,segments);
 for(const [phrase,segments] of Object.entries(WIND_PARTY_RUBY))insert(phrase,segments);
+for(const [phrase,segments] of Object.entries(FOREST_RUBY))insert(phrase,segments);
 export function rubySegments(value){
  const text=String(value??'');
  if(!HAN.test(text))return [[text,'']];
- const exact=WIND_PARTY_RUBY[text]??SHOP_RUBY[text]??WIND_TEXT_RUBY[text]??PARAMETER_RUBY[text]??ENCOUNTER_RUBY[text]??PHRASES[text];
+ const exact=FOREST_RUBY[text]??WIND_PARTY_RUBY[text]??SHOP_RUBY[text]??WIND_TEXT_RUBY[text]??PARAMETER_RUBY[text]??ENCOUNTER_RUBY[text]??PHRASES[text];
  if(exact)return exact.map(x=>x.slice());
  const out=[],chars=Array.from(text);
  let pending='';
