@@ -6,11 +6,11 @@ import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFe
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
 import {fieldSettlementFenceSegments} from './field-settlement.mjs?v=woodworkVillage1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {placeShopSigns} from './shop-signs.mjs?v=woodworkVillage1';
-import {settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=woodworkVillage1';
+import {placeShopSigns} from './shop-signs.mjs?v=forestDungeon1';
+import {settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=forestDungeon1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=lakeInteriorFix1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestFloor1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';

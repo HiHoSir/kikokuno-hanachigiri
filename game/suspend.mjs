@@ -1,22 +1,23 @@
+import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=woodworkVillage1';
 import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=bambooFlask1';
 import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=woodworkVillage1';
 import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreInnerSail} from './inner-sea-route.mjs?v=shoreLanding1';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=woodworkVillage1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=woodworkVillage1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=forestFallen1';
 import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=woodworkVillage1';
-import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=woodworkVillage1';
-import {restorePreservedField} from './preserved-field-save.mjs?v=woodworkVillage1';
+import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=forestDungeon1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=forestFallen1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=woodworkVillage1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=bambooFlask1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=woodworkVillage1';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=woodworkVillage1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=forestFallen1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=forestFallen1';
 import {MAX_MONEY} from './lake-economy.mjs?v=enemyRegions1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=woodworkVillage1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=forestFallen1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=woodworkVillage1';
@@ -44,7 +45,7 @@ function migrateVersion(raw){
 export function canRecordAt(zone,room=null){
  return ((zone==='world'||zone==='island'||zone==='earthland'||zone==='windfield')&&room===null)||((zone==='lake'||zone==='earth')&&room==='inn')||(zone==='bridge-village'&&room==='bridge-inn')||(zone==='east-port'&&room==='east-port-inn')||(zone==='woodwork-village'&&room==='woodwork-inn');
 }
-const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable],['bridge-village',bridgeVillageWalkable],['east-port',eastPortWalkable],['woodwork-village',woodworkVillageWalkable]]);
+const checks=new Map([['valley',canWalk],['field',fieldWalkable],['world',overlandWalkable],['lake',lakesideWalkable],['island',islandWalkable],['tenyo',shrineWalkable],['windfield',windWalkable],['bridge-village',bridgeVillageWalkable],['east-port',eastPortWalkable],['woodwork-village',woodworkVillageWalkable],['forest-dungeon',(x,z)=>forestLocalWalkable('forest-dungeon',x,z)],['forest-sanctum',(x,z)=>forestLocalWalkable('forest-sanctum',x,z)]]);
 const changedHouses=LAKE_ROOM_PLOTS;
 function validate(record,restore=false,garden=false){
  if(!record||record.version!==SAVE_VERSION)return null;
@@ -66,7 +67,7 @@ function validate(record,restore=false,garden=false){
   if(sail!==innerSail){sailingFoot=toContinuousWorld(innerBoatFrame(sail).hero);({x,z}=sailingFoot);}
  }
  const walkable=isEarthZone(zone)?(x,z)=>earthWalkable(zone,x,z,.18,earthResolved):zone==='lake'?(x,z)=>lakesideWalkable(x,z,.16,mizuchiResolved):zone==='valley'?(x,z)=>canWalk(x,z,.16,garden):zone==='world'?(x,z)=>sailingFoot?Math.hypot(sailingFoot.x-x,sailingFoot.z-z)<.02:continuousWalkable(x,z,.16,lakeCrossed,earthResolved,seaPermit):zone==='tenyo'?(x,z)=>shrineWalkable(x,z,.16,!(windFlags&WIND_FLAGS.joined),Array.isArray(handled)&&kyubiAvailable(handled,Boolean(windFlags&WIND_FLAGS.joined))):checks.get(zone);
- if(zone==='woodwork-village'&&(!seaPermit||!lakeCrossed||!earthResolved))return null;
+ if((zone==='woodwork-village'||forestLocalZone(zone))&&(!seaPermit||!lakeCrossed||!earthResolved))return null;
  if(!walkable||!Number.isFinite(x)||!Number.isFinite(z))return null;
  if(restore&&lakeCrossed&&earthResolved&&(zone==='windfield'||zone==='world'&&x>=64.75)&&!walkable(x,z)){
   const safe=restoreWindRoadPosition({x,z},zone==='windfield');if(safe)({x,z}=safe);

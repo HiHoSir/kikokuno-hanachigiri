@@ -77,18 +77,20 @@ export function paintPatch(buffer,points,sample){
   const f=sample(p[0],p[2]);buffer.p.push(...p);buffer.c.push(...f.rgb);buffer.mix.push(f.mix);buffer.forest?.push(f.forest??0);buffer.rock?.push(f.rock??0);
  }
 }
-export function groundFinishMaterial({forest=false,bedrock=false}={}){
+export function groundFinishMaterial({forest=false,bedrock=false,dryForest=false,localForest=null}={}){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  const grass=maps.grassmat?.tx,dirt=maps.pathmat?.tx,forestMap=forest?maps.forestmat?.tx:null,rockMap=bedrock?naturalBedrockTexture():null;
+ localForest=forestMap&&dryForest?localForest:null;
  m.name='sawane-continuous-ground';
  if(bedrock)m.userData.naturalBedrock=true;
  if(!grass||!dirt)return m;
- m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap)+(bedrock?'-slope-soil1-'+Boolean(rockMap):'');
+ m.customProgramCacheKey=()=> 'sawane-terrain-paper-4-'+Boolean(forestMap)+(bedrock?'-slope-soil1-'+Boolean(rockMap):'')+(dryForest?'-dry-litter':'')+(localForest?'-forest-paint-v1':'');
  m.onBeforeCompile=s=>{
+  if(localForest){s.uniforms.localCedarLitter={value:localForest['cedar-litter']};s.uniforms.localMixedLitter={value:localForest['mixed-litter']};s.uniforms.localTrail={value:localForest.trail};s.uniforms.localWetBank={value:localForest['wet-bank']};}
   s.uniforms.valleyGrass={value:grass};s.uniforms.valleyDirt={value:dirt};if(forestMap)s.uniforms.forestFloor={value:forestMap};if(rockMap)s.uniforms.bedrockTexture={value:rockMap};
-  s.vertexShader=(rockMap?'attribute float bedrockPaint; varying float vBedrockPaint;\n':'')+(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(forestMap?'vForestCover=forestCover;':'')+(rockMap?'vBedrockPaint=bedrockPaint;':''));
-  s.fragmentShader=(rockMap?'uniform sampler2D bedrockTexture; varying float vBedrockPaint;\n':'')+(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.vertexShader=(localForest?'attribute float forestGreenCover; attribute float forestWetCover; varying float vForestGreenCover; varying float vForestWetCover;\n':'')+(dryForest?'attribute float dryForestCover; varying float vDryForestCover;\n':'')+(rockMap?'attribute float bedrockPaint; varying float vBedrockPaint;\n':'')+(forestMap?'attribute float forestCover; varying float vForestCover;\n':'')+'attribute float soilPaint; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nvTerrainPaper=position;vSoilPaint=soilPaint;'+(localForest?'vForestGreenCover=forestGreenCover;vForestWetCover=forestWetCover;':'')+(dryForest?'vDryForestCover=dryForestCover;':'')+(forestMap?'vForestCover=forestCover;':'')+(rockMap?'vBedrockPaint=bedrockPaint;':''));
+  s.fragmentShader=(localForest?'uniform sampler2D localCedarLitter; uniform sampler2D localMixedLitter; uniform sampler2D localTrail; uniform sampler2D localWetBank; varying float vForestGreenCover; varying float vForestWetCover;\n':'')+(dryForest?'varying float vDryForestCover;\n':'')+(rockMap?'uniform sampler2D bedrockTexture; varying float vBedrockPaint;\n':'')+(forestMap?'uniform sampler2D forestFloor; varying float vForestCover;\n':'')+'uniform sampler2D valleyGrass; uniform sampler2D valleyDirt; varying float vSoilPaint; varying vec3 vTerrainPaper;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 k=vec2(vTerrainPaper.x,vTerrainPaper.z+vTerrainPaper.y*.47);
    vec2 kdx=dFdx(k),kdy=dFdy(k);
 
@@ -154,10 +156,31 @@ export function groundFinishMaterial({forest=false,bedrock=false}={}){
     }else{
      vegetation=textureGrad(forestFloor,q.xz,qdx.xz,qdy.xz).rgb;
     }
+    ${dryForest?`float litter=dot(vegetation,vec3(.28,.56,.16));vec3 needles=vec3(.42,.31,.20)*(.67+litter*1.30);vegetation=mix(vegetation,needles,clamp(vDryForestCover,0.,1.));`:''}
     float baseL=dot(diffuseColor.rgb,vec3(.29,.55,.16));
     float light=clamp(.64+baseL*1.42,.67,1.15);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vegetation*light,forestWeight*.90);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vegetation*light,forestWeight*${localForest?'.25':'.90'});
    }
+   `:''}
+   ${localForest?`
+   // Local forest only: true cedar needles, broadleaf litter, moist banks and
+   // trampled soil sampled in world metres. The old green texture appears in
+   // organic patches rather than across the entire ground.
+   vec2 fuv=vec2(vTerrainPaper.x+vTerrainPaper.z*.11,vTerrainPaper.z-vTerrainPaper.x*.11)*.86;
+   vec2 fdx=dFdx(fuv),fdy=dFdy(fuv);
+   float lW=clamp(vForestCover,0.,1.),pathW=clamp(vSoilPaint,0.,1.),dryW=clamp(vDryForestCover,0.,1.),wetW=clamp(vForestWetCover,0.,1.),greenW=clamp(vForestGreenCover,0.,1.);
+   vec3 localPaint=diffuseColor.rgb;
+   if(lW>.005){
+     vec3 leafPaint=vec3(0.);
+     if(dryW<.995)leafPaint+=textureGrad(localMixedLitter,fuv,fdx,fdy).rgb*(1.-dryW);
+     if(dryW>.005)leafPaint+=textureGrad(localCedarLitter,fuv+vec2(.31,.19),fdx,fdy).rgb*dryW;
+     if(wetW>.005)leafPaint=mix(leafPaint,textureGrad(localWetBank,fuv+vec2(.53,.37),fdx,fdy).rgb,wetW*.94);
+     leafPaint=mix(leafPaint,grassInk,greenW*.62);
+     localPaint=mix(localPaint,leafPaint,lW*.97);
+   }
+   if(pathW>.005)localPaint=mix(localPaint,textureGrad(localTrail,fuv*1.10,fdx*1.10,fdy*1.10).rgb,pathW*.92);
+   float groundLight=clamp(.68+dot(diffuseColor.rgb,vec3(.29,.55,.16))*1.28,.74,1.10);
+   diffuseColor.rgb=mix(diffuseColor.rgb,localPaint*groundLight,1.-rockWeight);
    `:''}
    ${rockMap?`
    // A geological face uses world-space slope projections, with stable mip

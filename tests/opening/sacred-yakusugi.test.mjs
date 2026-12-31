@@ -5,7 +5,7 @@ import {mountForestLandscape} from '../../game/forest-landscape-scene.mjs';
 import {FOREST_SACRED,forestLandmarkBlocks,forestRoadAt,FOREST_SITES} from '../../game/forest-region.mjs';
 import {windFloor} from '../../game/wind-field-model.mjs';
 
-test('sacred cedar has its own full 3D trunk, roots, cedar foliage and shimenawa, not a regional canopy',()=>{
+test('sacred field proxy retains its own 3D trunk, roots, foliage and shimenawa at miniature scale',()=>{
  const scene=new T.Scene(),root=new T.Group();scene.add(root);
  const ground=p=>windFloor(p);
  mountForestLandscape(scene,root,{ground});scene.updateMatrixWorld(true);
@@ -17,8 +17,8 @@ test('sacred cedar has its own full 3D trunk, roots, cedar foliage and shimenawa
  const green=roots.geometry.getAttribute('mossCover');assert.ok(green&&green.array.filter(n=>n>.6).length>green.count*.24,'dense moss on grounded roots');
  const bark=trunk.geometry.getAttribute('mossCover');assert.ok(bark&&bark.array.some(n=>n>.8),'moss climbs the bark and limbs');
  const bounds=new T.Box3().setFromObject(tree);const size=bounds.getSize(new T.Vector3());
- assert.ok(size.y>15 && size.y<25);assert.ok(size.x>10 && size.z>8);
- const b=new T.Box3().setFromObject(trunk).getSize(new T.Vector3());assert.ok(b.x>6);
+ assert.ok(size.y>8 && size.y<15);assert.ok(size.x>5 && size.z>4);
+ const b=new T.Box3().setFromObject(trunk).getSize(new T.Vector3());assert.ok(b.x>3);
  let tris=0,count=0;tree.traverse(m=>{if(m.isMesh){tris+=m.geometry.index.count/3;count++}});
  assert.ok(count<=5 && tris<90000,'small bounded mobile draw budget');
  const sh=scene.getObjectByName('forest-sacred-hokora');assert.ok(sh);

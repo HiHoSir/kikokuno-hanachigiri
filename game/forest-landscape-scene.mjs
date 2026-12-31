@@ -1,3 +1,4 @@
+import {sacredFieldScale} from './forest-local-field-site.mjs?v=forestDungeon1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 // Shared main field, native Three.js geography and the existing Sawane water / plant family.
 import * as T from './assets/three.mjs';
@@ -7,7 +8,7 @@ import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
 import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
-import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,FOREST_WATER_ROCKS,FOREST_SHRINE_LANTERN,FOREST_WARAJI,forestBridgeHeight,forestStreamAt} from './forest-region.mjs?v=woodworkVillage1';
+import {FOREST_STREAM,FOREST_BRIDGE,FOREST_SITES,FOREST_SACRED,FOREST_WATER_ROCKS,FOREST_SHRINE_LANTERN,FOREST_WARAJI,forestBridgeHeight,forestStreamAt} from './forest-region.mjs?v=forestDungeon1';
 const C=x=>new T.Color(x),quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
 const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),wood);m.name=name;return m;};
@@ -43,6 +44,24 @@ function rootBranch(data,points,radii,color){
  }
  for(let i=1;i<rings.length;i++)for(let j=0;j<steps;j++)quad(data,rings[i-1][j],rings[i-1][(j+1)%steps],rings[i][(j+1)%steps],rings[i][j],C(color).multiplyScalar(.9+.10*Math.sin(j*2.1+i*.3)));
 }
+export function mountSacredHokora(group,spec,lantern,ground){
+ const q=spec.shrine,y=ground(q),h=meshData();
+ box(h,q.x,y-.15,q.z,1.88,.45,1.38,0x7e8070);box(h,q.x,y+.29,q.z,1.32,.72,.96,0x7d5438);
+ for(const side of [-1,1]){box(h,q.x+side*.54,y+.31,q.z+.54,.12,.89,.13,0x9b714d);box(h,q.x+side*.28,y+.38,q.z+.55,.51,.55,.055,0x46382e);}
+ const roofY=y+1.15;for(const side of [-1,1]){
+  quad(h,[q.x-1.07,roofY,q.z+side*.78],[q.x+1.07,roofY,q.z+side*.78],[q.x+.96,roofY+.52,q.z],[q.x-.96,roofY+.52,q.z],C(0x626b51));
+ }
+ box(h,q.x,roofY+.51,q.z,2.04,.13,.18,0x6d6753);
+ box(h,q.x,y+.03,q.z+1.02,1.40,.14,.42,0x97998a);box(h,q.x,y+.14,q.z+.77,1.40,.15,.42,0x97998a);
+ // Shimenawa and shide distinguish the small sacred hokora from houses.
+ rootBranch(h,[[q.x-.60,y+1.02,q.z+.58],[q.x,y+.92,q.z+.61],[q.x+.60,y+1.02,q.z+.58]],[.045,.052,.045],0xc5b27a);
+ for(const dx of [-.34,0,.34]){const x=q.x+dx,z=q.z+.63;
+  quad(h,[x-.055,y+.94,z],[x+.055,y+.94,z],[x+.02,y+.77,z+.03],[x-.072,y+.77,z+.03],C(0xede7ca));
+ }
+ const {x:lx,z:lz,width,depth}=lantern,ly=ground({x:lx,z:lz});
+ box(h,lx,ly-.05,lz,width,.18,depth,0x878e76);box(h,lx,ly+.12,lz,.19,.52,.19,0x7a816e);box(h,lx,ly+.63,lz,.32,.28,.30,0x656b5f);box(h,lx,ly+.90,lz,.47,.10,.44,0x8f927b);
+ const shrine=mesh(h,'forest-sacred-hokora');group.add(shrine);return shrine;
+}
 export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,unconvert=p=>p,soft=false}){
  const group=new T.Group();group.name='shizukumori-landmarks';root.add(group);
  const stream=FOREST_STREAM.points,fall=FOREST_STREAM.fallIndex;
@@ -64,23 +83,8 @@ export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,uncon
  }
  const bridge=mesh(g,'forest-stream-footbridge');bridge.position.set(b.at.x,b.at.y,b.at.z);bridge.rotation.y=-Math.atan2(b.uz,b.ux);group.add(bridge);
  // Dedicated aged cedar sculpture, grounded root system and true three-dimensional rope.
- const tree=buildSacredYakusugi(FOREST_SACRED,ground);group.add(tree);
- const q=FOREST_SACRED.shrine,y=ground(q),h=meshData();
- box(h,q.x,y-.15,q.z,1.88,.45,1.38,0x7e8070);box(h,q.x,y+.29,q.z,1.32,.72,.96,0x7d5438);
- for(const side of [-1,1]){box(h,q.x+side*.54,y+.31,q.z+.54,.12,.89,.13,0x9b714d);box(h,q.x+side*.28,y+.38,q.z+.55,.51,.55,.055,0x46382e);}
- const roofY=y+1.15;for(const side of [-1,1]){
-  quad(h,[q.x-1.07,roofY,q.z+side*.78],[q.x+1.07,roofY,q.z+side*.78],[q.x+.96,roofY+.52,q.z],[q.x-.96,roofY+.52,q.z],C(0x626b51));
- }
- box(h,q.x,roofY+.51,q.z,2.04,.13,.18,0x6d6753);
- box(h,q.x,y+.03,q.z+1.02,1.40,.14,.42,0x97998a);box(h,q.x,y+.14,q.z+.77,1.40,.15,.42,0x97998a);
- // Shimenawa and shide distinguish the small sacred hokora from houses.
- rootBranch(h,[[q.x-.60,y+1.02,q.z+.58],[q.x,y+.92,q.z+.61],[q.x+.60,y+1.02,q.z+.58]],[.045,.052,.045],0xc5b27a);
- for(const dx of [-.34,0,.34]){const x=q.x+dx,z=q.z+.63;
-  quad(h,[x-.055,y+.94,z],[x+.055,y+.94,z],[x+.02,y+.77,z+.03],[x-.072,y+.77,z+.03],C(0xede7ca));
- }
- const {x:lx,z:lz,width,depth}=FOREST_SHRINE_LANTERN,ly=ground({x:lx,z:lz});
- box(h,lx,ly-.05,lz,width,.18,depth,0x878e76);box(h,lx,ly+.12,lz,.19,.52,.19,0x7a816e);box(h,lx,ly+.63,lz,.32,.28,.30,0x656b5f);box(h,lx,ly+.90,lz,.47,.10,.44,0x8f927b);
- const shrine=mesh(h,'forest-sacred-hokora');group.add(shrine);
+ const st=FOREST_SACRED.tree,base=ground(st);const tree=buildSacredYakusugi(FOREST_SACRED,p=>base+(ground({x:st.x+(p.x-st.x)*sacredFieldScale,z:st.z+(p.z-st.z)*sacredFieldScale})-base)/sacredFieldScale);tree.scale.setScalar(sacredFieldScale);group.add(tree);
+ const shrine=mountSacredHokora(group,FOREST_SACRED,FOREST_SHRINE_LANTERN,ground);
  // Foot-washing shrine: a roadside open wooden alcove, independent of the sacred tree.
  const w=FOREST_WARAJI,at=w.shrine,wy=ground(at),hg=meshData();
  const woodTone=0x795c3b,aged=0x9a7950;
