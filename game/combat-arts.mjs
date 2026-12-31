@@ -34,7 +34,7 @@ const values=Object.freeze({
  guardian:{mp:8,spellPower:14,actions:[[charge('鈴に力を込める','地鳴り'),.40],[guard('大地の構え'),.25]]}
 });
 export const enemyArts=id=>values[id]??((FOREST_ENEMY_DEFS[id]??WIND_ENEMY_DEFS[id])&&(({mp,spellPower,actions})=>({mp,spellPower,actions}))(FOREST_ENEMY_DEFS[id]??WIND_ENEMY_DEFS[id]))??{mp:0,spellPower:0,actions:[]};
-export const enemyArtAttacks=art=>!art||['attack','spell','heavy','double','dazzle'].includes(art.kind);
+export const enemyArtAttacks=art=>!art||['attack','spell','heavy','double','dazzle','poison'].includes(art.kind);
 export const enemyArtName=art=>art?.name??'攻撃';
 export function chooseEnemyArt(enemy,state,random=Math.random){
  if(!enemy)return ATTACK;
@@ -45,7 +45,7 @@ export function chooseEnemyArt(enemy,state,random=Math.random){
  for(const [art,chance] of enemy.actions??[]){
   if(art.cost>(state.enemyMP??0))continue;
   if(art.kind==='heal'&&(state.enemy>enemy.hp*.45||state.enemyHealCount>=2||state.lastEnemyKind==='heal'))continue;
-  if(['guard','charge','dazzle'].includes(art.kind)&&state.lastEnemyKind===art.kind)continue;
+  if(['guard','charge','dazzle','ailment'].includes(art.kind)&&state.lastEnemyKind===art.kind)continue;
   if(random()<chance)return art;
  }
  return ATTACK;

@@ -28,7 +28,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=forestFloor1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=earthCompact1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=earthCompact1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -234,7 +234,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
  const guardians=mountRoadsideDosojin(scene,soft);mountVillageFieldGate(scene,soft);
  const offshore=mountOffshoreKaisen(scene);mountPier(scene,soft,INNER_PORTS.wind,0,true,true);
  const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16,policy=null){
-  if(!windWalkable(x,z,r))return true;
+  if(!windWalkable(x,z,r)&&!forestWalkable({x,z},r))return true;
   if(west&&windTerrain(x,z).region==='preserved'){const d=WEST_REGION_OFFSET;return west.stage.obstacles.blocks(ox-d.x,oz-d.z,x-d.x,z-d.z,r,policy);}
   return false;
  }};

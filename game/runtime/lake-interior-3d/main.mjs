@@ -16,7 +16,7 @@ import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=e
 import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=shopCompact1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=npcContext1';
 import {mountInteriorParty} from './party.mjs?v=woodworkVillage1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=npcContext1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=forestAilments1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;

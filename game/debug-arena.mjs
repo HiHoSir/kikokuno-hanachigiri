@@ -1,10 +1,9 @@
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {encounterRadius,clearEncounterFootprint} from './encounter-habitats.mjs?v=enemyRegions1';
-import {windWalkable} from './wind-field-model.mjs?v=earthCompact1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=forestDungeon1';
 import {toContinuousWorld} from './wind-field-model.mjs?v=earthCompact1';
 import {DEBUG_ZONES} from './debug-battle.mjs?v=forestFallen1';
-import {windEncounterSite,windPairFootprints,windEncounterSafe} from './wind-field.mjs?v=earthCompact1';
+import {windEncounterSite,windPairFootprints,windEncounterSafe,windEncounterWalkable} from './wind-field.mjs?v=earthCompact1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
 import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=enemyRegions1';
 import {foothillEncounterSite} from './random-foothill.mjs?v=enemyRegions1';
@@ -25,7 +24,7 @@ export function debugBattleArena(id,stage,second=null){
     const at={x,z};if(windEncounterSafe(at))continue;
     for(const face of [[1,0],[-1,0],[0,1],[0,-1]]){
      const event=windEncounterSite(at,face,{...stage,random:()=>.1,handled:[WIND_BELL_SITE.id]});
-     if(!event||Number.isFinite(event.waterY)||!clearEncounterFootprint(event,{...stage,walkable:windWalkable,safe:windEncounterSafe,radius:encounterRadius(id)}))continue;
+     if(!event||Number.isFinite(event.waterY)||!clearEncounterFootprint(event,{...stage,walkable:windEncounterWalkable,safe:windEncounterSafe,radius:encounterRadius(id)}))continue;
      if(!second)return {at,face,event:{...event,id:'debug-'+id,enemy:id}};
      const pair=windPairFootprints(at,event,face,[id,second],stage);
      if(pair)return {at,face,event:{...event,...pair[0],id:'debug-'+id+'-'+second,enemies:pair}};

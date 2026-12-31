@@ -12,7 +12,7 @@ export function partyCommandValue(state,button){
 }
 const canReturn=state=>state.picker==='white'&&Boolean(state.queue[0])&&state.hizuki>0;
 export function partyCommandVisible(state,button){
- return !(state.picker==='white'&&button==='flowerStorm'||button==='flee'&&canReturn(state));
+ return !(state.picker==='white'&&button==='flowerStorm'||state.picker!=='white'&&['whitePurify','whiteLullaby'].includes(button)||button==='flee'&&canReturn(state));
 }
 export function partyCommandEnabled(state,button,pending=null){
  if(button==='chooseBack')return canReturn(state);

@@ -17,11 +17,11 @@ export const FOREST_MODEL_VARIANTS=Object.freeze({
 });
 export const FOREST_ENEMY_DEFS=Object.freeze({
  armoredBeetle:def({element:'earth',name:'鎧甲虫',hp:108,mp:0,atk:58,def:32,speed:14,spellPower:5,heart:42,money:36,radius:.79,shell:true,
- actions:[[art('guard','甲殻の構え'),.24],[art('charge','角に力を込める',{heavyName:'角突き'}),.28]],approach:'朽ち木のそばから鎧甲虫が這い出した。',anticipation:'が角を振り上げた……',attackName:'角突き',hit:'鎧甲虫が角で突いた。'}),
+ actions:[[art('guard','甲殻の構え'),.24],[art('charge','角に力を込める',{heavyName:'角突き'}),.28],[art('ailment','しびれの粉',{ailment:'paralysis',statusChance:.40}),.17]],approach:'朽ち木のそばから鎧甲虫が這い出した。',anticipation:'が角を振り上げた……',attackName:'角突き',hit:'鎧甲虫が角で突いた。'}),
  forestOwl:def({element:'wind',name:'森梟',hp:83,mp:24,atk:46,def:18,speed:36,spellPower:31,heart:41,money:35,radius:.74,
- actions:[[spell('木枯らし',.90,5,'wind'),.45],[art('dazzle','夜目の幻',{cost:3}),.25]],approach:'枝が揺れ、森梟が舞い降りた。',anticipation:'が翼を広げた……',attackName:'翼打ち',hit:'森梟が羽ばたいた。'}),
+ actions:[[spell('木枯らし',.90,5,'wind'),.45],[art('ailment','眠りの声',{cost:5,ailment:'sleep',statusChance:.50}),.32],[art('dazzle','夜目の幻',{cost:3}),.25]],approach:'枝が揺れ、森梟が舞い降りた。',anticipation:'が翼を広げた……',attackName:'翼打ち',hit:'森梟が羽ばたいた。'}),
  forestSnake:def({name:'青蛇',hp:89,mp:0,atk:56,def:21,speed:31,spellPower:7,heart:39,money:32,radius:.86,
- actions:[[art('double','蛇の連撃'),.36]],approach:'落ち葉の間から青蛇が姿を現した。',anticipation:'が首をもたげた……',attackName:'噛みつき',hit:'青蛇が鋭く噛みついた。'}),
+ actions:[[art('poison','毒牙',{ailment:'poison',statusChance:.65}),.42],[art('double','蛇の連撃'),.32]],approach:'落ち葉の間から青蛇が姿を現した。',anticipation:'が首をもたげた……',attackName:'噛みつき',hit:'青蛇が鋭く噛みついた。'}),
  bambooMouse:def({name:'竹ねずみ',hp:69,mp:6,atk:51,def:14,speed:38,spellPower:13,heart:31,money:26,radius:.55,
   actions:[[art('double','竹葉の連撃'),.30]],approach:'竹の葉が揺れ、小さな妖が飛び出した。',anticipation:'が身を低くした……',attackName:'飛びかかり',hit:'竹ねずみが素早く飛びかかった。'}),
  oldKodama:def({element:'wood',name:'古木霊',hp:94,mp:18,atk:49,def:20,speed:18,spellPower:28,heart:37,money:31,radius:.73,

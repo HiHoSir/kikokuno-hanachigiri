@@ -22,7 +22,7 @@ export const BATTLE_SE=Object.freeze({
 export function battleImpactCue(state,timing){
  const m=state.mode,white=Boolean(state.setup?.white);
  if(state.acted||!['attack','enemy','guard','heroCast',...(white?['paper','spell','whiteGuard']:[])].includes(m)||!Number.isFinite(timing[m]?.impact))return null;
- if(m==='heroCast'&&(!state.heroArt||state.heroArt==='heroCast')||m==='spell'&&state.whiteArt==='whiteHeal')return null;
+ if(m==='heroCast'&&(!state.heroArt||state.heroArt==='heroCast')||m==='spell'&&['whiteHeal','whitePurify','whiteLullaby'].includes(state.whiteArt))return null;
  if(['enemy','guard','whiteGuard'].includes(m)&&(!enemyArtAttacks(state.enemyAction)||state.setup?.enemy.shell&&state.turn%3===0))return null;
  const id=state.dodged?'dodge':['guard','whiteGuard'].includes(m)?'guard':['attack','paper'].includes(m)&&state.critical?'critical':'hit';
  const impact=timing[m].impact;

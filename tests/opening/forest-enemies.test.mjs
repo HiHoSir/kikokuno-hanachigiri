@@ -27,3 +27,21 @@ test('Shizukumori uses independent species with fixed stats, named color variant
  assert.ok(FOREST_HABITAT_POOLS.cliff.some(([id])=>id==='mossWall'));
  assert.ok(FOREST_HABITAT_POOLS.grass.some(([id])=>id==='bambooMouse'));
 });
+test('forest island encounters run on its actual walkable atlas, rather than the old wind-area bounds',async()=>{
+ const {FOREST_ROUTES}=await import('../../game/forest-region.mjs');
+ const {forestWalkable,windFloor}=await import('../../game/wind-field-model.mjs');
+ const {windEncounterSite,windEncounterSafe}=await import('../../game/wind-field.mjs');
+ let event=null,there=null;
+ for(const route of FOREST_ROUTES)for(let j=1;j<route.length&&!event;j++){
+  const a=route[j-1],b=route[j],dx=b.x-a.x,dz=b.z-a.z;
+  for(let i=0;i<10&&!event;i++){
+   const hero={x:a.x+dx*i/10,z:a.z+dz*i/10};
+   if(!forestWalkable(hero)||windEncounterSafe(hero))continue;
+   const options={height:(x,z)=>windFloor({x,z}),random:()=>.13,joined:true};
+   event=windEncounterSite(hero,[dx,dz],options);there=hero;
+  }
+ }
+ assert.ok(event,'forest-wide land encounter reachable');assert.ok(there);
+ assert.ok(FOREST_ENEMY_DEFS[event.enemy]||['weasel','kodama','hermit','kawahime','gecko'].includes(event.enemy));
+ assert.ok(Number.isFinite(event.waterY)||forestWalkable(event,encounterRadius(event.enemy)));
+});

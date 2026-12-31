@@ -1,3 +1,5 @@
+import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
+import {ailmentLabels} from './battle-ailments.mjs';
 import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaWrap1';
 import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=forestMiasmaTrial2';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=forestContract2';
@@ -65,7 +67,7 @@ import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EART
 import {loadClayTextures} from './clay-scenery.mjs?v=bambooFlask1';
 import {buildEarthScene} from './earth-scene.mjs?v=npcContext1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=forestContract2';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=forestAilments1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=bambooFlask1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=forestFloor1';
@@ -91,7 +93,7 @@ import {createLakeRooms} from './lake-rooms.mjs?v=shopCompact1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemyRegions1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=bridgeDirect1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=forestFallen1';
-import {WHITE_ARTS,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=enemyRegions1';
+import {WHITE_ARTS,battleAilments,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=enemyRegions1';
 import {createBattleClock} from './runtime/combat-lab/battle-clock.mjs?v=battleEvade1';
 import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=enemyRegions1';
 import {flowerStormCue} from './flower-storm-fx.mjs?v=flowerStorm2';
@@ -365,7 +367,7 @@ function updatePartyRig(display,time,dt,boatFrame=null,fast=false){
  }else if(skirmish){
   p=skirmish.whitePosition;
   if(!p)return;
-  const state=skirmish.state,healing=state.mode==='spell'&&state.whiteArt==='whiteHeal'&&state.actionTarget==='hizuki';
+  const state=skirmish.state,healing=state.mode==='spell'&&['whiteHeal','whitePurify'].includes(state.whiteArt)&&state.actionTarget==='hizuki';
   const target=healing?hero:{x:skirmish.fx,z:skirmish.fz};
   heading=Math.atan2(target.x-p.x,target.z-p.z);
  }else{
@@ -419,12 +421,20 @@ function showCombat(){
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
  const p=state.setup.white;
  setRubyText($('skirmish-name'),p?'仲間':'緋月');
+ const foeAilments=$('skirmish-foe-ailments');
+ const effectText=(actor)=>result?[]:ailmentLabels(battleAilments(state,actor));
+ const foeEffects=(state.enemies??[{hp:state.enemy}]).flatMap((e,i)=>{
+  const labels=e.hp>0?effectText(i):[];
+  return labels.length?[battleEnemyTargetName(state,i)+'：'+labels.join('・')]:[];
+ });
+ foeAilments.hidden=!foeEffects.length;setRubyText(foeAilments,foeEffects.join('　'));
+ const appendBadges=(node,actor)=>{for(const label of effectText(actor)){const badge=document.createElement('span');badge.className='battle-ailment-badge';setRubyText(badge,label);node.append(badge);}};
  const vitalsNode=$('skirmish-vitals');vitalsNode.toggleAttribute('data-party',Boolean(p));
  if(p){
   const whiteStats=companionReward?shirotaeGrowth(companionReward.heart):p;
   const rows=[['緋月',battleVitalText(heroStats,vitals.hp,vitals.mp)],['白妙',battleVitalText(whiteStats,companionReward?.hp??state.white,companionReward?.mp??state.whiteMP)]];
-  vitalsNode.replaceChildren(...rows.map(([name,value])=>{const row=document.createElement('span');row.className='party-battle-vitals';setRubyText(row,name+' '+value);return row;}));
- }else setRubyText(vitalsNode,battleVitalText(heroStats,vitals.hp,vitals.mp));
+  vitalsNode.replaceChildren(...rows.map(([name,value],i)=>{const row=document.createElement('span');row.className='party-battle-vitals';const text=document.createElement('span');setRubyText(text,name+' '+value);row.append(text);appendBadges(row,i===0?'hizuki':'white');return row;}));
+ }else{const text=document.createElement('span');setRubyText(text,battleVitalText(heroStats,vitals.hp,vitals.mp));vitalsNode.replaceChildren(text);appendBadges(vitalsNode,'hizuki');}
  if(companionReward?.promotedTo)skirmish.promoted=true;
  for(const e of commands.querySelectorAll('button')){
   const base=e.dataset.originalMove??=e.dataset.move;
@@ -447,16 +457,18 @@ function showCombat(){
   const party=Boolean(state.setup.white),special=move.startsWith('target')||move==='chooseBack';
   if(special){
    e.hidden=!party||!ready||(move==='chooseBack'?menu!=='root'||!partyCommandEnabled(state,move):menu!=='targets');
-  }else e.hidden=move==='close'?!result:!ready||move==='flee'&&state.boss||menu==='targets'||!(group===menu||group==='child'&&menu!=='root')||(party&&!partyCommandVisible(state,move));
+  }else e.hidden=move==='close'?!result:!ready||move==='flee'&&state.boss||menu==='targets'||!(group===menu||group==='child'&&menu!=='root')||(party&&!partyCommandVisible(state,move))||(!party&&['whitePurify','whiteLullaby'].includes(move));
   e.disabled=move==='close'?false:party?!partyCommandEnabled(state,move,skirmish.pendingAction):!commandEnabled(state,move);
 
   if(move==='close')setRubyText(e,debugConfig?'検査を終える':state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':event.id===EARTH_BOSS?'番人に近づく':'探索に戻る'));
   if(move==='heal')setRubyText(e,state.picker==='white'?WHITE_ARTS.whiteHeal.name+'　技'+WHITE_ARTS.whiteHeal.cost:SPELL_NAME+'　技5');
   if(['flowerBlade','flowerStorm'].includes(move)){const a=HERO_ARTS[move];setRubyText(e,state.picker==='white'?'風の術　技4':a.name+(a.target==='all'?'（全体）':'')+'　技'+a.cost+(heroStats.level<a.rank?'（'+a.rank+'段）':''));}
+  if(['whitePurify','whiteLullaby'].includes(move)){const a=WHITE_ARTS[move],rank=state.setup.white?.level??1;setRubyText(e,a.name+'　技'+a.cost+(rank<a.rank?'（'+a.rank+'段）':''));if(rank<a.rank)e.hidden=true;}
   if(Object.hasOwn(ITEM_DEFS,move)){const n=countItem(state,state.picker==='white'?'shirotae':'hizuki',move);setRubyText(e,ITEM_DEFS[move].name+' ×'+n);if(n===0)e.hidden=true;}
  }
  commands.dataset.menu=menu;combatPanel.dataset.menu=menu;
  game.dataset.encounter=event.id;if(Number.isFinite(event.waterY))game.dataset.encounterWaterY=String(event.waterY);else delete game.dataset.encounterWaterY;game.dataset.encounterState=state.mode;if(frameProbe&&state.setup.white)game.dataset.partyBattle=JSON.stringify({picker:state.picker,hp:state.hizuki,mp:state.mp,white:state.white,whiteMP:state.whiteMP,turn:state.turn});resize();
+ if(frameProbe)game.dataset.battleAilments=JSON.stringify({hizuki:battleAilments(state,'hizuki'),white:battleAilments(state,'white'),foes:(state.enemies??[{}]).map((_,i)=>battleAilments(state,i))});
  if(qaEntry&&frameProbe)game.dataset.tsukumoStrike=JSON.stringify({extra:state.extraAttack===true,phaseAt:state.phaseAt,acted:state.acted,enemy:state.activeEnemyIndex??0,hp:state.enemies?.map(e=>e.hp)??[state.enemy]});
  if(debugConfig)renderDebugStats(state);
 }
@@ -582,6 +594,7 @@ function beginLoadedCombat(event,[sprite,second]){
  const equipped=equippedHero(heart,equipment);
  const rolls=debugConfig?debugBattleRolls(debugConfig,equipped,enemy):{rollCritical:attacker=>rollBattleCritical(Math.random,attacker?.criticalChance),rollEvasion:rollBattleEvasion};
  if(qaEntry&&debugConfig&&launchParams.get('tsukumo')==='1')rolls.rollExtraAttack=()=>0;
+ if(qaEntry&&debugConfig&&launchParams.get('statusQA')==='1'){rolls.rollAilment=()=>0;rolls.rollEnemyAction=()=>1;}
  const companion=hasShirotae()?{white:equippedActor(shirotaeGrowth(shirotaeProgress.heart),equipment,'shirotae'),whiteVitals:{hp:shirotaeProgress.hp,mp:shirotaeProgress.mp}}:{};
  const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equipped,enemy,...(event.enemies?{enemies:event.enemies.map(({enemy:id})=>({id,enemy:ENEMIES[id]}))}:{}),vitals:combatVitals,timing:campaignBattleTiming,...companion,...rolls}},0);
  function placement(actor,kind,fx,fz,foeY,foeFraming,waterY){
@@ -1648,7 +1661,7 @@ function renderDebugStats(state=null){
 }
 function prepareDebugBattle(){
  const v=debugBattleStats(debugConfig);
- const qaParty=debugConfig.party===true,qaWind=debugConfig.zone==='windfield';
+ const qaParty=debugConfig.party===true,qaWind=debugConfig.zone==='windfield',qaForest=Boolean(FOREST_ENEMY_DEFS[debugConfig.enemy]),qaStatus=qaEntry&&launchParams.get('statusQA')==='1';
  const qaTengu=debugConfig.enemy==='tengu',qaPinwheel=(qaParty||qaTengu)&&launchParams.get('whiteGear')==='windPinwheel';
  // Explicit isolated debug loadouts only, for comparing the same boss/rank.
  const qaHeroGear=qaTengu&&['earthBlade','windCutter','tachi'].includes(launchParams.get('heroGear'))?launchParams.get('heroGear'):null;
@@ -1661,7 +1674,7 @@ function prepareDebugBattle(){
  }
  const tenguPoint=qaTengu?toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)):null;
  const point=tenguPoint??(debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
- applyCheckpoint({zone:qaTengu||qaWind?'world':debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind,heart:v.heart,money:100,...(qaEquipment?{equipment:qaEquipment}:{}),combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaWind?7:3,shirotaeProgress:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
+ applyCheckpoint({zone:qaTengu||qaWind?'world':debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind,heart:v.heart,money:100,...(qaEquipment?{equipment:qaEquipment}:{}),combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1,...(qaStatus?{antidote:1}:{})},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1,...(qaStatus?{purifyingMedicine:1}:{})}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaForest?31:qaWind?7:3,shirotaeProgress:qaStatus?{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp}:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
  if(!debugArenaPlan){
   const id=debugConfig.enemy;
   if(qaWind){
@@ -1997,8 +2010,8 @@ function frame(now){
     game.dataset.leapTravel=d.toFixed(3);
    }
   }
-  const impact=(m==='attack'&&state.acted&&!state.dodged)?Math.max(0,1-(elapsed-attackCue)/235):(offensiveArt||m==='paper'||m==='spell'&&state.whiteArt!=='whiteHeal')&&state.acted&&!state.dodged?Math.max(0,1-(elapsed-(campaignBattleTiming[m]?.impact??Infinity))/360):0;
-  const whiteOffense=m==='paper'||m==='spell'&&state.whiteArt!=='whiteHeal';
+  const impact=(m==='attack'&&state.acted&&!state.dodged)?Math.max(0,1-(elapsed-attackCue)/235):(offensiveArt||m==='paper'||m==='spell'&&!['whiteHeal','whitePurify','whiteLullaby'].includes(state.whiteArt))&&state.acted&&!state.dodged?Math.max(0,1-(elapsed-(campaignBattleTiming[m]?.impact??Infinity))/360):0;
+  const whiteOffense=m==='paper'||m==='spell'&&!['whiteHeal','whitePurify','whiteLullaby'].includes(state.whiteArt);
   const whiteImpact=campaignBattleTiming[m]?.impact??Infinity;
   const artAge=elapsed-(campaignBattleTiming[m]?.impact??whiteImpact);
   const storm=flowerStormCue(state,artAge);
@@ -2010,7 +2023,7 @@ function frame(now){
    const y=foeY+(skirmish.stoneBoss?1.5:skirmish.windBoss?2.1:skirmish.boss?.9:enemySpriteSpec(skirmish.kind).height*.55);
    brushFrame={cue:{slash:0,hit:0},paper:{age:elapsed,tint:shirotaeAttackTint(equipment),to:{x:fx,y,z:fz}},reduced:reduce};
   }
-  const artKind=offensiveArt||whiteOffense?'ally-spell':m==='heroCast'||m==='spell'&&state.whiteArt==='whiteHeal'?'ally-heal':['enemy','guard','whiteGuard'].includes(m)?state.enemyAction?.kind:null;
+  const artKind=offensiveArt||whiteOffense||m==='spell'&&state.whiteArt==='whiteLullaby'?'ally-spell':m==='heroCast'||m==='spell'&&['whiteHeal','whitePurify'].includes(state.whiteArt)?'ally-heal':['enemy','guard','whiteGuard'].includes(m)?state.enemyAction?.kind:null;
   if(!storm&&['ally-spell','ally-heal','spell','heal','guard','charge'].includes(artKind)&&state.acted&&!state.dodged&&artAge>=0&&artAge<560){
    const foeTarget=['ally-spell','heal','guard','charge'].includes(artKind);
    const ally=state.actionTarget==='white'&&skirmish.whitePosition?skirmish.whitePosition:hero;

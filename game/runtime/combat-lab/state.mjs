@@ -1,3 +1,4 @@
+import {AILMENTS,applyAilment,beginAilmentAction,endAilmentRound,clearAilments,hasCurableAilment,physicalHitAilments} from '../../battle-ailments.mjs';
 import {elementalDamage,affinityNotice,incomingElementalDamage} from '../../element-affinity.mjs?v=elementAffinity1';
 import {ITEM_DEFS,recoveryHP,canUseItem,useRecoveryItem,consumeItem,migrateInventory} from '../../inventory.mjs?v=gearExplore1';
 import {HERO_ARTS,artAvailable,spellDamage,spellHealing,chooseEnemyArt,enemyArtAttacks,enemyHealing} from '../../combat-arts.mjs?v=enemyRegions1';
@@ -28,32 +29,39 @@ const party=['hizuki','white'],names={hizuki:'緋月',white:'白妙'};
 // single-member encounters retain their original contracts.
 export const WHITE_ARTS=Object.freeze({
  spell:Object.freeze({name:'風の術',kind:'spell',element:'wind',cost:4,rank:1,power:.72,base:3}),
- whiteHeal:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1})
+ whiteHeal:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),
+ whitePurify:Object.freeze({name:'清め',kind:'cure',cost:4,rank:4}),
+ whiteLullaby:Object.freeze({name:'花眠り',kind:'ailment',ailment:'sleep',statusChance:.55,cost:6,rank:6})
 });
 const hasWhite=s=>Boolean(s.setup?.white&&s.setup?.whiteVitals);
 const statsFor=(s,actor)=>actor==='white'?s.setup?.white:s.setup?.hero;
 const mpKey=actor=>actor==='white'?'whiteMP':'mp';
 const guardKey=actor=>actor==='white'?'whiteGuardTurns':'guardTurns';
-const dazzleKey=actor=>actor==='white'?'whiteDazzle':'heroDazzle';
+export const battleAilments=(s,actor)=>Number.isInteger(actor)?(s.enemies?.[actor]?.ailments??(actor===0?s.enemyAilments:{}))??{}:actor==='enemy'?s.enemyAilments??{}:s.allyAilments?.[actor]??{};
+const allyStatus=(s,actor,ailments)=>({...s,allyAilments:{...s.allyAilments,[actor]:ailments}});
+const statusRoll=s=>s.setup?.rollAilment??Math.random;
+const statusText=(name,id)=>name+(id==='sleep'?'は眠っている。':id==='paralysis'?'は体がしびれて動けない。':'は'+AILMENTS[id].label+'状態になった。');
+const statusPause=(s,now,log,next,index)=>({...s,mode:'status',phaseAt:now,acted:true,enemyTarget:'',log,statusNext:next,statusIndex:index});
+
 const carriedBy=actor=>actor==='white'?'shirotae':'hizuki';
 const normalizeTarget=target=>target==='shirotae'?'white':target;
 const intendedTarget=(s,target)=>normalizeTarget(target??s.picker);
-const recoveryArt=value=>value==='heroCast'||value==='whiteHeal';
+const recoveryArt=value=>value==='heroCast'||value==='whiteHeal'||value==='whitePurify';
 const targetable=value=>recoveryArt(value)||isItem(value);
 // Opt in only with an explicit valid pair. The active slot projects into the
 // existing combat reducer so its timing, damage and guard rules remain shared.
-const offensive=value=>['attack','paper','spell','flowerBlade','flowerStorm'].includes(value);
+const offensive=value=>['attack','paper','spell','flowerBlade','flowerStorm','whiteLullaby'].includes(value);
 const allTargetArt=value=>HERO_ARTS[value]?.target==='all';
 const hasFormation=s=>Array.isArray(s.enemies);
 const enemyFields={hp:'enemy',mp:'enemyMP',guard:'enemyGuard',guardFactor:'enemyGuardFactor',
- barrier:'enemyBarrier',charge:'enemyCharge',healCount:'enemyHealCount',lastKind:'lastEnemyKind',action:'enemyAction'};
+ barrier:'enemyBarrier',charge:'enemyCharge',healCount:'enemyHealCount',lastKind:'lastEnemyKind',action:'enemyAction',ailments:'enemyAilments'};
 const initialFormation=setup=>{
  const list=setup.enemies;
  if(setup.enemy?.boss||!Array.isArray(list)||list.length!==2||
     list.some(x=>!x?.id||!x.enemy||x.enemy.boss||!(x.enemy.hp>0)))return null;
  return list.map(({id,enemy,initialHP},i)=>({id,enemy,
    hp:Math.max(1,Math.min(enemy.hp,initialHP??(i===0?setup.initialEnemyHP:undefined)??enemy.hp)),
-   mp:enemy.mp??0,guard:false,guardFactor:.55,barrier:false,charge:null,healCount:0,lastKind:null,action:null}));
+   mp:enemy.mp??0,guard:false,guardFactor:.55,barrier:false,charge:null,healCount:0,lastKind:null,action:null,ailments:{}}));
 };
 function syncEnemy(s){
  if(!hasFormation(s))return s;
@@ -87,7 +95,7 @@ const formationNames=s=>s.enemies.map((_,i)=>battleEnemyTargetName(s,i)).join('�
 export const battleRewardIds=s=>hasFormation(s)&&['win','celebrate','rankUp'].includes(s.mode)&&allEnemiesDefeated(s)?s.enemies.map(e=>e.id):[];
 export const battleOpeningLog=s=>hasFormation(s)?formationNames(s)+'が現れた。':s.setup?.enemy.approach??'土鈴の番人が現れた。';
 
-const actorVitals=(s,actor)=>({...s,hp:s[actor],mp:s[mpKey(actor)]});
+const actorVitals=(s,actor)=>({...s,hp:s[actor],mp:s[mpKey(actor)],ailments:battleAilments(s,actor)});
 const validPartyTarget=(s,target)=>party.includes(target)&&s[target]>0&&Boolean(statsFor(s,target));
 const canRecoverTarget=(s,actor,value,target)=>{
  if(!validPartyTarget(s,target))return false;
@@ -96,7 +104,7 @@ const canRecoverTarget=(s,actor,value,target)=>{
   const id=itemId(value);
   return canUseItem(vitals,recipient,id,carriedBy(actor),true)&&!(id==='guardCharm'&&s[guardKey(target)]>0);
  }
- return recoveryArt(value)&&vitals.hp<recipient.hp;
+ return value==='whitePurify'?hasCurableAilment(vitals.ailments):recoveryArt(value)&&vitals.hp<recipient.hp;
 };
 export function battleActionTargets(s,value){
  if(s.mode!=='ready'||!targetable(value)||s[s.picker]<=0)return [];
@@ -108,14 +116,14 @@ export function battleActionAllowed(s,value,target,enemyTarget){
  const actor=s.picker;
  if(s.mode!=='ready'||!party.includes(actor)||s[actor]<=0)return false;
  const isSpecificItem=typeof value==='string'&&value.startsWith('item:')&&isItem(value);
- if(!(turnChoices[actor].includes(value)||s.setup&&actor==='hizuki'&&isSpecificItem||hasWhite(s)&&actor==='white'&&(isSpecificItem||value==='whiteHeal')))return false;
+ if(!(turnChoices[actor].includes(value)||s.setup&&actor==='hizuki'&&isSpecificItem||hasWhite(s)&&actor==='white'&&(isSpecificItem||['whiteHeal','whitePurify','whiteLullaby'].includes(value))))return false;
  if(hasWhite(s)){
   const art=actor==='white'?WHITE_ARTS[value]:HERO_ARTS[value];
   if(art&&((statsFor(s,actor).level??1)<art.rank||s[mpKey(actor)]<art.cost))return false;
   return !targetable(value)||canRecoverTarget(s,actor,value,intendedTarget(s,target));
  }
  if(s.setup&&targetable(value)&&target!=null&&normalizeTarget(target)!==actor)return false;
- if(isItem(value)&&(s.setup?(!canUseItem({...s,hp:s.hizuki},s.setup.hero,itemId(value),'hizuki',true)||itemId(value)==='guardCharm'&&s.guardTurns>0):(availableItems(s)===0||s[actor]>=100)))return false;
+ if(isItem(value)&&(s.setup?(!canUseItem({...s,hp:s.hizuki,ailments:battleAilments(s,'hizuki')},s.setup.hero,itemId(value),'hizuki',true)||itemId(value)==='guardCharm'&&s.guardTurns>0):(availableItems(s)===0||s[actor]>=100)))return false;
  if(HERO_ARTS[value]&&(!s.setup?value!=='heroCast':!artAvailable(s.setup.hero,s.mp,value)||value==='heroCast'&&s.hizuki>=s.setup.hero.hp))return false;
  return true;
 }
@@ -124,12 +132,12 @@ const strikes={
  spell:{impact:1660,damage:48,start:'白妙が術を結ぶ。',hit:'白妙の術が土鈴の番人に届いた。'}
 };
 const durations={approach:900,enter:720,attack:slashLength,spell:2440,heroCast:length,paper:length,prepareGuard:240,
- useItem:760,guard:guardLength,whiteGuard:whiteGuardLength,enemy:740,leave:620};
+ useItem:760,guard:guardLength,whiteGuard:whiteGuardLength,enemy:740,status:900,leave:620};
 const timeFor=s=>s.setup?.timing?.[s.mode]?.length??(whiteIsTarget(s)?whiteEnemyLength:(durations[s.mode]||1));
 
 export const start=(biome='grass')=>({biome,originBiome:biome,position:0,mode:'field',phaseAt:0,
  victoryAt:null,boss:false,items:2,rankTrial:'',rankActor:'',rankUpAt:null,enemy:100,hizuki:100,white:100,turn:0,log:'',returnLog:'',
- picker:'',queue:[null,null],queueIndex:-1,acted:false,dodged:false,enemyTarget:'',enemyMP:0,enemyGuard:false,enemyGuardFactor:.55,enemyBarrier:false,enemyCharge:null,enemyHealCount:0,lastEnemyKind:null,enemyAction:null,heroArt:null,heroDazzle:0,guardTurns:0});
+ picker:'',queue:[null,null],queueIndex:-1,acted:false,dodged:false,enemyTarget:'',enemyMP:0,enemyGuard:false,enemyGuardFactor:.55,enemyBarrier:false,enemyCharge:null,enemyHealCount:0,lastEnemyKind:null,enemyAction:null,heroArt:null,allyAilments:{hizuki:{},white:{}},enemyAilments:{},guardTurns:0});
 
 function leaderDefeated(s,now){
  return {...s,mode:'lose',phaseAt:now,picker:'',queue:[null,null],enemyTarget:'',acted:false,log:'緋月は戦闘不能になった。'};
@@ -146,13 +154,45 @@ function endEnemy(s,now){
   const next=liveEnemies(s).find(i=>i>s.enemyTurnIndex);
   if(next!=null&&party.some(p=>s[p]>0))return enemyTurn(s,now,next);
  }
- return nextInput({...s,turn:s.turn+1,guardTurns:Math.max(0,s.guardTurns-1),heroDazzle:Math.max(0,s.heroDazzle-1),...(hasWhite(s)?{whiteGuardTurns:Math.max(0,s.whiteGuardTurns-1),whiteDazzle:Math.max(0,s.whiteDazzle-1)}:{})},now);}
+ return finishRound(s,now);}
+function finishRound(s,now){
+ s=syncEnemy(s);const messages=[];
+ for(const actor of party){
+  if(s[actor]<=0||!statsFor(s,actor))continue;
+  const {ailments,damage}=endAilmentRound(battleAilments(s,actor),statsFor(s,actor).hp);
+  if(damage){
+   const last=statsFor(s,actor).rareEffect==='lastStand'&&!s.rareLastStandUsed?.[actor]&&damage>=s[actor];
+   const dealt=Math.min(damage,s[actor]-(last?1:0));
+   s={...s,[actor]:s[actor]-dealt,...(last?{rareLastStandUsed:{...s.rareLastStandUsed,[actor]:true}}:{})};
+   s=allyStatus(s,actor,ailments);messages.push(names[actor]+'は毒で '+dealt+' のダメージ。'+(last?' 石花の守り石が守った。':''));
+   if(!ailments.poison)messages.push(names[actor]+'の毒が消えた。');
+  }
+ }
+ if(hasFormation(s)){
+  const enemies=s.enemies.map((e,i)=>{
+   if(e.hp<=0)return e;const {ailments,damage}=endAilmentRound(e.ailments,e.enemy.hp);
+   if(!damage)return e;const dealt=Math.min(damage,e.hp);messages.push(battleEnemyTargetName(s,i)+'は毒で '+dealt+' のダメージ。');
+   return {...e,hp:e.hp-dealt,ailments};
+  });
+  s=projectEnemy({...s,enemies},s.activeEnemyIndex);
+ }else if(s.enemy>0&&s.setup?.enemy){
+  const {ailments,damage}=endAilmentRound(s.enemyAilments,s.setup.enemy.hp);
+  if(damage){const dealt=Math.min(damage,s.enemy);s={...s,enemy:s.enemy-dealt,enemyAilments:ailments};messages.push(s.setup.enemy.name+'は毒で '+dealt+' のダメージ。');}
+ }
+ s={...s,turn:s.turn+1,guardTurns:Math.max(0,s.guardTurns-1),...(hasWhite(s)?{whiteGuardTurns:Math.max(0,s.whiteGuardTurns-1)}:{})};
+ if(messages.length)return statusPause(s,now,messages.join(' '),'round',0);
+ return nextInput(s,now);
+}
+
 function enemyTurn(s,now,index){
  if(hasFormation(s)){
   const next=index??liveEnemies(s)[0];
   s=projectEnemy(syncEnemy(s),next);
   s={...s,enemyTurnIndex:next};
  }
+ const status=beginAilmentAction(s.enemyAilments,statusRoll(s));
+ s={...s,enemyAilments:status.ailments};
+ if(status.skip)return statusPause(syncEnemy(s),now,statusText(s.setup?.enemy.name??'妖',status.skip),'enemy',0);
  const preferred=(s.turn+(hasFormation(s)?s.enemyTurnIndex:0))%2===0?'hizuki':'white';
  const enemyTarget=s[preferred]>0?preferred:party.find(p=>s[p]>0);
  if(!enemyTarget)return endEnemy(s,now);
@@ -160,20 +200,24 @@ function enemyTurn(s,now,index){
  const mode=defend==='guard'||defend==='whiteGuard'?defend:'enemy';
  const log=mode==='whiteGuard'?'白妙が紙人形の盾を張る。':mode==='guard'?'緋月が攻撃に備える。':(s.setup?.enemy.name??'土鈴の番人')+'は'+names[enemyTarget]+'に狙いを定めた。';
  const enemyAction=s.setup?chooseEnemyArt(s.setup.enemy,s,s.setup.rollEnemyAction):null;
- const dodged=Boolean(mode==='enemy'&&enemyArtAttacks(enemyAction)&&enemyAction?.kind!=='spell'&&s.setup?.rollEvasion?.(s.setup.enemy,hasWhite(s)?statsFor(s,enemyTarget):s.setup.hero));
+ const dodged=Boolean(mode==='enemy'&&enemyArtAttacks(enemyAction)&&enemyAction?.kind!=='spell'&&!(battleAilments(s,enemyTarget).sleep>0)&&(s.setup?.rollEvasion?.(s.setup.enemy,hasWhite(s)?statsFor(s,enemyTarget):s.setup.hero)||status.dazzled&&statusRoll(s)()<.25));
  return syncEnemy({...s,mode,phaseAt:now,enemyTarget,acted:false,dodged,log,enemyAction,enemyGuard:false,enemyGuardFactor:.55,enemyBarrier:false});
 }
 function nextAlly(s,i,now,extraAttack=false){
  while(i<party.length&&(!s.queue[i]||s[party[i]]<=0))i++;
  if(i>=party.length)return enemyTurn({...s,extraAttack:false},now);
  const command=s.queue[i],actor=party[i];
+ const status=extraAttack?{dazzled:s.actionDazzled,skip:null,ailments:battleAilments(s,actor)}:beginAilmentAction(battleAilments(s,actor),statusRoll(s));
+ s=allyStatus(s,actor,status.ailments);
+ if(status.skip){const queue=s.queue.slice();queue[i]=null;return statusPause({...s,queue,queueIndex:i},now,statusText(names[actor],status.skip),'ally',i+1);}
+
  if(hasFormation(s)&&offensive(command))s=projectEnemy(syncEnemy(s),actingEnemyIndex(s,s.queueEnemyTargets[i]));
  const heroArt=s.setup&&i===0?HERO_ARTS[command]:null,whiteArt=hasWhite(s)&&i===1?WHITE_ARTS[command]:null;
  const strike=heroArt?strikes.heroCast:whiteArt?strikes.spell:strikes[command],item=isItem(command);
  const physical=command==='attack'||hasWhite(s)&&command==='paper';
  const critical=physical&&s.setup?.rollCritical?.(statsFor(s,actor),s.setup.enemy)===true;
- const dodged=Boolean(physical&&!critical&&(s.setup?.rollEvasion?.(hasWhite(s)?statsFor(s,actor):s.setup.hero,s.setup.enemy)||(s[dazzleKey(actor)]>0&&(s.setup?.rollEnemyAction??Math.random)()<.25)));
- return {...s,extraAttack,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
+ const dodged=Boolean(physical&&!critical&&((!(s.enemyAilments?.sleep>0)&&s.setup?.rollEvasion?.(hasWhite(s)?statsFor(s,actor):s.setup.hero,s.setup.enemy))||(status.dazzled&&statusRoll(s)()<.25)));
+ return {...s,extraAttack,actionDazzled:status.dazzled,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
   log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が'+ITEM_DEFS[itemId(command)].name+'を取り出した。':'が防御に構えた。')};
 }
 const victoryLog=s=>(hasFormation(s)?formationNames(s):s.setup?.enemy.name??'土鈴の番人')+'は改心した。';
@@ -195,7 +239,7 @@ export function dispatch(s,event,now){
    const enemies=initialFormation(setup);
    const vitals=partyRuntime?migrateInventory(setup.vitals):setup.vitals;
    const next={...start(s.biome),setup,boss:enemy.boss===true,mode:'enter',phaseAt:now,log:enemy.approach,hizuki:vitals.hp,mp:vitals.mp,enemy:Math.max(1,Math.min(enemy.hp,setup.initialEnemyHP??enemy.hp)),white:partyRuntime?setup.whiteVitals.hp:0,
-    ...(partyRuntime?{whiteMP:setup.whiteVitals.mp,whiteDazzle:0,whiteGuardTurns:0,whiteArt:null,queueTargets:[null,null]}:{}),
+    ...(partyRuntime?{whiteMP:setup.whiteVitals.mp,whiteGuardTurns:0,whiteArt:null,queueTargets:[null,null]}:{}),
     items:vitals.items??0,...(vitals.inventory?{inventory:migrateInventory(vitals).inventory}:{}),enemyMP:enemy.mp??0};
    if(!enemies)return next;
    const formed={...next,enemies,activeEnemyIndex:0,enemyTurnIndex:-1,queueEnemyTargets:[null,null]};
@@ -221,6 +265,15 @@ export function dispatch(s,event,now){
  }
  if(event.type!=='tick')return s;
  const elapsed=now-s.phaseAt;
+ if(s.mode==='status'){
+  if(elapsed<timeFor(s))return s;
+  if(s.statusNext==='ally')return nextAlly(s,s.statusIndex,now);
+  if(s.statusNext==='enemy')return endEnemy(s,now);
+  if(s.setup&&s.hizuki<=0)return leaderDefeated(s,now);
+  if(allEnemiesDefeated(s))return won(s,now);
+  return nextInput(s,now);
+ }
+
  if(s.mode==='celebrate'&&elapsed>=rankUpAfter)
   return {...s,mode:'rankUp',phaseAt:now,rankUpAt:now,log:names[s.rankActor]+'が昇段した！'};
  if(s.mode==='rankUp'&&elapsed>=(s.rankActor==='white'?whiteRankLength:rankUpLength))
@@ -234,6 +287,13 @@ export function dispatch(s,event,now){
     const amount=Math.min(tsumugiHeal(statsFor(s,actor).spellPower),statsFor(s,target).hp-s[target]);
     s={...s,[target]:s[target]+amount,[key]:s[key]-art.cost,acted:true,log:art.name+'。'+names[target]+'の体力が '+amount+' 戻った。'};
    }
+  }else if(hasWhite(s)&&s.mode==='spell'&&s.whiteArt==='whitePurify'){
+   const target=s.actionTarget,art=WHITE_ARTS.whitePurify;
+   if(!validPartyTarget(s,target)||!hasCurableAilment(battleAilments(s,target)))s={...s,acted:true,log:'清めは使わなかった。'};
+   else s=allyStatus({...s,acted:true,whiteMP:s.whiteMP-art.cost,log:names[target]+'の状態異常が治った。'},target,{});
+  }else if(hasWhite(s)&&s.mode==='spell'&&s.whiteArt==='whiteLullaby'){
+   const art=WHITE_ARTS.whiteLullaby,hit=statusRoll(s)()<art.statusChance*(s.setup.enemy.boss?.45:1);
+   s={...s,whiteMP:s.whiteMP-art.cost,acted:true,enemyAilments:hit?applyAilment(s.enemyAilments,art.ailment):s.enemyAilments,log:hit?s.setup.enemy.name+'は眠りについた。':'花眠りは効かなかった。'};
   }else if(hasWhite(s)&&s.mode==='spell'){
    const art=WHITE_ARTS.spell,amount=elementalDamage(spellDamage(s.setup.white,art,s.enemyBarrier),art.element,s.setup.enemy.element,s.setup.enemy.corrupted);
    s={...s,enemy:Math.max(0,s.enemy-amount),whiteMP:s.whiteMP-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'+affinityNotice(art.element,s.setup.enemy)};
@@ -243,7 +303,7 @@ export function dispatch(s,event,now){
     const element=s.setup.white.weaponElement,amount=elementalDamage(Math.max(1,Math.floor(s.setup.white.atk/2-s.setup.enemy.def/4)),element,s.setup.enemy.element,s.setup.enemy.corrupted);
     const reduced=s.enemyGuard?Math.max(1,Math.ceil(amount*(s.enemyGuardFactor??.55))):amount;
     const dealt=s.critical?reduced*2:reduced;
-    s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':'白妙の式神が'+s.setup.enemy.name+'に届いた。ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
+    s={...s,enemy:Math.max(0,s.enemy-dealt),enemyAilments:physicalHitAilments(s.enemyAilments),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':'白妙の式神が'+s.setup.enemy.name+'に届いた。ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
    }
   }else if(s.setup&&s.mode==='heroCast'&&s.heroArt&&s.heroArt!=='heroCast'){
    const art=HERO_ARTS[s.heroArt];
@@ -271,7 +331,7 @@ export function dispatch(s,event,now){
    const element=s.setup.hero.weaponElement,amount=elementalDamage(Math.max(1,Math.floor(s.setup.hero.atk/2-s.setup.enemy.def/4)),element,s.setup.enemy.element,s.setup.enemy.corrupted);
    const reduced=s.enemyGuard?Math.max(1,Math.ceil(amount*(s.enemyGuardFactor??.55))):amount;
    const dealt=s.critical?reduced*2:reduced;
-   s={...s,enemy:Math.max(0,s.enemy-dealt),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':(s.enemyGuard?'敵が攻撃を受け止めた。':strike.hit)+' ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
+   s={...s,enemy:Math.max(0,s.enemy-dealt),enemyAilments:physicalHitAilments(s.enemyAilments),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':(s.enemyGuard?'敵が攻撃を受け止めた。':strike.hit)+' ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
   }else s={...s,enemy:Math.max(0,s.enemy-strike.damage),acted:true,log:strike.hit};
  }
  if(s.mode==='useItem'&&!s.acted&&elapsed>=405){
@@ -280,15 +340,17 @@ export function dispatch(s,event,now){
    const target=s.actionTarget,key=mpKey(target),guard=guardKey(target);
    const before={hp:s[target],mp:s[key],items:s.items,inventory:s.inventory};
    const next=canRecoverTarget(s,who,s.queue[s.queueIndex],target)?
-    (def.guard?consumeItem(before,carriedBy(who),id):useRecoveryItem(before,statsFor(s,target),id,carriedBy(who))):null;
+    (def.guard||def.cure?consumeItem(before,carriedBy(who),id):useRecoveryItem(before,statsFor(s,target),id,carriedBy(who))):null;
    if(next){const hp=next.hp-before.hp,mp=next.mp-before.mp;
-    s={...s,acted:true,[target]:next.hp,[key]:next.mp,inventory:next.inventory,items:next.items,[guard]:def.guard??s[guard],log:def.guard?names[target]+'を守り札で守った。':names[target]+'の'+(hp?'体力が '+hp:'技が '+mp)+' 回復。'};
+    s={...s,acted:true,[target]:next.hp,[key]:next.mp,inventory:next.inventory,items:next.items,[guard]:def.guard??s[guard],log:def.cure?names[target]+'の状態異常が治った。':def.guard?names[target]+'を守り札で守った。':names[target]+'の'+(hp?'体力が '+hp:'技が '+mp)+' 回復。'};
+    if(def.cure)s=allyStatus(s,target,clearAilments(battleAilments(s,target),def.cure));
    }else s={...s,acted:true,log:def.name+'は使わなかった。'};
   }else if(s.setup&&s.inventory){
    const before={hp:s[who],mp:s.mp,items:s.items,inventory:s.inventory};
-   const next=def.guard?consumeItem(before,'hizuki',id):useRecoveryItem(before,s.setup.hero,id,'hizuki');
+   const next=canRecoverTarget(s,who,s.queue[s.queueIndex],who)?(def.guard||def.cure?consumeItem(before,'hizuki',id):useRecoveryItem(before,s.setup.hero,id,'hizuki')):null;
    if(next){const hp=next.hp-before.hp,mp=next.mp-before.mp;
-    s={...s,acted:true,[who]:next.hp,mp:next.mp,inventory:next.inventory,items:next.items,guardTurns:def.guard??s.guardTurns,log:def.guard?'守り札で身を守った。':names[who]+'の'+(hp?'体力が '+hp:'技が '+mp)+' 回復。'};
+    s={...s,acted:true,[who]:next.hp,mp:next.mp,inventory:next.inventory,items:next.items,guardTurns:def.guard??s.guardTurns,log:def.cure?names[who]+'の状態異常が治った。':def.guard?'守り札で身を守った。':names[who]+'の'+(hp?'体力が '+hp:'技が '+mp)+' 回復。'};
+    if(def.cure)s=allyStatus(s,who,clearAilments(battleAilments(s,who),def.cure));
    }else s={...s,acted:true,log:def.name+'は使わなかった。'};
   }else{
    const heal=s.items>0?Math.min(recoveryHP(id,s.setup?.hero.hp??100),(s.setup?.hero.hp??100)-s[who]):0;
@@ -309,6 +371,10 @@ export function dispatch(s,event,now){
     s={...s,...spend,enemyGuard:true,enemyGuardFactor:art.shell?.35:.55,enemyBarrier:Boolean(art.barrier),acted:true,log:art.shell?e.name+'は甲羅に引っ込んだ。':e.name+'は身を守った。'};
    }else if(e&&kind==='charge'){
     s={...s,...spend,enemyCharge:art.heavyName,acted:true,log:e.name+'が力をためた。'};
+   }else if(e&&kind==='ailment'){
+    const hit=statusRoll(s)()<(art.statusChance??.5);
+    s={...s,...spend,acted:true,log:hit?statusText(names[target],art.ailment):art.name+'は効かなかった。'};
+    if(hit)s=allyStatus(s,target,applyAilment(battleAilments(s,target),art.ailment));
    }else{
     const physical=e?Math.max(1,Math.floor(e.atk/2-(hasWhite(s)?statsFor(s,target):s.setup.hero).def/4)):11;
     const raw=kind==='spell'?spellDamage(e,art):kind==='heavy'?Math.ceil(physical*art.multiplier):kind==='double'?Math.ceil(physical*1.5):physical;
@@ -326,7 +392,14 @@ export function dispatch(s,event,now){
     const log=(s.mode==='whiteGuard'?'紙人形の盾が攻撃を受け止めた。':guarded?'緋月が攻撃を受け止めた。':names[target]+'が衝撃を受けた。')+'ダメージ '+damage+'。';
     const hit=hasWhite(s)&&target==='white'?names[target]+'が'+e?.name+'の攻撃を受けた。':kind==='attack'?e?.hit:e?.name+'の'+art?.name+'が当たった。';
     const impactLog=dodged?names[target]+'は攻撃をかわした。':e&&!guarded?hit+' ダメージ '+damage+'。'+(kind==='dazzle'?' '+names[target]+'は幻に惑わされた。':''):log;
-    s={...s,...spend,[target]:afterHP,...(lastStand?{rareLastStandUsed:{...s.rareLastStandUsed,[target]:true}}:{}),...(restore?{[key]:s[key]+restore}:{}),[hasWhite(s)?dazzleKey(target):'heroDazzle']:kind==='dazzle'&&!dodged?3:s[hasWhite(s)?dazzleKey(target):'heroDazzle'],acted:true,log:impactLog+(lastStand?'　石花の守り石が'+names[target]+'を守った。':restore?'　水鏡の勾玉で技が '+restore+' 回復した。':'')};
+    s={...s,...spend,[target]:afterHP,...(lastStand?{rareLastStandUsed:{...s.rareLastStandUsed,[target]:true}}:{}),...(restore?{[key]:s[key]+restore}:{}),acted:true,log:impactLog+(lastStand?'　石花の守り石が'+names[target]+'を守った。':restore?'　水鏡の勾玉で技が '+restore+' 回復した。':'')};
+    if(damage>0&&afterHP>0){
+     let row=battleAilments(s,target);
+     if(kind!=='spell'&&row.sleep){row=physicalHitAilments(row);s={...s,log:s.log+' '+names[target]+'は目を覚ました。'};}
+     const ailment=art?.ailment??(kind==='dazzle'?'dazzle':null);
+     if(ailment&&statusRoll(s)()<(art?.statusChance??1)){row=applyAilment(row,ailment);if(kind!=='dazzle')s={...s,log:s.log+' '+statusText(names[target],ailment)};}
+     s=allyStatus(s,target,row);
+    }
    }
   }
  }
