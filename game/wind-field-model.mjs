@@ -1,4 +1,4 @@
-import {innerIsletTerrain,innerIsletWalkable} from './inner-detours.mjs';
+import {innerIsletTerrain,innerIsletWalkable,innerDetourBlocks} from './inner-detours.mjs';
 import {forestAccessNear,forestPlantationProxy} from './forest-local-field-site.mjs?v=forestDungeon1';
 import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
@@ -508,7 +508,7 @@ export const toWindAtlas=p=>({...p,x:p.x+WEST_REGION_OFFSET.x,z:p.z+WEST_REGION_
 export const toContinuousWorld=p=>({...p,x:p.x-WEST_REGION_OFFSET.x,z:p.z-WEST_REGION_OFFSET.z});
 export const inWindRegion=p=>p.x>=WORLD_EAST_LIMIT;
 export function forestWalkable(p,r=.16){
- if(bridgeRailBlocks(p,FOREST_RAIL,r)||fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,r)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,r))return false;
+ if(bridgeRailBlocks(p,FOREST_RAIL,r)||fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,r)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,r)||innerDetourBlocks(p,r))return false;
  if(forestBridgeAt(p,r))return true;
  if(propsBlock(p,r)||forestLandmarkBlocks(p,r))return false;
  const center=windTerrain(p.x,p.z);if(center.region!=='forest'||center.kind!=='land'||center.tidePool||center.shore<.5)return false;
@@ -520,7 +520,7 @@ export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forest
  if(overlandWalkable(x,z,r,false,resolved))return true;
  if(x<WORLD_EAST_LIMIT-.25||!crossed||!resolved)return false;
  const p=toWindAtlas({x,z});
- if(bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r)||fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,r)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,r))return false;
+ if(bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r)||fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,r)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,r)||innerDetourBlocks(p,r))return false;
  return windWalkable(p.x,p.z,r)||(forestUnlocked&&(forestLandingWalkable(p,r,q=>windTerrain(q.x,q.z))||forestWalkable(p,r)||innerIsletWalkable(p,r,windTerrain)));
 }
 // Same rendered triangular sea floor and shared dry-foot collision used by

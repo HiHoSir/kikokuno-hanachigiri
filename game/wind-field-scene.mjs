@@ -1,4 +1,4 @@
-import {INNER_ISLET} from './inner-detours.mjs';
+import {INNER_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
 import {frontagePlantClearance} from './frontage-geometry.mjs?v=forestDungeon1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
@@ -20,7 +20,7 @@ import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=earth
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=eastPortCoast1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=forestDungeon1';
-import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=forestDungeon1';
+import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=forestDungeon1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=staticSceneShadow1';
@@ -341,14 +341,15 @@ export function buildConnectedWind(scene,soft,atlas,west){
   const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
   decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,herbAtlas:scene.userData.regionalHerbAtlas,seaY:SEA});
  }});
- const detourShrine=mountTideKnotIslet(props);
+ mountTideKnotIslet(props);
+ const coveLid=mountRoadChest(props,FOREST_TIDE_COVE.chest,'forest-tide-cove-chest');
  const forestLandscape=mountForestLandscape(scene,props,{atlas,ground:windGroundFloor,convert:loc,unconvert:shift,soft});
  const old=west.obstacles,oldSpawn=west.spawnObstacles;
  function blocks(ox,oz,x,z,r=.16,policy=null){
   if(x<edge)return old.blocks(ox,oz,x,z,r,policy);
   return !continuousWalkable(x,z,r,true,true,true)||old.blocks(ox,oz,x,z,r,policy);
  }
- return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
+ return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);coveLid.rotation.x=ids?.includes('forest-tide-cove-chest')?-1.15:0;},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
  }},waterObstacles:{blocks(ox,oz,x,z,r){const a=shift(point(ox,oz)),b=shift(point(x,z));return windWaterObstacles.blocks(a.x,a.z,b.x,b.z,r);}},seaY:SEA,connectedWind:true,setInnerVessel,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
  update(t,opened,cam,hero,...args){

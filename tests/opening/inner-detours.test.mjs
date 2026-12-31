@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
-import {INNER_ISLET} from '../../game/inner-detours.mjs';
+import {INNER_ISLET,FOREST_TIDE_COVE} from '../../game/inner-detours.mjs';
 import {innerSeaTerrain,innerSeaFootWalkable,toContinuousWorld,walkContinuous,continuousWalkable} from '../../game/wind-field-model.mjs';
 import {INNER_PORTS,steerInner,innerShoreAt,innerPortAt,validateInnerMooring,innerShoreBoardable} from '../../game/inner-sea-route.mjs';
 import {buildConnectedWind} from '../../game/wind-field-scene.mjs';
@@ -43,4 +43,11 @@ test('islet treasure is one-time gear and the shell continues the existing colle
 test('small island paints as a walkable sand bank rather than a regional rock cliff',()=>{
  const bank=innerSeaTerrain({x:246,z:48.5}),center=innerSeaTerrain({x:246,z:46.9});
  assert.equal(bank.coastProfile,'gentle-sand');const w=marinePaintWeights(bank,.33);assert.equal(w.sector.type,'sand');assert.equal(w.rock,0);assert.ok(w.exposed>.5);assert.equal(marinePaintWeights(center,.1).exposed,0);
+});
+
+test('existing coast detour uses real natural landing, openable chest and shell without an extra port',()=>{
+ const p={...INNER_PORTS.wind.berth};for(const [x,z] of [[242,53],[246,54],[248,56],[250,58.4]])sail(p,x,z);const port=innerShoreAt(p,innerSeaTerrain,innerSeaFootWalkable,2);assert.ok(port);assert.equal(innerSeaTerrain(port.board).region,'forest');
+ for(const soft of [true,false]){const sc=new T.Scene(),world=buildConnectedWind(sc,soft,null,buildOverland(sc,soft,true,true,false,true));world.setResolved(true);const chest=sc.getObjectByName('forest-tide-cove-chest-lid');assert.ok(chest);assert.equal(continuousWalkable(...Object.values(toContinuousWorld(FOREST_TIDE_COVE.chest)),.16,true,true,true),false);const approach={x:252.9,z:62.6},route=[port.board,FOREST_TIDE_COVE.shell,approach,FOREST_TIDE_COVE.shell,port.board],q=toContinuousWorld(route[0]);
+ for(const a of route.slice(1)){const b=toContinuousWorld(a),dx=b.x-q.x,dz=b.z-q.z,d=Math.hypot(dx,dz),n=walkContinuous(q,dx/d,dz/d,d,world.obstacles,true,true,true);assert.ok(n>=d-.02,JSON.stringify({q,b,n,d,soft}));}
+ const c=toContinuousWorld(approach);assert.equal(fieldLootTarget('world',c,[1,0],[])?.id,'forest-tide-cove-chest');const reward=claimLoot('forest-tide-cove-chest',[],{},equipmentEmpty(),0);assert.equal(reward.money,180);world.setHandled(reward.handled);assert.equal(chest.rotation.x,-1.15);assert.equal(claimLoot('forest-tide-cove-chest',reward.handled,{},reward.equipment,180).money,180);}
 });

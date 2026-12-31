@@ -21,3 +21,8 @@ export function innerIsletWalkable(p,r=.16,terrain){
  if(Math.hypot(p.x-INNER_ISLET.shrine.x,p.z-INNER_ISLET.shrine.z)<INNER_ISLET.shrine.r+r)return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{const t=terrain(p.x+dx,p.z+dz);return t?.region==='inner-islet'&&t.kind==='land'&&t.shore>.47&&t.y>-.20;});
 }
+
+// The southwestern beach already belongs to the approved forest coastline.
+// Its optional treasure adds no artificial harbor or new terrain.
+export const FOREST_TIDE_COVE=Object.freeze({id:'forest-tide-cove',shell:Object.freeze({x:251.5,z:62.9}),chest:Object.freeze({x:253.6,z:62.6})});
+export function innerDetourBlocks(p,r=0){const c=FOREST_TIDE_COVE.chest;return Math.abs(p.x-c.x)<.40+r&&Math.abs(p.z-c.z)<.27+r;}
