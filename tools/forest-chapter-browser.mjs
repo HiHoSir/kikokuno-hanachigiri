@@ -67,7 +67,7 @@ state.lastInn='woodwork-inn';
 const bytes={};assert.ok(writeSuspend({getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v},state));
 try{
  await ctx.addInitScript(b=>{for(const [k,v]of Object.entries(b))localStorage.setItem(k,v);},bytes);
- await page.goto(base+'qa.html?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});
+ await page.goto(base+'?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});
  await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap();
  const game=page.locator('#game[data-cinema=done]');await game.waitFor();console.log('loaded',await game.evaluate(e=>({zone:e.dataset.zone,party:e.dataset.partyShirotae,hero:e.dataset.hero,at:e.dataset.at,cinema:e.dataset.cinema})));await page.waitForFunction(()=>{try{return JSON.parse(document.querySelector('#game').dataset.partyShirotae).ready;}catch{return false;}},{},{timeout:30000});
  console.log(mode,'ready');await page.keyboard.press('e');

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FOREST_ROUTES,FOREST_STREAM,FOREST_BRIDGE,forestStreamAt} from '../../game/forest-region.mjs';
 import {windTerrain,windFloor,continuousWalkable,toContinuousWorld,windTreeSite,windRockSite,WIND_TREE_SPACING,WIND_ROCK_SPACING} from '../../game/wind-field-model.mjs';
+import {innerIsletTerrain} from '../../game/inner-detours.mjs';
 import {futureIslandTerrain} from '../../game/world-island-outlines.mjs';
 test('the approved island keeps its coast and real main and returning branch paths walk in both directions',()=>{
  for(const path of FOREST_ROUTES)for(let i=1;i<path.length;i++){
@@ -14,7 +15,11 @@ test('the approved island keeps its coast and real main and returning branch pat
    if(prev!==null&&!village)assert.ok(Math.abs(h-prev)<.22,'road has natural grades');prev=village?null:h;
   }
  }
- for(let x=245;x<338;x+=2)for(let z=30;z<103;z+=2){const old=futureIslandTerrain(x,z);if(old?.outlineIsland!=='forest')continue;const t=windTerrain(x,z);assert.equal(t.shore,old.shore);assert.equal(t.kind==='sea',old.kind==='sea');}
+ for(let x=245;x<338;x+=2)for(let z=30;z<103;z+=2){const old=futureIslandTerrain(x,z);if(old?.outlineIsland!=='forest')continue;const t=windTerrain(x,z),detour=innerIsletTerrain(x,z);
+  // The new islet may replace only the original open water. The established
+  // forest land, coastal sign and exact coordinates are protected as before.
+  if(t.region==='inner-islet'){assert.equal(old.kind,'sea');assert.ok(detour);assert.equal(t.shore,detour.shore);assert.equal(t.kind,detour.kind);continue;}
+  assert.equal(t.shore,old.shore);assert.equal(t.kind==='sea',old.kind==='sea');}
 });
 test('a real lush forest grows from actual slope terrain but the road and river stay open',()=>{
  let trees=0,rocks=0;for(let x=245;x<338;x+=WIND_TREE_SPACING)for(let z=30;z<103;z+=WIND_TREE_SPACING){const t=windTreeSite(Math.floor(x/WIND_TREE_SPACING),Math.floor(z/WIND_TREE_SPACING));if(t&&windTerrain(t.x,t.z).region==='forest'){trees++;assert.ok(windTerrain(t.x,t.z).road>1.6);assert.ok(windTerrain(t.x,t.z).kind==='land');}}

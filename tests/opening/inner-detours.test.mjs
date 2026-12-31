@@ -8,6 +8,7 @@ import {buildConnectedWind} from '../../game/wind-field-scene.mjs';
 import {buildOverland} from '../../game/overland-scene.mjs';
 import {MOON_SHELLS} from '../../game/moon-shells.mjs';
 import {fieldLootTarget,claimLoot} from '../../game/exploration-loot.mjs';
+import {marinePaintWeights} from '../../game/marine-coast.mjs';
 import {equipmentEmpty} from '../../game/equipment.mjs';
 const sail=(p,x,z)=>{for(let n=0;n<200&&Math.hypot(p.x-x,p.z-z)>.02;n++){const d=Math.hypot(p.x-x,p.z-z);assert.ok(steerInner(p,x-p.x,z-p.z,Math.min(.25,d),innerSeaTerrain,2)>0,JSON.stringify(p));}assert.ok(Math.hypot(p.x-x,p.z-z)<.03);};
 test('current two-person boat can independently reach the islet and continue the original forest route',()=>{
@@ -37,4 +38,9 @@ test('islet treasure is one-time gear and the shell continues the existing colle
  const first=Object.keys(MOON_SHELLS).find(k=>!MOON_SHELLS[k].afterDiscovery);
  assert.equal(fieldLootTarget('world',shell,[0,-1],[first])?.id,'moon-shell-inner-islet');
  assert.equal(claimLoot('moon-shell-inner-islet',[first],{},equipmentEmpty(),0).status,'opened');
+});
+
+test('small island paints as a walkable sand bank rather than a regional rock cliff',()=>{
+ const bank=innerSeaTerrain({x:246,z:48.5}),center=innerSeaTerrain({x:246,z:46.9});
+ assert.equal(bank.coastProfile,'gentle-sand');const w=marinePaintWeights(bank,.33);assert.equal(w.sector.type,'sand');assert.equal(w.rock,0);assert.ok(w.exposed>.5);assert.equal(marinePaintWeights(center,.1).exposed,0);
 });

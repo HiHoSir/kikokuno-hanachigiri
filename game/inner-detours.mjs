@@ -15,7 +15,7 @@ export function innerIsletTerrain(x,z){
  const shore=(1-r)*Math.min(p.rx,p.rz)+.14*Math.sin(theta*3)*smooth(r/.6)+.10*Math.cos(theta*5)*smooth(r/.6);
  const kind=shore>0?'land':'sea';
  const y=kind==='sea'?-0.30+Math.max(-4,shore*.61):-.30+.95*smooth(shore/2.5)+.25*smooth(shore/.8);
- return {x,z,region:'inner-islet',kind,y,shore,road:Infinity,forest:0,crack:0,ridge:0,ravine:0,bridge:false};
+ return {x,z,region:'inner-islet',coastProfile:'gentle-sand',kind,y,shore,road:Infinity,forest:0,crack:0,ridge:0,ravine:0,bridge:false};
 }
 export function innerIsletWalkable(p,r=.16,terrain){
  if(Math.hypot(p.x-INNER_ISLET.shrine.x,p.z-INNER_ISLET.shrine.z)<INNER_ISLET.shrine.r+r)return false;

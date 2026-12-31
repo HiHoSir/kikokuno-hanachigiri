@@ -18,7 +18,10 @@ const dry=C(0xd9bc8b),damp=C(0xb69870),slate=C(0x8b8880),warmRock=C(0x9e9582),we
 // terrain slope so flat rocky beaches do not become invisible cliffs.
 export function marinePaintWeights(t,slope){
  if(t.kind==='lake'||t.kind==='river'||t.kind==='ice'||t.shore>7.0)return {exposed:0,rock:0};
- const sector=marineSector(t.x,t.z,slope);
+ const natural=marineSector(t.x,t.z,slope);
+ // Authored sediment banks can be narrow even when the surrounding regional
+ // strata are rocky. Retain shared wet sand and slope logic, not a second renderer.
+ const sector=t.coastProfile==='gentle-sand'?{...natural,type:'sand',width:1.35,rock:natural.cliff}:natural;
  const exposed=t.reefFeature?1:1-ramp(sector.width*.70,sector.width+.35,t.shore);
  const rock=t.reefFeature?1:t.kind==='sea'&&t.y<=MARINE_LEVEL?0:sector.rock*ramp(1.05,2.25,t.road??Infinity);
  return {sector,exposed,rock};
