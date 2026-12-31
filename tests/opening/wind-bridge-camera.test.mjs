@@ -20,9 +20,37 @@ test('side-on bridge view looks along sea normal, movement right follows bridge 
 test('smooth entry and exit both directions, no effect outside bridge',()=>{
  for(const s of [-8,L+8])assert.equal(bridgeCameraWeight(pos(s),'windfield'),0);
  assert.equal(bridgeCameraWeight(pos(L*.5,8),'windfield'),0);
- const t=bridgeCameraWeight(pos(0),'windfield');assert.ok(t>0&&t<1);
- assert.ok(bridgeCameraWeight(pos(1),'windfield')>t);
- assert.ok(Math.abs(bridgeCameraWeight(pos(1),'windfield')-bridgeCameraWeight(pos(L-1),'windfield'))<1e-8);
+ const e=WIND_BRIDGE.extend,t=bridgeCameraWeight(pos(-e-.8),'windfield');assert.ok(t>0&&t<1);
+ assert.equal(bridgeCameraWeight(pos(-e),'windfield'),1);
+ assert.equal(bridgeCameraWeight(pos(L+e),'windfield'),1);
+ assert.ok(Math.abs(t-bridgeCameraWeight(pos(L+e+.8),'windfield'))<1e-8);
  assert.deepEqual(roadsideExplorationFrame(pos(L*.5),height,2,'windfield',true).pose,overlandBattleBasePose(pos(L*.5),height(),2));
  const ordinary={x:164,z:165};assert.deepEqual(roadsideExplorationFrame(ordinary,height,2,'windfield').pose,lookOverland(ordinary,height(),2));
+});
+
+import {VILLAGE_GATES,walkContinuous,toWindAtlas,bridgeCoordinates} from '../../game/wind-field-model.mjs';
+import {walkingRoutes,walkingTransition} from '../../game/map-transitions.mjs';
+const connected={lakeCrossed:true,earthResolved:true,windStoryFlags:31};
+test('holding right from the west village traverses the deck with bridge camera until directly reaching the east village',()=>{
+ const p=toContinuousWorld(VILLAGE_GATES.northReturn);
+ let route=null;
+ for(let i=0;i<700&&!route;i++){
+  assert.equal(bridgeCameraWeight(p,'world'),1,'never return to wide field camera on the traversable bridge');
+  const before={...p},[x,z]=relativeMotion(1,0,roadsideInputYaw(p,'world'));
+  assert.ok(walkContinuous(p,x,z,.075,null,true,true,true)>0,'constant right movement remains on the bridge');
+  route=walkingTransition('world',before,p,connected);
+ }
+ assert.equal(route?.map,'east-port');
+ const localExit=walkingRoutes('east-port',connected).find(r=>r.id==='east-port-exit');
+ assert(localExit);
+ const q={...localExit.position};
+ assert.equal(bridgeCameraWeight(q,'world'),1);
+ let west=null;
+ for(let i=0;i<700&&!west;i++){
+  assert.equal(bridgeCameraWeight(q,'world'),1);
+  const before={...q},[x,z]=relativeMotion(-1,0,roadsideInputYaw(q,'world'));
+  assert.ok(walkContinuous(q,x,z,.075,null,true,true,true)>0);
+  west=walkingTransition('world',before,q,connected);
+ }
+ assert.equal(west?.map,'bridge-village');
 });

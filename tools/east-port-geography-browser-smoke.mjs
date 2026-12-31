@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {checkpoint} from './party-qa-fixtures.mjs';
 import {writeSuspend} from '../game/suspend.mjs';
-import {EAST_PORT_HARBOR_GATE as H} from '../game/east-port-layout.mjs';
-import {WIND_BRIDGE,toContinuousWorld} from '../game/wind-field-model.mjs';
+import {EAST_PORT_GATE, EAST_PORT_HARBOR_GATE as H} from '../game/east-port-layout.mjs';
+import {WIND_BRIDGE,VILLAGE_GATES,toContinuousWorld} from '../game/wind-field-model.mjs';
 const engine=process.env.SHADOW_ENGINE==='webkit'?webkit:chromium;
 const name=engine===webkit?'webkit':'chromium';
 const browser=await engine.launch(engine===chromium?{...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{});
@@ -47,34 +47,58 @@ try{
  assert.deepEqual(errors,[]);
  console.log(name,'East port actual east gate both ways, inland view vertical/horizontal and separate field road passed');
  await ctx.close();
- // This fixture starts on the actual bridge, follows the camera-relative
- // walking controls, and must enter the east village at the deck's end.
+ // Start in the *west village*, then use real held inputs all the way across.
+ // Steering towards a target on the last plank hid a camera-induced heading
+ // change in the old regression. No directional corrections are allowed once
+ // we enter the bridge, and both village destinations must be reached.
  const c2=await browser.newContext({viewport:{width:852,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});
  const p2=await c2.newPage();p2.on('pageerror',e=>errors.push(e.message));p2.on('console',m=>{if(m.type()==='error'&&/shader error|VALIDATE_STATUS|THREE.WebGLProgram/i.test(m.text()))errors.push(m.text());});
- const {a,b,extend}=WIND_BRIDGE,len=Math.hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/len,uz=(b.z-a.z)/len;
- const bridgeStart=toContinuousWorld({x:b.x+ux*(extend-1.2),z:b.z+uz*(extend-1.2)}),target=toContinuousWorld({x:b.x+ux*(extend+.6),z:b.z+uz*(extend+.6)});
- const bridgeState=checkpoint('world',bridgeStart,2);bridgeState.windFlags=31;bridgeState.handled.push('wind-tengu');bridgeState.innerVesselDock='wind';
+ const bridgeState=checkpoint('bridge-village',VILLAGE_GATES.northInside,2);
+ bridgeState.windFlags=31;bridgeState.handled.push('wind-tengu');bridgeState.innerVesselDock='wind';
  const bridgeBytes={};assert(writeSuspend({getItem:k=>bridgeBytes[k]??null,setItem:(k,v)=>bridgeBytes[k]=v},bridgeState));
  await c2.addInitScript(b=>{for(const [k,v] of Object.entries(b))localStorage.setItem(k,v);},bridgeBytes);
  await p2.goto(url+'?qa=1&graphics=balanced',{waitUntil:'domcontentloaded',timeout:120000});
  await p2.locator('#game[data-ready=true]').waitFor({timeout:120000});
  await p2.locator('#opening-resume:not([disabled])').tap({timeout:30000});
- const g2=p2.locator('#game');await p2.locator('#game[data-zone=world][data-cinema=done]').waitFor({timeout:120000});
- const held=new Set();let entered=false;
- try{const until=Date.now()+90000;while(Date.now()<until){
-   const q=await g2.evaluate(e=>({zone:e.dataset.zone,x:+e.dataset.x,z:+e.dataset.z,yaw:+e.dataset.yaw}));
-   if(q.zone==='east-port'){entered=true;break;}assert.equal(q.zone,'world');
+ const g2=p2.locator('#game');await p2.locator('#game[data-zone=bridge-village][data-cinema=done]').waitFor({timeout:120000});
+ const read=()=>g2.evaluate(e=>({zone:e.dataset.zone,x:+e.dataset.x,z:+e.dataset.z,yaw:+e.dataset.yaw,weight:e.dataset.roadCameraWeight}));
+ async function localExit(zone,target){
+  const held=new Set();let last;
+  try{const until=Date.now()+90000;while(Date.now()<until){
+   const q=await read();last=q;if(q.zone===zone)return;
    const dx=target.x-q.x,dz=target.z-q.z,d=Math.hypot(dx,dz)||1,yaw=Number.isFinite(q.yaw)?q.yaw:0;
    const side=(dx*Math.cos(yaw)+dz*Math.sin(yaw))/d,down=(-dx*Math.sin(yaw)+dz*Math.cos(yaw))/d;
-   const next=new Set();if(Math.abs(side)>.28)next.add(side>0?'ArrowRight':'ArrowLeft');if(Math.abs(down)>.28)next.add(down>0?'ArrowDown':'ArrowUp');
+   const next=new Set();if(Math.abs(side)>.26)next.add(side>0?'ArrowRight':'ArrowLeft');if(Math.abs(down)>.26)next.add(down>0?'ArrowDown':'ArrowUp');
    for(const k of held)if(!next.has(k))await p2.keyboard.up(k);
-   for(const k of next)if(!held.has(k))await p2.keyboard.down(k);
+   for(const k of next)await p2.keyboard.down(k);
    held.clear();for(const k of next)held.add(k);
+   await p2.waitForTimeout(160);
+  }throw Error('local village exit failed '+JSON.stringify(last));}
+  finally{for(const k of held)await p2.keyboard.up(k);}
+ }
+ async function holdAcross(destination,key){
+  let last,frames=0;
+  try{const until=Date.now()+150000;while(Date.now()<until){
+   const q=await read();last=q;if(q.zone===destination){assert(frames>3);return;}
+   assert.equal(q.zone,'world',JSON.stringify(q));
+   // Camera weight is the actual render frame's bridge/wide blend.
+   assert.equal(q.weight,'1.000','never display the broad field on the crossing: '+JSON.stringify(q));
+   frames++;
+   await p2.keyboard.down(key);await p2.keyboard.down('Shift');
    await p2.waitForTimeout(180);
-  }}finally{for(const k of held)await p2.keyboard.up(k);}
- assert(entered,'bridge deck end enters east village directly');
+  }throw Error('held bridge crossing failed '+JSON.stringify(last));}
+  finally{await p2.keyboard.up(key);await p2.keyboard.up('Shift');}
+ }
+ await localExit('world',{x:VILLAGE_GATES.northExit.x,z:VILLAGE_GATES.northExit.z-.45});
+ await p2.locator('#game[data-zone=world][data-cinema=done]').waitFor({timeout:120000});
+ await holdAcross('east-port','ArrowRight');
  await p2.locator('#game[data-zone=east-port][data-cinema=done]').waitFor({timeout:120000});
  await p2.screenshot({path:'test-results/'+name+'-east-port-direct-bridge-entry.png',timeout:120000});
+ await localExit('world',{x:EAST_PORT_GATE.exit.x-.45,z:EAST_PORT_GATE.exit.z});
+ await p2.locator('#game[data-zone=world][data-cinema=done]').waitFor({timeout:120000});
+ await holdAcross('bridge-village','ArrowLeft');
+ await p2.locator('#game[data-zone=bridge-village][data-cinema=done]').waitFor({timeout:120000});
+ await p2.screenshot({path:'test-results/'+name+'-west-village-direct-bridge-return.png',timeout:120000});
  assert.deepEqual(errors,[]);await c2.close();
- console.log(name,'actual bridge deck crosses directly into east village');
+ console.log(name,'held input bridge crossing to east village and west village, no wide field camera');
 }finally{await browser.close();}
