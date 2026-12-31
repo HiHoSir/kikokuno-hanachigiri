@@ -107,3 +107,19 @@ test('brush and sasa form deterministic walkable off-road pockets with distinct 
  for(const p of a){assert.ok(can(D.id,p.x,p.z,.12));assert.ok(terrain(D.id,p.x,p.z).road>1.8);assert.ok(!terrain(D.id,p.x,p.z).water);}
  const group=mountUnderstorySprites(new T.Scene(),a,'qa',{textureFor:()=>new T.Texture()});assert.ok(group.children.length>=4);for(const m of group.children){assert.equal(m.userData.canopyCameraFacing.value,1);assert.ok(m.geometry.attributes.position.count>0);}
 });
+
+import {forestFloorWeights,forestFloorDetails} from '../../game/forest-floor-style.mjs';
+import {FOREST_JIZO} from '../../game/forest-dungeon-layout.mjs';
+test('forest floor varies between needle litter, green pockets and moist banks while keeping trafficked centrelines clear',()=>{
+ const base={x:1,z:2,road:4,bank:12},dry=forestFloorWeights({...base,plantation:1}),natural=forestFloorWeights({...base,plantation:0}),trail=forestFloorWeights({...base,road:0}),water=forestFloorWeights({...base,water:true}),bank=forestFloorWeights({...base,bank:1.2});
+ assert.ok(dry.dry>.8&&natural.dry<.1);assert.ok(trail.trail>.99&&trail.green===0&&trail.forest===0);assert.equal(water.forest,0);assert.ok(bank.wet>.8);
+ const green=[];for(let x=-10;x<10;x+=.5)for(let z=-10;z<10;z+=.5)green.push(forestFloorWeights({...base,x,z,plantation:0}).green);assert.ok(Math.max(...green)-Math.min(...green)>.5);assert.ok(green.some(v=>v<.05)&&green.some(v=>v>.45));
+});
+test('roadside Jizo are visible adjacent to real forks, not on the walk line',()=>{
+ assert.equal(FOREST_JIZO.length,4);
+ for(const p of FOREST_JIZO){const t=terrain(D.id,p.x,p.z);assert.ok(t.road>1.45&&t.road<2.1&&!t.water&&!t.bridge,p.id);assert.equal(can(D.id,p.x,p.z,.16),false);assert.ok([[-1,0],[1,0],[0,-1],[0,1]].some(([x,z])=>can(D.id,p.x+x*.75,p.z+z*.75,.16)));}
+});
+test('forest floor detail clumps remain deterministic and away from central travel surfaces',()=>{
+ const sample=(x,z)=>{const t=terrain(D.id,x,z);return t.road>1.13&&!t.water&&!t.bridge&&can(D.id,x,z,.10)?t.ground:null;},a=forestFloorDetails(D.trees,D.paths,sample);assert.deepEqual(a,forestFloorDetails(D.trees,D.paths,sample));assert.ok(a.length>60);assert.ok(a.some(p=>p.kind.startsWith('mushroom'))&&a.some(p=>p.kind==='leaf-pile')&&a.some(p=>p.kind==='twig-pile'));
+ for(const p of a)assert.ok(terrain(D.id,p.x,p.z).road>1.13&&!terrain(D.id,p.x,p.z).water);
+});

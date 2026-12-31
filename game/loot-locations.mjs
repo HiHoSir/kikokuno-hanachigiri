@@ -1,4 +1,4 @@
-import {FOREST_CACHES} from './forest-dungeon-layout.mjs?v=forestDungeon1';
+import {FOREST_CACHES} from './forest-dungeon-layout.mjs?v=forestFloor1';
 import {MOON_SHELLS} from './moon-shells.mjs?v=bambooFlask1';
 import {WIND_STOPS,WIND_NORTHWEST_TREASURE} from './wind-road-stops.mjs?v=tsukumo1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=woodworkVillage1';

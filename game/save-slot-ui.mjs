@@ -1,4 +1,4 @@
-import {heroGrowth} from './hero-growth.mjs?v=forestDungeon1';
+import {heroGrowth} from './hero-growth.mjs?v=forestFloor1';
 import {areaCaptionName} from './arrival-caption.mjs?v=forestDungeon1';
 import {roomPlotFor} from './room-entrances.mjs?v=woodworkVillage1';
 
