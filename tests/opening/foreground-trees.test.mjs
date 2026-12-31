@@ -103,3 +103,13 @@ test('battle clearance includes a broad canopy over the companion and returns to
  assert.equal(shader.uniforms.regionalCompanionActive.value,1);assert.equal(shader.uniforms.regionalBattleClear.value,1);assert.match(shader.fragmentShader,/mix\(0\.46,0\.12,regionalBattleClear\)/);
  mesh.userData.updateOccludingCanopy(hero,cam);assert.equal(shader.uniforms.regionalCompanionActive.value,0);assert.equal(shader.uniforms.regionalBattleClear.value,0);assert.equal(color.visible,false);
 });
+
+test('wide painted understory can clear battle subjects without changing exploration',async()=>{
+ const {mountUnderstorySprites}=await import('../../game/forest-understory.mjs');
+ const group=mountUnderstorySprites(new T.Scene(),[{kind:'bush-0',x:1.8,y:0,z:5,h:1.5}],'battle-brush',{textureFor:()=>new T.Texture()});
+ const mesh=group.children[0],color=mesh.getObjectByName(mesh.name+'-fade-color'),cam=new T.Vector3(0,2,8),hero=new T.Vector3(0,.75,0);
+ assert.equal(typeof mesh.userData.updateOccludingCanopy,'function');
+ mesh.userData.updateOccludingCanopy(hero,cam,null,null,false);assert.equal(color.visible,false);
+ mesh.userData.updateOccludingCanopy(hero,cam,null,null,true);assert.equal(color.visible,true);
+ mesh.userData.updateOccludingCanopy(hero,cam,null,null,false);assert.equal(color.visible,false);
+});

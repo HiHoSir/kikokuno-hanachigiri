@@ -36,7 +36,7 @@ export function createCanopyForegroundIndex(geometry,surfaces,{precise=false,vol
    const [x,y,z,h]=groups[id].anchor,bx=x-cam.x,bz=z-cam.z,t=(bx*rx+bz*rz)/len;
    // Conservative CPU broad phase; the existing whole-tree shader remains
    // authoritative. Preserve near-camera protection and both battle actors.
-   if(((t>-.076&&t<1.041)&&Math.hypot(bx-rx*clamp(t),bz-rz*clamp(t))<Math.max(.83,h*(battle?.72:precise?.58:.44))+windPadding)||
+   if(((t>(battle?-.201:-.076)&&t<(battle?1.121:1.041))&&Math.hypot(bx-rx*clamp(t),bz-rz*clamp(t))<Math.max(.83,h*(battle?.84:precise?.58:.44))+windPadding)||
       (Math.hypot(bx,bz)<(volume?1.96:1.18)+h*.62+windPadding&&cam.y>y-1.08&&cam.y<y+h+1.15))selected.add(id);
   }
  }

@@ -5,7 +5,7 @@ import {installCanopyFacing} from './canopy-facing.mjs?v=treeFacing1';
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=walkAssist1';
 
-export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
+export function regionalClearance(mesh,surfaces,precise=false,windPadding=0,battleOnly=false){
  const focus={value:new T.Vector3(1e5,1e5,1e5)},opponent={value:new T.Vector3(1e5,1e5,1e5)},opponentActive={value:0},companion={value:new T.Vector3(1e5,1e5,1e5)},companionActive={value:0},battleClear={value:0},active={value:0},trees=[];
  for(const q of surfaces){
   for(let i=0;i<q.p.length;i+=3)trees.push(...q.anchor);
@@ -42,7 +42,11 @@ export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
      float nearEye=(1.-smoothstep(lensRange*.54,lensRange,distance(cameraPosition.xz,linkTree.xz)))
       *smoothstep(linkTree.y-1.05,linkTree.y-.15,cameraPosition.y)
       *(1.-smoothstep(linkTree.y+linkTree.w,linkTree.y+linkTree.w+1.05,cameraPosition.y));
-     fade=max(fade,max(smoothstep(.34,.66,cover),nearEye));
+     // During action/ritual, wide billboard crowns and low brush must not
+     // hide allies even when the camera is looking across their roots.
+     float battleCover=(1.-smoothstep(max(.32,linkTree.w*.52),max(.60,linkTree.w*.83),distance(nearest,linkTree.xz)))
+      *smoothstep(-.20,.02,t)*(1.-smoothstep(.98,1.12,t));
+     fade=max(fade,max(max(smoothstep(.34,.66,cover),nearEye),battleCover*regionalBattleClear));
      }
     }
     ${pass==='solid'?'if(fade>.001)discard;':`if(fade<=.001)discard;
@@ -62,7 +66,7 @@ export function regionalClearance(mesh,surfaces,precise=false,windPadding=0){
  setForegroundOrder(depth,color);mesh.add(depth,color);
  mesh.userData.updateOccludingCanopy=(hero,cam,enemy=null,ally=null,clearCombat=false)=>{
   battleClear.value=clearCombat?1:0;companionActive.value=ally?1:0;if(ally)companion.value.copy(ally);
-  if(!hero){active.value=0;depth.visible=color.visible=false;subset.update(null,cam);return;}
+  if(!hero||battleOnly&&!clearCombat){active.value=0;depth.visible=color.visible=false;subset.update(null,cam);return;}
   focus.value.copy(hero);opponentActive.value=enemy?1:0;if(enemy)opponent.value.copy(enemy);
   const needed=subset.update(hero,cam,enemy,ally,clearCombat);
   active.value=needed?1:0;depth.visible=color.visible=needed;
