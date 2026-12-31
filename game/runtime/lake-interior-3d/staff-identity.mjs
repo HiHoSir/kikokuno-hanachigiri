@@ -2,7 +2,7 @@
 // has its own staff ID and hair palette; non-tea shops also get apron dyes.
 import {roomServiceIdentity} from '../../npc-narrative.mjs?v=npcContext1';
 const palettes={
- 'lake/tea':[[83,58,44],null], 'earth/tea':[[47,43,49],null],
+ 'lake/tea':[[83,58,44],null], 'earth/tea':[[57,54,49],null],
  'lake/inn':[[79,57,51],null], 'earth/inn':[[110,94,77],[84,105,122]],
  'bridge-village/bridge-inn':[[54,52,52],[105,86,118]],
  'east-port/east-port-inn':[[107,78,59],[90,119,113]],
@@ -19,7 +19,7 @@ export function roomStaffProfile(zone,instanceId,template,index=0){
  const palette=palettes[zone+'/'+instanceId];
  if(!palette)return null;
  const [hair,cloth]=palette;
- return {id:service.id+':'+index,hair:index===0?hair:hair.map((c,k)=>Math.max(24,c-(k===1?17:10))),cloth:cloth??null,mode:service.kind==='inn'?'purple':'green'};
+ return {id:service.id+':'+index,hair:index===0?hair:hair.map(c=>Math.max(24,c-8)),cloth:cloth??null,mode:service.kind==='inn'?'purple':'green'};
 }
 const clamp=x=>Math.max(0,Math.min(1,x));
 const lum=(r,g,b)=>.299*r+.587*g+.114*b;
