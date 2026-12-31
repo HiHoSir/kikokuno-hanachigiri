@@ -29,3 +29,27 @@ test('forest stage can suspend at every milestone; impossible later-stage saves 
  }
  assert.equal(writeSuspend(storage(),{...state,handled:[...state.handled,FOREST_CONTRACT_FLAG]}),false);
 });
+
+test('sacred-site dialogue exposes only the correct next story action and woodcutter is present only for reconciliation',async()=>{
+ const {forestLocalStory,forestWoodcutterPresent,forestConfrontation,FOREST_WOODCUTTER_MARKER}=await import('../../game/forest-dungeon-story.mjs');
+ const {forestLocalWalkable}=await import('../../game/forest-dungeon-layout.mjs');
+ const {windAction,windMarkers}=await import('../../game/wind-field.mjs');
+ const sacred='forest-sacred-observe',wood=FOREST_WOODCUTTER_MARKER.id;
+ assert.equal(forestLocalStory(sacred,[]).action,undefined);
+ assert.equal(forestLocalStory(wood,[]),null);
+ assert.equal(forestLocalStory(sacred,seen).action,'confront');
+ const event=forestConfrontation(seen);assert.equal(event.id,'forest-anger-quelled');assert.equal(event.repeatable,false);assert.equal(event.zone,'forest-sanctum');
+ assert.ok(forestLocalWalkable(event.zone,event.x,event.z,.5));assert.equal(forestConfrontation([]),null);
+ const won=advanceForestChapter(seen,'anger-victory');assert.equal(forestConfrontation(won),null);
+ assert.equal(forestWoodcutterPresent('forest-sanctum',won),true);assert.equal(forestWoodcutterPresent('woodwork-village',won),false);
+ assert.equal(forestLocalStory(sacred,won).action,undefined);
+ assert.equal(forestLocalStory(wood,won).action,'woodcutter-agreement');
+ assert.ok(forestLocalStory(wood,won).pages.some(([who,line])=>who==='木こり'&&line.includes('神域')));
+ assert.ok(forestLocalWalkable('forest-sanctum',FOREST_WOODCUTTER_MARKER.x,FOREST_WOODCUTTER_MARKER.z,.2));
+ assert.ok(windMarkers(FOREST_WOODCUTTER_MARKER,'forest-sanctum',won).includes(wood));
+ assert.ok(!windMarkers(FOREST_WOODCUTTER_MARKER,'forest-sanctum',seen).includes(wood));
+ assert.equal(windAction({x:FOREST_WOODCUTTER_MARKER.x,z:FOREST_WOODCUTTER_MARKER.z+1.1},[0,-1],'forest-sanctum',won)?.id,wood);
+ const agreed=advanceForestChapter(won,'woodcutter-agreement');assert.equal(forestLocalStory(sacred,agreed).action,'contract');
+ assert.ok(forestLocalStory(sacred,agreed).pages.some(p=>p[2]==='flower-bond'));
+ const complete=advanceForestChapter(agreed,'contract');assert.equal(forestLocalStory(sacred,complete).action,undefined);assert.equal(forestWoodcutterPresent('forest-sanctum',complete),false);assert.equal(forestWoodcutterPresent('woodwork-village',complete),true);
+});

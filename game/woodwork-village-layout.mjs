@@ -1,3 +1,4 @@
+import {forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=forestContract2';
 // Shizukumori woodwork hamlet: atlas-scale footprint and separate local metres.
 // Approved 31 Dec: west harbor, north stream trail, southeast old logging road.
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
@@ -30,11 +31,11 @@ const segment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.
 export function woodworkVillagePathDistance(p){let d=Math.max(0,Math.hypot(p.x,p.z-.1)-2.0);for(const path of paths)for(let i=1;i<path.length;i++)d=Math.min(d,segment(p,path[i-1],path[i]));return d;}
 export const woodworkVillageHeight=(x,z)=>.65+.014*z+.045*Math.sin(x*.25);
 const rectBlocks=(p,b,r)=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r;
-export function woodworkVillageWalkable(x,z,r=.16){
+export function woodworkVillageWalkable(x,z,r=.16,handled=[]){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  const p={x,z},outside=x<bounds.minX+r||x>bounds.maxX-r||z<bounds.minZ+r||z>bounds.maxZ-r;
  if(outside&&!gates.some(g=>{const dx=x-g.exit.x,dz=z-g.exit.z,[u,v]=g.out,along=dx*u+dz*v,side=-dx*v+dz*u;return along>=-r-.001&&along<=.45&&Math.abs(side)<g.halfWidth-r;}))return false;
- return !WOODWORK_PEOPLE.some(n=>Math.hypot(n.x-x,n.z-z)<.23+r)&&!plots.some(b=>rectBlocks(p,b,r))&&!rectBlocks(p,WOODWORK_VILLAGE.logs,r)&&!rectBlocks(p,WOODWORK_VILLAGE.bench,r)&&Math.hypot(x-WOODWORK_VILLAGE.well.x,z-WOODWORK_VILLAGE.well.z)>.5+r;
+ return !WOODWORK_PEOPLE.some(n=>(n.id!=='woodwork-forester'||forestWoodcutterPresent('woodwork-village',handled))&&Math.hypot(n.x-x,n.z-z)<.23+r)&&!plots.some(b=>rectBlocks(p,b,r))&&!rectBlocks(p,WOODWORK_VILLAGE.logs,r)&&!rectBlocks(p,WOODWORK_VILLAGE.bench,r)&&Math.hypot(x-WOODWORK_VILLAGE.well.x,z-WOODWORK_VILLAGE.well.z)>.5+r;
 }
 const toWorld=p=>pt(p.x-WEST_REGION_OFFSET.x,p.z-WEST_REGION_OFFSET.z);
 export function woodworkVillageRoutes(zone,{lakeCrossed=false,earthResolved=false,windStoryFlags=0,windFlags=0}={}){
@@ -48,9 +49,9 @@ export const WOODWORK_PEOPLE=freeze([
  {id:'woodwork-villager',x:2.7,z:1.3,r:1.65,asset:'dyer-rust',wardrobe:'woodwork-villager',yaw:-.60},
  {id:'woodwork-apprentice',x:6.3,z:2.2,r:1.65,asset:'fisher-indigo',wardrobe:'woodwork-apprentice',yaw:-.65}
 ].map(freeze));
-export function walkWoodworkVillage(p,u,v,len,obstacles){
+export function walkWoodworkVillage(p,u,v,len,obstacles,handled=[]){
  const mag=Math.hypot(u,v);if(!mag||!Number.isFinite(len)||len<=0)return 0;
  const n=Math.max(1,Math.ceil(len/.095)),dx=u/mag*len/n,dz=v/mag*len/n;let moved=0;
- const ok=(x,z)=>woodworkVillageWalkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
+ const ok=(x,z)=>woodworkVillageWalkable(x,z,.16,handled)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
  for(let i=0;i<n;i++){let x=p.x+dx,z=p.z+dz;if(!ok(x,z)){if(dx&&ok(x,p.z))z=p.z;else if(dz&&ok(p.x,z))x=p.x;else break;}moved+=Math.hypot(p.x-x,p.z-z);Object.assign(p,{x,z});}return moved;
 }
