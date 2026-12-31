@@ -3,11 +3,11 @@ import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=woodworkV
 import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=bambooFlask1';
 import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=woodworkVillage1';
 import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreInnerSail} from './inner-sea-route.mjs?v=shoreLanding1';
-import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=woodworkVillage1';
+import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=eastPortBoundary1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=forestFallen1';
 import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=woodworkVillage1';
-import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=forestDungeon1';
+import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=eastPortCoast1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=forestFallen1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=woodworkVillage1';
@@ -204,7 +204,7 @@ export function migrateBridgeVillageSave(record,journey=false){
   if(record.rescueLoss!==undefined&&inn?.zone==='east-port')return {...record,x:inn.x,z:inn.z};
   // The former local deck is now a physical field harbor. Resume in the
   // equivalent spot, not at a distant entrance or under the old pier.
-  if(windPierAt(record)&&!eastPortWalkable(record.x,record.z)){
+  if(windPierAt(record)&&record.eastPortCoastLayout!==1&&(record.settlementLayout!==3||windTerrain(record.x,record.z).shore<=.32)){
    const p=windWalkable(record.x,record.z)?record:INNER_PORTS.wind.board;
    return {...record,...toContinuousWorld({x:p.x,z:p.z}),zone:'world'};
   }
@@ -263,7 +263,7 @@ function write(storage,kind,state,garden=false,slot=1){
   try{const raw=JSON.parse(previous);if(Number.isInteger(raw?.version)&&raw.version!==SAVE_VERSION)return false;}catch{}
   // Never erase the user's newest atlas save while restoring the adopted field.
   if(!storage.getItem(key+':atlas-before-restore')){const before=storage.getItem(key);try{const old=JSON.parse(before);if(old?.worldAtlas===1)storage.setItem(key+':atlas-before-restore',before);}catch{}}
-  storage.setItem(key,JSON.stringify({...value,version:SAVE_VERSION,settlementLayout:3,savedAt:Date.now()}));return true;
+  storage.setItem(key,JSON.stringify({...value,version:SAVE_VERSION,settlementLayout:3,...(value.zone==='east-port'?{eastPortCoastLayout:1}:{}),savedAt:Date.now()}));return true;
  }catch{return false;}
 }
 export const loadSuspend=(storage,garden=false,slot=1)=>read(storage,'suspend',garden,slot);

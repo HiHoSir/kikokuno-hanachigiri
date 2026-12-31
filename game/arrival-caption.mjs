@@ -1,5 +1,5 @@
 import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=tsukumo1';
-import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=forestDungeon1';
+import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=eastPortCoast1';
 import {setRubyText} from './furigana.mjs?v=forestDungeon1';
 
 export const ARRIVAL_CAPTION_MS=2350;

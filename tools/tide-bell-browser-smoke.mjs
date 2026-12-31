@@ -16,8 +16,17 @@ page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(120000);fs
 const wait=s=>page.locator(s).waitFor({timeout:120000}),text=loc=>loc.evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rp,rt').forEach(n=>n.remove());return c.textContent;});
 try{
  await ctx.addInitScript(bytes=>{for(const [k,v] of Object.entries(bytes))if(!localStorage.getItem(k))localStorage.setItem(k,v);},bytes);
- await page.goto('http://127.0.0.1:8896/game/?graphics=balanced&v=bambooFlask1',{waitUntil:'domcontentloaded'});await wait('#game[data-ready=true]');await page.locator('#opening-resume:not([disabled])').tap();await wait('#game[data-cinema=done][data-zone=world][data-hero="3d"]');
+ await page.goto('http://127.0.0.1:8896/game/?graphics=balanced&v=keyItems1',{waitUntil:'domcontentloaded'});await wait('#game[data-ready=true]');await page.locator('#opening-resume:not([disabled])').tap();await wait('#game[data-cinema=done][data-zone=world][data-hero="3d"]');
  await page.locator('#hero-status-button').tap();await page.locator('[data-field-command=items]').tap();
+ assert.equal(await page.locator('[data-inventory-normal]').isVisible(),true);
+ assert.equal(await page.locator('[data-inventory-key]').isVisible(),false);
+ assert.equal(await page.locator('.inventory-actions').isVisible(),true);
+ await page.locator('[data-inventory-tab=key]').tap();
+ assert.equal(await page.locator('[data-inventory-normal]').isVisible(),false);
+ assert.equal(await page.locator('[data-inventory-key]').isVisible(),true);
+ assert.equal(await page.locator('.inventory-actions').isVisible(),false);
+ assert.equal(await page.locator('[data-inventory-tab=key]').getAttribute('aria-pressed'),'true');
+
  const bell=page.locator('[data-tide-bell=use]');await bell.scrollIntoViewIfNeeded();await bell.tap();assert.match(await text(page.locator('[data-menu-note]')),/かすかに鳴った/);
  await bell.tap();assert.match(await text(page.locator('[data-menu-note]')),/かすかに鳴った/);await page.screenshot({path:'screens/tide-bell-portrait.png'});
  await page.setViewportSize({width:852,height:393});await bell.scrollIntoViewIfNeeded();await bell.tap();assert.match(await text(page.locator('[data-menu-note]')),/かすかに鳴った/);await page.screenshot({path:'screens/tide-bell-landscape.png'});

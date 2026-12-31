@@ -1,4 +1,6 @@
 import {PARAMETER_NAMES} from './parameter-labels.mjs?v=parameterLabels2';
+export const KEY_INVENTORY_LOCATION='key';
+export const inventoryLocations=party=>[...party.map(m=>({id:m.id,label:m.name+'の所持品'})),{id:'bag',label:'ふくろ'},{id:KEY_INVENTORY_LOCATION,label:'大切なもの'}];
 export const FIELD_COMMANDS=Object.freeze(['items','status','settings','magic','equipment','record','suspend']);
 // Two columns preserve the original left and right command lists.
 const menuRows=[[0,3],[1,4],[2,5],[6]];

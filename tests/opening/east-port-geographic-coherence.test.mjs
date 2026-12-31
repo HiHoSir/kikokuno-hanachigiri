@@ -38,7 +38,8 @@ test('separate harbor is connected to the genuine sea and reachable through fiel
  for(const q of road.slice(2)){const len=Math.hypot(q.x-p.x,q.z-p.z);assert(W.walkWind(p,q.x-p.x,q.z-p.z,len)>len-.04,JSON.stringify(q));}
  assert(Math.hypot(p.x-INNER_PORTS.wind.board.x,p.z-INNER_PORTS.wind.board.z)<.04);
  for(const q of [{x:pier.b.x+.22,z:pier.b.z},{x:pier.b.x-.35,z:pier.b.z+pier.width+.30}])assert(!W.windWalkable(q.x,q.z),JSON.stringify(q));
- assert(!W.eastPortWalkable(p.x,p.z));
+ assert.equal(W.eastPortLocalTerrain(p.x,p.z).kind,'land');
+ assert(Math.hypot(W.eastPortFieldPoint(p).x-p.x,W.eastPortFieldPoint(p).z-p.z)>5);
  assert.equal(windAction(p,[1,0],'windfield')?.id,'wind-dock');assert(!windMarkers(p,'east-port').includes('wind-dock'));
  assert.equal(innerPortTravel('world','land',INNER_PORTS.wind).map,'world');
  assert(innerHullClear(INNER_PORTS.wind.berth,p=>W.windTerrain(p.x,p.z)));
@@ -58,6 +59,8 @@ test('old local-pier suspension resumes on the real field deck with unchanged pr
  assert.equal(r.money,old.money);assert.deepEqual(r.handled,old.handled);assert.equal(r.windFlags,old.windFlags);
  const inland=checkpoint('world',W.toContinuousWorld({x:219.1,z:57.75}),2),mem=new Map(),store={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
  assert(writeSuspend(store,inland));assert.deepEqual(loadSuspend(store),inland);
+ const local=checkpoint('east-port',INNER_PORTS.wind.board,2);
+ assert(W.eastPortWalkable(local.x,local.z));assert(writeSuspend(store,local));assert.deepEqual(loadSuspend(store),local,'a new inland save at equivalent numeric coordinates must stay in the local village');
 });
 
 test('field fences use natural cliff and coast boundary without opening settlement collision',()=>{
@@ -73,4 +76,78 @@ test('the visible northwest beach, shore exploration and harbor are connected ar
  const step=.5,start=[Math.round(H.back.x/step),Math.round(H.back.z/step)],key=(i,j)=>i+','+j,seen=new Set([key(...start)]),queue=[start];
  for(let c=0;c<queue.length;c++){const [i,j]=queue[c];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj,x=a*step,z=b*step,k=key(a,b);if(x<202||x>236||z<36||z>74||seen.has(k)||!W.windWalkable(x,z))continue;seen.add(k);queue.push([a,b]);}}
  for(const p of [{x:204,z:55},{x:207,z:49},{x:210,z:50},{x:221,z:54},{x:230.5,z:53.5},EAST_PORT_GATE.back]){const i=Math.round(p.x/step),j=Math.round(p.z/step);assert(seen.has(key(i,j)),JSON.stringify(p));}
+});
+
+test('the expanded east village uses the compact field site as its geographic reference, not the harbor coast',()=>{
+ assert.equal(typeof W.eastPortFieldPoint,'function');
+ for(const gate of [EAST_PORT_GATE,H]) {
+  const q=W.eastPortFieldPoint(gate.exit);
+  assert(Math.hypot(q.x-gate.field.x,q.z-gate.field.z)<1e-6,'both local gates map to their real field gates');
+ }
+ // There must be a real inland approach after the eastern local gate;
+ // its immediate right-hand landscape corresponds to the field's dry road.
+ for(const z of [H.exit.z-1,H.exit.z,H.exit.z+1,57])for(let x=230;x<=237;x++){
+  const t=W.eastPortLocalTerrain(x,z),q=W.eastPortFieldPoint({x,z});
+  assert.equal(t.kind,W.windTerrain(q.x,q.z).kind);
+  assert.equal(t.kind,'land',JSON.stringify({x,z,t}));
+  assert(t.shore>.8,JSON.stringify({x,z,t}));
+ }
+ // Existing southern dry beach remains a shoreline, not an inland wall.
+ assert(W.eastPortLocalTerrain(218.5,69.1).shore>.32);
+ assert(W.eastPortLocalTerrain(218.5,74).shore<0);
+ // Local shore fix does not move the actual field pier.
+ assert(W.windTerrain(INNER_PORTS.wind.pier.a.x,INNER_PORTS.wind.pier.a.z).shore>0);
+ assert(W.windTerrain(INNER_PORTS.wind.pier.b.x,INNER_PORTS.wind.pier.b.z).shore<0);
+});
+
+test('walking straight off the eastern bridge deck enters the east village without an intervening field walk',()=>{
+ const {a,b,extend}=W.WIND_BRIDGE,len=Math.hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/len,uz=(b.z-a.z)/len;
+ const tip={x:b.x+ux*extend,z:b.z+uz*extend};
+ for(const zone of ['windfield','world']) {
+  const convert=p=>zone==='world'?W.toContinuousWorld(p):p;
+  for(const side of [-.7,0,.7]){
+   const p=convert({x:tip.x-ux*.55-uz*side,z:tip.z-uz*.55+ux*side}),before={...p};
+   if(zone==='world')W.walkContinuous(p,ux,uz,.83,null,true,true,true);
+   else W.walkWind(p,ux,uz,.83,null);
+   const route=walkingTransition(zone,before,p,progress);
+   assert.equal(route?.map,'east-port',JSON.stringify({zone,before,p,tip,route}));
+   assert.deepEqual(route.position,EAST_PORT_GATE.inside);
+  }
+ }
+ const back=walkingRoutes('east-port',progress).find(r=>r.id==='east-port-exit');
+ assert(back);
+ const p=W.toWindAtlas(back.position);
+ assert(Math.hypot(p.x-tip.x,p.z-tip.z)<.5,'village west exit returns directly onto the eastern bridge landing');
+ assert(W.windBridgeAt(p));
+});
+
+import * as T from '../../game/assets/three.mjs';
+import {buildEastPort} from '../../game/wind-field-scene.mjs';
+test('actual local ground at the former eastern coast matches the new floor; no local pier or duplicate ship',()=>{
+ const scene=new T.Scene(),stage=buildEastPort(scene,true);const camera=new T.PerspectiveCamera(45,1,.1,100);
+ camera.position.set(220,20,65);camera.lookAt(230,1,53);
+ stage.update(0,false,camera,H.inside);scene.updateMatrixWorld(true);
+ const surfaces=[];scene.traverse(o=>{if(o.isMesh&&o.userData.surface)surfaces.push(o);});
+ assert(surfaces.length>0);
+ for(const p of [{x:233.5,z:53},{x:231.5,z:54.5},{x:235.2,z:53.4}]){
+  const ray=new T.Raycaster(new T.Vector3(p.x,30,p.z),new T.Vector3(0,-1,0));
+  const hit=ray.intersectObjects(surfaces,false)[0];
+  assert(hit,JSON.stringify(p));assert(Math.abs(hit.point.y-stage.height(p.x,p.z))<.06,JSON.stringify({p,y:hit.point.y,floor:stage.height(p.x,p.z)}));
+  assert.equal(W.eastPortLocalTerrain(p.x,p.z).kind,'land');
+ }
+ assert.equal(scene.getObjectByName('windfield-pier'),undefined);
+ assert.equal(scene.getObjectByName('windfield-moored-boat'),undefined);
+});
+
+import {EAST_PORT} from '../../game/east-port-layout.mjs';
+test('both local village gates lie outside every house footprint and enclose the residential area',()=>{
+ const min=Math.min(...EAST_PORT.plots.map(p=>p.x-p.w/2));
+ const max=Math.max(...EAST_PORT.plots.map(p=>p.x+p.w/2));
+ assert(EAST_PORT_GATE.exit.x<=min-.65,'west gate must be beyond all houses, not between buildings');
+ assert(H.exit.x>=max+.65,'harbor exit must be beyond all houses, not between buildings');
+ for(const gate of [EAST_PORT_GATE,H]){
+  const dir=gate===H?1:-1;
+  assert(W.eastPortWalkable(gate.exit.x-dir*.6,gate.exit.z));
+  assert(W.eastPortLocalFenceSegments().some(({a,b})=>Math.abs(a.x-gate.exit.x)<.03&&Math.abs(b.x-gate.exit.x)<.03),'gate must join the actual perimeter fence');
+ }
 });

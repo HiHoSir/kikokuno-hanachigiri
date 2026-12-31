@@ -18,7 +18,7 @@ try{
  await page.screenshot({path:'test-results/moon-shell-pickup.png',timeout:120000});
  for(let i=0;i<5&&await page.locator('#story:not([hidden])').count();i++){await page.locator('#story').tap();await page.waitForTimeout(200);}
  await page.locator('#story').waitFor({state:'hidden'});await page.waitForTimeout(600);await page.screenshot({path:'test-results/moon-shell-after.png',timeout:120000});
- await page.locator('#hero-status-button').tap();await page.locator('[data-field-command=items]').tap();assert.match(await plain(page.locator('[data-bond-instruments]')),/月白の貝殻.*1個/);await page.screenshot({path:'test-results/moon-shell-count.png',timeout:120000});
+ await page.locator('#hero-status-button').tap();await page.locator('[data-field-command=items]').tap();await page.locator('[data-inventory-tab=key]').tap();assert.equal(await page.locator('[data-inventory-key]').isVisible(),true);assert.match(await plain(page.locator('[data-bond-instruments]')),/月白の貝殻.*1個/);await page.screenshot({path:'test-results/moon-shell-count.png',timeout:120000});
  console.log('pickup and dedicated cumulative inventory shown'); await page.locator('[data-menu-close]').tap();
  await page.locator('[data-field-command=equipment]').tap();const equip=page.locator('[data-equipment-body]');
  await page.locator('[data-equip-slot=feet]').tap();await page.locator('[data-equip-choice=tsukumoWaraji]').tap();
