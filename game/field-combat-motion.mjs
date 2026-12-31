@@ -1,4 +1,4 @@
-import {katanaFootCenter,seaKatanaOffset} from './sea-battle-layout.mjs?v=seaBattleTrial1';
+import {katanaFootCenter,seaKatanaOffset} from './sea-battle-layout.mjs?v=seaBattle1';
 import * as T from './assets/three.mjs';
 import {readLeapTip} from './field-leap-brush.mjs?v=flowerStorm2';
 import {celActor} from './character-cel.mjs?v=contactGrade1';

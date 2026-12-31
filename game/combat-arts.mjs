@@ -1,4 +1,4 @@
-import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattleTrial1';
+import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
 // Shared technique economy and spell power, for allies and yokai.

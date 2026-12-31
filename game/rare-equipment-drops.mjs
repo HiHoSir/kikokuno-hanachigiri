@@ -1,6 +1,6 @@
 // Roll once on the victory screen, then apply exactly the displayed prize
 // when the actual battle result is settled. Unique gear remains unique.
-import {grantEquipment} from './equipment.mjs?v=forestFallen1';
+import {grantEquipment} from './equipment.mjs?v=seaBattle1';
 export const RARE_EQUIPMENT=Object.freeze({
  crab:Object.freeze({id:'shellCharm',chance:.04}),
  redCrab:Object.freeze({id:'shellCharm',chance:.04}),

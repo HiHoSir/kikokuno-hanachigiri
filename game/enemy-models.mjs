@@ -1,4 +1,4 @@
-import {SEA_ENEMY_DISPLAY} from './sea-enemies.mjs?v=seaBattleTrial1';
+import {SEA_ENEMY_DISPLAY} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_MODEL_VARIANTS,FOREST_FAUNA_DISPLAY} from './forest-enemies.mjs';
 // Ordinary battle models. All matrices are actor-local; facing is fixed at placement.
 import * as T from './assets/three.mjs';
