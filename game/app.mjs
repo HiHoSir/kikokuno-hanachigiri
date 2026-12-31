@@ -2003,7 +2003,7 @@ function frame(now){
   const elapsed=skirmish.t-state.phaseAt,attackCue=jumpBattleTiming.attack.impact;
   const offensiveArt=m==='heroCast'&&state.heroArt&&state.heroArt!=='heroCast';
   const cut=sea||offensiveArt?'wide':fieldBattleCut(m);
-  if(sea){const s=seaBattleCamera(innerSail,skirmish.event.side,cam.aspect),convert=([x,y,z])=>{const p=toContinuousWorld({x,z});return [p.x,y,p.z];};pose={eye:convert(s.eye),focus:convert(s.focus),fov:s.fov};}
+  if(sea){const s=seaBattleCamera(innerSail,skirmish.event.side,cam.aspect,skirmish.kind),convert=([x,y,z])=>{const p=toContinuousWorld({x,z});return [p.x,y,p.z];};pose={eye:convert(s.eye),focus:convert(s.focus),fov:s.fov};}
   else if(cut==='hero'){
    pose=fieldCommandShot({hero:{...hero,y:ground},foe:{x:fx,z:fz},wide:pose,aspect:cam.aspect,height,blocked,progress:elapsed/850,reduced:reduce});
   }else if(!reduce&&m==='attack'){

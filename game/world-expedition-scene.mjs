@@ -305,13 +305,17 @@ export function makeWorldBoat({furled=false}={}){
   for(const side of [-1,1])cube(g,q.x+side*.36,.16,q.z,.11,.19,.27,0x8c6240);
   cube(g,q.x,q.y-.11,q.z,.94,.11,.37,0xbc925e);
  }
- cube(g,0,.16,0,.12,3.10,.12,0x7d583c);cube(g,0,3.08,0,2.40,.11,.09,0x8e6844);
  if(furled){
-  // Physically rolled cloth at the yardarm, rather than alpha or a
-  // camera-facing omission of the mast. The deck is unchanged.
-  for(let i=0;i<10;i++){const a=i*Math.PI/5,b=(i+1)*Math.PI/5,at=(x,t)=>[x,3.07+.125*Math.cos(t),.04+.125*Math.sin(t)];quad(g,at(-1.14,a),at(1.14,a),at(1.14,b),at(-1.14,b),C(i%2?0xe9ddbf:0xf3e5c6));}
-  for(const x of [-1.03,0,1.03])cube(g,x,2.945,.04,.045,.25,.25,0x90714a);
- }else for(let i=0;i<8;i++){const a=-1.14+i*2.28/8,b=-1.14+(i+1)*2.28/8;quad(g,[a,2.98,.02],[b,2.98,.02],[b*.92,1.42,.25+Math.cos(b)*.22],[a*.92,1.42,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
+  // Small-boat rig is taken down and lashed along the middle of the boat.
+  // The sail, mast and yard remain visible, below the crew's sightline.
+  cube(g,0,.44,0,.12,.12,3.10,0x7d583c);
+  cube(g,.24,.47,0,.09,.11,2.40,0x8e6844);
+  for(let i=0;i<10;i++){const a=i*Math.PI/5,b=(i+1)*Math.PI/5,at=(z,t)=>[.24+.125*Math.sin(t),.60+.125*Math.cos(t),z];quad(g,at(-1.14,a),at(1.14,a),at(1.14,b),at(-1.14,b),C(i%2?0xe9ddbf:0xf3e5c6));}
+  for(const z of [-1.03,0,1.03])cube(g,.24,.47,z,.25,.25,.045,0x90714a);
+ }else{
+  cube(g,0,.16,0,.12,3.10,.12,0x7d583c);cube(g,0,3.08,0,2.40,.11,.09,0x8e6844);
+  for(let i=0;i<8;i++){const a=-1.14+i*2.28/8,b=-1.14+(i+1)*2.28/8;quad(g,[a,2.98,.02],[b,2.98,.02],[b*.92,1.42,.25+Math.cos(b)*.22],[a*.92,1.42,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
+ }
  // Steering tiller on the stern instead of using an undersized lake oar.
  cube(g,0,.035,-L*.49,.12,.57,.26,0x805435);cube(g,0,.52,-L*.43,.12,.12,.60,0x9e7249);
  const o=mesh(g);o.userData.vessel=vessel.id;o.userData.seatAnchors=seats;return o;

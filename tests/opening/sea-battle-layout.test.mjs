@@ -17,11 +17,14 @@ test('boat battle anchors stay on actual two-seat deck while enemy sits outside 
  }
 });
 test('portrait and landscape camera contain both crew and enemy without placing a character behind the camera',()=>{
- for(const aspect of [852/393,393/852])for(const yaw of [0,.77,2.4])for(const side of [-1,1]){
-  const boat={x:235,z:52,yaw},a=staging.seaBattleAnchors(boat,side,0),pose=staging.seaBattleCamera(boat,side,aspect);
+ for(const aspect of [852/393,393/852])for(const yaw of [0,.77,2.4])for(const side of [-1,1])for(const kind of ['flyingFish','seaJelly','tideSnake','waveOctopus']){
+  const boat={x:235,z:52,yaw},a=staging.seaBattleAnchors(boat,side,0,kind),pose=staging.seaBattleCamera(boat,side,aspect,kind);
   const cam=new T.PerspectiveCamera(pose.fov,aspect,.05,120);cam.position.fromArray(pose.eye);cam.lookAt(...pose.focus);cam.updateMatrixWorld();
-  const points=[...['hero','white'].flatMap(k=>[.12,1.55].map(h=>new T.Vector3(a[k].x,a[k].y+h,a[k].z))),...([.1,1.25].map(h=>new T.Vector3(a.enemy.x,a.enemy.y+h,a.enemy.z)))];
-  for(const p of points){const ndc=p.project(cam);assert(Math.abs(ndc.x)<.9&&ndc.y>-.68&&ndc.y<.9&&ndc.z<1,JSON.stringify({aspect,yaw,side,ndc}));}
+  const points=Object.entries(a).flatMap(([k,p])=>{const r=k==='enemy'?(kind==='waveOctopus'?.75:.56):.32,h=k==='enemy'?1.4:1.55;return [-r,r].flatMap(dx=>[-r,r].flatMap(dz=>[0,h].map(dy=>new T.Vector3(p.x+dx,p.y+dy,p.z+dz))));});
+  // The portrait command panel covers the lower 40%; the landscape panel is on the right.
+  for(const p of points){const ndc=p.project(cam);assert(ndc.x>-.94&&ndc.x<(aspect>1?.30:.94)&&ndc.y>(aspect>1?-.90:-.06)&&ndc.y<.94&&ndc.z<1,JSON.stringify({aspect,yaw,side,ndc}));}
+  const center=k=>new T.Vector3(a[k].x,a[k].y+.7,a[k].z).project(cam);
+  assert(Math.abs(center('hero').x-center('enemy').x)>.16,'enemy must not be hidden behind Hizuki');
  }
 });
 test('battle furling removes the exact cloth screen but preserves hull and both benches',async()=>{
@@ -29,6 +32,7 @@ test('battle furling removes the exact cloth screen but preserves hull and both 
  const normal=makeWorldBoat(),battle=makeWorldBoat({furled:true});
  const curtain=o=>{const p=o.geometry.attributes.position;let c=0;for(let i=0;i<p.count;i++)if(p.getY(i)>1.3&&p.getY(i)<2.9&&Math.abs(p.getX(i))>.17)c++;return c};
  assert(curtain(normal)>0);assert.equal(curtain(battle),0);
+ battle.geometry.computeBoundingBox();assert(battle.geometry.boundingBox.max.y<1.15,"furled mast is secured low, does not hide Shirotae");
  assert.deepEqual(battle.userData.seatAnchors,normal.userData.seatAnchors);
 });
 test('sea encounter is created beside a real navigable boat, never on a wharf or the land',async()=>{
