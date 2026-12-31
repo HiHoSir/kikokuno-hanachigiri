@@ -7,7 +7,7 @@ import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast
 import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=forestDungeon1';
 import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=shoreLanding1';
 import {futureIslandTerrain} from './world-island-outlines.mjs?v=woodworkVillage1';
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=woodworkVillage1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=eastPortBoundary1';
 import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
@@ -394,9 +394,10 @@ export function eastPortLocalFenceSegments(){
  if(!eastGateCache){
   const g=EAST_PORT_GATE,valid=q=>{const t=eastPortLocalTerrain(q.x,q.z);return t.kind==='land'&&t.shore>=.45&&t.y<=8.2;};
   const west=gateWingFences(g.exit,[1,0],g.halfWidth,[g.exit.z-34,71.2-g.exit.z],valid);
-  const bound={w:212.7,e:236,n:34,s:71.2};
-  const sides=landEdgeFences(bound,['east','north','south'],(a,b)=>valid(a)&&valid(b)&&!(b.x>236&&Math.abs(b.z-EHG.exit.z)<1.45),(x,z)=>eastPortGroundFloor({x,z}));
-  eastGateCache=Object.freeze([...west,...sides]);
+  const east=gateWingFences(EHG.exit,[1,0],EHG.halfWidth,[EHG.exit.z-34,71.2-EHG.exit.z],valid);
+  const bound={w:g.exit.x,e:EHG.exit.x,n:34,s:71.2};
+  const sides=landEdgeFences(bound,['north','south'],(a,b)=>valid(a)&&valid(b),(x,z)=>eastPortGroundFloor({x,z}));
+  eastGateCache=Object.freeze([...west,...east,...sides]);
  }
  return eastGateCache;
 }

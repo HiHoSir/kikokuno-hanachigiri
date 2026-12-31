@@ -19,8 +19,8 @@ const plots=Object.freeze([
  plot('east-port-home-e','民家','fisher',227.75,58.6,3,2.4,1.8,'home'),
  plot('east-port-home-f','民家','fisher',231.35,57.2,3,2.4,1.8,'plaster-home')
 ]);
-export const EAST_PORT_GATE=Object.freeze({field:EAST_PORT_FIELD_SITE.west,inside:pt(215.7,57.8),exit:pt(214.4,57.8),localBack:pt(213.1,57.8),back:pt(208.8,59.9),fieldThrough:Object.freeze([1,0]),halfWidth:1.85});
-export const EAST_PORT_HARBOR_GATE=Object.freeze({field:EAST_PORT_FIELD_SITE.east,back:pt(218.75,61.7),inside:pt(227.8,53.43922651933702),exit:pt(229.10,53.43922651933702),halfWidth:1.10});
+export const EAST_PORT_GATE=Object.freeze({field:EAST_PORT_FIELD_SITE.west,inside:pt(215.0,57.8),exit:pt(213.7,57.8),localBack:pt(212.8,57.8),back:pt(208.8,59.9),fieldThrough:Object.freeze([1,0]),halfWidth:1.85});
+export const EAST_PORT_HARBOR_GATE=Object.freeze({field:EAST_PORT_FIELD_SITE.east,back:pt(218.75,61.7),inside:pt(233.2,53.43922651933702),exit:pt(234.5,53.43922651933702),halfWidth:1.10});
 // One source for the dedicated shrine, its steps, terrace, and physical route.
 export const EAST_PORT_SHRINE=Object.freeze({
  x:223.5,z:41.6,w:2.78,d:1.95,terraceY:2.40,terraceW:3.82,terraceBack:40.12,terraceFront:44.30,
@@ -66,23 +66,23 @@ export const EAST_PORT_PEOPLE=Object.freeze([
 ].map(Object.freeze));
 const segment=(p,a,b)=>{const x=b.x-a.x,z=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)));return Math.hypot(p.x-a.x-t*x,p.z-a.z-t*z);};
 export function eastPortPathDistance(p){
- if(p.x<214.4||p.x>234||p.z<40||p.z>70)return Infinity;
+ if(p.x<212.7||p.x>236||p.z<40||p.z>70)return Infinity;
  let d=Math.max(0,Math.hypot(p.x-EAST_PORT.plaza.x,p.z-EAST_PORT.plaza.z)-2.4);
  for(const path of EAST_PORT.paths)for(let i=1;i<path.length;i++)d=Math.min(d,segment(p,path[i-1],path[i]));
  return d;
 }
 export const EAST_PORT_TREES=Object.freeze([[215.1,65.1,3.9],[215.1,54.1,3.5],[226.5,41.8,4.2],[229.9,45.5,3.4]].map(([x,z,h],i)=>Object.freeze({x,z,kind:'pine',sx:h*.86,sy:h,sz:h*.81,angle:i*1.33})));
 export const eastPortBlocks=(p,r=0)=>eastPortShrineBlocks(p,r)||EAST_PORT_TREES.some(t=>Math.hypot(t.x-p.x,t.z-p.z)<.34+r)||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<(n.child?.16:.23)+r);
-export const eastPortClearance=p=>p.x>=214.4&&((Math.abs(p.x-S.x)<3.1&&p.z>39&&p.z<46.6)||eastPortPathDistance(p)<1.5||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+1.25&&Math.abs(p.z-b.z)<b.d/2+1.25)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<.9));
+export const eastPortClearance=p=>p.x>=212.7&&((Math.abs(p.x-S.x)<3.1&&p.z>39&&p.z<46.6)||eastPortPathDistance(p)<1.5||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+1.25&&Math.abs(p.z-b.z)<b.d/2+1.25)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<.9));
 export const eastPortFieldOccupied=(p,r=0)=>fieldSettlementOccupied(EAST_PORT_FIELD_SITE,p,r);
-export const eastPortGateFence=(p,r=0)=>Math.abs(p.x-EAST_PORT_GATE.exit.x)<.13+r&&Math.abs(p.z-EAST_PORT_GATE.exit.z)>EAST_PORT_GATE.halfWidth-r&&p.z>32&&p.z<72;
+export const eastPortGateFence=(p,r=0)=>[EAST_PORT_GATE,EAST_PORT_HARBOR_GATE].some(g=>Math.abs(p.x-g.exit.x)<.13+r&&Math.abs(p.z-g.exit.z)>g.halfWidth-r&&p.z>32&&p.z<72);
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export function eastPortGrade(p,y,shore){
- if(p.x<214.4||p.x>233||p.z<44||p.z>68||shore<.6)return y;
+ if(p.x<212.7||p.x>236||p.z<44||p.z>68||shore<.6)return y;
  let weight=1-smooth((eastPortPathDistance(p)-.85)/1.75);
  for(const b of plots){const d=Math.max(Math.abs(p.x-b.x)-b.w*.5,Math.abs(p.z-b.z)-b.d*.5);weight=Math.max(weight,1-smooth((d-.30)/1.7));}
  const target=1.36+.015*(56-p.z)+.08*Math.sin((p.x-214)*.22);
- return y+(target-y)*weight*smooth((shore-.6)/.65)*smooth((p.x-214.4)/.6);
+ return y+(target-y)*weight*smooth((shore-.6)/.65)*smooth((p.x-212.7)/.6);
 }
 
 // Sculpt only the actual northern tip. The coast, sea and village ground

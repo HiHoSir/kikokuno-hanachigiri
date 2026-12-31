@@ -138,3 +138,16 @@ test('actual local ground at the former eastern coast matches the new floor; no 
  assert.equal(scene.getObjectByName('windfield-pier'),undefined);
  assert.equal(scene.getObjectByName('windfield-moored-boat'),undefined);
 });
+
+import {EAST_PORT} from '../../game/east-port-layout.mjs';
+test('both local village gates lie outside every house footprint and enclose the residential area',()=>{
+ const min=Math.min(...EAST_PORT.plots.map(p=>p.x-p.w/2));
+ const max=Math.max(...EAST_PORT.plots.map(p=>p.x+p.w/2));
+ assert(EAST_PORT_GATE.exit.x<=min-.65,'west gate must be beyond all houses, not between buildings');
+ assert(H.exit.x>=max+.65,'harbor exit must be beyond all houses, not between buildings');
+ for(const gate of [EAST_PORT_GATE,H]){
+  const dir=gate===H?1:-1;
+  assert(W.eastPortWalkable(gate.exit.x-dir*.6,gate.exit.z));
+  assert(W.eastPortLocalFenceSegments().some(({a,b})=>Math.abs(a.x-gate.exit.x)<.03&&Math.abs(b.x-gate.exit.x)<.03),'gate must join the actual perimeter fence');
+ }
+});
