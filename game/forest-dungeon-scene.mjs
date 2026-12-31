@@ -6,7 +6,7 @@ import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props
 import {celMaterial} from './toon.mjs';
 import {forestFloorWeights,forestGroundMaps,forestFloorDetails} from './forest-floor-style.mjs?v=forestFloor1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestFloor1';
-import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=forestFloor1';
+import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=bambooAspect1';
 import {bambooTreeReplacements,woodlandUndergrowth,FOREST_BAMBOO_POCKETS,FOREST_DUNGEON_BRUSH,FOREST_DUNGEON_SASA,FOREST_SANCTUM_BRUSH} from './forest-understory-layout.mjs?v=woodlandLandmarks1';
 import {makeGroundedFallenTrunk,fallenTrunkConfig} from './grounded-long-prop.mjs?v=forestFallen1';
 import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=forestSpriteTrial2';
