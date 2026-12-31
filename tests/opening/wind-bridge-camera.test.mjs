@@ -54,3 +54,16 @@ test('holding right from the west village traverses the deck with bridge camera 
  }
  assert.equal(west?.map,'bridge-village');
 });
+
+test('the completed landing stride stays in the horizon rig during the outgoing fade',()=>{
+ const e=WIND_BRIDGE.extend;
+ for(const overshoot of [.01,.131,.38,.50])for(const side of [-1.05,0,1.05]){
+  for(const s of [-e-overshoot,L+e+overshoot]){
+   const p=toContinuousWorld(pos(s,side));
+   assert.equal(bridgeCameraWeight(p,'world'),1);
+   assert.ok(Math.abs(roadsideInputYaw(p,'world')-BRIDGE_VIEW_YAW)<1e-8);
+  }
+ }
+ // Exact sampled WebKit render frame, after the east contact line was crossed.
+ assert.equal(bridgeCameraWeight({x:123.43,z:-114.49},'world'),1);
+});

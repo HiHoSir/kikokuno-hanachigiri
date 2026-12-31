@@ -72,7 +72,7 @@ export function roadsideCameraWeight(hero,zone='world'){
 }
 // Expressly approved bridge-only exception: the camera looks toward the
 // open ocean, +/- 90 degrees from the existing physical deck axis. Approaching
-// either end blends only beyond the walkable deck. Every step on the bridge
+// either end blends only beyond the landing stride of the walkable deck. Every step on the bridge
 // retains the horizon shot and its matching movement axes until the actual
 // village contact line; the previous blend began before the gate, turning
 // a held right input into diagonal movement on the last planks.
@@ -83,7 +83,11 @@ export function bridgeCameraWeight(hero,zone='world'){
  if(zone!=='world'&&zone!=='windfield')return 0;
  const offset=zone==='world'?WEST_REGION_OFFSET:{x:0,z:0};
  const {along,side}=bridgeCoordinates({x:hero.x+offset.x,z:hero.z+offset.z});
- const e=WIND_BRIDGE.extend,blend=3.6;
+ // The crossing is detected after the completed movement step, and the
+ // old scene is rendered during the outgoing fade. Keep the landing stride
+ // (normal maximum .133 s × 2.8 m/s, plus equipment speed bonus) in the
+ // horizon rig as well, rather than switching the camera for that frame.
+ const e=WIND_BRIDGE.extend+.6,blend=3.6;
  return smoothStep((along+e+blend)/blend)*smoothStep((bridgeLength+e+blend-along)/blend)*(1-smoothStep((Math.abs(side)-WIND_BRIDGE.width)/1.8));
 }
 export const roadsideInputYaw=(hero,zone='world')=>mix(mix(OVERLAND_YAW,initialYaw,roadsideCameraWeight(hero,zone)),BRIDGE_VIEW_YAW,bridgeCameraWeight(hero,zone));
