@@ -1,8 +1,9 @@
+import {isGoodsRoomInstance} from './room-service-kind.mjs?v=npcContext1';
 // The chain tea house uses the same approved fixture footprints and shared
 // interior material families everywhere. Actual turned pottery has an inner
 // wall, rim and well; charcoal and skewers are on a real recessed grill.
 // Geometry parameters are local metres. Only static batched pieces are added.
-export const teaHouseRoom=(plan,instanceId)=>plan?.id==='tea'&&!String(instanceId??'').includes('tool-shop')&&instanceId!=='east-port-shop';
+export const teaHouseRoom=(plan,instanceId)=>plan?.id==='tea'&&!isGoodsRoomInstance(instanceId);
 const cupProfile=[[0,0],[.66,0],[.71,.075],[.89,.39],[1,.91],[.98,1],[.85,.99],[.84,.88],[.64,.18],[0,.17]];
 const plateProfile=[[0,0],[.56,0],[.78,.12],[.96,.57],[1,.87],[.98,1],[.84,.97],[.72,.55],[.48,.29],[0,.29]];
 const jarProfile=[[0,0],[.66,0],[.86,.13],[1,.37],[.97,.66],[.78,.83],[.57,.90],[.57,.97],[.66,1],[.49,1],[.46,.84],[.38,.16],[0,.14]];

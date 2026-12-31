@@ -1,3 +1,4 @@
+import {isGoodsRoomInstance} from './room-service-kind.mjs?v=npcContext1';
 // Conversation state is read from the same saved campaign flags as the world.
 // Room plans and geometry can be shared, but neither people nor story state is.
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
@@ -44,11 +45,11 @@ export function windRoadDialogue(id,progress={}){
 }
 // An actual exterior building determines the service name, even when it
 // shares a chain uniform or the interior template of another village.
-const goods=new Set(['bridge-tool-shop','east-port-shop','woodwork-goods']);
+
 export function roomServiceIdentity(zone,instanceId,template){
  const plot=roomPlotFor(zone,instanceId);
  if(!plot||roomTemplateFor(zone,instanceId)!==template||!['inn','tea','gear'].includes(template))return null;
- const kind=template==='inn'?'inn':template==='gear'?'gear':goods.has(instanceId)?'goods':'tea';
+ const kind=template==='inn'?'inn':template==='gear'?'gear':isGoodsRoomInstance(instanceId)?'goods':'tea';
  const role=kind==='inn'?'仲居':kind==='gear'?'店主':'店員';
  const region={'lake':'湖畔','earth':'土鈴','bridge-village':'橋守・西','east-port':'橋守・東','woodwork-village':'雫森'}[zone];
  const label=plot.title==='鉄灯の兵具屋'?plot.title+'・'+region+'店':plot.title==='道具屋'&&zone==='bridge-village'?'橋守の道具屋・西':plot.title==='道具屋'&&zone==='east-port'?'橋守の道具屋・東':plot.title.includes(region?.split('・')[0]??'')?plot.title:region+'の'+plot.title;

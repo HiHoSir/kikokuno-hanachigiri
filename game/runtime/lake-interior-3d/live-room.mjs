@@ -1,3 +1,4 @@
+import {isGoodsRoomInstance} from '../../room-service-kind.mjs?v=npcContext1';
 import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
 import {bindClassicShop} from '../../shop-menu.mjs?v=forestDungeon1';
 import {itemDescription} from '../../inventory.mjs?v=gearExplore1';
@@ -59,7 +60,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   if(!state){confirm.disabled=true;return;}
   stats.textContent=`所持金 ${state.money}両　${PARAMETER_NAMES.hp} ${state.hp}/${state.maxHp}　${PARAMETER_NAMES.mp} ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
-   title.textContent=bridge.serviceIdentity?.name??(['bridge-tool-shop','east-port-shop','woodwork-goods'].includes(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘');
+   title.textContent=bridge.serviceIdentity?.name??(isGoodsRoomInstance(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘');
    details.textContent=`${state.itemName}　${state.price}両（最大体力の${state.itemRecovery}%回復、ふくろ ${state.items}）`;
    confirm.textContent='買う';
    confirm.disabled=state.money<state.price||state.items>=state.maxItems;
@@ -109,7 +110,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
  return ()=>{
   if(dialog.open)return;
   beforeOpen();
-  result.textContent=room==='tea'?(['bridge-tool-shop','east-port-shop','woodwork-goods'].includes(bridge.instanceId)?'いらっしゃい。旅の道具はいかがですか？':'いらっしゃいませ。お茶とお団子はいかがですか？'):'いらっしゃいませ。お泊まりですか？';
+  result.textContent=room==='tea'?(isGoodsRoomInstance(bridge.instanceId)?'いらっしゃい。旅の道具はいかがですか？':'いらっしゃいませ。お茶とお団子はいかがですか？'):'いらっしゃいませ。お泊まりですか？';
   refresh();dialog.showModal();
  };
 }

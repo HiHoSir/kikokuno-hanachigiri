@@ -1,4 +1,5 @@
-import {renderTeaHouseProp} from './tea-house-props.mjs?v=lakeInteriorFix1';
+import {isGoodsRoomInstance} from './room-service-kind.mjs?v=npcContext1';
+import {renderTeaHouseProp} from './tea-house-props.mjs?v=npcContext1';
 // Reusable furniture-scale still lifes. Dimensions are world metres, not
 // fractions of rack width: fixtures are collision envelopes, not object scales.
 // Only static primitives and the room's shared material families are used.
@@ -23,7 +24,7 @@ const profiles={
 export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval,lathe,curve,surface,zone='lake',instanceId}){
  if(renderTeaHouseProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval,lathe,curve,surface,zone,instanceId}))return true;
  const profile=interiorPropProfile(zone,instanceId),p=profiles[profile];
- const isTool=String(instanceId).includes('tool-shop')||instanceId==='east-port-shop'||instanceId==='woodwork-goods';
+ const isTool=isGoodsRoomInstance(instanceId);
  const m=(kind,color)=>surface(kind,color);
  const wood=m('wood',p.wood),dark=m('wood',0x594535),edge=m('wood',0xb3946a);
  const rope=m('fabric',p.rope),fabric=m('fabric',p.cloth),metal=m('metal',0x6e716d);

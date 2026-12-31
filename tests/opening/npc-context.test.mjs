@@ -92,6 +92,7 @@ test('returning to Sawane no longer repeats the opening hint after the lake is r
 });
 test('general goods stores do not inherit a tea-shop cook or cooking fixtures',async()=>{
  const {roomStaffEntries,roomMerchandiseProps}=await import('../../game/runtime/lake-interior-3d/staff-identity.mjs');
+ const {teaHouseRoom,renderTeaHouseProp}=await import('../../game/tea-house-props.mjs');
  const {makePlans}=await import('../../game/runtime/lake-interior-3d/plans.mjs');
  const {readFileSync}=await import('node:fs');
  const homes=JSON.parse(readFileSync(new URL('../../game/runtime/home-study/plans.json',import.meta.url)));
@@ -99,6 +100,8 @@ test('general goods stores do not inherit a tea-shop cook or cooking fixtures',a
  assert.equal(roomStaffEntries(tea,'lake','tea').length,2);
  for(const [zone,room] of [['bridge-village','bridge-tool-shop'],['east-port','east-port-shop'],['woodwork-village','woodwork-goods']]){
   assert.equal(roomStaffEntries(tea,zone,room).length,1);
+  assert.equal(teaHouseRoom(tea,room),false,room+' must not draw tea signage or snacks');
+  assert.equal(renderTeaHouseProp({type:'counter',plan:tea,instanceId:room}),false);
   const props=roomMerchandiseProps(tea,zone,room);
   assert.ok(!props.some(p=>['grill','pot','stove','tea-table'].includes(p[0])));
   assert.deepEqual(props.map(p=>p.slice(1)),tea.props.map(p=>p.slice(1)));
