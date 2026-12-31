@@ -1,5 +1,5 @@
-import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaTrial1';
-import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=npcContext1';
+import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaTrial2';
+import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=forestMiasmaTrial2';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=bambooAspect1';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {forestLocalStory,forestEncounterSafe,forestEncounterSite} from './forest-dungeon-story.mjs?v=forestFallen1';
@@ -106,7 +106,7 @@ import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches,bambooFlaskRecovery} from './party-exploration-menu.mjs?v=forestFallen1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=earthCompact1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=forestMiasmaTrial2';
 import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=forestFallen1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=woodworkVillage1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=earthCompact1';

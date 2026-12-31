@@ -1,6 +1,7 @@
 // The two observations can be discovered in either direction; no duplicate flags.
 import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTerrain,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyRegions1';
+export const FOREST_CONTRACT_FLAG='forest-contract';
 export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen']);
 export const FOREST_LOCAL_MARKERS=Object.freeze([
  {id:'forest-dense-observe',zone:'forest-dungeon',...P.dense,r:1.65},

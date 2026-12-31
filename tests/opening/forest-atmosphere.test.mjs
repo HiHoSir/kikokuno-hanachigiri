@@ -32,3 +32,20 @@ test('cleansing restores original fog, disables the one non-shadow haze batch an
  fx.setHandled([],true);fx.update(.1,1,FOREST_LOCAL_POINTS.dense,false);assert.ok(fx.mesh.visible);assert.ok(scene.fog.far<original.far);
  fx.setHandled(done,true);fx.update(.1,2,FOREST_LOCAL_POINTS.dense,false);assert.equal(fx.mesh.visible,false);assert.equal(scene.fog.color.getHex(),original.color.getHex());assert.equal(scene.fog.near,original.near);assert.equal(scene.fog.far,original.far);
 });
+
+test('local curse shades the actual nearby forest surfaces and sky without modifying shared source materials',()=>{
+ const scene=new T.Scene();scene.fog=new T.Fog(0xb7c8ab,21,65);
+ const shared=new T.MeshBasicMaterial({color:0xffffff}),ground=new T.Mesh(new T.PlaneGeometry(),shared);ground.userData.surface=true;scene.add(ground);
+ const fx=mountForestAtmosphere(scene,'forest-sanctum',()=>2);assert.notEqual(ground.material,shared);
+ const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>'};ground.material.onBeforeCompile(shader);
+ assert.match(shader.fragmentShader,/forestSurfaceShade/);assert.equal(shader.uniforms.forestSurfaceShade.value,0);
+ fx.setHandled([],true);fx.update(.1,1,FOREST_LOCAL_POINTS.contract,false);assert.ok(shader.uniforms.forestSurfaceShade.value>=.65);
+ fx.setHandled(done,true);fx.update(.1,2,FOREST_LOCAL_POINTS.contract,false);assert.equal(shader.uniforms.forestSurfaceShade.value,0);
+ assert.equal(shared.color.getHex(),0xffffff);
+});
+
+test('the chapter contract can be stored and restored through the actual save slots',async()=>{
+ const {checkpoint}=await import('../../tools/party-qa-fixtures.mjs');const {writeSuspend,loadSuspend}=await import('../../game/suspend.mjs');
+ const save=checkpoint('forest-sanctum',FOREST_LOCAL_POINTS.contract,2),bytes={};save.windFlags=31;save.innerVesselDock='forest';save.handled.push('wind-tengu','woodwork-intro','forest-dense-seen','forest-gap-seen','forest-contract');
+ const storage={getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v};assert.equal(writeSuspend(storage,save),true);assert.ok(loadSuspend(storage).handled.includes('forest-contract'));
+});

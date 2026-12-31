@@ -4,7 +4,8 @@ import {isGoodsRoomInstance} from './room-service-kind.mjs?v=npcContext1';
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
 import {WIND_ROAD_DIALOGUES} from './wind-field-text.mjs?v=woodworkVillage1';
 import {roomPlotFor,roomTemplateFor} from './room-entrances.mjs?v=woodworkVillage1';
-export const FOREST_CONTRACT_FLAG='forest-contract';
+import {FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=forestMiasmaTrial2';
+export {FOREST_CONTRACT_FLAG};
 export function npcStoryContext(state={}){
  const handled=Array.isArray(state.handled)?state.handled:[];
  return Object.freeze({mizuchiResolved:Boolean(state.mizuchiResolved),lakeCrossed:Boolean(state.lakeCrossed),earthResolved:Boolean(state.earthResolved),windFlags:Number(state.windFlags)||0,forestRestored:handled.includes(FOREST_CONTRACT_FLAG),warajiRestored:handled.includes('rare-waraji-spirit')});
