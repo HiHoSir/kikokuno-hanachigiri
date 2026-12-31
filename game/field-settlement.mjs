@@ -56,12 +56,11 @@ const D=Math.hypot(.87,.48),earthFrame=Object.freeze({x:45,z:-3.2,u:.87/D,v:-.48
 const fromFrame=(f,x,z)=>f?pt(f.x-f.v*x+f.u*z,f.z+f.u*x+f.v*z):pt(x,z);
 const earthProp=(x,z,p)=>Object.freeze({...fromFrame(earthFrame,x,z),...p});
 export const EARTH_FIELD_SITE=Object.freeze({
- id:'earth',frame:earthFrame,bounds:Object.freeze({minX:-1.0,maxX:3.65,minZ:0,maxZ:13.0}),
- // One continuous village including its narrow clay-road extension. The
- // west-side field road remains outside this stepped outline.
- parts:Object.freeze([{minX:-1.0,maxX:3.65,minZ:0,maxZ:4.7},{minX:.55,maxX:3.65,minZ:4.7,maxZ:13.0}].map(Object.freeze)),
- outline:Object.freeze([[-1,0],[3.65,0],[3.65,13],[.55,13],[.55,4.7],[-1,4.7]].map(Object.freeze)),
- south:Object.freeze({...fromFrame(earthFrame,2.1,13),edge:'south',halfWidth:1.0}),
+ id:'earth',frame:earthFrame,bounds:Object.freeze({minX:-1.0,maxX:4.45,minZ:0,maxZ:5.4}),
+ // Compact pottery hamlet; the fissure and road are outside the settlement,
+ // not an artificially fenced corridor. Both exits share the same boundary.
+ previousBounds:Object.freeze({minX:-1.0,maxX:3.65,minZ:0,maxZ:4.7}),
+ south:Object.freeze({...fromFrame(earthFrame,2.1,5.4),edge:'south',halfWidth:1.0}),
  north:gate(earthFrame.x,earthFrame.z,'north',1.0),
  feature:Object.freeze({x:49.6,z:-1.95,style:'earth',scale:.75}),
  houses:Object.freeze([

@@ -1,6 +1,6 @@
 import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=forestDungeon1';
 import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=compactVillage2';
-import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=eastPortBoundary1';
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=earthCompact1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=walkAssist1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
@@ -12,7 +12,7 @@ import {roomTemplateFor} from './room-entrances.mjs?v=woodworkVillage1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {placeShopSigns} from './shop-signs.mjs?v=forestDungeon1';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
-import {windFloor,windTerrain,eastPortFloor,eastPortLocalTerrain} from './wind-field-model.mjs?v=eastPortCoast1';
+import {windFloor,windTerrain,eastPortFloor,eastPortLocalTerrain} from './wind-field-model.mjs?v=earthCompact1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';

@@ -108,3 +108,23 @@ test('miniature houses sit on local terrain benches instead of towering foundati
   assert.ok(Math.max(...ys)-Math.min(...ys)<.60,site.id+' foundation at '+q.x+','+q.z);
  }
 });
+
+test('pottery field village is a compact settlement, not a fenced road to the fissure',()=>{
+ const s=EARTH_FIELD_SITE,b=s.bounds,f=s.frame,w=b.maxX-b.minX,d=b.maxZ-b.minZ;
+ assert(Math.max(w/d,d/w)<1.5,'the settlement must not be a narrow long corridor');
+ assert(w*d<34,'the settlement is represented at the same scale as the other field villages');
+ const oldRoad={x:f.x-f.v*2.1+f.u*10,z:f.z+f.u*2.1+f.v*10};
+ assert(!fieldSettlementContains(s,oldRoad),'the old long extension is released to real field exploration');
+ assert(O.overlandWalkable(oldRoad.x,oldRoad.z,.16,false,true));
+ // Local village dimensions and progression remain independent. Both field
+ // gates are actual contact lines, and the rear is unlocked only by repair.
+ assert(!walkingRoutes('world',{...progress,earthResolved:false}).some(r=>r.id==='earth-north-enter'));
+ const route=walkingRoutes('world',progress).find(r=>r.id==='earth-north-enter');
+ for(const side of [-.65,0,.65]){
+  const [u,v]=route.through,p={x:route.at.x-u*.55-v*side,z:route.at.z-v*.55+u*side},before={...p};
+  W.walkContinuous(p,u,v,.82,null,true,true,true);
+  assert.equal(walkingTransition('world',before,p,progress)?.id,'earth-north-enter',JSON.stringify(p));
+ }
+ assert(O.overlandWalkable(E.EARTH_WORLD_NORTH_RETURN.x,E.EARTH_WORLD_NORTH_RETURN.z,.16,false,true));
+ assert(!O.overlandWalkable(56.7,-10.2,.16,false,false),'fissure still blocks eastward travel before the flower vow');
+});

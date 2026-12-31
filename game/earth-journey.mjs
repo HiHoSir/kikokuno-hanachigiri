@@ -1,5 +1,5 @@
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
-import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=woodworkVillage1';
+import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=earthCompact1';
 import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';

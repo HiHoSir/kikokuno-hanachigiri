@@ -1,6 +1,6 @@
 import {roomServiceIdentity} from './npc-narrative.mjs?v=npcContext1';
 import {launchMode} from './release-mode.mjs?v=actorShadowTrial1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=forestDungeon1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=earthCompact1';
 import {installFurigana} from './furigana.mjs?v=npcContext1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
