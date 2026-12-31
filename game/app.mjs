@@ -1,3 +1,4 @@
+import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=npcContext1';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=forestFallen1';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {forestLocalStory,forestEncounterSafe,forestEncounterSite} from './forest-dungeon-story.mjs?v=forestFallen1';
@@ -31,10 +32,10 @@ import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow,localShadowProfile} from './local-directional-shadow.mjs?v=actorShadowTrial1';
 import {createActorDirectionalShadow,actorShadowVertexGLSL,actorShadowVertexAssignGLSL,actorShadowFragmentGLSL} from './actor-directional-shadow.mjs?v=actorShadowTrial1';
 import {createPerformanceHUD} from './performance-hud.mjs?v=actorShadowTrial1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=forestFloor1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=npcContext1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=forestDungeon1';
 import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=forestFallen1';
-import {WIND_INSPECT_PAGES,WIND_ROAD_DIALOGUES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=woodworkVillage1';
+import {WIND_INSPECT_PAGES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=woodworkVillage1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
@@ -61,9 +62,9 @@ import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=woodworkVillage1';
 import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=woodworkVillage1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=woodworkVillage1';
 import {loadClayTextures} from './clay-scenery.mjs?v=bambooFlask1';
-import {buildEarthScene} from './earth-scene.mjs?v=forestFloor1';
+import {buildEarthScene} from './earth-scene.mjs?v=npcContext1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=forestDungeon1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=npcContext1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=bambooFlask1';
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=forestFloor1';
@@ -85,7 +86,7 @@ import {fieldRecovery} from './field-recovery.mjs?v=enemyRegions1';
 import {bindExplorationMenu,renderMenuParty} from './exploration-menu.mjs?v=parameterLabels2';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=enemyRegions1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=woodworkVillage1';
-import {createLakeRooms} from './lake-rooms.mjs?v=forestDungeon1';
+import {createLakeRooms} from './lake-rooms.mjs?v=npcContext1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=enemyRegions1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=forestDungeon1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=forestFallen1';
@@ -940,7 +941,9 @@ function applyShopResult(next){
  if(next.changed){money=next.money;combatVitals=next.vitals;equipment=next.equipment;}
  return {changed:next.changed,notice:next.notice};
 }
+const npcNarrative=()=>({...windProgress(),handled:[...handled]});
 const lakeRooms=createLakeRooms(game,{
+ readNarrative:npcNarrative,
  onVisitInn:(zone,id)=>{const inn=innIdentity(zone,id);if(inn)lastInn=inn;},
  readParty:()=>activeFieldParty().map(member=>member.id),
  readRunMultiplier:fast=>equipmentRunMultiplier(equipment,fast),
@@ -978,7 +981,7 @@ const lakeRooms=createLakeRooms(game,{
    applyPartyPatches(patches);
    return {stayed:false,notice:'宿の人が賄いを分けてくれた。体力と技が半分まで回復した。'};
   }
-  const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart),lakeRooms.active===EAST_PORT_INN?'橋守の宿・東':lakeRooms.active===BRIDGE_INN?'橋守の宿':zone==='earth'?'土鈴の宿':'湖畔の宿');
+  const rested=restAtLakeInn(money,combatVitals,heroGrowth(heart),innCheckpoint(innIdentity(zone,lakeRooms.active))?.name??'宿');
   money=rested.money;combatVitals=rested.vitals;
   let saveNotice='';
   if(rested.stayed){
@@ -1053,7 +1056,7 @@ function refreshFieldMenu(){
  const allowed=!roomMenu&&canRecordAt(zone);
  recordButton.disabled=!allowed;
  suspendButton.disabled=false;
- $('record-help').textContent=['inn',BRIDGE_INN,EAST_PORT_INN].includes(roomMenu?.interior.id)?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
+ $('record-help').textContent=Boolean(innIdentity(zone,roomMenu?.interior.id))?'記録するには、宿屋の受付に話しかけてください。':allowed?'旅を記録します。記録のあともそのまま遊べます。':'記録できるのは、広域フィールドと各村の宿屋です。';
  setRubyText(statusPanel.querySelector('[data-stat=money]'),money+' 両');
  const keyList=statusPanel.querySelector('[data-bond-instruments]');
  const keys=bondInstruments({mizuchiResolved,earthResolved,windFlags:windStoryFlags});
@@ -1422,6 +1425,7 @@ function action(){
   const patches=innReliefPatches(0,activeFieldParty(),equipment);
   if(Object.keys(patches).length){applyPartyPatches(patches);dialog(s.id==='host'?'おばあさん':'おじいさん',['お腹も空いたじゃろう。これを食べていきなさい。','体力と技が半分まで回復した。']);return;}
  }
+ if(zone==='valley'&&openingStory&&gateStory==='helped'){const lines=sawaneReturnDialogue(s?.id,npcNarrative());if(lines){dialog(s.id==='farmer'?'おじいさん':'おばあさん',lines);return;}}
  const tea=openingStory&&gateStory==='helped'&&teaBeat(s?.id,teaState);
  if(tea){
   if(s.id==='tea'){void startTea(tea);return;}
@@ -1441,10 +1445,10 @@ function action(){
  if(zone==='bridge-village'&&s?.id==='bridge-cloth-woman'&&windChapterStage(windProgress())==='hear-clue'){
   dialogue(windCluePages,()=>{windStoryFlags=advanceWindChapter(windProgress(),'hear-clue').flags;},true);return;
  }
- if(zone==='bridge-village'&&s?.id==='wind-traveler'){dialogue(WIND_ROAD_DIALOGUES[s.id],()=>{handled=[...new Set([...handled,FOREST_WARAJI.rumor])];},true);return;}
+ if(zone==='bridge-village'&&s?.id==='wind-traveler'){dialogue(windRoadDialogue(s.id,npcNarrative()),()=>{handled=[...new Set([...handled,FOREST_WARAJI.rumor])];},true);return;}
  if(forestLocalZone(zone)&&s){const beat=forestLocalStory(s.id,handled);if(beat){dialogue(beat.pages,()=>{if(beat.flag&&!handled.includes(beat.flag))handled=[...handled,beat.flag];},true);return;}}
- if(zone==='woodwork-village'&&s?.id==='woodwork-forester'){if(handled.includes('woodwork-intro'))dialog('木こり',['森へ行くなら気をつけるんじゃよ。']);else dialogue(WIND_ROAD_DIALOGUES[s.id],()=>{handled=[...new Set([...handled,'woodwork-intro'])];},true);return;}
- if((zone==='windfield'||zone==='world'||zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village')&&s&&WIND_ROAD_DIALOGUES[s.id]){dialogue(WIND_ROAD_DIALOGUES[s.id]);return;}
+ if(zone==='woodwork-village'&&s?.id==='woodwork-forester'){if(handled.includes(FOREST_CONTRACT_FLAG))dialogue(windRoadDialogue(s.id,npcNarrative()));else if(handled.includes('woodwork-intro'))dialog('木こり',['森へ行くなら気をつけるんじゃよ。']);else dialogue(windRoadDialogue(s.id,npcNarrative()),()=>{handled=[...new Set([...handled,'woodwork-intro'])];},true);return;}
+ if((zone==='windfield'||zone==='world'||zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village')&&s){const pages=windRoadDialogue(s.id,npcNarrative());if(pages){dialogue(pages);return;}}
  if((zone==='windfield'||zone==='world'||zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village')&&s&&WIND_INSPECT_PAGES[s.id]){dialog('緋月',WIND_INSPECT_PAGES[s.id]);return;}
  if(s?.hiddenLoot){dialog('緋月',[obtainLoot(s.id)]);return;}
  if(s?.id==='garden-crop'){dialog('緋月',s.lines);return;}

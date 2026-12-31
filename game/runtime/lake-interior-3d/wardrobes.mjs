@@ -3,6 +3,15 @@ import {HAIR_MASKS} from './hair-masks.mjs?v=lakeUniqueCast1';
 import {addTravellerKit} from './traveller-kit.mjs?v=lakeUniqueCast1';
 // Resident wardrobes: dye existing garment colors, preserving painted features and skin.
 export const WARDROBES=Object.freeze({
+ 'earth-potter':{asset:'fisher-indigo',shirt:[111,109,82],dye:[145,110,78],pants:[108,85,63],trousers:[80,77,70],hair:[98,86,70]},
+ 'earth-clay-worker':{asset:'dyer-rust',shirt:[150,88,72],dye:[139,109,80],pants:[63,44,35],trousers:[89,76,65],hair:[52,43,37]},
+ 'earth-potter-child':{asset:'shore-boy',shirt:[57,108,112],dye:[170,123,71],pants:[54,43,37],trousers:[82,92,68],hair:[77,59,44]},
+ 'wind-traveler':{asset:'fisher-indigo',shirt:[72,87,121],dye:[90,111,82],pants:[98,86,76],trousers:[104,85,65],hair:[96,94,87],travellerKit:true},
+ 'wind-bridge-keeper':{asset:'fisher-indigo',shirt:[111,109,82],dye:[82,102,131],pants:[108,85,63],trousers:[95,76,62],hair:[76,70,62]},
+ 'east-port-villager':{asset:'fisher-indigo',shirt:[111,109,82],dye:[97,122,110],pants:[108,85,63],trousers:[99,83,74],hair:[117,111,99]},
+ 'earth-tea-guest':{asset:'dyer-rust',shirt:[150,88,72],dye:[126,91,71],pants:[63,44,35],trousers:[98,103,119],hair:[93,84,69]},
+ 'earth-inn-guest':{asset:'fisher-indigo',shirt:[72,87,121],dye:[87,128,99],pants:[98,86,76],trousers:[124,103,83],hair:[82,76,62]},
+ 'wind-indoor-guest':{asset:'dyer-rust',shirt:[150,88,72],dye:[111,114,137],pants:[63,44,35],trousers:[89,80,59],hair:[66,51,47]},
  'woodwork-home-daughter':{asset:'errand-girl',shirt:[196,142,82],dye:[113,147,85],pants:[68,57,48],trousers:[79,83,70],hair:[68,56,39]},
  'woodwork-home-woman':{asset:'dyer-rust',shirt:[150,88,72],dye:[118,98,134],pants:[63,44,35],trousers:[80,72,84],hair:[87,77,62]},
  'woodwork-goods-customer':{asset:'dyer-rust',shirt:[150,88,72],dye:[153,118,75],pants:[63,44,35],trousers:[88,74,62],hair:[59,50,35]},
@@ -39,8 +48,12 @@ export const WARDROBES=Object.freeze({
  'weaver':{asset:'dyer-rust',shirt:[150,88,72],dye:[82,99,139],pants:[63,44,35],trousers:[73,70,78],hair:[121,119,112]},
  'fisher-son':{asset:'shore-boy',shirt:[57,108,112],dye:[158,117,66],pants:[54,43,37],trousers:[83,85,77],hair:[85,59,39]},
  'tea-guest':{asset:'dyer-rust',shirt:[150,88,72],dye:[160,123,66],pants:[63,44,35],trousers:[78,67,96],hair:[34,36,37]},
- 'inn-traveller':{asset:'fisher-indigo',shirt:[72,87,121],dye:[135,75,71],pants:[98,86,76],trousers:[130,112,81],hair:[74,51,35]}
+ 'inn-traveller':{asset:'fisher-indigo',travellerKit:true,shirt:[72,87,121],dye:[135,75,71],pants:[98,86,76],trousers:[130,112,81],hair:[74,51,35]}
 });
+// Only the lake inn and Earth story traveller are deliberately the same
+// character. All other reused rigs receive a distinct authored wardrobe.
+const outdoorOverrides=Object.freeze({potter:'earth-potter','clay-worker':'earth-clay-worker','potter-child':'earth-potter-child','wind-traveler':'wind-traveler','wind-bridge-keeper':'wind-bridge-keeper','east-port-villager':'east-port-villager'});
+export function outdoorWardrobeId(person){return outdoorOverrides[person.id]??person.wardrobe??person.id;}
 export function hairMaskFor(asset,count){
  const entry=HAIR_MASKS[asset];
  if(!entry||entry.vertices!==count)throw new Error('Hair mask must match the adopted vertex order: '+asset);
@@ -71,7 +84,7 @@ export function fitWardrobe(actor,geometry,id){
     float hair=smoothstep(.08,.65,hairCoverage)*max(1.-smoothstep(.40,.58,grey),smoothstep(.932,.950,h));
     vec3 hairTone=clamp(${vec(style.hair)}*(.62+min(grey,.32)*2.45),0.,1.);
     changed=mix(changed,hairTone,hair);
-    ${id==='inn-traveller'?`
+    ${style.travellerKit?`
     // Cloth gaiters leave the sandal and knee free, with overlap at the calf.
     float wraps=smoothstep(.049,.068,h)*(1.-smoothstep(.234,.25,h));
     float band=sin(h*240.)*.037;
@@ -80,6 +93,6 @@ export function fitWardrobe(actor,geometry,id){
     baseTone=pow(clamp(changed,0.,1.),vec3(2.2));
     float faceLight=`);
  m.needsUpdate=true;
- if(id==='inn-traveller')addTravellerKit(actor,geometry);
+ if(style.travellerKit)addTravellerKit(actor,geometry);
  return actor;
 }

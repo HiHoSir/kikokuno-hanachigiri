@@ -1,3 +1,4 @@
+import {roomResidentLine} from '../../npc-narrative.mjs?v=npcContext1';
 import {bindPortraitSwipe} from '../../portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
@@ -8,14 +9,14 @@ import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=lak
 import {buildLakeside} from '../../lakeside-scene.mjs?v=forestDungeon1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=woodworkVillage1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=forestDungeon1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=npcContext1';
 import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=cameraClear1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=forestDungeon1';
 import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=forestDungeon1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=forestDungeon1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=woodworkVillage1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=npcContext1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=npcContext1';
 import {mountInteriorParty} from './party.mjs?v=woodworkVillage1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=forestDungeon1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=npcContext1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -126,7 +127,7 @@ async function boot(){
     if(bed&&plans.inn.clear(bed[1],bed[2]))p={x:bed[1],z:bed[2]};
     phase=0;snap=true;heading=Math.PI;rooms.get(current)?.party.reset(p,heading);
     closeService();
-    openSpeech('宿の仲居','おはようございます。よくお休みになれましたか？');
+    openSpeech(live?.bridge.serviceIdentity?.name??'宿の仲居','おはようございます。よくお休みになれましたか？');
    });
   }finally{morning=false;}
  }
@@ -136,7 +137,7 @@ async function boot(){
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
   if(t.lootId&&live?.bridge.inspectLoot){openSpeech('緋月',live.bridge.inspectLoot(t.lootId));return;}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。',兵具の受付:'旅の装備は揃えておくといいぞ。',胴の見本:'藍緒で綴じた胴が並んでいる。',刀の見本:'鞘に納めた太刀が並んでいる。',籠手の見本:'革を重ねた籠手が置かれている。'};
-  openSpeech(t.resident?t.title:'緋月',t.resident?t.resident.line:notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'暮らしの道具が置かれている。'):'試作の間取りを3Dで再現した一角。')),t);
+  openSpeech(t.resident?t.title:'緋月',t.resident?roomResidentLine(t.resident,live?.bridge.readNarrative?.()??{}):notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'暮らしの道具が置かれている。'):'試作の間取りを3Dで再現した一角。')),t);
  };
  function tapToWalk(e){
   if(live||current==='outside'||pid!==null||talk||morning||menuPaused||serviceDialog.open||exitPending)return;
@@ -229,13 +230,13 @@ async function boot(){
   const scene=new T.Scene();scene.background=new T.Color(0x303832);lightRoom(scene);
   const treeAtlas=plan.tree?await loadInteriorPineTexture().catch(()=>null):null;
   const room=buildInterior(scene,plan,treeAtlas,{zone:live?.bridge?.zone??'lake',instanceId:live?.bridge?.instanceId??null});
-  const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted),live?.bridge?.zone,live?.bridge?.instanceId)]);
+  const [staff,residents]=await Promise.all([addStaff(scene,plan,yaw,elevation,{zone:live?.bridge?.zone??'lake',instanceId:live?.bridge?.instanceId??null}),mountRoomResidents(scene,plan,contactShadow,Boolean(live?.bridge?.travellerDeparted),live?.bridge?.zone,live?.bridge?.instanceId,live?.bridge.readNarrative?.()??{})]);
   const party=mountInteriorParty(scene,plan,residents.cast,live?.bridge.readParty?.()??[],contactShadow);
   rooms.set(plan.id,{scene,room,staff,residents,party});
  }));
  go(live?.room??'outside');
  if(live?.rescued){
-  openSpeech('宿の仲居',(live.bridge.rescueBy==='companion'?'あなたが倒れたので、仲間が担いで来てくれました。':'道で倒れていたところを、旅人が運んでくださったんです。')+'体力はまだ十分ではありません。'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':'')+(live.bridge.saveNotice?' '+live.bridge.saveNotice:''));
+  openSpeech(live.bridge.serviceIdentity?.name??'宿の仲居',(live.bridge.rescueBy==='companion'?'あなたが倒れたので、仲間が担いで来てくれました。':'道で倒れていたところを、旅人が運んでくださったんです。')+'体力はまだ十分ではありません。'+(live.bridge.rescueLoss?' '+live.bridge.rescueLoss+'両を失った。':'')+(live.bridge.saveNotice?' '+live.bridge.saveNotice:''));
  }
  ready=true;view.dataset.ready='true';requestAnimationFrame(tick);
 }

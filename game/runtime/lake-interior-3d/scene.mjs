@@ -1,3 +1,5 @@
+import {roomServiceIdentity} from '../../npc-narrative.mjs?v=npcContext1';
+import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=npcContext1';
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
 import {toWorld} from './plans.mjs?v=woodworkVillage1';
@@ -5,8 +7,8 @@ import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=waterPresence2';
 import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=cameraClear1';
-import {renderInteriorProp} from '../../interior-props.mjs?v=woodworkVillage1';
-import {teaHouseRoom} from '../../tea-house-props.mjs?v=lakeInteriorFix1';
+import {renderInteriorProp} from '../../interior-props.mjs?v=npcContext1';
+import {teaHouseRoom} from '../../tea-house-props.mjs?v=npcContext1';
 import {placeShopSigns} from '../../shop-signs.mjs?v=forestDungeon1';
 import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../interior-structure.mjs?v=roomFrontCut1';
 import {createForegroundClearance} from '../../foreground-clearance.mjs?v=cameraClear1';
@@ -118,6 +120,7 @@ export function contactShadow(){
  const m=new T.Mesh(new T.PlaneGeometry(1,1),shadowMat);m.rotation.x=-Math.PI/2;return m;
 }
 export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null}={}){
+ const goods=roomServiceIdentity(zone,instanceId,plan.id)?.kind==='goods';
  const g=new T.Group();g.name='interior-room-finishes';s.add(g);const f=plan.scale,waters=[],fishUpdates=[],windows=interiorWindowSources(plan),canopies=[],wallGroups=[],wallStats=[];
  let mount=g, updateTeaSign=null;
  const box=(x,y,z,w,h,d,c,a)=>mesh(mount,cube,c,x,y,z,w,h,d,a);
@@ -339,7 +342,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
  const dish=(x,y,z,s=1)=>{round(x,y+.032*s,z,.19*s,.048*s,.145*s,surface('clay',0x534a3e));round(x,y+.068*s,z,.145*s,.021*s,.127*s,surface('clay',0xe1d1ae));};
  const apron=(x,y,z,w,d,h)=>{box(x,y+h-.09,z+d*.39,w*.88,.115,.048,join);box(x+w*.405,y+h-.09,z,.047,.115,d*.86,join);};
  const cup=(x,y,z,s=1)=>{round(x,y+.067*s,z,.077*s,.13*s,.077*s,0x9b9873);round(x,y+.133*s,z,.059*s,.011*s,.059*s,0x4b4a2b);};
- for(const [type,x,z,w,d,y] of plan.props){
+ for(const [type,x,z,w,d,y] of roomMerchandiseProps(plan,zone,instanceId)){
   const [X,Z]=toWorld(plan,x+w/2,z+d/2),Y=y*f+.02,W=w*f,D=d*f;
   const shadow=contactShadow();shadow.position.set(X,Y+.005,Z);shadow.scale.set(W*1.25,D*1.35,1);g.add(shadow);
   if(renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval,lathe,curve,surface,zone,instanceId}))continue;
@@ -363,7 +366,8 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
     if(type==='shelf'&&k%2)round(a,Y+h*.49,Z+D*.47,.027,.033,.027,0xa18b64);
    }
    for(const u of [-1,1])box(X+u*W*.46,Y+h*.48,Z+D*.445,.074,h*.93,.10,beam);
-   if(type==='counter'&&plan.id==='tea'){for(let i=0;i<4;i++){const x=X+W*(.12*i-.28);dish(x,Y+h+.04,Z);for(let j=0;j<3;j++)oval(x+(j-1)*.067,Y+h+.11,Z,.041,.041,.041,[0xcab275,0xdebfa4,0xa8a67c][i%3]);}}
+   if(type==='counter'&&plan.id==='tea'&&!goods){for(let i=0;i<4;i++){const x=X+W*(.12*i-.28);dish(x,Y+h+.04,Z);for(let j=0;j<3;j++)oval(x+(j-1)*.067,Y+h+.11,Z,.041,.041,.041,[0xcab275,0xdebfa4,0xa8a67c][i%3]);}}
+   if(type==='counter'&&goods){for(let i=0;i<4;i++){const u=X+W*(i-1.5)*.19;box(u,Y+h+.09,Z,.21,.11,.17,surface('fabric',[0xc3aa7b,0xa49b84,0xad8a6a,0x8d9e91][i]));box(u,Y+h+.15,Z,.026,.018,.18,join);}}
    if(type==='counter'&&plan.id==='inn'){box(X+W*.23,Y+h+.065,Z,.32,.08,.23,0xbdac8e);round(X-W*.27,Y+h+.13,Z,.105,.16,.105,0x907459);}
    if(type==='shelf')for(let i=0;i<5;i++)round(X+W*(i-2)*.17,Y+h*.68,Z+D*.26,.105,.14,.10,i%2?0xc7b291:0x847d63);
   }else if(type==='armory-armor'||type==='armory-swords'){
@@ -418,6 +422,8 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    oval(X,Y+.175,Z-D*.37,W*.32,.063,D*.087,surface('fabric',0xe4d4b5));
    for(let i=1;i<=3;i++)box(X,Y+.15,Z+D*(i*.15-.20),W*.83,.013,.016,surface('fabric',0x9e9584));
    for(const side of [-1,1])box(X+side*W*.43,Y+.154,Z+D*.076,.026,.015,D*.66,0x686256);
+  }else if(type==='goods-crate'){
+   const high=.48;box(X,Y+high*.5,Z,W*.97,high,D*.97,surface('wood',0x816343));box(X,Y+high,Z,W*.99,.048,D*.99,rim);for(const k of [-1,1])box(X+k*W*.32,Y+high*.5,Z+D*.49,.053,high*.94,.022,join);
   }else if(type==='storageJar'){
    oval(X,Y+.25,Z,W*.46,.25,D*.46,0x92704e);round(X,Y+.47,Z,W*.24,.16,D*.24,0x826148);round(X,Y+.558,Z,W*.28,.04,D*.28,0xb18a61);round(X,Y+.58,Z,W*.20,.018,D*.20,0x4c3a2a);
   }else if(type==='grill'||type==='stove'||type==='pot'||type==='washTub'){
@@ -429,12 +435,13 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
     round(X,Y+.24,Z,W*.46,.48,D*.46,type==='washTub'?0x82674c:0x6c6558);round(X,Y+.486,Z,W*.41,.032,D*.41,type==='washTub'?0x798e80:0x454543);
     if(type==='washTub')for(const j of [.12,.33])round(X,Y+j,Z,W*.465,.031,D*.465,0xa88a68);
    }
-  }else if(['table','tea-table','roundMeal','bench','net'].includes(type)){
+  }else if(['table','tea-table','goods-table','roundMeal','bench','net'].includes(type)){
    const h=type==='bench'?.38:type==='net'?.74:.39;
    for(const i of [-1,1])for(const j of [-1,1])box(X+i*W*.39,Y+h*.45,Z+j*D*.36,.065,h*.9,.068,beam);
    if(type==='roundMeal'){round(X,Y+h-.037,Z,W*.46,.082,D*.46,join);round(X,Y+h,Z,W*.5,.061,D*.5,rim);}
    else{apron(X,Y,Z,W,D,h);box(X,Y+h,Z,W,.069,D,rim);box(X,Y+h-.034,Z,W*.98,.025,D*.97,join);}
    if(type==='net'){for(let i=0;i<9;i++){box(X+W*(i/9-.45),Y+h+.046,Z,.012,.014,D*.86,0xc6aa80);if(i<6)box(X,Y+h+.05,Z+D*(i/6-.42),W*.86,.014,.012,0xb49d78);}}
+   else if(type==='goods-table'){for(let i=0;i<3;i++){const u=X+W*(i-1)*.23;box(u,Y+h+.095,Z,.18,.11,.14,surface('fabric',[0xc2ab83,0x8ea082,0xb68f65][i]));box(u,Y+h+.15,Z,.022,.014,.15,join);}}
    else if(type!=='bench'){dish(X,Y+h+.06,Z);cup(X+W*.24,Y+h+.06,Z,.85);}
   }else if(type==='kitchen'||type==='hearth'){
    const high=type==='kitchen'?.44:.16;
@@ -514,9 +521,10 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   for(const canopy of canopies)canopy.userData.updateOccludingCanopy(hero,cam,companions[0]??null);
  }}};
 }
-async function staffArt(ref,approachBow){
+async function staffArt(ref,approachBow,profile){
  const png=ref.counterAtlas??ref.single??ref.atlas+'.png';
- const image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(png,import.meta.url).href;});
+ let image=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(png,import.meta.url).href;});
+ if(profile){const atlas=document.createElement('canvas');atlas.width=image.width;atlas.height=image.height;const ctx=atlas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,atlas.width,atlas.height);tintStaffAtlas(pixels.data,atlas.width,atlas.height,profile);ctx.putImageData(pixels,0,0);image=atlas;}
  let map,motion,paint;
  if(ref.counterAtlas){
   const c=document.createElement('canvas');c.width=96;c.height=144;const ctx=c.getContext('2d');map=new T.CanvasTexture(c);
@@ -535,7 +543,7 @@ async function staffArt(ref,approachBow){
   };
   motion=staffMotion(a,ref,approachBow);
   paint(motion.update(ref,0,0,false));
- }else map=new T.Texture(image);
+ }else map=image instanceof HTMLCanvasElement?new T.CanvasTexture(image):new T.Texture(image);
  map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;
  return {map,motion,paint};
 }
@@ -548,10 +556,12 @@ export function staffBillboard(map,yaw,elevation){
  staff.scale.set(1.38,2.07/Math.cos(elevation),1);
  return staff;
 }
-export async function addStaff(scene,plan,yaw,elevation){
- const members=await Promise.all(plan.staff.map(async ref=>{
-  const {map,motion,paint}=await staffArt(ref,plan.id==='tea');
+export async function addStaff(scene,plan,yaw,elevation,{zone='lake',instanceId=null}={}){
+ const members=await Promise.all(roomStaffEntries(plan,zone,instanceId).map(async (ref,index)=>{
+  const profile=roomStaffProfile(zone,instanceId,plan.id,index);
+  const {map,motion,paint}=await staffArt(ref,plan.id==='tea',profile);
   const m=staffBillboard(map,yaw,elevation);
+  m.name='room-staff-'+(profile?.id??plan.id+':'+index);
   const [x,z]=toWorld(plan,ref.x,ref.z);m.position.set(x,plan.level(ref.x,ref.z)*plan.scale,z);scene.add(m);
   return {motion,paint};
  }));

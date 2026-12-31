@@ -27,7 +27,7 @@ import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,EARTH_EXIT,EARTH_ENTRY,earthLocalFenceSegments,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=woodworkVillage1';
 import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=bambooFlask1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
-import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=woodworkVillage1';
+import {fitWardrobe,outdoorWardrobeId} from './runtime/lake-interior-3d/wardrobes.mjs?v=npcContext1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
 const C=x=>new T.Color(x),clamp=x=>Math.min(1,Math.max(0,x));
 const hash=(i,j)=>{const v=Math.sin(i*73.62+j*19.87)*43758.545;return v-Math.floor(v);};
@@ -287,7 +287,7 @@ export function buildEarthScene(scene,zone,soft=false,ink=true){
   solids.push({x:x+1.7,z,rx:.49,rz:.36});
   // Occupants use the established base meshes. Pose is neutral; they look toward the player.
   if(typeof document!=='undefined')for(const p of EARTH_RESIDENTS)loadLakeResidentModel(p).then(({geometry,texture})=>{
-   const model=celActor(geometry,3,p.wardrobe?false:soft,null,texture);if(p.wardrobe)fitWardrobe(model,geometry,p.wardrobe);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;const shadow=makeContactShadow(.30,.20,soft);placeContactShadow(shadow,p.x,p.z,model.position.y,height);scene.add(model,shadow);people.push({model,p,shadow});registerNpcFacing(scene,p.id,model,p.yaw,{enabled:()=>!storyConversation});
+   const style=outdoorWardrobeId(p),model=celActor(geometry,3,false,null,texture);fitWardrobe(model,geometry,style);model.position.set(p.x,height(p.x,p.z),p.z);model.rotation.y=p.yaw;model.name='earth-resident-'+p.id;const shadow=makeContactShadow(.30,.20,soft);placeContactShadow(shadow,p.x,p.z,model.position.y,height);scene.add(model,shadow);people.push({model,p,shadow});registerNpcFacing(scene,p.id,model,p.yaw,{enabled:()=>!storyConversation});
   }).catch(e=>console.warn('earth resident',e));
   for(const p of EARTH_RESIDENTS)solids.push({x:p.x,z:p.z,rx:.23,rz:.23,npcId:p.id});
  }else if(cave){
