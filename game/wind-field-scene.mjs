@@ -23,7 +23,7 @@ import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=forestDungeon1';
 import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=forestDungeon1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=staticSceneShadow1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=coastalBoat1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=forestFloor1';
@@ -311,7 +311,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   const f=x-edge;
   return oldHeight(edge,z)*(1-f)+windFloor(shift(point(edge+1,z)))*f;
  };
- const model={...WIND_MODEL,bedrockPaint:windSurface,marineOffset:WEST_REGION_OFFSET,originX:ox,originZ:oz,treeGridX:ox,treeGridZ:oz,waterY:SEA,
+ const model={...WIND_MODEL,connectedOcean:true,oceanWindTransition:[edge,18],bedrockPaint:windSurface,marineOffset:WEST_REGION_OFFSET,originX:ox,originZ:oz,treeGridX:ox,treeGridZ:oz,waterY:SEA,
   delta:(a,b)=>a-b, includeChunk:(i,j)=>ox+i*WIND_MODEL.GRID_CHUNK>=edge||outlineChunkAt(i,j,WIND_MODEL.GRID_CHUNK),
   // The existing west sea and the shared deep-sea plane are already there.
   // Do not duplicate a coplanar water surface in new western ocean chunks.

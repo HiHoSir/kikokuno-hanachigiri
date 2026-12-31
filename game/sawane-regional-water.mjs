@@ -26,3 +26,11 @@ export function regionalWaterQuad(data,points,kind,sample){
   const c=colors[i];data.p.push(...points[i]);data.c.push(c.r,c.g,c.b);
  }
 }
+
+// One color profile for the two mesh builders of the continuous ocean.
+// Physical bed depth, not the independent signed outline, determines color.
+// Deep water converges to a literal common color including the far plane.
+export function connectedSeaPaint(x,z,seaY,bedY){
+ const depth=Math.max(0,seaY-bedY),far=ease((depth-2.8)/1.25);
+ return regionalWaterPaint('sea',x,z,depth*6.4).lerp(themes.sea.tones[2],far);
+}

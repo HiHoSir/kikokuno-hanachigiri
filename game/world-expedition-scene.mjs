@@ -10,7 +10,8 @@ import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestFloor1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
-import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
+import {createSeaWater} from './sawane-water-surface.mjs?v=coastalBoat1';
+import {connectedSeaPaint} from './sawane-regional-water.mjs?v=coastalBoat1';
 import {shoreImpactSites,makeCoastalImpact} from './water-edge.mjs?v=waterPresence2';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import * as defaultModel from './world-expedition-model.mjs?v=worldAtlasMain1';
@@ -56,12 +57,13 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  if(model.localSettlement)mountSettlementDaylight(scene);else{scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);}
  mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';}
  const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true,bedrock:Boolean(model.bedrockPaint)});
- const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater({windShore:Boolean(wind)});
+ const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater({windShore:Boolean(wind),windTransition:model.oceanWindTransition??[0,0]});
  if(wind&&!soft)waterMaterial.uniforms.shoreClock=wind.time;
  // Single shared flat distant water using the same shader, below the
  // nearer coastline-tinted geometry. No mirrored scene rendering.
  const seaBase=new T.PlaneGeometry(model.bedrockPaint?450:290,model.bedrockPaint?450:290);seaBase.rotateX(-Math.PI/2);
- seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[seaDeep.r,seaDeep.g,seaDeep.b]).flat(),3));
+ const deepColor=model.connectedOcean?connectedSeaPaint(0,0,waterY,waterY-20):seaDeep;
+ seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[deepColor.r,deepColor.g,deepColor.b]).flat(),3));
  const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=waterY-.055;farSea.name='world-deep-sea';farSea.renderOrder=8;scene.add(farSea);bindDaylightWater(scene);
  const chunks=new Map();let repairProgress=0;const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
  const lakes=[];
@@ -145,7 +147,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    const at=model.marineOffset?{...t,x:x+model.marineOffset.x,z:z+model.marineOffset.z}:t;
    const {color,soil:sp,cover:f,rock=0}=regional&&t.region!=='preserved'?marineCoastPaint(at,gx,gz,natural):natural;
    pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);bedrock.push(rock);
-   waterPos.push(x,waterY,z);shoreInfo.push(waterY-t.y,1,Math.max(.15,Math.hypot(gx,gz)));const wc=t.reefFeature?lerp(C(0x6ba7a0),seaDeep,cl((waterY-t.y)/2.2)):lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
+   waterPos.push(x,waterY,z);shoreInfo.push(waterY-t.y,1,Math.max(.15,Math.hypot(gx,gz)));const wc=model.connectedOcean?connectedSeaPaint(x,z,waterY,t.y):t.reefFeature?lerp(C(0x6ba7a0),seaDeep,cl((waterY-t.y)/2.2)):lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }
   function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));if(model.bedrockPaint)g.setAttribute('bedrockPaint',new T.Float32BufferAttribute(bedrock,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
