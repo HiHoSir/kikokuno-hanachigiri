@@ -1,6 +1,6 @@
 import {regionalRockMetrics,dryRegionalBeach} from './regional-bedrock.mjs?v=regionalRock1';
 import {LAKE_FIELD_SITE,WEST_FIELD_SETTLEMENT_SITES,fieldSettlementOccupied,fieldSettlementFence,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthCompact1';
-import {WEST_REGION_OFFSET,EARTH_WORLD_NORTH,EARTH_WORLD_NORTH_RETURN} from './earth-journey.mjs?v=earthCompact1';
+import {WEST_REGION_OFFSET,EARTH_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_WORLD_NORTH_RETURN} from './earth-journey.mjs?v=earthCompact1';
 import {ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
 import {marineTerrain,marinePaintRock} from './marine-coast.mjs?v=regionalRock1';
 import {FAR_WORLD,FAR_WORLD_START} from './lake-voyage.mjs?v=partyPolish1';
@@ -21,7 +21,7 @@ export const PROMONTORY=[[4.9,2.75],[-2.18,2.6],[-7.9,4.15],[-12.4,3.08]];
 export const FAR_ROAD=[[14.5,-13],[FAR_WORLD.x,FAR_WORLD.z],[FAR_WORLD_START.x,FAR_WORLD_START.z],[17.1,-7.02]];
 // The eastern valley has no land route from the original side of the lake.
 const PREVIOUS_EAST_ROAD=[[1.56,-7.1],[9.1,-4.27],[16.0,-6.6],[21,-8.4],[28.2,-8.06]];
-export const EAST_ROAD=[[17.1,-7.02],[21,-8.4],[28.2,-8.06],[31.6,-1.0],[36.7,1.5],[41.8,-1.45],[45,-3.2]];
+export const EAST_ROAD=[[17.1,-7.02],[21,-8.4],[28.2,-8.06],[31.6,-1.0],[36.7,1.5],[41.8,-1.45],[45,-3.2],[EARTH_WORLD_GATE.x,EARTH_WORLD_GATE.z]];
 export const CLAY_ROAD=[[36.7,1.5],[35.4,-4.7],[36.1,-9.2],[38,-13.4],[38,-15.9]];
 export const NEXT_ROAD=[[41.8,-1.45],[46.4,-6.6],[48.5,-8.05],[52.8,-9.0],[56.7,-10.2],[61.5,-10],[64,-11]];
 // The former detached pottery north gate is retired; the existing NEXT_ROAD continues east.

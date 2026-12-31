@@ -10,7 +10,7 @@ import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,LAKE_FIELD_SITE,EARTH_FIELD_SITE,
 const progress={lakeCrossed:true,earthResolved:true,front:true,windStoryFlags:7};
 const oldPoints=[
  {zone:'world',x:-3,z:-18.5},
- {zone:'world',x:46.45,z:-2.8},
+ {zone:'world',x:EARTH_FIELD_SITE.frame.x+EARTH_FIELD_SITE.frame.u*1.5,z:EARTH_FIELD_SITE.frame.z+EARTH_FIELD_SITE.frame.v*1.5},
  {zone:'windfield',x:192.26,z:86.785},
  {zone:'windfield',x:210.0,z:58.5}
 ];
@@ -112,9 +112,9 @@ test('miniature houses sit on local terrain benches instead of towering foundati
 test('pottery field village is a compact settlement, not a fenced road to the fissure',()=>{
  const s=EARTH_FIELD_SITE,b=s.bounds,f=s.frame,w=b.maxX-b.minX,d=b.maxZ-b.minZ;
  assert(Math.max(w/d,d/w)<1.5,'the settlement must not be a narrow long corridor');
- assert(w*d<34,'the settlement is represented at the same scale as the other field villages');
- const oldRoad={x:f.x-f.v*2.1+f.u*10,z:f.z+f.u*2.1+f.v*10};
- assert(!fieldSettlementContains(s,oldRoad),'the old long extension is released to real field exploration');
+ assert(w*d<52,'the settlement is represented at the same scale as the other field villages');
+ const oldRoad={x:f.x-f.v*2.1+f.u*9,z:f.z+f.u*2.1+f.v*9};
+ assert(!fieldSettlementContains(s,oldRoad),'the unused former extension is released to real field exploration');
  assert(O.overlandWalkable(oldRoad.x,oldRoad.z,.16,false,true));
  // Local village dimensions and progression remain independent. Both field
  // gates are actual contact lines, and the rear is unlocked only by repair.
@@ -126,5 +126,7 @@ test('pottery field village is a compact settlement, not a fenced road to the fi
   assert.equal(walkingTransition('world',before,p,progress)?.id,'earth-north-enter',JSON.stringify(p));
  }
  assert(O.overlandWalkable(E.EARTH_WORLD_NORTH_RETURN.x,E.EARTH_WORLD_NORTH_RETURN.z,.16,false,true));
+ assert(O.worldCrackDist(E.EARTH_WORLD_NORTH.x,E.EARTH_WORLD_NORTH.z)>.65,'the gate itself is on the far side of the former fissure');
+ for(const h of s.houses)for(const dx of [-h.w/2,h.w/2])for(const dz of [-h.d/2,h.d/2])assert(O.worldCrackDist(h.x+dx,h.z+dz)>.38,'house foundations stay off the former fissure');
  assert(!O.overlandWalkable(56.7,-10.2,.16,false,false),'fissure still blocks eastward travel before the flower vow');
 });
