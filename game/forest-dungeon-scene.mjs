@@ -8,6 +8,7 @@ import {forestFloorWeights,forestGroundMaps,forestFloorDetails} from './forest-f
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestFloor1';
 import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=forestFloor1';
 import {bambooTreeReplacements,undergrowthPatches,FOREST_BAMBOO_POCKETS,FOREST_DUNGEON_BRUSH,FOREST_SANCTUM_BRUSH} from './forest-understory-layout.mjs?v=forestUnderstory1';
+import {makeGroundedFallenTrunk,fallenTrunkConfig} from './grounded-long-prop.mjs?v=forestFallen1';
 import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=forestSpriteTrial2';
 import {mountNaturalTreeForm} from './forest-tree-form.mjs?v=forestDungeon1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
@@ -20,7 +21,7 @@ import {addUnderstory} from './nature-craft.mjs?v=rockPaint1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
 import {mountSacredHokora} from './forest-landscape-scene.mjs?v=forestDungeon1';
-import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable} from './forest-dungeon-layout.mjs?v=forestFloor1';
+import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable,forestPropCoordinates} from './forest-dungeon-layout.mjs?v=forestFallen1';
 const C=n=>new T.Color(n),rand=(i,j)=>{const n=Math.sin(i*91.7+j*35.25)*43758.3;return n-Math.floor(n);},s=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
 const mat=celMaterial({vertexColors:true,side:T.DoubleSide});
 const quad=(g,a,b,c,d,col)=>{face(g,a,b,c,col);face(g,a,c,d,col);};
@@ -28,7 +29,7 @@ const mesh=(g,name)=>{const m=new T.Mesh(geometryFor(g),mat);m.name=name;return 
 function box(g,x,y,z,w,h,d,c){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],v=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],D=[v[0],y+h,v[2]],E=[e[0],y+h,e[2]];for(const [p,q,r,t,f] of [[A,E,D,B,1.08],[a,b,B,A,.77],[b,v,D,B,.89],[v,e,E,D,1],[e,a,A,E,.84]])quad(g,p,q,r,t,C(c).multiplyScalar(f));}
 function mountGround(scene,L,soft,extraContacts=[]){
  const b=L.bounds,minX=b.minX-9,maxX=b.maxX+9,minZ=b.minZ-9,maxZ=b.maxZ+9,Nx=Math.ceil((maxX-minX)/.40),Nz=Math.ceil((maxZ-minZ)/.40),p=[],rgb=[],soil=[],cover=[],dryCover=[],greenCover=[],wetCover=[],rock=[],indices=[];
- const shade=contactShadeIndex([...extraContacts,...L.trees.map(t=>({x:t.x,z:t.z,rx:t.r+.07,rz:t.r+.07,spread:.55,strength:.24})),...L.boulders.map(rockContact),...(L.props??[]).map(buildingContact),...(L.jizo??[]).map(buildingContact),...(L===D?FOREST_CACHES.map(buildingContact):[{x:L.tree.x,z:L.tree.z,rx:2.8,rz:2.5,spread:1.4,strength:.26}])]);
+ const shade=contactShadeIndex([...extraContacts,...L.trees.map(t=>({x:t.x,z:t.z,rx:t.r+.07,rz:t.r+.07,spread:.55,strength:.24})),...L.boulders.map(rockContact),...(L.props??[]).map(p=>({...buildingContact(p),angle:p.angle??0})),...(L.jizo??[]).map(buildingContact),...(L===D?FOREST_CACHES.map(buildingContact):[{x:L.tree.x,z:L.tree.z,rx:2.8,rz:2.5,spread:1.4,strength:.26}])]);
  for(let j=0;j<=Nz;j++)for(let i=0;i<=Nx;i++){
   const x=minX+(maxX-minX)*i/Nx,z=minZ+(maxZ-minZ)*j/Nz,t=forestLocalTerrain(L.id,x,z),y=t.ground,noise=rand(i,j),weights=forestFloorWeights({...t,x,z,bank:L===D?forestLocalStream(x,z).d:99}),trail=weights.trail,dry=weights.dry*(1-trail),wet=t.water?1:0;
   const col=C(0x778d4d).lerp(C(0xa9c675),t.gap*.68).lerp(C(0x514435),dry*.98).lerp(C(0xc3a377).lerp(C(0x806a49),t.plantation*.74),trail*.93).lerp(C(0x77775a),wet*.7);if(L===D&&!wet)col.lerp(C(0x5a6245),(1-s(.87,1.8,forestLocalStream(x,z).d))*.44);
@@ -80,21 +81,23 @@ export function mountForestWood(scene,L,soft,atlas,height,placements=L.trees,rev
  }
 }
 
-function oldWork(scene,L,height){
+function oldWork(scene,L,height,soft){
  const root=new T.Group();root.name='forest-old-work-site';const g=meshData();
  for(const p of L.props){const y=height(p.x,p.z);
  if(p.id==='old-workshop'){
   box(g,p.x,y-.04,p.z,p.w,.22,p.d,0x79786c);for(const dx of [-.8,.8])for(const dz of [-.58,.58])box(g,p.x+dx,y,p.z+dz,.13,1.46,.13,0x77583e);
   box(g,p.x,y+.22,p.z-.58,p.w,.94,.11,0x876647);for(const side of [-1,1])quad(g,[p.x-1.11,y+1.44,p.z+side*.91],[p.x+1.11,y+1.44,p.z+side*.91],[p.x+1.11,y+1.89,p.z],[p.x-1.11,y+1.89,p.z],C(0x6f7656));
  }else if(p.id==='fallen'){
+  if(!soft&&typeof document!=='undefined'){root.add(makeGroundedFallenTrunk(p,height));continue;}
+  // Fallback only for the software renderer; retain the original mesh.
   // Naturally fallen timber, tapered with painted bark and irregular moss
   // on its upper surface; its axis lies on the physical bank.
   const tex=typeof document!=='undefined'?new T.TextureLoader().load(new URL('./assets/sacred-cedar-bark.webp?v=compactVillage2',import.meta.url).href):null;if(tex)tex.colorSpace=T.SRGBColorSpace;
   const bark=celMaterial({color:0xe5d8c0,map:tex??null,vertexColors:true}),end=celMaterial({color:0xab936e,vertexColors:true});
-  const A=new T.Vector3(p.x,height(p.x,p.z-p.d/2)+.11,p.z-p.d/2),B=new T.Vector3(p.x,height(p.x,p.z+p.d/2)+.20,p.z+p.d/2),axis=B.clone().sub(A),geo=new T.CylinderGeometry(.28,.17,axis.length(),18,5);
+  const cfg=fallenTrunkConfig(p,height),A=new T.Vector3(...cfg.a).add(new T.Vector3(0,.14,0)),B=new T.Vector3(...cfg.b).add(new T.Vector3(0,.22,0)),axis=B.clone().sub(A),geo=new T.CylinderGeometry(.28,.17,axis.length(),18,5);
   const col=[],pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const top=pos.getX(i),along=pos.getY(i),moss=top>.025&&Math.sin(along*4.8+pos.getZ(i)*15)>.0;const c=C(moss?0xa4b780:0xe5dbca);col.push(c.r,c.g,c.b);}geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
   const log=new T.Mesh(geo,[bark,end,end]);log.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());log.position.copy(A.clone().add(B).multiplyScalar(.5));root.add(log);
-  for(let i=0;i<3;i++){const z=p.z-p.d*.40+.62*i,x=p.x+(i%2?.11:-.12),r=.049+i*.012,twig=new T.Mesh(new T.CylinderGeometry(.018,r,.40,7),celMaterial({color:0x776146,map:tex??null}));twig.rotation.z=(i%2?-.80:.85);twig.position.set(x,height(p.x,z)+.26,z);root.add(twig);}
+
  }else{
   const n=4,r=.19,len=p.d;for(let i=0;i<n;i++){const x=p.x+(i-(n-1)/2)*.32;const cylinder=new T.Mesh(new T.CylinderGeometry(r,r*.9,len,12),[celMaterial({color:0x795c3b}),celMaterial({color:0xc3a472}),celMaterial({color:0xc3a472})]);cylinder.rotation.x=Math.PI/2;cylinder.position.set(x,height(x,p.z)+.19,p.z);root.add(cylinder);}
 
@@ -119,6 +122,7 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  const brush=painted?undergrowthPatches(L===D?FOREST_DUNGEON_BRUSH:FOREST_SANCTUM_BRUSH,(x,z,h,kind)=>{
    const t=forestLocalTerrain(zone,x,z),b=L.bounds;
    if(x<b.minX+.7||x>b.maxX-.7||z<b.minZ+.7||z>b.maxZ-.7||t.road<(kind==='bush'?1.83:1.55)||t.bridge||t.water||!forestLocalWalkable(zone,x,z,.12)||L===D&&forestLocalStream(x,z).d<1.45||L===D&&t.gap>.72&&kind==='bush')return null;
+   if(L===D){const log=L.props.find(p=>p.id==='fallen');if(log){const q=forestPropCoordinates(log,x,z);if(Math.abs(q.cross)<log.w*.5+.56&&Math.abs(q.along)<log.d*.5+.45)return null;}}
    if(L===S&&Math.hypot(x-L.tree.x,z-L.tree.z)<5.2)return null;
    return ground(x,z);
   }):[];
@@ -137,7 +141,7 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  }
  if(L.boulders.length)scene.add(placeLibrary(inkRockLibrary(),L.boulders,false,'forest-local-slope-rocks'));
  const wind=createCoastalWind(soft),roots=[],plants=[],rocks=[],setHandled=L===D?mountCaches(scene,height):()=>{};
- if(L===D){mountBridges(scene,L);const work=oldWork(scene,L,height);roots.push(work.getObjectByName('forest-old-work-shelter'));}
+ if(L===D){mountBridges(scene,L);const work=oldWork(scene,L,height,soft);roots.push(work.getObjectByName('forest-old-work-shelter'));}
  else{const tree=buildSacredYakusugi(L.sacred,p=>ground(p.x,p.z));scene.add(tree);roots.push(tree);const lantern={x:L.shrine.x+1.42,z:L.shrine.z+.69,width:.49,depth:.47};roots.push(mountSacredHokora(scene,L.sacred,lantern,p=>ground(p.x,p.z)));}
  for(let i=Math.floor(L.bounds.minX/.9);i<=L.bounds.maxX/.9;i++)for(let j=Math.floor(L.bounds.minZ/.9);j<=L.bounds.maxZ/.9;j++){
   const x=(i+.18+.64*rand(i,j))*.9,z=(j+.18+.64*rand(j,i))*.9,t=forestLocalTerrain(zone,x,z);

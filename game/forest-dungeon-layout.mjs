@@ -77,9 +77,10 @@ export const FOREST_JIZO=F([
 const props=F([
  {id:'old-workshop',x:q(110,980).x-1.5,z:q(110,980).z-1.4,w:1.9,d:1.5},
  {id:'timber',x:q(112,1220).x-1.25,z:q(112,1220).z+.15,w:1.55,d:1.2},
- {id:'fallen',x:q(770,274).x+1.65,z:q(770,274).z-1.55,w:.65,d:3.1}
+ {id:'fallen',x:15.10,z:-30.10,w:.65,d:3.1,angle:1.15}
 ].map(F));
-const blockedProp=(p,x,z,r)=>Math.abs(p.x-x)<p.w/2+r&&Math.abs(p.z-z)<p.d/2+r;
+export function forestPropCoordinates(p,x,z){const dx=x-p.x,dz=z-p.z,a=p.angle??0,c=Math.cos(a),s=Math.sin(a);return {cross:dx*c-dz*s,along:dx*s+dz*c};}
+const blockedProp=(p,x,z,r)=>{const q=forestPropCoordinates(p,x,z);return Math.abs(q.cross)<p.w/2+r&&Math.abs(q.along)<p.d/2+r;};
 const plantation=(x,z)=>smooth(-4,6,z);
 const gap=(x,z)=>1-smooth(1,8,Math.hypot(x-FOREST_LOCAL_POINTS.gap.x,z-FOREST_LOCAL_POINTS.gap.z));
 function makeBoulders(zone){const b=zone==='forest-dungeon'?bounds:sacredBounds,out=[];for(let i=Math.floor(b.minX/3.8);i<b.maxX/3.8;i++)for(let j=Math.floor(b.minZ/3.8);j<b.maxZ/3.8;j++){

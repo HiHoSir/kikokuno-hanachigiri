@@ -123,3 +123,11 @@ test('forest floor detail clumps remain deterministic and away from central trav
  const sample=(x,z)=>{const t=terrain(D.id,x,z);return t.road>1.13&&!t.water&&!t.bridge&&can(D.id,x,z,.10)?t.ground:null;},a=forestFloorDetails(D.trees,D.paths,sample);assert.deepEqual(a,forestFloorDetails(D.trees,D.paths,sample));assert.ok(a.length>60);assert.ok(a.some(p=>p.kind.startsWith('mushroom'))&&a.some(p=>p.kind==='leaf-pile')&&a.some(p=>p.kind==='twig-pile'));
  for(const p of a)assert.ok(terrain(D.id,p.x,p.z).road>1.13&&!terrain(D.id,p.x,p.z).water);
 });
+
+import {fallenTrunkConfig,longPropProjection,longPropGeometry} from '../../game/grounded-long-prop.mjs';
+test('painted fallen wood follows two separate ground contacts without moving its footprint',()=>{
+ const p=D.props.find(r=>r.id==='fallen'),cfg=fallenTrunkConfig(p,(x,z)=>h(D.id,x,z)),pr=longPropProjection(cfg),A=pr.point(...cfg.anchorA),B=pr.point(...cfg.anchorB);
+ assert.ok(A.distanceTo(new T.Vector3(...cfg.a))<1e-6&&B.distanceTo(new T.Vector3(...cfg.b))<1e-6);
+ assert.ok(Math.abs(A.y-h(D.id,A.x,A.z)-.023)<1e-5&&Math.abs(B.y-h(D.id,B.x,B.z)-.023)<1e-5);assert.ok(Math.abs(A.y-B.y)>.05,'both sloping contacts use their independent heights');assert.ok(Math.abs(A.x-B.x)>1.5,'log lies at a natural diagonal instead of foreshortening along the camera');
+ assert.equal(longPropGeometry(cfg).attributes.position.count,4);assert.equal(can(D.id,p.x,p.z,.16),false);for(const side of [-1,1])assert.ok(can(D.id,p.x+Math.cos(p.angle)*side*.70,p.z-Math.sin(p.angle)*side*.70,.16),'walk around the actual oriented trunk');
+});
