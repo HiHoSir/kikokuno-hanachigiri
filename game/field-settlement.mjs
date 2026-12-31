@@ -63,6 +63,7 @@ export const EARTH_FIELD_SITE=Object.freeze({
  outline:Object.freeze([[-1.10,0],[5.10,0],[5.10,7.9],[-.45,7.9],[-.45,4.0],[-1.10,4.0]].map(Object.freeze)),
  south:Object.freeze({...fromFrame(earthFrame,2.1,7.9),edge:'south',halfWidth:1.0}),
  north:gate(earthFrame.x,earthFrame.z,'north',1.0),
+ lane:Object.freeze([[0,0],[1.28,.8],[1.42,2.35],[2.1,4.6],[2.1,7.9]].map(([x,z])=>fromFrame(earthFrame,x,z))),
  feature:Object.freeze({...fromFrame(earthFrame,4.25,7.0),style:'earth',scale:.65}),
  houses:Object.freeze([
   earthProp(.2,1.2,{padY:1.58,w:1.45,d:1.0,h:.73,wall:0xc0a47b,roof:0x82614a}),

@@ -1,5 +1,5 @@
 import {regionalRockMetrics,dryRegionalBeach} from './regional-bedrock.mjs?v=regionalRock1';
-import {LAKE_FIELD_SITE,WEST_FIELD_SETTLEMENT_SITES,fieldSettlementOccupied,fieldSettlementFence,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthCompact1';
+import {LAKE_FIELD_SITE,EARTH_FIELD_SITE,WEST_FIELD_SETTLEMENT_SITES,fieldSettlementContains,fieldSettlementOccupied,fieldSettlementFence,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthCompact1';
 import {WEST_REGION_OFFSET,EARTH_WORLD_GATE,EARTH_WORLD_NORTH,EARTH_WORLD_NORTH_RETURN} from './earth-journey.mjs?v=earthCompact1';
 import {ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
 import {marineTerrain,marinePaintRock} from './marine-coast.mjs?v=regionalRock1';
@@ -26,6 +26,7 @@ export const CLAY_ROAD=[[36.7,1.5],[35.4,-4.7],[36.1,-9.2],[38,-13.4],[38,-15.9]
 export const NEXT_ROAD=[[41.8,-1.45],[46.4,-6.6],[48.5,-8.05],[52.8,-9.0],[56.7,-10.2],[61.5,-10],[64,-11]];
 // The former detached pottery north gate is retired; the existing NEXT_ROAD continues east.
 const EARTH_REAR_APPROACH=[[56.7,-10.2],[EARTH_WORLD_NORTH_RETURN.x,EARTH_WORLD_NORTH_RETURN.z],[EARTH_WORLD_NORTH.x,EARTH_WORLD_NORTH.z]];
+const EARTH_SETTLEMENT_LANE=EARTH_FIELD_SITE.lane.map(p=>[p.x,p.z]);
 const RETIRED_NORTH_ROAD=[[46.4,-6.6],[47.1,-9.1],[47.7,-10.6],[47.65,-12.1]];
 export const WORLD_EAST_LIMIT=65;
 export const worldCrackCenter=z=>52.8+.42*(z+9)+.95*Math.sin(z*.21)+.46*Math.cos(z*.69);
@@ -74,7 +75,7 @@ export function deepLake(x,z){
  return (Math.hypot(a,b)-1-.09*Math.sin(k*3+1.1)-.05*Math.cos(k*6))*7.1;
 }
 export function geography(x,z,legacy=false,restored=false){
- const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,legacy?PREVIOUS_EAST_ROAD:EAST_ROAD),lane(x,z,FAR_ROAD),...(legacy?[]:[lane(x,z,CLAY_ROAD),lane(x,z,NEXT_ROAD),lane(x,z,EARTH_REAR_APPROACH)]));
+ const s=shore(x,z),l=deepLake(x,z),road=lane(x,z,OVERLAND_ROAD),side=lane(x,z,PROMONTORY),east=Math.min(lane(x,z,legacy?PREVIOUS_EAST_ROAD:EAST_ROAD),lane(x,z,FAR_ROAD),...(legacy?[]:[lane(x,z,CLAY_ROAD),lane(x,z,NEXT_ROAD),lane(x,z,EARTH_REAR_APPROACH),fieldSettlementContains(EARTH_FIELD_SITE,{x,z})?lane(x,z,EARTH_SETTLEMENT_LANE):Infinity]));
  const hills=8.8*bell(x,z,-15,-31,11,16)+10.4*bell(x,z,25,-29,13,18)+11.5*bell(x,z,44,-44,19,22)+6.6*bell(x,z,-30,-17,14,16)+6.8*bell(x,z,35,13,14,13)*(legacy?1:1-.20*ease(28,37,x))+(legacy?0:(5.5*bell(x,z,42,-20,8.3,9.3)+2.8*bell(x,z,48,8,7.3,8.7)+5.6*bell(x,z,61,-24,8,10)));
  const knoll=1.86*bell(x,z,6,12,10,8)+1.35*bell(x,z,-9,4,13,9);
  const low=1.21+.15*Math.sin(x*.38+z*.22)+.16*Math.cos(z*.41-x*.23)+knoll;
