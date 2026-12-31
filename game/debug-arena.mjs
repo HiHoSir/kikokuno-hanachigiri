@@ -2,7 +2,8 @@ import {forestConfrontation,FOREST_DISCOVERY_IDS,FOREST_TESTIMONY_FLAG} from './
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {encounterRadius,clearEncounterFootprint} from './encounter-habitats.mjs?v=enemyRegions1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=forestDungeon1';
-import {toContinuousWorld} from './wind-field-model.mjs?v=coastalBoat1';
+import {seaBattleSite,seaBattleAnchors} from './sea-battle-layout.mjs?v=seaBattle1';
+import {toContinuousWorld,innerSeaTerrain} from './wind-field-model.mjs?v=coastalBoat1';
 import {DEBUG_ZONES} from './debug-battle.mjs?v=seaBattle1';
 import {windEncounterSite,windPairFootprints,windEncounterSafe,windEncounterWalkable} from './wind-field.mjs?v=earthCompact1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
@@ -18,6 +19,7 @@ import {MIZUCHI_POOL,MIZUCHI_LOOK} from './lakeside.mjs?v=lakeInteriorFix1';
 import {MIZUCHI_BOSS} from './mizuchi-story.mjs?v=mizuchiBoss1';
 export function debugBattleArena(id,stage,second=null){
  const zone=DEBUG_ZONES[id];
+ if(zone==='sea'){const boat={x:240,z:53,yaw:0},event=seaBattleSite(boat,innerSeaTerrain,{kind:id,random:()=>.8});if(!event)return null;const at=toContinuousWorld(seaBattleAnchors(boat,event.side,0,id).hero);return {at,boat,face:[event.side,0],event:toContinuousWorld({...event,id:'debug-'+id})};}
  if(id==='forestWrath')return {at:{x:0,z:5.6},face:[0,-1],event:forestConfrontation([...FOREST_DISCOVERY_IDS,FOREST_TESTIMONY_FLAG])};
  if(id==='warajiSpirit'){const a=debugBattleArena('weasel',stage);return a?{...a,event:{...a.event,id:'debug-warajiSpirit',enemy:id,repeatable:false}}:null;}
  if(zone==='windfield'){

@@ -1671,7 +1671,8 @@ function renderDebugStats(state=null){
 }
 function prepareDebugBattle(){
  const v=debugBattleStats(debugConfig);
- const qaParty=debugConfig.party===true||debugConfig.enemy==='forestWrath',qaWind=debugConfig.zone==='windfield',qaForest=Boolean(FOREST_ENEMY_DEFS[debugConfig.enemy])||debugConfig.enemy==='forestWrath',qaStatus=qaEntry&&launchParams.get('statusQA')==='1';
+ const qaSea=debugConfig.zone==='sea',seaDebug=qaSea?debugBattleArena(debugConfig.enemy,null):null;
+ const qaParty=qaSea||debugConfig.party===true||debugConfig.enemy==='forestWrath',qaWind=debugConfig.zone==='windfield',qaForest=Boolean(FOREST_ENEMY_DEFS[debugConfig.enemy])||debugConfig.enemy==='forestWrath',qaStatus=qaEntry&&launchParams.get('statusQA')==='1';
  const qaTengu=debugConfig.enemy==='tengu',qaPinwheel=(qaParty||qaTengu)&&launchParams.get('whiteGear')==='windPinwheel';
  // Explicit isolated debug loadouts only, for comparing the same boss/rank.
  const qaHeroGear=qaTengu&&['earthBlade','windCutter','tachi'].includes(launchParams.get('heroGear'))?launchParams.get('heroGear'):null;
@@ -1683,11 +1684,12 @@ function prepareDebugBattle(){
   for(const [slot,id] of Object.entries(TSUKUMO_PARTS)){qaEquipment={...qaEquipment,bag:{...qaEquipment.bag,[id]:1}};qaEquipment=selectEquipment(qaEquipment,slot,id);}
  }
  const tenguPoint=qaTengu?toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)):null;
- const point=tenguPoint??(debugConfig.enemy==='forestWrath'?{x:0,z:5.6}:debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
- applyCheckpoint({zone:qaTengu||qaWind?'world':debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind||qaForest,heart:v.heart,money:100,...(qaEquipment?{equipment:qaEquipment}:{}),combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1,...(qaStatus?{antidote:1}:{})},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1,...(qaStatus?{purifyingMedicine:1}:{})}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaForest?31:qaWind?7:3,shirotaeProgress:qaStatus?{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp}:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
+ const point=seaDebug?.at??tenguPoint??(debugConfig.enemy==='forestWrath'?{x:0,z:5.6}:debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
+ applyCheckpoint({zone:qaTengu||qaWind||qaSea?'world':debugConfig.zone,...point,...(qaSea?{innerSail:seaDebug?.boat}:{}),face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind||qaForest,heart:v.heart,money:100,...(qaEquipment?{equipment:qaEquipment}:{}),combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1,...(qaStatus?{antidote:1}:{})},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1,...(qaStatus?{purifyingMedicine:1}:{})}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaSea||qaForest?31:qaWind?7:3,shirotaeProgress:qaStatus?{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp}:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
  if(!debugArenaPlan){
   const id=debugConfig.enemy;
-  if(qaWind){
+  if(qaSea)debugArenaPlan=seaDebug;
+  else if(qaWind){
    const shift=(x,z)=>toContinuousWorld({x,z});
    const translateIndex=index=>index?{blocks(ox,oz,x,z,r){const a=shift(ox,oz),b=shift(x,z);return index.blocks(a.x,a.z,b.x,b.z,r);}}:undefined;
    const atlasStage={height:(x,z)=>{const p=shift(x,z);return stage.height(p.x,p.z);},obstacles:translateIndex(stage.obstacles),spawnObstacles:translateIndex(stage.spawnObstacles),waterObstacles:stage.waterObstacles&&translateIndex(stage.waterObstacles),seaY:stage.seaY};
@@ -1802,7 +1804,7 @@ function frame(now){
   }
  }
  const seaQAKind=document.documentElement.dataset.releaseMode!=='production'&&frameProbe?launchParams.get('seaBattle'):null;
- if(innerSail&&!skirmish&&!battleLoading&&!statusPanel.open&&!talk&&!connection&&cinema==='off'){
+ if(!debugConfig&&innerSail&&!skirmish&&!battleLoading&&!statusPanel.open&&!talk&&!connection&&cinema==='off'){
   let sailed=0;
   if(intent){const [wx,wz]=relativeMotion(intent.x,intent.z,roadsideInputYaw(hero,'world'));sailed=steerInner(innerSail,wx,wz,dt*INNER_BOAT_SPEED,innerTerrain,innerPartySize());}
   const landing=Boolean(innerArrival());

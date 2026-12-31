@@ -12,6 +12,10 @@ import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=seaBattle1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
+ flyingFish:{file:'flyingFish.webp',views:{left:'flyingFish-left.webp',right:'flyingFish-right.webp',back:'flyingFish-back.webp'},anchor:[.5,.981]},
+ seaJelly:{file:'seaJelly.webp',views:{left:'seaJelly-left.webp',right:'seaJelly-right.webp',back:'seaJelly-back.webp'},anchor:[.5,.981]},
+ tideSnake:{file:'tideSnake.webp',views:{left:'tideSnake-left.webp',right:'tideSnake-right.webp',back:'tideSnake-back.webp'},anchor:[.5,.981]},
+ waveOctopus:{file:'waveOctopus.webp',views:{left:'waveOctopus-left.webp',right:'waveOctopus-right.webp',back:'waveOctopus-back.webp'},anchor:[.5,.981]},
  windWoman:{file:'windWoman.webp',views:{left:'windWoman-left.webp',right:'windWoman-right.webp',back:'windWoman-back.webp'},anchor:[.5,.981]},
  frog:{file:'mischief-frog-cel.webp',views:{left:'frog-left.webp',right:'frog-right.webp',back:'frog-back.webp'},anchor:[.5,.968]},
  crab:{file:'river-stone-crab-cel.webp',views:{left:'crab-left.webp',right:'crab-right.webp',back:'crab-back.webp'},anchor:[.5,.968]},

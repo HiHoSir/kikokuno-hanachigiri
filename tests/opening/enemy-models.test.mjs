@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from '../../game/assets/three.mjs';
 import {prepareBattleActor,prepareEncounterActor,createEncounterActor,enemySpriteSpec} from '../../game/opening-encounter-actor.mjs';
-import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=enemyRegions1';
+import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=seaBattle1';
 import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 import {WIND_ENEMY_DEFS} from '../../game/wind-enemies.mjs';
-const ids='forestWrath armoredBeetle forestOwl forestSnake bambooMouse oldKodama mossWall sawaHime frog mouse crab redCrab susuki tanuki kodama nurikabe moguri weasel kite gecko hermit bell windWoman kawahime stonePrincess'.split(' ');
+const ids='flyingFish seaJelly tideSnake waveOctopus forestWrath armoredBeetle forestOwl forestSnake bambooMouse oldKodama mossWall sawaHime frog mouse crab redCrab susuki tanuki kodama nurikabe moguri weasel kite gecko hermit bell windWoman kawahime stonePrincess'.split(' ');
 test('real GLB loaders, independent transforms, clock sync and lease disposal',async t=>{
  const fetch=globalThis.fetch;
  globalThis.self=globalThis;
@@ -81,4 +81,10 @@ test('new rewards are accumulated per slot and never granted on flee',()=>{
   assert.equal(travelProceeds(0,[id,id],'win').gain,2*e.money);
   assert.equal(travelProceeds(0,[id,id],'flee').gain,0);
  }
+});
+test('all four coastal yokai have original directional fallback art and survive a missing GLB',async t=>{
+ const ids=['flyingFish','seaJelly','tideSnake','waveOctopus'];
+ for(const id of ids){const spec=enemySpriteSpec(id);assert.equal(Object.keys(spec.views).length,3);for(const file of [spec.file,...Object.values(spec.views)]){const b=await readFile(new URL('../../game/assets/opponents/'+file,import.meta.url));assert.equal(b.toString('ascii',8,12),'WEBP');assert.ok(b.length>1000);}}
+ clearModelCache();t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));t.mock.method(T.TextureLoader.prototype,'loadAsync',async()=>new T.Texture({width:400,height:240}));t.mock.method(console,'warn',()=>{});
+ for(const id of ids){const prepared=await prepareBattleActor(id);assert.ok(prepared.bank.front);const actor=createEncounterActor(id,prepared);actor.root.position.set(0,-.3,0);actor.faceOpponent({x:1,z:0});assert.equal(typeof actor.updateView,'function');actor.updateView({x:1,z:2});actor.dispose();}
 });

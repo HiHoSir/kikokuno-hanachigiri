@@ -20,6 +20,6 @@ for name in ['flyingFish','seaJelly','tideSnake','waveOctopus']:
   bpy.ops.object.light_add(type='AREA',location=c+Vector(pos));o=bpy.context.object;o.data.energy=power;o.data.shape='DISK';o.data.size=sz;o.rotation_euler=(c-o.location).to_track_quat('-Z','Y').to_euler()
  scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.65,.70,.8,1);scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value=.5
  scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=False;scene.render.resolution_x=460;scene.render.resolution_y=460;scene.render.resolution_percentage=100;scene.render.film_transparent=True;scene.view_settings.view_transform='Standard'
- for view,offset in [('front',(0,-7,0)),('side',(7,0,0)),('threequarter',(4,-7,2.3))]:
+ for view,offset in [('front',(0,-7,0)),('side',(7,0,0)),('threequarter',(4,-7,2.3)),('back',(0,7,0)),('opposite',(-7,0,0))]:
   cam.location=c+Vector(offset);cam.rotation_euler=(c-cam.location).to_track_quat('-Z','Y').to_euler()
   scene.render.filepath=os.path.join(out,name+'-'+view+'.png');bpy.ops.render.render(write_still=True)

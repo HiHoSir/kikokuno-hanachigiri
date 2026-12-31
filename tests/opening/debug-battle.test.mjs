@@ -48,8 +48,8 @@ test('all opponent selectors have a combat arena on both map renderers',async()=
   for(const [id,zone] of Object.entries(DEBUG_ZONES)){
    const a=debugBattleArena(id,stages[zone]);
    assert.ok(a, id+' / soft '+soft);
-   assert.equal(a.event.enemy,id);assert.equal(a.event.zone,zone==='windbridge'?'world':zone);
-   assert.ok(Number.isFinite(a.at.x)&&Number.isFinite(a.at.z));assert.ok(Math.hypot(a.event.x-a.at.x,a.event.z-a.at.z)>2);
+   assert.equal(a.event.enemy,id);assert.equal(a.event.zone,['windbridge','sea'].includes(zone)?'world':zone);
+   assert.ok(Number.isFinite(a.at.x)&&Number.isFinite(a.at.z));const gap=Math.hypot(a.event.x-a.at.x,a.event.z-a.at.z);if(zone==='sea'){assert.ok(a.event.sea&&a.boat);assert.ok(gap>1&&gap<2);}else assert.ok(gap>2);
   }
  }
 });
