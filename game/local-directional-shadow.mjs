@@ -25,7 +25,12 @@ const surfaceDecoration=/(?:^|[-_])(?:ground|floor|litter|gravel|margin|paddies|
 const solidName=/(?:carpentry|(?:^|-)building|cottage|house|shrine|torii|(?:^|-)gate(?:-|$)|fence|boundary|woodland|(?:^|-)woods|forest|(?:^|-)tree(?:-|$)|(?:^|-)rock(?:-|$)|stones|boulder|timber|well|workbench|(?:^|-)props|pier|landing|(?:^|-)bridge(?:-|$)|cache|dosojin|jizo|structure|monument)/i;
 const mats=o=>Array.isArray(o.material)?o.material:[o.material];
 function excluded(obj){
- return obj.userData?.water||obj.userData?.staticShadowDisabled||obj.geometry?.attributes?.shoreInfo||mats(obj).some(m=>m?.userData?.waterFamily)||namesOf(obj).some(n=>forbidden.test(n));
+ // Character rigs use an unnamed Group with a characterCel surface child.
+ // Inherit exclusions for all of its equipment/props, not only the body.
+ for(let p=obj;p&&!p.isScene;p=p.parent){
+  if(p.userData?.staticShadowDisabled||p.userData?.characterCel||p.children?.some(c=>c.userData?.characterCel))return true;
+ }
+ return obj.userData?.water||obj.geometry?.attributes?.shoreInfo||mats(obj).some(m=>m?.userData?.waterFamily)||namesOf(obj).some(n=>forbidden.test(n));
 }
 const casters={
  field:/^(mainland-(?:woodland|rock)|foothill-(?:dense-forest|riparian|painterly-banks))/,
@@ -50,12 +55,14 @@ function commonCaster(area,obj){
  for(let p=obj;p;p=p.parent)if(p.userData?.staticShadowCaster||p.userData?.natureCanopies||p.userData?.localFenceSegments)return true;
  if(names.some(n=>surfaceDecoration.test(n)))return false;
  if(solidName.test(names.join(' ')))return true;
- // Default for unnamed authored solid scenery (including future map meshes).
- // Ground is classified before this branch; alpha cards require a scenery tag.
+ // Static scene meshes opt in by default, including unnamed future props.
+ // Exclude custom effect shaders unless explicitly tagged as scenery, and
+ // genuinely flat surface decorations. No per-map approval list is needed.
  const material=mats(obj);
- if(!obj.geometry.attributes.color||!material.every(m=>m.vertexColors&&!m.transparent&&!m.map))return false;
- obj.geometry.computeBoundingBox();
- return obj.geometry.boundingBox.max.y-obj.geometry.boundingBox.min.y>.20;
+ if(!material.every(m=>!m.isShaderMaterial&&!m.isRawShaderMaterial))return false;
+ obj.geometry.computeBoundingBox();obj.updateWorldMatrix(true,false);
+ const bounds=obj.geometry.boundingBox.clone().applyMatrix4(obj.matrixWorld);
+ return bounds.max.y-bounds.min.y>.20;
 }
 function bindPaintedGround(obj,light,uniforms,cave,actorCast=null,materialCache){
  const original=obj.material;if(!original?.isMeshBasicMaterial)return;
