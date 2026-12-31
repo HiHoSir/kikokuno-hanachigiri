@@ -1,4 +1,4 @@
-import {mountForestStoryVision,forestVisionDuration} from './forest-story-vision.mjs';
+import {mountForestStoryVision,forestVisionDuration,forestContractShot} from './forest-story-vision.mjs';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {ailmentLabels} from './battle-ailments.mjs';
 import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaWrap1';
@@ -1946,6 +1946,10 @@ function frame(now){
  const roadsideFrame=(zone==='world'||zone==='windfield')?roadsideExplorationFrame(hero,stage.height,cam.aspect,zone,Boolean(skirmish),ground):null;
  if(roadsideFrame?.weight>0&&!skirmish)pose=roadsideFrame.pose;
  let storyCameraAnchor=null;
+ if(zone==='forest-sanctum'&&forestVision?.kind==='flower-contract'&&talk){
+  pose=forestContractShot(stage.height,cam.aspect);storyCameraAnchor={x:pose.focus[0],y:pose.focus[1],z:pose.focus[2]};
+  hardLook=reduce;listen=storyCameraAnchor;
+ }
  if(windEntrance?.kind==='after'&&!windChildrenShot){
   const w=windEntrance,mid={x:(w.at.x+hero.x)/2,z:(w.at.z+hero.z)/2},speaker=talk?.pages[talk.i]?.[0];
   const narrow=cam.aspect<.80,kite=w.phase==='kite'||w.phase==='kite-dialogue'||talk?.pages[talk.i]?.[2]==='flower-bond';
@@ -2204,12 +2208,14 @@ function frame(now){
  if(scene.userData.regionalFoliageFocus){
   const q=windChildrenShot?windEntrance.focus:display;walkAnchor.set(q.x,(windChildrenShot?stage.height(q.x,q.z):floor)+.72,q.z);
   const opponent=skirmish&&foe?new T.Vector3(foe.root.position.x,foe.root.position.y+(skirmish.boss?1.15:skirmish.stoneBoss?1.25:skirmish.windBoss?2.1:enemySpriteSpec(skirmish.kind).height*.48),foe.root.position.z):null;
-  for(const update of scene.userData.regionalFoliageFocus)update(walkAnchor,cam.position,opponent);
+  const ritual=forestVision?.kind==='flower-contract',tree=ritual?new T.Vector3(0,stage.height(0,-2.1)+1.4,-2.1):null;
+  const companion=ritual?new T.Vector3(FOREST_WOODCUTTER_MARKER.x,stage.height(FOREST_WOODCUTTER_MARKER.x,FOREST_WOODCUTTER_MARKER.z)+.8,FOREST_WOODCUTTER_MARKER.z):skirmish&&partyRig?.root.visible?partyRig.root.position.clone().add(new T.Vector3(0,.75,0)):null;
+  for(const update of scene.userData.regionalFoliageFocus)update(walkAnchor,cam.position,tree??opponent,companion,Boolean(skirmish||ritual));
  }
  const sceneClock=(now-start)/1000;
  scene.userData.foregroundClock=now/1000;
  const storyFocus=windChildrenShot?windEntrance.focus:display;
- scene.userData.foregroundTargets=[storyFocus,skirmish&&foe?{x:foe.root.position.x,z:foe.root.position.z}:earthEmergence||earthAwake&&talk&&!earthResolved?GUARDIAN_AT:windEntrance?.kind==='after'&&!windChildrenShot?windEntrance.at:null,...conversationForegroundTargets(scene,talk,partyRig,skirmish)].filter(Boolean);
+ scene.userData.foregroundTargets=[storyFocus,skirmish&&foe?{x:foe.root.position.x,z:foe.root.position.z}:earthEmergence||earthAwake&&talk&&!earthResolved?GUARDIAN_AT:windEntrance?.kind==='after'&&!windChildrenShot?windEntrance.at:null,...conversationForegroundTargets(scene,talk,partyRig,skirmish),...(forestVision?.kind==='flower-contract'?[{x:0,z:-2.1},FOREST_WOODCUTTER_MARKER]:[])].filter(Boolean);
  stage.updateCaveOcclusion?.(scene.userData.foregroundClock,cam,scene.userData.foregroundTargets);
  stage.updateRoadPuddle?.(reduce?0:sceneClock);
  stage.moonShellGlints?.update(sceneClock,hero,handled,reduce,cinema==='off'&&!skirmish&&!battleLoading&&!connection&&!boatFrame&&!lakeRooms.active);

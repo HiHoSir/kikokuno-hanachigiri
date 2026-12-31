@@ -24,7 +24,7 @@ async function pages(page,name){
   const text=await str(page.locator('#line'));
   if(text!==prior){console.log(name,i,text);prior=text;unchanged=0;}else unchanged++;
   const vision=await page.locator('#game').getAttribute('data-forest-story-vision');
-  if(vision&&unchanged===0){await page.waitForTimeout(750);await shot(page,name+'-'+vision);}
+  if(vision&&unchanged===0){await page.waitForTimeout(750);await shot(page,name+'-'+vision);if(vision==='flower-contract'){await page.setViewportSize({width:393,height:852});await page.waitForTimeout(600);await shot(page,name+'-flower-contract-portrait');await page.setViewportSize({width:852,height:393});}}
   await page.waitForTimeout(350);await page.keyboard.press('e');await page.waitForTimeout(400);
  }
  await story.waitFor({state:'hidden'});
