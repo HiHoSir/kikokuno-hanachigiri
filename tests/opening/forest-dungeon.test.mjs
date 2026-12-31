@@ -131,3 +131,17 @@ test('painted fallen wood follows two separate ground contacts without moving it
  assert.ok(Math.abs(A.y-h(D.id,A.x,A.z)-.023)<1e-5&&Math.abs(B.y-h(D.id,B.x,B.z)-.023)<1e-5);assert.ok(Math.abs(A.y-B.y)>.05,'both sloping contacts use their independent heights');assert.ok(Math.abs(A.x-B.x)>1.5,'log lies at a natural diagonal instead of foreshortening along the camera');
  assert.equal(longPropGeometry(cfg).attributes.position.count,4);assert.equal(can(D.id,p.x,p.z,.16),false);for(const side of [-1,1])assert.ok(can(D.id,p.x+Math.cos(p.angle)*side*.70,p.z-Math.sin(p.angle)*side*.70,.16),'walk around the actual oriented trunk');
 });
+
+test('distinct roadside bamboo groves and tall sasa stands supplement low undergrowth',async()=>{
+ const layout=await import('../../game/forest-understory-layout.mjs');
+ const bamboo=layout.bambooTreeReplacements(D.trees,layout.FOREST_BAMBOO_POCKETS).plants;
+ assert.ok(bamboo.filter(p=>p.h>=6.5 && terrain(D.id,p.x,p.z).road<=3.5).length>=8,'visible tall bamboo along natural paths');
+ assert.ok(layout.FOREST_DUNGEON_SASA?.length>=3 && layout.FOOTHILL_SASA?.length>=3,'distinct tall sasa patch data');
+ const sample=(x,z)=>{const t=terrain(D.id,x,z);return t.road>1.8&&!t.water&&!t.bridge&&can(D.id,x,z,.12)?t.ground:null;};
+ const all=layout.woodlandUndergrowth(layout.FOREST_DUNGEON_BRUSH,layout.FOREST_DUNGEON_SASA,sample);
+ const stands=all.filter(p=>p.kind.startsWith('sasa')&&p.h>=1.05);
+ const old=layout.undergrowthPatches(layout.FOREST_DUNGEON_BRUSH,sample);
+ for(const p of old.filter(p=>!stands.some(t=>Math.hypot(p.x-t.x,p.z-t.z)<.8)))assert.ok(all.some(q=>q.x===p.x&&q.z===p.z&&q.kind===p.kind&&q.h===p.h));
+ assert.ok(stands.length>=12);
+ for(const p of stands){assert.ok(p.kind.startsWith('sasa')&&p.h>=1.05&&p.h<=1.6);assert.ok(can(D.id,p.x,p.z,.12));}
+});

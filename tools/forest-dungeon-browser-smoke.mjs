@@ -9,7 +9,7 @@ const browser=await engine.launch(engine===chromium?{...(process.env.CHROMIUM_BI
 const makeSave=(zone,p)=>{const state=checkpoint(zone,p,2);state.windFlags=31;state.handled.push('wind-tengu');state.innerVesselDock='forest';const bytes={};assert(writeSuspend({getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v},state));return bytes;};
 const errors=[];fs.mkdirSync('screens',{recursive:true});
 const portrait={width:393,height:852},landscape={width:852,height:393},key=saveKey('suspend',1);
-const shot=(page,name)=>page.screenshot({path:`screens/forest-${name}.png`});
+const shot=(page,name)=>page.screenshot({path:`screens/forest-${name}.png`,timeout:120000});
 const text=loc=>loc.evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rp,rt').forEach(n=>n.remove());return c.textContent;});
 async function open(name,viewport,zone,p,doTest){
  if(process.env.WOODWORK_CASE&&!process.env.WOODWORK_CASE.split(',').includes(name))return;
@@ -21,7 +21,7 @@ async function position(page){return page.locator('#game').evaluate(e=>({x:Numbe
 async function aim(page,ux,uz){const p=await position(page),yaw=p.zone==='world'?roadsideInputYaw(p,'world'):initialYaw,sx=ux*Math.cos(yaw)+uz*Math.sin(yaw),sy=-ux*Math.sin(yaw)+uz*Math.cos(yaw),b=await page.locator('#pad').boundingBox();const x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+sx*b.width*.24,y+sy*b.width*.24,{steps:4});}
 async function crossDir(page,[u,v],target){const g=page.locator('#game');await aim(page,u,v);try{for(let i=0;i<100;i++){if(await g.getAttribute('data-zone')===target)return;await page.waitForTimeout(250);if(i%8===0)console.log('cross',target,i,await position(page));}throw Error('Did not reach '+target);}finally{await page.mouse.up();}}
 try {
- for (const [name,view,zone,p] of [['dense',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['gap',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.gap],['sacred',landscape,'forest-sanctum',FOREST_LOCAL_POINTS.contract],['dense-portrait',portrait,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['hill',landscape,'forest-dungeon',{x:(840-490)/18,z:(740-772)/18}],['fallen-close',landscape,'forest-dungeon',{x:12,z:-27}],['jizo',landscape,'forest-dungeon',{x:-9,z:-7.8}],['bamboo',landscape,'forest-dungeon',{x:-11,z:-12}],['foothill',landscape,'field',{x:-12,z:7}],['foothill-east',landscape,'field',{x:7,z:1}]]) {
+ for (const [name,view,zone,p] of [['dense',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['gap',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.gap],['sacred',landscape,'forest-sanctum',FOREST_LOCAL_POINTS.contract],['dense-portrait',portrait,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['hill',landscape,'forest-dungeon',{x:(840-490)/18,z:(740-772)/18}],['fallen-close',landscape,'forest-dungeon',{x:12,z:-27}],['jizo',landscape,'forest-dungeon',{x:-9,z:-7.8}],['bamboo',landscape,'forest-dungeon',{x:-11,z:-12}],['foothill',landscape,'field',{x:-12,z:7}],['foothill-east',landscape,'field',{x:7,z:1}],['foothill-road',landscape,'field',{x:-13.9,z:3.4}],['sasa-road',landscape,'forest-dungeon',{x:-13.4,z:-10.6}],['sasa-portrait',portrait,'forest-dungeon',{x:-13.4,z:-10.6}]]) {
  await open(name,view,zone,p,async page=>{await page.waitForTimeout(800);await shot(page,name);
  if(name==='dense'||name==='gap'){
   await page.keyboard.press('e');const story=page.locator('#story');await story.waitFor();assert.ok((await text(page.locator('#speaker'))).includes('緋月'));await shot(page,name+'-dialogue');

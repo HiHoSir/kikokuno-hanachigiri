@@ -7,7 +7,7 @@ import {celMaterial} from './toon.mjs';
 import {forestFloorWeights,forestGroundMaps,forestFloorDetails} from './forest-floor-style.mjs?v=forestFloor1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestFloor1';
 import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=forestFloor1';
-import {bambooTreeReplacements,undergrowthPatches,FOREST_BAMBOO_POCKETS,FOREST_DUNGEON_BRUSH,FOREST_SANCTUM_BRUSH} from './forest-understory-layout.mjs?v=forestUnderstory1';
+import {bambooTreeReplacements,woodlandUndergrowth,FOREST_BAMBOO_POCKETS,FOREST_DUNGEON_BRUSH,FOREST_DUNGEON_SASA,FOREST_SANCTUM_BRUSH} from './forest-understory-layout.mjs?v=woodlandLandmarks1';
 import {makeGroundedFallenTrunk,fallenTrunkConfig} from './grounded-long-prop.mjs?v=forestFallen1';
 import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=forestSpriteTrial2';
 import {mountNaturalTreeForm} from './forest-tree-form.mjs?v=forestDungeon1';
@@ -119,9 +119,9 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  const sea=new T.Group();sea.name='world-deep-sea';sea.visible=false;scene.add(sea);scene.userData.natureCraft=true;scene.userData.naturePolish=true;
  const painted=!soft&&atlas&&typeof document!=='undefined';
  const bamboo=painted&&L===D?bambooTreeReplacements(L.trees,FOREST_BAMBOO_POCKETS):{used:new Set(),plants:[]};
- const brush=painted?undergrowthPatches(L===D?FOREST_DUNGEON_BRUSH:FOREST_SANCTUM_BRUSH,(x,z,h,kind)=>{
+ const brush=painted?woodlandUndergrowth(L===D?FOREST_DUNGEON_BRUSH:FOREST_SANCTUM_BRUSH,L===D?FOREST_DUNGEON_SASA:[],(x,z,h,kind)=>{
    const t=forestLocalTerrain(zone,x,z),b=L.bounds;
-   if(x<b.minX+.7||x>b.maxX-.7||z<b.minZ+.7||z>b.maxZ-.7||t.road<(kind==='bush'?1.83:1.55)||t.bridge||t.water||!forestLocalWalkable(zone,x,z,.12)||L===D&&forestLocalStream(x,z).d<1.45||L===D&&t.gap>.72&&kind==='bush')return null;
+   if(x<b.minX+.7||x>b.maxX-.7||z<b.minZ+.7||z>b.maxZ-.7||t.road<(kind==='bush'?1.83:h>1?2.05:1.55)||t.bridge||t.water||!forestLocalWalkable(zone,x,z,.12)||L===D&&forestLocalStream(x,z).d<1.45||L===D&&t.gap>.72&&kind==='bush')return null;
    if(L===D){const log=L.props.find(p=>p.id==='fallen');if(log){const q=forestPropCoordinates(log,x,z);if(Math.abs(q.cross)<log.w*.5+.56&&Math.abs(q.along)<log.d*.5+.45)return null;}}
    if(L===S&&Math.hypot(x-L.tree.x,z-L.tree.z)<5.2)return null;
    return ground(x,z);
