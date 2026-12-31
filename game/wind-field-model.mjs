@@ -57,7 +57,7 @@ const TERRAIN_ROADS=Object.freeze([
 const ORIGINAL_GRADE_ROADS=Object.freeze([
  TERRAIN_ROADS[0],
  Object.freeze([WIND_START,pt(168,164),pt(175,156),pt(184,146),pt(185.65,129.5)]),
- Object.freeze([pt(195.55,93.4),a,b,pt(211.1,59),EAST_PORT_GATE.localBack,EAST_PORT_GATE.exit]),
+ Object.freeze([pt(195.55,93.4),a,b,pt(211.1,59),pt(213.1,57.8),pt(214.4,57.8)]),
  Object.freeze([pt(211.1,59),pt(207.7,57.8),WIND_LOOKOUT])]);
 const allRoads=TERRAIN_ROADS;
 export const WIND_ROADS=Object.freeze([
@@ -96,7 +96,7 @@ const oldBounds=p=>p.x>=27&&p.x<=175&&p.z>=109&&p.z<=214;
 const oldSample=p=>{if(!oldBounds(p))return null;return oldGeography(p.x-WEST_REGION_OFFSET.x,p.z-WEST_REGION_OFFSET.z,false,true);};
 function rawWindTerrain(x,z){
  const p={x,z},near=p.x>=140&&p.x<=245&&p.z>=28&&p.z<=185;
- const mainRoad=near&&!(p.x>214.9&&p.x<242&&p.z>33&&p.z<71)?roadDistance(p):Infinity,oldRoad=Math.min(mainRoad,near?stopPathDistance(p):Infinity,near?bridgeVillagePathDistance(p):Infinity,near?eastPortPathDistance(p):Infinity),trail=near?northwestDistance(p):Infinity,road=Math.min(oldRoad,trail),bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
+ const mainRoad=near&&!(p.x>214.9&&p.x<242&&p.z>33&&p.z<71)?roadDistance(p):Infinity,oldRoad=Math.min(mainRoad,near?stopPathDistance(p):Infinity,near?bridgeVillagePathDistance(p):Infinity,near?eastPortPathDistance(p,true):Infinity),trail=near?northwestDistance(p):Infinity,road=Math.min(oldRoad,trail),bridge=windBridgeAt(p),o=oldSample(p),join=near?joinDistance(p):Infinity;
  const joining=join<4.0&&x>=WIND_JOIN_GATE.x-1&&x<=WIND_START.x;
  const c=near?polyDistance(p,corridor):-40,i=near?polyDistance(p,island):-40;
  const detail=.38*Math.sin(.69*x+.53*z)+.18*Math.cos(1.12*z-.36*x);
@@ -141,7 +141,7 @@ function rawWindTerrain(x,z){
  }
  // The joins have real hill shoulders; no invisible movement rails.
  y=stopGrade(p,y,mainRoad,shore);
- if(region==='wind')y=eastPortShrineGrade(p,eastPortGrade(p,y,shore),shore);
+ if(region==='wind')y=eastPortShrineGrade(p,eastPortGrade(p,y,shore,true),shore);
  const forest=clamp((.33+.46*smooth(1.3,5,hill)+.13*Math.sin(.18*x-.15*z))*(1-path)*smooth(.75,4,shore));
  return {x,z,shore,region,kind:'land',y,road,forest,crack:0,ridge:0,ravine:0,bridge};
 }

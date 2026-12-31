@@ -65,10 +65,14 @@ export const EAST_PORT_PEOPLE=Object.freeze([
  {id:'east-port-villager',x:222.3,z:63.35,r:1.65,asset:'mill-keeper',geometryAsset:'fisher-indigo',yaw:-.4}
 ].map(Object.freeze));
 const segment=(p,a,b)=>{const x=b.x-a.x,z=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)));return Math.hypot(p.x-a.x-t*x,p.z-a.z-t*z);};
-export function eastPortPathDistance(p){
- if(p.x<212.7||p.x>236||p.z<40||p.z>70)return Infinity;
+// The established field terrain retains its authored grading datum. The local
+// settlement gate can move independently without changing encounter footing.
+const originalFieldTrunk=Object.freeze([pt(213.1,57.8),pt(214.4,57.8),...trunk.slice(2,-1),pt(229.10,53.43922651933702)]);
+const originalFieldPaths=Object.freeze([originalFieldTrunk,...EAST_PORT.paths.slice(1)]);
+export function eastPortPathDistance(p,fieldDatum=false){
+ if(p.x<(fieldDatum?214.4:212.7)||p.x>(fieldDatum?234:236)||p.z<40||p.z>70)return Infinity;
  let d=Math.max(0,Math.hypot(p.x-EAST_PORT.plaza.x,p.z-EAST_PORT.plaza.z)-2.4);
- for(const path of EAST_PORT.paths)for(let i=1;i<path.length;i++)d=Math.min(d,segment(p,path[i-1],path[i]));
+ for(const path of (fieldDatum?originalFieldPaths:EAST_PORT.paths))for(let i=1;i<path.length;i++)d=Math.min(d,segment(p,path[i-1],path[i]));
  return d;
 }
 export const EAST_PORT_TREES=Object.freeze([[215.1,65.1,3.9],[215.1,54.1,3.5],[226.5,41.8,4.2],[229.9,45.5,3.4]].map(([x,z,h],i)=>Object.freeze({x,z,kind:'pine',sx:h*.86,sy:h,sz:h*.81,angle:i*1.33})));
@@ -77,12 +81,13 @@ export const eastPortClearance=p=>p.x>=212.7&&((Math.abs(p.x-S.x)<3.1&&p.z>39&&p
 export const eastPortFieldOccupied=(p,r=0)=>fieldSettlementOccupied(EAST_PORT_FIELD_SITE,p,r);
 export const eastPortGateFence=(p,r=0)=>[EAST_PORT_GATE,EAST_PORT_HARBOR_GATE].some(g=>Math.abs(p.x-g.exit.x)<.13+r&&Math.abs(p.z-g.exit.z)>g.halfWidth-r&&p.z>32&&p.z<72);
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
-export function eastPortGrade(p,y,shore){
- if(p.x<212.7||p.x>236||p.z<44||p.z>68||shore<.6)return y;
- let weight=1-smooth((eastPortPathDistance(p)-.85)/1.75);
+export function eastPortGrade(p,y,shore,fieldDatum=false){
+ const minX=fieldDatum?214.4:212.7,maxX=fieldDatum?233:236;
+ if(p.x<minX||p.x>maxX||p.z<44||p.z>68||shore<.6)return y;
+ let weight=1-smooth((eastPortPathDistance(p,fieldDatum)-.85)/1.75);
  for(const b of plots){const d=Math.max(Math.abs(p.x-b.x)-b.w*.5,Math.abs(p.z-b.z)-b.d*.5);weight=Math.max(weight,1-smooth((d-.30)/1.7));}
  const target=1.36+.015*(56-p.z)+.08*Math.sin((p.x-214)*.22);
- return y+(target-y)*weight*smooth((shore-.6)/.65)*smooth((p.x-212.7)/.6);
+ return y+(target-y)*weight*smooth((shore-.6)/.65)*smooth((p.x-minX)/.6);
 }
 
 // Sculpt only the actual northern tip. The coast, sea and village ground
