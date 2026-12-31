@@ -107,8 +107,8 @@ for(const [name,engine] of engines){
    assert.ok(reached,name+' migrated save reaches actual lake entrance '+JSON.stringify(lastResume));
   }finally{for(const k of held)await page.keyboard.up(k);await page.keyboard.up('Shift');}
   assert.deepEqual(errors,[]);
-  // The existing village and dungeon use real light-space shadows; broad
-  // field and wind extension must not acquire this new shadow pass.
+  // The common static pass is present in old and new outdoor scenes.
+  // Idle and orientation changes must not refresh the map.
   async function localShadow(area){
    await page.waitForFunction(area=>{try{const d=JSON.parse(document.querySelector('#game').dataset.localShadow);return d.area===area&&d.map&&d.matrixValid&&d.casters>0&&d.receivers>0;}catch{return false}},area,{timeout:90000});
    const first=JSON.parse(await page.locator('#game').getAttribute('data-local-shadow'));
@@ -182,7 +182,7 @@ for(const [name,engine] of engines){
    }finally{if(correction)await page.keyboard.up(correction);await page.keyboard.up(right);await page.keyboard.up('Shift');}
   }
   await crossStreet(1,68);
-  assert.equal(await game.getAttribute('data-local-shadow'),'off');
+  await localShadow('world');
   await page.screenshot({path:'test-results/'+name+'-wind-entry.png'});
   await crossStreet(-1,60);
   assert.equal(await game.getAttribute('data-scene-loads'),loads);

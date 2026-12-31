@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import {localShadowProfile,shadowAnchor,shadowCasterRole,shadowReceiverRole,installLocalDirectionalShadows,caveShadowWeight} from '../../game/local-directional-shadow.mjs';
+import {celActor} from '../../game/character-cel.mjs';
 import {CLAY_TORCHES} from '../../game/clay-layout.mjs';
-test('only the approved villages, foothill and cave receive directional shadows',()=>{
- for(const area of ['world','windfield','earthland','valley','tenyo','island','room'])assert.equal(localShadowProfile(area),null,area);
- for(const area of ['lake','earth','clay','field'])assert.ok(localShadowProfile(area));
+test('all outdoor scene types including future villages opt in to bounded shadows; rooms do not',()=>{
+ assert.equal(localShadowProfile('room'),null);
+ for(const area of ['lake','earth','clay','field','world','windfield','earthland','valley','tenyo','island','bridge-village','east-port','woodwork-village','forest-local','future-village']){const p=localShadowProfile(area);assert.ok(p,area);assert.ok(p.mapSize<=1024,area);}
+ assert.ok(localShadowProfile('world').extent>localShadowProfile('lake').extent);
  assert.equal(localShadowProfile('lake',true),null);
 });
 test('bounded static light is on the exploration camera side; refresh is snapped',()=>{
@@ -78,4 +80,57 @@ test('actor-only shadow trial binds to field terrain only, sharing existing stat
  assert.match(on.shader.vertexShader,/actor projection/);assert.match(on.shader.fragmentShader,/max\(localCastAmount\(\)\*localCastStrength,actorCastAmount\(\)\*actorCastStrength\)/);
  assert.doesNotMatch(off.shader.fragmentShader,/actorCastAmount/);assert.doesNotMatch(lake.shader.fragmentShader,/actorCastAmount/);
  assert.equal(on.light.shadow.autoUpdate,false);assert.equal(on.info.casters,off.info.casters);
+});
+
+
+test('a novel settlement uses common scenery semantics rather than a map name whitelist',()=>{
+ const scene=new T.Scene(),light=new T.DirectionalLight();
+ const ground=new T.Mesh(new T.PlaneGeometry(5,5),new T.MeshBasicMaterial());ground.material.name='sawane-continuous-ground';
+ const solid=new T.Mesh(new T.BoxGeometry(),new T.MeshToonMaterial({vertexColors:true}));solid.geometry.setAttribute('color',new T.BufferAttribute(new Float32Array(solid.geometry.attributes.position.count*3),3));
+ const stone=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());stone.userData.staticShadowCaster=true;
+ const water=solid.clone();water.userData.water=true;
+ const actor=solid.clone();actor.name='resident-demo';
+ const fade=solid.clone();fade.name='house-fade-depth';
+ scene.add(light,ground,solid,stone,water,actor,fade);
+ const update=installLocalDirectionalShadows(scene,'future-settlement');assert.ok(update);
+ assert.equal(scene.userData.localDirectionalShadow.receivers,1);
+ assert.equal(scene.userData.localDirectionalShadow.casters,2);
+ for(const o of [solid,stone])assert.ok(o.castShadow);
+ for(const o of [water,actor,fade,ground])assert.equal(o.castShadow,false);
+});
+test('streamed terrain receives one shared shader, and removing a chunk releases registry entries',()=>{
+ const scene=new T.Scene(),light=new T.DirectionalLight();scene.add(light);
+ const shared=new T.MeshBasicMaterial();shared.name='sawane-continuous-ground';
+ const update=installLocalDirectionalShadows(scene,'world');assert.ok(update);
+ const chunk=new T.Group(),a=new T.Mesh(new T.PlaneGeometry(),shared),b=new T.Mesh(new T.PlaneGeometry(),shared);
+ const prop=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());prop.userData.staticShadowCaster=true;
+ chunk.add(a,b,prop);scene.add(chunk);scene.userData.staticShadowRegistry.register(chunk);
+ assert.equal(scene.userData.localDirectionalShadow.receivers,2);assert.equal(scene.userData.localDirectionalShadow.casters,1);
+ assert.equal(a.material,b.material);assert.notEqual(a.material,shared);
+ const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>'};
+ a.material.onBeforeCompile(shader);
+ assert.equal((shader.vertexShader.match(/uniform mat4 localCastMatrix/g)||[]).length,1);
+ scene.userData.staticShadowRegistry.register(chunk);
+ assert.equal(scene.userData.localDirectionalShadow.receivers,2);
+ scene.userData.staticShadowRegistry.unregister(chunk);scene.remove(chunk);
+ assert.equal(scene.userData.localDirectionalShadow.receivers,0);assert.equal(scene.userData.localDirectionalShadow.casters,0);
+ assert.equal(prop.castShadow,false);
+ assert.equal(light.shadow.needsUpdate,true);
+});
+
+
+test('default static scenery excludes actual unnamed character rigs and their accessories as a whole',()=>{
+ const scene=new T.Scene(),light=new T.DirectionalLight();scene.add(light);
+ const geometry=new T.BoxGeometry(1,2,1);geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count*3),3));
+ const actor=celActor(geometry,2,false),body=actor.children[0],paddle=new T.Mesh(new T.BoxGeometry(.2,1,.3),new T.MeshBasicMaterial());paddle.name='carpentry';actor.add(paddle);
+ const terrain=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial());terrain.userData.surface=true;
+ const novelScenery=new T.Mesh(new T.BoxGeometry(1,2,1),new T.MeshBasicMaterial());
+ const optOut=new T.Group();optOut.userData.staticShadowDisabled=true;const optOutProp=new T.Mesh(new T.BoxGeometry(1,2,1),new T.MeshBasicMaterial());optOut.add(optOutProp);
+ scene.add(actor,terrain,novelScenery,optOut);
+ const update=installLocalDirectionalShadows(scene,'future-village');assert.ok(update);
+ assert.ok(novelScenery.castShadow,'new opaque solid prop casts by default even without a name, colors or a tag');
+ assert.equal(body.castShadow,false,'actor body must retain its original shadow state');
+ assert.equal(paddle.castShadow,false,'actor equipment must inherit exclusion');
+ assert.equal(optOutProp.castShadow,false,'explicit opt-out inherits through a whole group');
+ assert.equal(scene.userData.localDirectionalShadow.casters,1);
 });

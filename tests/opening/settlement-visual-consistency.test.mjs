@@ -41,9 +41,9 @@ test('local paint uses authored paths and existing contact shading without movin
 });
 import {mountSettlementDaylight} from '../../game/local-settlement-light.mjs';
 import {localShadowProfile} from '../../game/local-directional-shadow.mjs';
-test('local daylight matches the established lake rig without enabling field or Wind shadows',()=>{
+test('local daylight matches the established lake rig with the common static shadow policy',()=>{
  const scene=new T.Scene(),sun=mountSettlementDaylight(scene);
  const sky=scene.children.find(o=>o.isHemisphereLight);
  assert.deepEqual([sky.intensity,sun.intensity],[1.29,1.42]);assert.deepEqual(sun.position.toArray(),[-22,28,14]);
- for(const area of ['bridge-village','east-port','world','windfield'])assert.equal(localShadowProfile(area),null);
+ for(const area of ['bridge-village','east-port','world','windfield'])assert.ok(localShadowProfile(area));
 });

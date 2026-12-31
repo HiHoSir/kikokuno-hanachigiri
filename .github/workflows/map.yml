@@ -246,9 +246,37 @@ jobs:
         with:
           name: walking-browser-${{ matrix.engine }}
           path: test-results/
+  static-scene-shadow-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Common shadows in new villages, forests and broad field
+        env:
+          SHADOW_ENGINE: ${{ matrix.engine }}
+          SHADOW_CASE: bridge-village,east-port,woodwork-village,forest-dungeon,forest-sanctum,world
+          SHADOW_QA_URL: http://127.0.0.1:8899/game/
+        run: |
+          python3 -m http.server 8899 --directory dist > /tmp/shadow-server.log 2>&1 &
+          node tools/static-scene-shadow-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: static-scene-shadow-${{ matrix.engine }}
+          path: test-results/
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [test, world-browser, party-browser, tsukumo-browser, player-walk-browser]
+    needs: [test, world-browser, party-browser, tsukumo-browser, player-walk-browser, static-scene-shadow-browser]
     runs-on: ubuntu-22.04
     environment:
       name: github-pages

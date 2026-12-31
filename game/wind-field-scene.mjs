@@ -22,7 +22,7 @@ import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=forestDungeon1';
 import {mountWindRoadStops} from './wind-road-stop-scene.mjs?v=forestDungeon1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=forestFloor1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=staticSceneShadow1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=forestFloor1';
@@ -216,7 +216,7 @@ function mountWesternNeighbor(scene,source,atlas,soft){
  const trees=regionalWoodland(rows,atlas,'preserved-western-forest',{height:(x,z)=>windFloor({x,z})});
  if(trees){trees.traverse(o=>{if(o.userData.canopyCameraFacing)o.userData.canopyCameraFacing.value=1;});group.add(trees);}
  else for(const name of ['overland-forest','overland-dense-forest']){const o=source.scene.getObjectByName(name);if(o){const copy=o.clone(true);copy.position.x+=dx;copy.position.z+=dz;group.add(copy);}}
- scene.add(group);return group;
+ scene.add(group);scene.userData.staticShadowRegistry?.register(group);return group;
 }
 export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null){
  const model={...WIND_MODEL,STRUCTURES:WIND_MODEL.STRUCTURES,terrain:(x,z)=>windFieldTerrain(x,z),bedrockPaint:(t,x,z,dx,dz,base)=>windSurface(t,x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,dx,dz,base),groundPaint(t,x,z){
