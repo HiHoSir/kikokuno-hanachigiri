@@ -1,3 +1,4 @@
+import {FOREST_MODEL_VARIANTS} from '../../game/forest-enemies.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,7 +14,7 @@ import {hasEnemyModel} from '../../game/enemy-models.mjs';
 
 // Do not pin balance numbers: future *global* per-species tuning is legitimate.
 // The same enemy definition must be applied across maps and hero ranks.
-const regions={field:['grass','wood','water','cliff'],world:['grass','wood','water','cliff'],east:['grass','wood','water','cliff'],clay:['clay','water','cliff'],corridor:['grass','wood','water','cliff'],wind:['grass','wood','water','cliff']};
+const regions={forest:['grass','wood','water','cliff'],field:['grass','wood','water','cliff'],world:['grass','wood','water','cliff'],east:['grass','wood','water','cliff'],clay:['clay','water','cliff'],corridor:['grass','wood','water','cliff'],wind:['grass','wood','water','cliff']};
 const distribution=()=>Object.entries(regions).flatMap(([region,habitats])=>habitats.map(habitat=>({
  region,habitat,ids:[...new Set(Array.from({length:1000},(_,i)=>chooseHabitatEnemy(region,habitat,()=> (i+.5)/1000)))]
 })));
@@ -83,7 +84,7 @@ test('production entry takes canonical enemy definitions for both single and gro
 
 test('each existing GLB-backed enemy has its own embedded color texture, not a relabeled identical asset',()=>{
  const hashes=new Map();
- for(const id of Object.keys(ENEMIES).filter(hasEnemyModel)){
+ for(const id of Object.keys(ENEMIES).filter(id=>hasEnemyModel(id)&&!FOREST_MODEL_VARIANTS[id])){
   const glb=readFileSync(new URL('../../game/assets/opponents/'+id+'.glb',import.meta.url));
   const n=glb.readUInt32LE(12), json=JSON.parse(glb.subarray(20,20+n).toString()),binary=glb.subarray(28+n);
   const textures=json.images.map(image=>{

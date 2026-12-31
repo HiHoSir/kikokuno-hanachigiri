@@ -1,3 +1,6 @@
+import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
+import {encounterRadius,clearEncounterFootprint} from './encounter-habitats.mjs?v=enemyRegions1';
+import {windWalkable} from './wind-field-model.mjs?v=earthCompact1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=forestDungeon1';
 import {toContinuousWorld} from './wind-field-model.mjs?v=earthCompact1';
 import {DEBUG_ZONES} from './debug-battle.mjs?v=forestFallen1';
@@ -17,6 +20,19 @@ export function debugBattleArena(id,stage,second=null){
  const zone=DEBUG_ZONES[id];
  if(id==='warajiSpirit'){const a=debugBattleArena('weasel',stage);return a?{...a,event:{...a.event,id:'debug-warajiSpirit',enemy:id,repeatable:false}}:null;}
  if(zone==='windfield'){
+  if(FOREST_ENEMY_DEFS[id]){
+   for(let x=268;x<=301;x+=1)for(let z=48;z<=85;z+=1){
+    const at={x,z};if(windEncounterSafe(at))continue;
+    for(const face of [[1,0],[-1,0],[0,1],[0,-1]]){
+     const event=windEncounterSite(at,face,{...stage,random:()=>.1,handled:[WIND_BELL_SITE.id]});
+     if(!event||Number.isFinite(event.waterY)||!clearEncounterFootprint(event,{...stage,walkable:windWalkable,safe:windEncounterSafe,radius:encounterRadius(id)}))continue;
+     if(!second)return {at,face,event:{...event,id:'debug-'+id,enemy:id}};
+     const pair=windPairFootprints(at,event,face,[id,second],stage);
+     if(pair)return {at,face,event:{...event,...pair[0],id:'debug-'+id+'-'+second,enemies:pair}};
+    }
+   }
+   return null;
+  }
   const known={weasel:[188,137,1,0,0],windWoman:[188,137,1,0,.6],gecko:[188,138,-1,0,0],kite:[188,138,-1,0,.6],hermit:[188,146,Math.SQRT1_2,Math.SQRT1_2,.6]};
   if(id==='bell'&&!second){
    const event=windEncounterSite(WIND_BELL_SITE.at,WIND_BELL_SITE.forward,{...stage,onlyRare:true,random:()=>0});

@@ -49,7 +49,7 @@ test('field and local gate lines cross both ways with actual terrain, not proxim
 test('ordinary forest encounters use fixed species, only on reachable local terrain, not the two bridges or gate',()=>{
  const options={height:(x,z)=>h(D.id,x,z),obstacles:{blocks(_ox,_oz,x,z,r){return !can(D.id,x,z,r);}},random:()=>.42};
  let found=null;for(const path of D.paths){for(let i=1;i<path.length;i++){const p=path[i-1],b=path[i];if(forestEncounterSafe(p))continue;found=forestEncounterSite(p,[b.x-p.x,b.z-p.z],options);if(found)break;}if(found)break;}
- assert.ok(found);assert.ok(['kodama','tanuki','weasel','susuki'].includes(found.enemy));assert.ok(found.repeatable&&can(D.id,found.x,found.z,.16));
+ assert.ok(found);assert.ok(['armoredBeetle','forestOwl','forestSnake','oldKodama','bambooMouse','mossWall','sawaHime','kodama','weasel','kawahime','hermit','gecko'].includes(found.enemy));assert.ok(found.repeatable&&can(D.id,found.x,found.z,.16));
  for(const b of D.bridges)assert.equal(forestEncounterSite({x:(b.a.x+b.b.x)/2,z:(b.a.z+b.b.z)/2},[1,0],options),null);
 });
 import {LOOT,claimLoot,fieldLootTarget} from '../../game/exploration-loot.mjs';

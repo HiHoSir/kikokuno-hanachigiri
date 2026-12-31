@@ -1,6 +1,6 @@
 // The three observations can be discovered in either direction; no duplicate flags.
-import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTerrain,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
-import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyRegions1';
+import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTerrain,forestLocalStream,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
+import {clearEncounterFootprint,encounterRadius,chooseHabitatEnemy,waterEnemyCandidate} from './encounter-habitats.mjs?v=enemyRegions1';
 export const FOREST_CONTRACT_FLAG='forest-contract';
 export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen','forest-history-seen']);
 export const FOREST_ANGER_FLAG='forest-anger-quelled',FOREST_WOODCUTTER_FLAG='forest-woodcutter-agreed',FOREST_BOUNDARY_FLAG='forest-boundary-renewed';
@@ -79,12 +79,15 @@ export function forestLocalStory(id,handled=[]){
  }
  return null;
 }
-export function forestEncounterSafe(p){return FOREST_LOCAL_GATES.some(g=>g.zone==='forest-dungeon'&&Math.hypot(p.x-g.inside.x,p.z-g.inside.z)<3.8)||FOREST_LOCAL_MARKERS.some(m=>m.zone==='forest-dungeon'&&Math.hypot(p.x-m.x,p.z-m.z)<3.0)||forestLocalTerrain('forest-dungeon',p.x,p.z).bridge||!forestLocalWalkable('forest-dungeon',p.x,p.z,.24);}
-export function forestEncounterSite(p,heading,{height,obstacles,spawnObstacles,random=Math.random}){
+function forestEncounterProtected(p){return FOREST_LOCAL_GATES.some(g=>g.zone==='forest-dungeon'&&Math.hypot(p.x-g.inside.x,p.z-g.inside.z)<3.8)||FOREST_LOCAL_MARKERS.some(m=>m.zone==='forest-dungeon'&&Math.hypot(p.x-m.x,p.z-m.z)<3.0)||forestLocalTerrain('forest-dungeon',p.x,p.z).bridge;}
+export function forestEncounterSafe(p){return forestEncounterProtected(p)||!forestLocalWalkable('forest-dungeon',p.x,p.z,.24);}
+export function forestEncounterSite(p,heading,{height,obstacles,spawnObstacles,waterObstacles,random=Math.random}){
  if(forestEncounterSafe(p))return null;
  const L=Math.hypot(...heading);if(L<.001)return null;const [u,v]=heading.map(n=>n/L),zone='forest-dungeon',walkable=(x,z,r)=>forestLocalWalkable(zone,x,z,r);
  for(const a of [0,.30,-.30,.55,-.55]){const dx=u*Math.cos(a)-v*Math.sin(a),dz=u*Math.sin(a)+v*Math.cos(a);
-  for(const gap of [3.6,3.25,3]){const q={x:p.x+dx*gap,z:p.z+dz*gap},t=forestLocalTerrain(zone,q.x,q.z),pool=t.road>1.6?['kodama','tanuki','weasel']:['weasel','susuki','tanuki'],enemy=pool[Math.min(pool.length-1,Math.floor(random()*pool.length))];
+  for(const gap of [3.6,3.25,3]){const q={x:p.x+dx*gap,z:p.z+dz*gap},t=forestLocalTerrain(zone,q.x,q.z),pool=forestLocalStream(q.x,q.z).d<2.4?'water':[[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].some(([x,z])=>height(q.x+x,q.z+z)>height(q.x,q.z)+.9)?'cliff':t.plantation>.45||t.road>1.6?'wood':t.gap>.45?'grass':'wood',enemy=chooseHabitatEnemy('forest',pool,random);
+   const aquatic=waterEnemyCandidate('forest',zone,p,q,null,{height,waterAt:(x,z)=>{const a=forestLocalTerrain(zone,x,z);return a.water&&!a.bridge?a.waterLevel:null;},obstacles:waterObstacles,spawnObstacles:waterObstacles,safe:forestEncounterProtected,random});
+   if(aquatic)return aquatic;
    if(forestEncounterSafe(q)||Math.abs(height(q.x,q.z)-height(p.x,p.z))>.55||!clearEncounterFootprint(q,{height,walkable,obstacles,spawnObstacles,radius:encounterRadius(enemy),safe:forestEncounterSafe}))continue;
    const end={...p};if(walkForestLocal(zone,end,dx,dz,gap,obstacles)<gap-.02||Math.hypot(end.x-q.x,end.z-q.z)>.03)continue;
    return {id:'forest-random-'+enemy,enemy,zone,...q,repeatable:true};

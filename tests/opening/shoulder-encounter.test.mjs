@@ -1,3 +1,4 @@
+import {FOREST_MODEL_VARIANTS,FOREST_FAUNA_DISPLAY} from '../../game/forest-enemies.mjs';
 import {WIND_ENEMY_DEFS} from '../../game/wind-enemies.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,13 +26,14 @@ test('old bamboo ease preserves the exploration pose at the exact start/end',()=
  assert.ok(commandLensWeight('attack',.8,.05)<.8);
 });
 test('every directional fallback is a distinct front/three-quarter 2D sprite with a ground anchor',()=>{
- const ordinary=Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss&&!ENEMIES[id].unique&&(!(id in WIND_ENEMY_DEFS)||id==='windWoman'));
+ const ordinary=Object.keys(ENEMIES).filter(id=>!ENEMIES[id].boss&&!ENEMIES[id].unique&&!FOREST_FAUNA_DISPLAY[id]&&(!(id in WIND_ENEMY_DEFS)||id==='windWoman'));
  for(const id of ordinary){
   const spec=enemySpriteSpec(id);
   assert.match(spec.file,/\.webp$/);
   assert.ok(spec.height>0&&spec.anchor[1]>.9);
  }
- assert.equal(new Set(ordinary.map(id=>enemySpriteSpec(id).file)).size,ordinary.length);
+ const sources=ordinary.filter(id=>!FOREST_MODEL_VARIANTS[id]);assert.equal(new Set(sources.map(id=>enemySpriteSpec(id).file)).size,sources.length);
+ for(const id of ordinary.filter(id=>FOREST_MODEL_VARIANTS[id]))assert.notDeepEqual(FOREST_MODEL_VARIANTS[id].tint,[1,1,1]);
 });
 test('a defeated foe does not reappear while returning to exploration',()=>{
  assert.equal(fieldFoeOpacity({mode:'leave',exitResult:'win'},0,0),0);

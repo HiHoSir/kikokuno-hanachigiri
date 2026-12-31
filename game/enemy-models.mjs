@@ -1,3 +1,4 @@
+import {FOREST_MODEL_VARIANTS,FOREST_FAUNA_DISPLAY} from './forest-enemies.mjs';
 // Ordinary battle models. All matrices are actor-local; facing is fixed at placement.
 import * as T from './assets/three.mjs';
 import {GLTFLoader} from './assets/gltf/GLTFLoader.mjs';
@@ -7,13 +8,15 @@ import {ACTOR_ALPHA} from './character-cel.mjs';
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 
 export const WIND_DISPLAY=Object.freeze({
+ ...FOREST_FAUNA_DISPLAY,
  weasel:{height:.91,shadow:[.26,.39]},kite:{height:1.35,shadow:[.31,.22],air:true},
  gecko:{height:.68,shadow:[.32,.42]},hermit:{height:.88,shadow:[.42,.36]},
  bell:{height:1.42,shadow:[.29,.167],air:true},
  windWoman:{...ENEMY_SIZES.windWoman,air:true}
 });
-const names=new Set(['frog','mouse','crab','redCrab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
-export const hasEnemyModel=id=>names.has(id);
+const names=new Set([...Object.keys(FOREST_FAUNA_DISPLAY),'frog','mouse','crab','redCrab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
+export const enemyModelSource=id=>FOREST_MODEL_VARIANTS[id]?.source??id;
+export const hasEnemyModel=id=>names.has(enemyModelSource(id));
 const active=new Map(),raw=new Map();
 export function modelUsage(){return {buffers:[...raw.keys()],leases:[...active].map(([id,r])=>[id,r.count])};}
 export function clearModelCache(){raw.clear();}
@@ -22,12 +25,13 @@ export function clearModelCache(){raw.clear();}
 async function load(id){
  let bytes=raw.get(id);
  if(!bytes){
-  const url=new URL('./assets/opponents/'+id+'.glb',import.meta.url);
+  const url=new URL('./assets/opponents/'+enemyModelSource(id)+'.glb',import.meta.url);
   const response=await fetch(url);
   if(!response.ok)throw Error('Enemy '+id+' HTTP '+response.status);
   bytes=await response.arrayBuffer();
  }
- const {scene,animations}=await new GLTFLoader().parseAsync(bytes,'');
+ const {scene,animations:clips}=await new GLTFLoader().parseAsync(bytes,'');
+ const animations=FOREST_FAUNA_DISPLAY[id]?[clips.find(c=>c.name==='idle'),clips.find(c=>c.name==='attack')]:clips;
  const sources=[],materials=new Set(),maps=new Set();
  scene.traverse(o=>{if(o.isMesh){sources.push(o.geometry);materials.add(o.material);maps.add(o.material.map);}});
  let geometry;
@@ -37,7 +41,7 @@ async function load(id){
   if(!texture)throw Error('No enemy texture '+id);
   texture.anisotropy=2;
   const height=new T.Box3().setFromObject(scene).max.y;
-  const scale=ENEMY_SIZES[id]?ENEMY_SIZES[id].height/height:1;
+  const intended=ENEMY_SIZES[id]??FOREST_FAUNA_DISPLAY[id];const scale=intended?intended.height/height:1;
   let part=0;
   function copyNode(node){
    const copy=new T.Group();
@@ -65,7 +69,7 @@ async function load(id){
  }
 }
 export async function acquireEnemyModel(id){
- if(!names.has(id))throw Error('Unknown enemy model');
+ if(!hasEnemyModel(id))throw Error('Unknown enemy model');
  let record=active.get(id);
  if(!record){
   record={count:0,promise:load(id)};
@@ -134,6 +138,7 @@ export function makeEnemyModel(lease,soft=false){
  mesh.frustumCulled=false;mesh.userData.inkForm=2;mesh.userData.characterCel=true;
  mesh.onBeforeRender=(_renderer,scene)=>{
   material.uniforms.grade.value.fromArray(actorLightProfile(scene.userData.actorEnvironment));
+  const tint=FOREST_MODEL_VARIANTS[id]?.tint;if(tint)material.uniforms.grade.value.multiply(new T.Vector3(...tint));
   material.uniformsNeedUpdate=true;
  };
  const shadow=makeContactShadow(...spec.shadow,soft);
@@ -153,7 +158,7 @@ export function makeEnemyModel(lease,soft=false){
   for(let i=0;i<parts.length;i++)matrices[i].copy(parts[i].matrixWorld);
   mesh.scale.set(asset.scale*(1+.32*squash),asset.scale*(1-squash),asset.scale);
   // Keep baked ground compensation while avoiding a second jump on top of the clip.
-  const jumps=k&&['frog','mouse','susuki','weasel'].includes(id);
+  const jumps=k&&['frog','mouse','susuki','weasel'].includes(enemyModelSource(id));
   mesh.position.y=.007+(jumps?Math.max(0,lift-pivot.position.y*asset.scale):lift);
   material.uniforms.amount.value=reveal;material.uniforms.flash.value=Math.min(1,Math.max(0,flash));
   mesh.userData.reveal=reveal;

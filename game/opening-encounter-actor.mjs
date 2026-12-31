@@ -1,3 +1,4 @@
+import {FOREST_MODEL_VARIANTS} from './forest-enemies.mjs';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=enemyRegions1';
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
@@ -26,7 +27,7 @@ const specs=Object.freeze({
  mouse:{file:'sasa-mouse-cel.webp',views:{left:'mouse-left.webp',right:'mouse-right.webp',back:'mouse-back.webp'},anchor:[.5,.968]},
 });
 const sizedSpecs=Object.freeze(Object.fromEntries(Object.entries(specs).map(([id,s])=>[id,Object.freeze({...s,...WIND_DISPLAY[id],...ENEMY_SIZES[id]})])));
-export const enemySpriteSpec=id=>id==='warajiSpirit'?{height:1.44,shadow:[.54,.30]}:sizedSpecs[id]??WIND_DISPLAY[id];
+export const enemySpriteSpec=id=>id==='warajiSpirit'?{height:1.44,shadow:[.54,.30]}:FOREST_MODEL_VARIANTS[id]?{...sizedSpecs[FOREST_MODEL_VARIANTS[id].source],...ENEMY_SIZES[id]}:sizedSpecs[id]??WIND_DISPLAY[id];
 // Only one encounter may be active at a time (app.startCombat guards this).
 // Keep the most recent species for consecutive encounters; retire its entire
 // bank before loading another species, including when switching to a 3D boss.
@@ -126,7 +127,7 @@ export function createEncounterActor(kind,tex,soft=false){
  const material=celSprite(current);
  material.transparent=false;
  const sprite=new T.Sprite(material);
- sprite.onBeforeRender=(_r,scene)=>material.userData.environmentGrade.value.fromArray(actorLightProfile(scene.userData.actorEnvironment));
+ sprite.onBeforeRender=(_r,scene)=>{const grade=material.userData.environmentGrade.value;grade.fromArray(actorLightProfile(scene.userData.actorEnvironment));const tint=FOREST_MODEL_VARIANTS[kind]?.tint;if(tint)grade.multiply(new T.Vector3(...tint));};
  sprite.userData.inkForm=2;sprite.center.set(anchor[0],1-anchor[1]);
  sprite.position.y=.007;
  const sizeSprite=()=>sprite.scale.set(scaleFor(current,height)*(1+squashNow*.32),height*(1-squashNow),1);

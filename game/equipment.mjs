@@ -76,6 +76,11 @@ const tsukumoGear=[
  {id:TSUKUMO_PARTS.feet,name:'九十九の草鞋',slot:'feet',bonus:6,description:'素早さ +6・緋月の走行速度10%増',runMultiplier:1.10}
 ].map(g=>({...g,price:null,setId:'tsukumo'}));
 const treasureGear=[
+ {id:'oldBarkCharm',name:'古木のお守り',slot:'charm',bonus:4,description:'守備力 +4・木属性の被害を25%軽減',price:null,elementDefense:Object.freeze({wood:75})},
+ {id:'bambooShoes',name:'竹編みの足袋',slot:'feet',bonus:8,description:'素早さ +8',price:null},
+ {id:'mossHandGuard',name:'苔石の手甲',slot:'hands',bonus:10,description:'守備力 +10・大地属性の被害を20%軽減',price:null,elementDefense:Object.freeze({earth:80})},
+ {id:'streamCharm',name:'清流のお守り',slot:'charm',bonus:3,description:'守備力 +3・水属性の被害を30%軽減',price:null,elementDefense:Object.freeze({water:70})},
+
  {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
  {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
  {id:'moonShellNetsuke',name:'月白の根付',slot:'charm',bonus:0,description:'素早さ +2・通常レアドロップ率1.1倍',price:null,speedBonus:2,dropMultiplier:1.1},

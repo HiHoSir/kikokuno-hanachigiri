@@ -1,3 +1,4 @@
+import {forestLocalWaterClear} from './forest-dungeon-layout.mjs?v=forestFallen1';
 import {contactShadeIndex,buildingContact,rockContact,makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {riparianScatter,riparianPebbles,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 // Three.js local forest, exact authored path / collision geometry in forest-dungeon-layout.
@@ -188,6 +189,6 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  if(L===D){const b=L.bounds,sample=(x,z)=>{const t=forestLocalTerrain(L.id,x,z),r=forestLocalStream(x,z).d;return {clear:r>.88&&r<2.10&&!t.bridge&&t.road>1.55,rootClear:!t.bridge&&t.road>1.4,ground:t.ground,waterLow:t.waterLevel,waterHigh:t.waterLevel};};const rows=riparianScatter({bounds:[b.minX,b.maxX,b.minZ,b.maxZ],sample,seed:64,limit:95,soft,spacing:.81});mountRiparian(scene,rows,soft,'forest-local-reeds',riparianPebbles(rows,sample,48));}
  const material=L===D?mountBrook(scene,L):null,source=L===D?mountSpringSource(scene,L):null;bindDaylightWater(scene);
  const clear=createForegroundClearance(roots,{soft}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !forestLocalWalkable(zone,x,z,r)||Boolean(forester?.blocks(x,z,r)||boundary?.blocks(x,z,r));}};
- return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:new Map(),isResolved:()=>true,forestLocal:true,setHandled,forestForesterReady:()=>forester?.ready()??true,
+ return {height,obstacles,spawnObstacles:obstacles,waterObstacles:{blocks(_ox,_oz,x,z,r){return !forestLocalWaterClear(x,z,r);}},castPositions:[],residentPositions:new Map(),isResolved:()=>true,forestLocal:true,setHandled,forestForesterReady:()=>forester?.ready()??true,
  update(t,_opened,cam,hero){if(material)updateRegionalWater(material,t,true);if(source)updateRegionalWater(source,t,true);if(hero&&cam){clear(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);}}};
 }

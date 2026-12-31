@@ -33,13 +33,13 @@ export function windEncounterSite(hero,heading,{height,obstacles,spawnObstacles,
    const x=hero.x+dx*gap,z=hero.z+dz*gap,p={x,z},h=height(x,z);
    const rare=encounterRareChoice('windfield',p,{handled,random,onlyRare,rolls});
    if(onlyRare&&!rare)continue;
-   const aquatic=waterEnemyCandidate('wind','windfield',hero,p,rare,{height,obstacles:waterObstacles??obstacles,spawnObstacles:waterObstacles??spawnObstacles,safe:windEncounterProtected,random,waterAt:(X,Z)=>windTerrain(X,Z).kind==='sea'?seaY:null});
+   const aquatic=waterEnemyCandidate(windTerrain(x,z).region==='forest'?'forest':'wind','windfield',hero,p,rare,{height,obstacles:waterObstacles??obstacles,spawnObstacles:waterObstacles??spawnObstacles,safe:windEncounterProtected,random,waterAt:(X,Z)=>(()=>{const a=windTerrain(X,Z);return a.kind==='sea'?seaY:a.region==='forest'&&a.kind==='river'?a.water:null;})()});
    if(aquatic)return aquatic;
    if(windEncounterSafe(p)||Math.abs(h-y)>.58||obstacles?.blocks(x,z,x,z,.40))continue;
    if([.25,.5,.75].some(t=>{const q={x:hero.x+dx*gap*t,z:hero.z+dz*gap*t};return windEncounterSafe(q)||Math.abs(height(q.x,q.z)-(y+(h-y)*t))>.30;}))continue;
    const next={...hero};if(walkWind(next,dx,dz,gap,obstacles)<gap-.02||Math.hypot(next.x-x,next.z-z)>.02)continue;
    const t=windTerrain(x,z),habitat=t.shore<4.2?'water':cliffAhead(p,heading,height,(X,Z)=>windTerrain(X,Z).y>h+1.1)?'cliff':t.forest>.36?'wood':'grass';
-   const rosterRegion=t.region==='corridor'?'corridor':'wind';
+   const rosterRegion=t.region==='forest'?'forest':t.region==='corridor'?'corridor':'wind';
    const enemy=rare?.enemy??chooseHabitatEnemy(rosterRegion,habitat,random);
    if(!clearEncounterFootprint(p,{height,walkable:windWalkable,obstacles,spawnObstacles,radius:encounterRadius(enemy),safe:windEncounterSafe}))continue;
    if(rare)return rareEvent(rare,p);
