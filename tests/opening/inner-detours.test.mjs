@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../../game/assets/three.mjs';
+import {INNER_ISLET} from '../../game/inner-detours.mjs';
+import {innerSeaTerrain,innerSeaFootWalkable,toContinuousWorld,walkContinuous,continuousWalkable} from '../../game/wind-field-model.mjs';
+import {INNER_PORTS,steerInner,innerShoreAt,innerPortAt,validateInnerMooring,innerShoreBoardable} from '../../game/inner-sea-route.mjs';
+import {buildConnectedWind} from '../../game/wind-field-scene.mjs';
+import {buildOverland} from '../../game/overland-scene.mjs';
+import {MOON_SHELLS} from '../../game/moon-shells.mjs';
+import {fieldLootTarget,claimLoot} from '../../game/exploration-loot.mjs';
+import {equipmentEmpty} from '../../game/equipment.mjs';
+const sail=(p,x,z)=>{for(let n=0;n<200&&Math.hypot(p.x-x,p.z-z)>.02;n++){const d=Math.hypot(p.x-x,p.z-z);assert.ok(steerInner(p,x-p.x,z-p.z,Math.min(.25,d),innerSeaTerrain,2)>0,JSON.stringify(p));}assert.ok(Math.hypot(p.x-x,p.z-z)<.03);};
+test('current two-person boat can independently reach the islet and continue the original forest route',()=>{
+ const p={...INNER_PORTS.wind.berth};for(const [x,z] of [[241,52.5],[245,51.7],[246,51.7]])sail(p,x,z);
+ const port=innerShoreAt(p,innerSeaTerrain,innerSeaFootWalkable,2);assert.ok(port);assert.equal(innerSeaTerrain(port.board).region,'inner-islet');
+ assert.deepEqual(validateInnerMooring(port,innerSeaTerrain,innerSeaFootWalkable),port);
+ assert.equal(innerShoreAt(p,innerSeaTerrain,innerSeaFootWalkable,3),null);
+ const q=toContinuousWorld(port.board);assert.ok(continuousWalkable(q.x,q.z,.16,true,true,true));assert.equal(continuousWalkable(q.x,q.z,.16,true,true,false),false);
+ for(const [x,z] of [[249.8,52.5],[253,54.13]])sail(p,x,z);
+ assert.equal(innerPortAt(p,innerSeaTerrain,2).id,'forest');
+});
+test('both scene renderers permit the complete shrine and shell round trip from a certified dry landing',()=>{
+ const b={x:246,z:51.7,yaw:Math.PI/2},port=innerShoreAt(b,innerSeaTerrain,innerSeaFootWalkable,2);assert.ok(port);
+ for(const soft of [true,false]){
+  const sc=new T.Scene(),world=buildConnectedWind(sc,soft,null,buildOverland(sc,soft,true,true,false,true));world.setResolved(true);
+  assert.ok(sc.getObjectByName('tide-knot-islet-shrine'));assert.ok(sc.getObjectByName('tide-knot-islet-grasses'));
+  const route=[port.board,INNER_ISLET.charm,INNER_ISLET.shell,INNER_ISLET.charm,port.board],p=toContinuousWorld(route[0]);
+  for(const a of route.slice(1)){const q=toContinuousWorld(a),dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),n=walkContinuous(p,dx/d,dz/d,d,world.obstacles,true,true,true);assert.ok(n>d-.02,JSON.stringify({p,q,n,d,soft}));}
+  assert.ok(innerShoreBoardable(port,port.board,innerSeaFootWalkable));
+ }
+});
+test('islet treasure is one-time gear and the shell continues the existing collection gate',()=>{
+ const charm=toContinuousWorld(INNER_ISLET.charm),shell=MOON_SHELLS['moon-shell-inner-islet'];
+ assert.equal(fieldLootTarget('world',charm,[0,-1],[])?.id,'inner-islet-tide-knot');
+ const a=claimLoot('inner-islet-tide-knot',[],{},equipmentEmpty(),0);assert.equal(a.status,'opened');assert.equal(claimLoot('inner-islet-tide-knot',a.handled,{},a.equipment,0).status,'taken');
+ assert.equal(claimLoot('moon-shell-inner-islet',[],{},equipmentEmpty(),0).status,'invalid');
+ const first=Object.keys(MOON_SHELLS).find(k=>!MOON_SHELLS[k].afterDiscovery);
+ assert.equal(fieldLootTarget('world',shell,[0,-1],[first])?.id,'moon-shell-inner-islet');
+ assert.equal(claimLoot('moon-shell-inner-islet',[first],{},equipmentEmpty(),0).status,'opened');
+});

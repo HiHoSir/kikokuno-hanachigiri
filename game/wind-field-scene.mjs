@@ -1,3 +1,4 @@
+import {INNER_ISLET} from './inner-detours.mjs';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
 import {frontagePlantClearance} from './frontage-geometry.mjs?v=forestDungeon1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
@@ -38,8 +39,34 @@ function box(g,x,y,z,w,h,d,col){
  for(const [n,m,k,l,f] of [[A,E,D,B,1.07],[a,b,B,A,.77],[b,c,D,B,.90],[c,e,E,D,.97],[e,a,A,E,.85]])quad(g,n,m,k,l,C(col).multiplyScalar(f));
 }
 const mesh=(g,mat=wood)=>new T.Mesh(geometryFor(g),mat);
+function mountTideKnotIslet(root){
+ const {x,z}=INNER_ISLET.shrine,y=windGroundFloor({x,z}),g=meshData();
+ // Tiny weathered stone roadside shrine, sized to the actual island.
+ box(g,x,y-.05,z,.79,.15,.68,0x797f72);
+ box(g,x,y+.10,z,.56,.57,.48,0x998f7b);
+ box(g,x,y+.23,z+.249,.24,.32,.028,0x433e32);
+ box(g,x,y+.13,z+.34,.46,.09,.22,0x8b8675);
+ for(const side of [-1,1]){
+  const rz=z+side*.37;
+  quad(g,[x-.43,y+.67,rz],[x+.43,y+.67,rz],[x+.39,y+.87,z],[x-.39,y+.87,z],C(0x747567));
+ }
+ box(g,x,y+.85,z,.83,.075,.17,0x868777);
+ // Faint rope and two weathered paper streamers are recognizable from the
+ // boat, without an artificial arrow directing the player to the reward.
+ box(g,x,y+.61,z+.255,.53,.032,.04,0xc1a578);
+ for(const dx of [-.12,.12])quad(g,[x+dx-.04,y+.61,z+.28],[x+dx+.04,y+.61,z+.28],[x+dx+.02,y+.44,z+.31],[x+dx-.05,y+.47,z+.31],C(0xc7c2ad));
+ const shrine=mesh(g);shrine.name='tide-knot-islet-shrine';root.add(shrine);
+ // Sparse beach grasses remain decorative and low enough to read the sand.
+ const plants=meshData();for(let i=0;i<26;i++){const a=i*2.39996,r=.9+(i%7)*.16,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,h=windGroundFloor({x:px,z:pz});
+  if(windTerrain(px,pz).shore<1.2)continue;
+  for(let k=0;k<4;k++){const ang=a+k*1.58,d=.07+.03*hash(i,k),height=.10+.15*hash(k,i);quad(plants,[px-.022,h,pz],[px+.022,h,pz],[px+Math.cos(ang)*d,h+height,pz+Math.sin(ang)*d],[px+Math.cos(ang)*d-.01,h+height,pz+Math.sin(ang)*d],C(0x879357).multiplyScalar(.75+hash(i,k)*.35));}}
+ const grass=mesh(plants);grass.name='tide-knot-islet-grasses';root.add(grass);
+ return shrine;
+}
+
 function windSurface(t,x,z,dx,dz,base){
  if(t.region==='preserved')return base;
+ if(t.region==='inner-islet'&&t.kind==='land'){const green=Math.max(0,Math.min(.58,(t.shore-1.65)*.48));return {...base,color:C(0xd0b78d).lerp(C(0x82965b),green*(.72+.28*Math.sin(x*1.9+z*2.1))),soil:1,cover:0,rock:0};}
  if(t.kind!=='land'||!['corridor','wind','forest'].includes(t.region))return {...base,rock:0};
  const foliage=Math.min(.97,t.forest*1.18),moisture=Math.max(0,Math.min(1,(4.2-t.shore)/4.2))*.40;
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:t.road,shore:t.shore,forest:foliage,soil:base.soil,moisture,protectedLand:0,color:base.color});
@@ -314,6 +341,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   const q=new T.Group();q.position.set(ox,0,oz);group.add(q);
   decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,herbAtlas:scene.userData.regionalHerbAtlas,seaY:SEA});
  }});
+ const detourShrine=mountTideKnotIslet(props);
  const forestLandscape=mountForestLandscape(scene,props,{atlas,ground:windGroundFloor,convert:loc,unconvert:shift,soft});
  const old=west.obstacles,oldSpawn=west.spawnObstacles;
  function blocks(ox,oz,x,z,r=.16,policy=null){

@@ -1,3 +1,4 @@
+import {forestConfrontation,FOREST_DISCOVERY_IDS,FOREST_TESTIMONY_FLAG} from './forest-dungeon-story.mjs?v=forestContract2';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {encounterRadius,clearEncounterFootprint} from './encounter-habitats.mjs?v=enemyRegions1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=forestDungeon1';
@@ -17,6 +18,7 @@ import {MIZUCHI_POOL,MIZUCHI_LOOK} from './lakeside.mjs?v=lakeInteriorFix1';
 import {MIZUCHI_BOSS} from './mizuchi-story.mjs?v=mizuchiBoss1';
 export function debugBattleArena(id,stage,second=null){
  const zone=DEBUG_ZONES[id];
+ if(id==='forestWrath')return {at:{x:0,z:5.6},face:[0,-1],event:forestConfrontation([...FOREST_DISCOVERY_IDS,FOREST_TESTIMONY_FLAG])};
  if(id==='warajiSpirit'){const a=debugBattleArena('weasel',stage);return a?{...a,event:{...a.event,id:'debug-warajiSpirit',enemy:id,repeatable:false}}:null;}
  if(zone==='windfield'){
   if(FOREST_ENEMY_DEFS[id]){

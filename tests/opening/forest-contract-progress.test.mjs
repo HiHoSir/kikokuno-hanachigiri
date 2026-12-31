@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {forestChapterStage,advanceForestChapter,validForestProgress,FOREST_DISCOVERY_IDS,FOREST_CONTRACT_FLAG} from '../../game/forest-dungeon-story.mjs';
+import {forestChapterStage,advanceForestChapter,validForestProgress,FOREST_DISCOVERY_IDS,FOREST_TESTIMONY_FLAG,FOREST_CONTRACT_FLAG} from '../../game/forest-dungeon-story.mjs';
 import {bondInstruments} from '../../game/bond-instruments.mjs';
 import {checkpoint} from '../../tools/party-qa-fixtures.mjs';
 import {writeSuspend,loadSuspend} from '../../game/suspend.mjs';
 import {FOREST_LOCAL_POINTS} from '../../game/forest-dungeon-layout.mjs';
-const seen=[...FOREST_DISCOVERY_IDS];
+const observations=[...FOREST_DISCOVERY_IDS];
+const seen=[...observations,FOREST_TESTIMONY_FLAG];
 test('the forest promise follows three discoveries, anger victory, woodcutter agreement and renewed boundary exactly once',()=>{
- for(const order of [seen,[...seen].reverse()]){
+ for(const found of [observations,[...observations].reverse()]){
+  assert.equal(forestChapterStage(found),'testimony');assert.deepEqual(advanceForestChapter(found,'anger-victory'),found);
+  const order=advanceForestChapter(found,'woodcutter-testimony');
   assert.equal(forestChapterStage([order[0]]),'observe');assert.equal(forestChapterStage(order),'confront');
   assert.deepEqual(advanceForestChapter(order,'contract'),order);assert.deepEqual(advanceForestChapter(order,'woodcutter-agreement'),order);
   assert.deepEqual(advanceForestChapter(order,'anger-defeat'),order);
@@ -65,5 +68,16 @@ test('two previous observations stay valid but the old logging record is needed 
  const old=['forest-dense-seen','forest-gap-seen'];
  assert.equal(forestChapterStage(old),'observe');assert.equal(forestConfrontation(old),null);assert.ok(validForestProgress(old,31));
  const history=forestLocalStory('forest-work-observe',old);assert.equal(history.flag,'forest-history-seen');assert.ok(history.pages.length>=3);
- assert.equal(forestChapterStage([...old,history.flag]),'confront');assert.equal(forestLocalStory('forest-work-observe',[...old,history.flag]).flag,null);
+ assert.equal(forestChapterStage([...old,history.flag]),'testimony');assert.equal(forestLocalStory('forest-work-observe',[...old,history.flag]).flag,null);
+});
+
+test('after observing the actual forest, the woodcutter testimony becomes the final prerequisite for confrontation',async()=>{
+ const {forestVillageTestimony,forestConfrontation}=await import('../../game/forest-dungeon-story.mjs');
+ assert.equal(forestVillageTestimony([]),null);
+ assert.equal(forestConfrontation(observations),null);
+ assert.ok(forestVillageTestimony(observations).pages.length>=8);
+ const heard=advanceForestChapter(observations,'woodcutter-testimony');
+ assert.ok(heard.includes(FOREST_TESTIMONY_FLAG));assert.equal(forestVillageTestimony(heard),null);
+ assert.ok(forestConfrontation(heard));
+ assert.equal(validForestProgress([FOREST_TESTIMONY_FLAG],31),false);
 });

@@ -1,10 +1,11 @@
+import {mountForestStoryVision,forestVisionDuration} from './forest-story-vision.mjs';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {ailmentLabels} from './battle-ailments.mjs';
 import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMiasmaWrap1';
 import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=forestMiasmaTrial2';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=forestContract2';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=forestFallen1';
-import {forestLocalStory,forestEncounterSafe,forestEncounterSite,forestConfrontation,advanceForestChapter,FOREST_AFTER_VICTORY_PAGES,FOREST_REWARD_PAGES,FOREST_ANGER_FLAG,FOREST_WOODCUTTER_MARKER} from './forest-dungeon-story.mjs?v=forestContract2';
+import {forestLocalStory,forestVillageTestimony,forestEncounterSafe,forestEncounterSite,forestConfrontation,advanceForestChapter,FOREST_AFTER_VICTORY_PAGES,FOREST_REWARD_PAGES,FOREST_ANGER_FLAG,FOREST_WOODCUTTER_MARKER} from './forest-dungeon-story.mjs?v=forestContract2';
 import {buildWoodworkVillage} from './woodwork-village-scene.mjs?v=forestContract2';
 import {WOODWORK_VILLAGE,walkWoodworkVillage} from './woodwork-village-layout.mjs?v=forestContract2';
 import {KYUBI_POSITION,kyubiAvailable,kyubiConversation,BAMBOO_FLASK_ID,BAMBOO_FLASK_NAME,BAMBOO_FLASK_HEAL} from './kyubi-shell-event.mjs?v=bambooFlask1';
@@ -325,7 +326,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const opening=$('opening'), transfer=openingPick?mirrorTransfer():null;
 if(transfer)scene.add(transfer.group);
 let innerSail=null,innerVesselDock='wind',innerMooring=null;
-let voyage=null,lakeCrossed=false,farStoneSeen=false,earthSeen=false,earthResolved=false,earthTrace=false,earthBell=false,earthBriefed=false,earthEmergence=null,earthAwake=false,earthCutaway=null,earthSceneFade=null,earthMovie=null,shirotaeFlags=0,windStoryFlags=0,shirotaeProgress=null,shrineRetreat=null,teaAction=null,islandShot=false,lookMill=false,lookMizuchi=false,mizuchiSeen=false,mizuchiSince=0,mizuchiResolved=false,bondSince=0,forestRitual=null,stoneSeen=false,lakeClues=0,connection=null;
+let voyage=null,lakeCrossed=false,farStoneSeen=false,earthSeen=false,earthResolved=false,earthTrace=false,earthBell=false,earthBriefed=false,earthEmergence=null,earthAwake=false,earthCutaway=null,earthSceneFade=null,earthMovie=null,shirotaeFlags=0,windStoryFlags=0,shirotaeProgress=null,shrineRetreat=null,teaAction=null,islandShot=false,lookMill=false,lookMizuchi=false,mizuchiSeen=false,mizuchiSince=0,mizuchiResolved=false,bondSince=0,forestRitual=null,forestVision=null,forestVisionSince=0,forestBoundarySince=0,stoneSeen=false,lakeClues=0,connection=null;
 let gateStory='unmet',gateCutUntil=0,thanked=false,teaState='ready';
 const foothillPace=createFoothillPace(),overlandPace=createOverlandPace(),clayPace=createClayPace(),windPace=createOverlandPace();let windWasSafe=false;
 const campaignBattleTiming={...encounterTiming(addBattleBreathingRoom(jumpBattleTiming)),paper:{impact:1170,length:2000},spell:{impact:1660,length:2440},whiteGuard:{impact:1000*34/30,length:1000*67/30}};
@@ -582,7 +583,7 @@ function beginLoadedCombat(event,[sprite,second]){
  if(boss){const yaw=Math.atan2(hero.x-MIZUCHI_POOL.x,hero.z-MIZUCHI_POOL.z);
   foe.root.rotation.y=yaw;foe.root.position.set(MIZUCHI_POOL.x-Math.cos(yaw)*.39,y-.08,MIZUCHI_POOL.z+Math.sin(yaw)*.39);
  }
- if(windBoss)foe.faceOpponent?.(hero);
+ if(windBoss||event.enemy==='forestWrath')foe.faceOpponent?.(hero);
  const foeFraming=foe.framingBounds?(()=>{
   const {min,max}=foe.framingBounds.clone().expandByScalar(.18),yaw=foe.root.rotation.y;
   return [min.x,max.x].flatMap(x=>[min.y,max.y].flatMap(y=>[min.z,max.z].map(z=>[foe.root.position.x+x*Math.cos(yaw)+z*Math.sin(yaw),foe.root.position.y+y,foe.root.position.z-x*Math.sin(yaw)+z*Math.cos(yaw)])));
@@ -613,7 +614,7 @@ function beginLoadedCombat(event,[sprite,second]){
   const floor=battleFloor(x,z);
   if(zone==='world'&&(inWindRegion({x,z})?windEncounterSafe(toWindAtlas({x,z})):isOverlandEncounterSafe({x,z},earthResolved)))break;
   if(zone==='windfield'&&windEncounterSafe({x,z}))break;
-  const walkable=zone==='windfield'?windWalkable:zone==='world'?(X,Z,r)=>continuousWalkable(X,Z,r,lakeCrossed,earthResolved):zone==='field'?fieldWalkable:zone==='clay'?(X,Z,r)=>earthWalkable('clay',X,Z,r):forestLocalZone(zone)?(X,Z,r)=>forestLocalWalkable(zone,X,Z,r):null;
+  const walkable=zone==='windfield'?windWalkable:zone==='world'?(X,Z,r)=>continuousWalkable(X,Z,r,lakeCrossed,earthResolved,Boolean(windStoryFlags&WIND_FLAGS.bond)):zone==='field'?fieldWalkable:zone==='clay'?(X,Z,r)=>earthWalkable('clay',X,Z,r):forestLocalZone(zone)?(X,Z,r)=>forestLocalWalkable(zone,X,Z,r):null;
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
   if(walkable&&!clearEncounterFootprint({x,z},{height:battleFloor,walkable,obstacles:stage.obstacles,spawnObstacles:stage.spawnObstacles,radius:encounterRadius(kind),slope:.30}))break;
   clearRecoil=dist;
@@ -1416,9 +1417,16 @@ teaOptions.addEventListener('click',event=>{
 });
 function dialogue(pages,onEnd=null,locked=false){clear();talk=createDialogue(pages,onEnd,locked);talk.npcId=actionPartner;game.dataset.dialogue='';$('story').hidden=false;show();}
 function dialog(who,lines){dialogue(lines.map(line=>[who,line]));}
-function closeDialog(){const after=talk?.onEnd;forestRitual?.dispose();forestRitual=null;lookMill=false;lookMizuchi=false;talk=null;showWindTeaChoice(false);dialogueClosedAt=performance.now();bondSince=0;$('story').hidden=true;delete game.dataset.dialogue;clear();after?.();}
+function closeDialog(){const after=talk?.onEnd;forestRitual?.dispose();forestRitual=null;forestVision?.dispose();forestVision=null;forestVisionSince=0;delete game.dataset.forestStoryVision;forestBoundarySince=0;lookMill=false;lookMizuchi=false;talk=null;showWindTeaChoice(false);dialogueClosedAt=performance.now();bondSince=0;$('story').hidden=true;delete game.dataset.dialogue;clear();after?.();}
 function show(){
- $('story').scrollTop=0;const [who,line,tag]=talk.pages[talk.i];if(earthCutaway){stage.setStoryConversation?.(true,tag);if(tag==='clay-bell'){earthCutaway.ringAge=0;}if(frameProbe)game.dataset.earthStoryBeat=tag??'talk';}if(tag==='flower-bond'){bondSince=performance.now();if(zone==='forest-sanctum'){forestRitual?.dispose();const p=FOREST_WOODCUTTER_MARKER;forestRitual=mountFlowerBond(scene,stage.height(p.x,p.z),p);}}if(tag==='water-harp')music.playWaterHarp();if(tag==='clay-bell'){stage.ringClayBell?.();music.playClayBell();}setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),dialogueHint(talk));setRubyText($('story-hint'),'タップで　'+dialogueHint(talk));showWindTeaChoice(tag==='wind-tea-choice');
+ $('story').scrollTop=0;const [who,line,tag]=talk.pages[talk.i];if(earthCutaway){stage.setStoryConversation?.(true,tag);if(tag==='clay-bell'){earthCutaway.ringAge=0;}if(frameProbe)game.dataset.earthStoryBeat=tag??'talk';}if(tag==='flower-bond')bondSince=performance.now();
+ if(tag==='forest-boundary-approach'||tag==='forest-boundary-raise'){stage.forestBoundaryCue?.(tag.endsWith('raise')?'raise':'approach',reduce);forestBoundarySince=performance.now();}else forestBoundarySince=0;
+ if(forestVision){forestVision.dispose();forestVision=null;forestVisionSince=0;delete game.dataset.forestStoryVision;}
+ if(zone==='forest-sanctum'&&['forest-memory','forest-black-thread','flower-bond'].includes(tag)){
+  const kind=tag==='flower-bond'?'flower-contract':tag;
+  forestVision=mountForestStoryVision(scene,kind,stage.height,{tree:{x:0,z:-2.1},forester:FOREST_WOODCUTTER_MARKER});
+  forestVisionSince=performance.now();if(frameProbe)game.dataset.forestStoryVision=kind;
+ }if(tag==='water-harp')music.playWaterHarp();if(tag==='clay-bell'){stage.ringClayBell?.();music.playClayBell();}setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),dialogueHint(talk));setRubyText($('story-hint'),'タップで　'+dialogueHint(talk));showWindTeaChoice(tag==='wind-tea-choice');
 }
 async function startTea(beat){
  const route=teaPlan(hero);if(!route)return;
@@ -1442,7 +1450,7 @@ function action(){
  if(graphicsContext.lost||debugConfig)return;
  if(lakeRooms.active||battleLoading||windEntrance&&!talk||statusPanel.open||earthMovie||earthEmergence||earthSceneFade)return;
  if((teaAction&&teaAction.teaPhase!=='conversing')||connection||skirmish||shrineRetreat||voyage)return;
- if(talk){if(isWindTeaChoice())return;if(earthCutaway?.ringAge!=null)return;if(talk.pages[talk.i]?.[2]==='flower-bond'&&performance.now()-bondSince<(reduce?650:BOND_SECONDS*1000))return;if(lookMizuchi&&!mizuchiSeen&&talk.i===0){mizuchiSeen=true;mizuchiSince=performance.now();}if(advanceDialogue(talk))show();else closeDialog();return;}
+ if(talk){if(isWindTeaChoice())return;if(forestBoundarySince&&performance.now()-forestBoundarySince<(reduce?500:1600))return;if(earthCutaway?.ringAge!=null)return;if(forestVision&&performance.now()-forestVisionSince<forestVisionDuration(forestVision.kind,reduce)*1000)return;if(talk.pages[talk.i]?.[2]==='flower-bond'&&performance.now()-bondSince<(reduce?650:BOND_SECONDS*1000))return;if(lookMizuchi&&!mizuchiSeen&&talk.i===0){mizuchiSeen=true;mizuchiSince=performance.now();}if(advanceDialogue(talk))show();else closeDialog();return;}
  if(performance.now()-dialogueClosedAt<180)return;
  if(innerSail){const port=innerArrival();if(port)landInnerSail(port);return;}
  const s=actionTarget();
@@ -1476,15 +1484,14 @@ function action(){
   dialogue(windCluePages,()=>{windStoryFlags=advanceWindChapter(windProgress(),'hear-clue').flags;},true);return;
  }
  if(zone==='bridge-village'&&s?.id==='wind-traveler'){dialogue(windRoadDialogue(s.id,npcNarrative()),()=>{handled=[...new Set([...handled,FOREST_WARAJI.rumor])];},true);return;}
- if(forestLocalZone(zone)&&s){const beat=forestLocalStory(s.id,handled);if(beat){
-  if(beat.action==='confront'&&!ENEMIES.forestWrath){dialog('白妙',['御神木の精に、見てきた景色を伝えましょう。']);return;}
+ if(forestLocalZone(zone)&&s){if(s.id===FOREST_WOODCUTTER_MARKER.id&&!stage.forestForesterReady?.())return;const beat=forestLocalStory(s.id,handled);if(beat){
   dialogue(beat.pages,()=>{
    if(beat.flag&&!handled.includes(beat.flag))handled=[...handled,beat.flag];
    if(beat.action==='confront'){const event=forestConfrontation(handled);if(event)startCombat(event);}
-   else if(beat.action==='woodcutter-agreement'||beat.action==='boundary-renewed'){handled=advanceForestChapter(handled,beat.action);stage.setHandled?.(handled);}
+   else if(beat.action==='woodcutter-agreement'||beat.action==='boundary-renewed'){handled=advanceForestChapter(handled,beat.action);stage.setHandled?.(handled);if(beat.action==='boundary-renewed')stage.forestBoundaryCue?.('return',reduce);}
    else if(beat.action==='contract'){handled=advanceForestChapter(handled,'contract');stage.setHandled?.(handled);dialogue(FOREST_REWARD_PAGES,null,true);}
   },true);return;}}
- if(zone==='woodwork-village'&&s?.id==='woodwork-forester'){if(handled.includes(FOREST_CONTRACT_FLAG))dialogue(windRoadDialogue(s.id,npcNarrative()));else if(handled.includes('woodwork-intro'))dialog('木こり',['森へ行くなら気をつけるんじゃよ。']);else dialogue(windRoadDialogue(s.id,npcNarrative()),()=>{handled=[...new Set([...handled,'woodwork-intro'])];},true);return;}
+ if(zone==='woodwork-village'&&s?.id==='woodwork-forester'){const testimony=forestVillageTestimony(handled);if(testimony){dialogue(testimony.pages,()=>{handled=advanceForestChapter(handled,'woodcutter-testimony');stage.setHandled?.(handled);},true);return;}if(handled.includes(FOREST_CONTRACT_FLAG))dialogue(windRoadDialogue(s.id,npcNarrative()));else if(handled.includes('woodwork-intro'))dialog('木こり',['森へ行くなら気をつけるんじゃよ。']);else dialogue(windRoadDialogue(s.id,npcNarrative()),()=>{handled=[...new Set([...handled,'woodwork-intro'])];},true);return;}
  if((zone==='windfield'||zone==='world'||zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village')&&s){const pages=windRoadDialogue(s.id,npcNarrative());if(pages){dialogue(pages);return;}}
  if((zone==='windfield'||zone==='world'||zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village')&&s&&WIND_INSPECT_PAGES[s.id]){dialog('緋月',WIND_INSPECT_PAGES[s.id]);return;}
  if(s?.hiddenLoot){dialog('緋月',[obtainLoot(s.id)]);return;}
@@ -1661,7 +1668,7 @@ function renderDebugStats(state=null){
 }
 function prepareDebugBattle(){
  const v=debugBattleStats(debugConfig);
- const qaParty=debugConfig.party===true,qaWind=debugConfig.zone==='windfield',qaForest=Boolean(FOREST_ENEMY_DEFS[debugConfig.enemy]),qaStatus=qaEntry&&launchParams.get('statusQA')==='1';
+ const qaParty=debugConfig.party===true||debugConfig.enemy==='forestWrath',qaWind=debugConfig.zone==='windfield',qaForest=Boolean(FOREST_ENEMY_DEFS[debugConfig.enemy])||debugConfig.enemy==='forestWrath',qaStatus=qaEntry&&launchParams.get('statusQA')==='1';
  const qaTengu=debugConfig.enemy==='tengu',qaPinwheel=(qaParty||qaTengu)&&launchParams.get('whiteGear')==='windPinwheel';
  // Explicit isolated debug loadouts only, for comparing the same boss/rank.
  const qaHeroGear=qaTengu&&['earthBlade','windCutter','tachi'].includes(launchParams.get('heroGear'))?launchParams.get('heroGear'):null;
@@ -1673,8 +1680,8 @@ function prepareDebugBattle(){
   for(const [slot,id] of Object.entries(TSUKUMO_PARTS)){qaEquipment={...qaEquipment,bag:{...qaEquipment.bag,[id]:1}};qaEquipment=selectEquipment(qaEquipment,slot,id);}
  }
  const tenguPoint=qaTengu?toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)):null;
- const point=tenguPoint??(debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
- applyCheckpoint({zone:qaTengu||qaWind?'world':debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind,heart:v.heart,money:100,...(qaEquipment?{equipment:qaEquipment}:{}),combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1,...(qaStatus?{antidote:1}:{})},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1,...(qaStatus?{purifyingMedicine:1}:{})}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaForest?31:qaWind?7:3,shirotaeProgress:qaStatus?{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp}:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
+ const point=tenguPoint??(debugConfig.enemy==='forestWrath'?{x:0,z:5.6}:debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
+ applyCheckpoint({zone:qaTengu||qaWind?'world':debugConfig.zone,...point,face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind||qaForest,heart:v.heart,money:100,...(qaEquipment?{equipment:qaEquipment}:{}),combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1,...(qaStatus?{antidote:1}:{})},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1,...(qaStatus?{purifyingMedicine:1}:{})}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaForest?31:qaWind?7:3,shirotaeProgress:qaStatus?{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp}:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
  if(!debugArenaPlan){
   const id=debugConfig.enemy;
   if(qaWind){
@@ -2216,6 +2223,7 @@ function frame(now){
  updateNpcFacing(scene,display,talk?.npcId,dt,reduce);
  if(frameProbe&&stage.roadFacingSnapshot)game.dataset.roadFacing=JSON.stringify(stage.roadFacingSnapshot());else if(frameProbe)delete game.dataset.roadFacing;
  if(forestRitual&&bondSince)forestRitual.update((now-bondSince)/1000,hero,reduce);
+ if(forestVision)forestVision.update((now-forestVisionSince)/1000,reduce);
  if(stage.forestAtmosphere){stage.forestAtmosphere.setHandled(handled);stage.forestAtmosphere.update(dt,sceneClock,hero,reduce);if(frameProbe)game.dataset.forestAtmosphere=JSON.stringify(stage.forestAtmosphere.snapshot());if(frameProbe&&zone==='forest-sanctum')game.dataset.forestForesterReady=String(stage.forestForesterReady?.()??true);}else if(frameProbe)delete game.dataset.forestAtmosphere;
  stage.localCastShadow?.(hero,String(earthResolved));
  if(actorShadowTrial){

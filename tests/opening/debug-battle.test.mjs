@@ -41,9 +41,10 @@ test('all opponent selectors have a combat arena on both map renderers',async()=
  const {buildEarthScene}=await import('../../game/earth-scene.mjs');
  const {buildOverland}=await import('../../game/overland-scene.mjs');
  const {buildWindField}=await import('../../game/wind-field-scene.mjs');
+ const {buildForestLocal}=await import('../../game/forest-dungeon-scene.mjs');
  for(const soft of [true,false]){
   const scene=()=>{const s=new T.Scene();s.userData.sawaneRegional=!soft;return s};
-  const stages={field:buildNorthEastField(scene(),soft,true,true),world:buildOverland(scene(),soft,true,true),clay:buildEarthScene(scene(),'clay',soft,true),windfield:buildWindField(scene(),soft,null)};
+  const stages={field:buildNorthEastField(scene(),soft,true,true),world:buildOverland(scene(),soft,true,true),clay:buildEarthScene(scene(),'clay',soft,true),windfield:buildWindField(scene(),soft,null),'forest-sanctum':buildForestLocal(scene(),'forest-sanctum',soft,null)};
   for(const [id,zone] of Object.entries(DEBUG_ZONES)){
    const a=debugBattleArena(id,stages[zone]);
    assert.ok(a, id+' / soft '+soft);
@@ -78,6 +79,7 @@ test('wind enemies have genuine wind-region debug sites and second opponent can 
  const {readDebugConfig,debugGameURL,DEBUG_ZONES}=await import('../../game/debug-battle.mjs');
  const {debugBattleArena}=await import('../../game/debug-arena.mjs');
  const {buildWindField}=await import('../../game/wind-field-scene.mjs');
+ const {buildForestLocal}=await import('../../game/forest-dungeon-scene.mjs');
  const {windWalkable}=await import('../../game/wind-field-model.mjs');
  const T=await import('../../game/assets/three.mjs');
  const c=readDebugConfig('?debug=1&enemy=kite&second=windWoman&party=1');

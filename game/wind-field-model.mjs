@@ -1,3 +1,4 @@
+import {innerIsletTerrain,innerIsletWalkable} from './inner-detours.mjs';
 import {forestAccessNear,forestPlantationProxy} from './forest-local-field-site.mjs?v=forestDungeon1';
 import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
@@ -105,7 +106,8 @@ function rawWindTerrain(x,z){
  // On the neighbouring established island, sample the actual preserved data.
  // This terrain is reached through its existing map entrance, not a duplicate.
  const outline=futureIslandTerrain(x,z),future=outline?.outlineIsland==='forest'?forestRegionTerrain(x,z,outline):outline;
- if(future&&future.shore>signed&&future.shore>old)return future;
+ if(future&&future.shore>signed&&future.shore>old&&future.shore>(innerIsletTerrain(x,z)?.shore??-Infinity))return future;
+ const islet=innerIsletTerrain(x,z);if(islet&&islet.shore>Math.max(signed,old,future?.shore??-Infinity))return islet;
  const shore=Math.max(signed,old);
  const region=i>c?'wind':'corridor';
  if(old>0&&((joining&&x<=OLD_EDGE)||(!joining&&old>signed))){
@@ -148,7 +150,7 @@ function rawWindTerrain(x,z){
 export function windTerrain(x,z){
  const t=rawWindTerrain(x,z);
  // The preserved west already applies the shared marine relief in geography.
- if(t.region==='preserved')return t;
+ if(t.region==='preserved'||t.region==='inner-islet')return t;
  const coast=marineTerrain(t);
  let y=coast.kind==='land'&&coast.shore>.8&&!windBridgeAt({x,z},-.25)?fieldSettlementBench(FIELD_SETTLEMENT_SITES,{x,z},coast.y):coast.y;
  // Real pier support: reserve the width plus one full terrain-grid apron.
@@ -519,7 +521,7 @@ export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forest
  if(x<WORLD_EAST_LIMIT-.25||!crossed||!resolved)return false;
  const p=toWindAtlas({x,z});
  if(bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r)||fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,r)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,r))return false;
- return windWalkable(p.x,p.z,r)||(forestUnlocked&&(forestLandingWalkable(p,r,q=>windTerrain(q.x,q.z))||forestWalkable(p,r)));
+ return windWalkable(p.x,p.z,r)||(forestUnlocked&&(forestLandingWalkable(p,r,q=>windTerrain(q.x,q.z))||forestWalkable(p,r)||innerIsletWalkable(p,r,windTerrain)));
 }
 // Same rendered triangular sea floor and shared dry-foot collision used by
 // natural landings, steering and persisted mooring validation.
@@ -560,7 +562,7 @@ export function restoreWindRoadPosition(p,legacy=false){
  // Existing saves standing on newly impassable bedrock recover on the
  // nearest valid ground in the same region, never across a settlement gate.
  if([[0,0],[.16,0],[-.16,0],[0,.16],[0,-.16]].some(([dx,dz])=>windRockFace(q.x+dx,q.z+dz))){
-  const region=windTerrain(q.x,q.z).region,valid=t=>windTerrain(t.x,t.z).region===region&&(region==='forest'?!legacy&&forestWalkable(t):windWalkable(t.x,t.z));
+  const region=windTerrain(q.x,q.z).region,valid=t=>windTerrain(t.x,t.z).region===region&&(region==='inner-islet'?!legacy&&innerIsletWalkable(t,.16,windTerrain):region==='forest'?!legacy&&forestWalkable(t):windWalkable(t.x,t.z));
   for(let d=.15;d<=8;d+=.15)for(let i=0;i<32;i++){
    const a=i*Math.PI/16,t={x:q.x+d*Math.cos(a),z:q.z+d*Math.sin(a)};
    if(valid(t))return legacy?t:toContinuousWorld(t);

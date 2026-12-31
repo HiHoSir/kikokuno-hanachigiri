@@ -17,7 +17,7 @@ import {marineSector} from '../../game/marine-coast.mjs';
 const base=Object.keys(MOON_SHELLS).filter(id=>!MOON_SHELLS[id].afterDiscovery),retro=Object.entries(MOON_SHELLS).filter(([,p])=>p.afterDiscovery);
 const routes=JSON.parse(fs.readFileSync(new URL('../fixtures/moon-shell-return-routes.json',import.meta.url),'utf8'));
 test('recognizing the first shell reveals only the new returning-coast collectibles, each once',()=>{
- assert.equal(MOON_SHELL_GOAL,88);assert.equal(base.length,3);assert.equal(retro.length,10);
+ assert.equal(MOON_SHELL_GOAL,88);assert.equal(base.length,3);assert.equal(retro.length,11);
  for(const [id,p] of retro){
   assert.equal(shellDiscoverable(id,[]),false);assert.notEqual(fieldLootTarget(p.zone,p,[1,0],[])?.id,id);
   assert.equal(claimLoot(id,[],{},{},0).status,'invalid');
@@ -37,6 +37,7 @@ test('all ten new shells lie on real dry coastal ground and have unobstructed ro
   const field=buildNorthEastField(new T.Scene(),soft,true),island=buildHanagasumino(new T.Scene(),soft,true);
   const sc=new T.Scene(),world=buildConnectedWind(sc,soft,null,buildOverland(sc,soft,true,true,false,true));world.setResolved(true);
   for(const [id,p] of retro){
+   if(id==='moon-shell-inner-islet')continue; // Independent actual boat route in inner-detours.test.mjs.
    const route=routes[id];assert.ok(route, id);assert.equal(route.at(-1).x,p.x);assert.equal(route.at(-1).z,p.z);
    let obs,step;
    if(p.zone==='field'){const t=fieldTerrain(p.x,p.z);assert.equal(t.type,'shore');assert.ok(t.y>SHORE_LEVEL+.25);obs=field.obstacles;step=stepField;}

@@ -9,12 +9,13 @@ import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 
 export const WIND_DISPLAY=Object.freeze({
  ...FOREST_FAUNA_DISPLAY,
+ forestWrath:{height:3.35,shadow:[1.12,.72]},
  weasel:{height:.91,shadow:[.26,.39]},kite:{height:1.35,shadow:[.31,.22],air:true},
  gecko:{height:.68,shadow:[.32,.42]},hermit:{height:.88,shadow:[.42,.36]},
  bell:{height:1.42,shadow:[.29,.167],air:true},
  windWoman:{...ENEMY_SIZES.windWoman,air:true}
 });
-const names=new Set([...Object.keys(FOREST_FAUNA_DISPLAY),'frog','mouse','crab','redCrab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
+const names=new Set(['forestWrath',...Object.keys(FOREST_FAUNA_DISPLAY),'frog','mouse','crab','redCrab','susuki','tanuki','kodama','moguri','nurikabe','weasel','kite','gecko','hermit','bell','windWoman','kawahime','stonePrincess']);
 export const enemyModelSource=id=>FOREST_MODEL_VARIANTS[id]?.source??id;
 export const hasEnemyModel=id=>names.has(enemyModelSource(id));
 const active=new Map(),raw=new Map();
@@ -31,7 +32,7 @@ async function load(id){
   bytes=await response.arrayBuffer();
  }
  const {scene,animations:clips}=await new GLTFLoader().parseAsync(bytes,'');
- const animations=FOREST_FAUNA_DISPLAY[id]?[clips.find(c=>c.name==='idle'),clips.find(c=>c.name==='attack')]:clips;
+ const animations=(FOREST_FAUNA_DISPLAY[id]||id==='forestWrath')?[clips.find(c=>c.name==='idle'),clips.find(c=>c.name==='attack')]:clips;
  const sources=[],materials=new Set(),maps=new Set();
  scene.traverse(o=>{if(o.isMesh){sources.push(o.geometry);materials.add(o.material);maps.add(o.material.map);}});
  let geometry;
@@ -40,8 +41,8 @@ async function load(id){
   const [texture]=maps;
   if(!texture)throw Error('No enemy texture '+id);
   texture.anisotropy=2;
-  const height=new T.Box3().setFromObject(scene).max.y;
-  const intended=ENEMY_SIZES[id]??FOREST_FAUNA_DISPLAY[id];const scale=intended?intended.height/height:1;
+  const bounds=new T.Box3().setFromObject(scene),height=bounds.max.y;
+  const intended=ENEMY_SIZES[id]??FOREST_FAUNA_DISPLAY[id]??(id==='forestWrath'?WIND_DISPLAY.forestWrath:null);const scale=intended?intended.height/height:1;
   let part=0;
   function copyNode(node){
    const copy=new T.Group();
@@ -58,7 +59,8 @@ async function load(id){
   if(!geometry)throw Error('Incompatible enemy geometry '+id);
   raw.delete(id);raw.set(id,bytes);
   while(raw.size>2)raw.delete(raw.keys().next().value);
-  return {geometry,template,texture,animations,scale};
+  const framingBounds=id==='forestWrath'?new T.Box3(bounds.min.clone().multiplyScalar(scale),bounds.max.clone().multiplyScalar(scale)):null;
+  return {geometry,template,texture,animations,scale,framingBounds};
  }catch(error){
   geometry?.dispose();
   for(const t of maps){t?.dispose();t?.image?.close?.();}
@@ -169,7 +171,7 @@ export function makeEnemyModel(lease,soft=false){
   root.userData.motion=k?'attack':'idle';root.userData.phase=phase;
  }
  update({});
- return {root,modelId:id,update,faceOpponent(target){
+ return {root,modelId:id,...(asset.framingBounds?{framingBounds:asset.framingBounds}:{}),update,faceOpponent(target){
   root.rotation.y=Math.atan2(target.x-root.position.x,target.z-root.position.z);
   shadow.rotation.y=-root.rotation.y;
  },dispose(){

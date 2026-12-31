@@ -3,8 +3,9 @@ import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTer
 import {clearEncounterFootprint,encounterRadius,chooseHabitatEnemy,waterEnemyCandidate} from './encounter-habitats.mjs?v=enemyRegions1';
 export const FOREST_CONTRACT_FLAG='forest-contract';
 export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen','forest-history-seen']);
+export const FOREST_TESTIMONY_FLAG='forest-testimony';
 export const FOREST_ANGER_FLAG='forest-anger-quelled',FOREST_WOODCUTTER_FLAG='forest-woodcutter-agreed',FOREST_BOUNDARY_FLAG='forest-boundary-renewed';
-export const FOREST_CHAPTER_FLAGS=Object.freeze([FOREST_ANGER_FLAG,FOREST_WOODCUTTER_FLAG,FOREST_BOUNDARY_FLAG,FOREST_CONTRACT_FLAG]);
+export const FOREST_CHAPTER_FLAGS=Object.freeze([FOREST_TESTIMONY_FLAG,FOREST_ANGER_FLAG,FOREST_WOODCUTTER_FLAG,FOREST_BOUNDARY_FLAG,FOREST_CONTRACT_FLAG]);
 export const FOREST_WOODCUTTER_MARKER=Object.freeze({id:'forest-reconcile-forester',zone:'forest-sanctum',x:-3.1,z:3.7,r:1.65,asset:'fisher-indigo',wardrobe:'woodwork-forester',yaw:1.6});
 export const FOREST_BOUNDARY_MARKER=Object.freeze({id:'forest-boundary-renew',zone:'forest-sanctum',x:-5.0,z:1.8,r:1.65});
 export function forestWoodcutterPresent(zone,ids=[]){
@@ -17,12 +18,25 @@ export function forestConfrontation(ids=[]){
 export const FOREST_AFTER_VICTORY_PAGES=Object.freeze([
  ['御神木の精','……わしは、守ろうとしていた森の小さな命さえ、見失っていたのか。'],['緋月','木を守ることと、森を育てること。その両方ができるはずだよ。'],['木こり','おおい！　無事か！　森の奥で何かが起きたと聞いて、いてもたってもいられなんだ。'],['白妙','木こりさんが来てくれたわ。二人で話を聞きましょう。']
 ]);
+export const FOREST_TESTIMONY_PAGES=Object.freeze([
+ ['緋月','森の奥で、昔の仕事小屋を見つけたよ。木を植えた数と、切った数が記されていた。'],
+ ['木こり','あれは、ずっと昔から受け継いだ仕事帳だ。先代は、一年に切る木の数より、新しく植える木の数を大切にしていた。'],
+ ['白妙','境を示す木札のことも書いてありました。ある年から、切る木の数だけが増えています。'],
+ ['木こり','……大雨で橋や家が壊れた年があってな。村の暮らしを立て直そうと急ぐうち、約束の境を越えてしまった。'],
+ ['木こり','切ってはならない森に斧を入れたのは、わしら人間だ。誰かのせいにしてはならん。'],
+ ['緋月','御神木が怒るのも無理はないね。でも、全部の木を切らなければいいわけでもなかった。'],
+ ['白妙','自然に育った森を守り、人が植えた林は手入れを続ける。私たちが見てきたこと、この話と一緒に御神木に伝えましょう。'],
+ ['木こり','……わしにはまだ、御神木の前へ出る勇気がない。けれど、森を育て直す覚悟はある。どうか、わしらの言葉を届けてくれ。'],
+ ['','木こりから、古い約束の証言を聞いた。']
+]);
+export function forestVillageTestimony(ids=[]){return forestChapterStage(ids)==='testimony'?{pages:FOREST_TESTIMONY_PAGES,action:'woodcutter-testimony'}:null;}
 export const FOREST_REWARD_PAGES=Object.freeze([
- ['御神木の精','森に再び、風と光が戻った。これを持ってお行き。'],['御神木の精','枝の響きに、わしらの約束を宿したものだ。'],['','森の木琴を手に入れた！'],['','……約束を、いつまで守れる。'],['緋月','今のは……御神木の声じゃない！'],['白妙','あの黒い靄。消えたのではなく、一筋だけ森の外へ流れていったような……。']
+ ['御神木の精','森に再び、風と光が戻った。これを持ってお行き。'],['御神木の精','枝の響きに、わしらの約束を宿したものだ。'],['','森の木琴を手に入れた！'],['','……約束を、いつまで守れる。','forest-black-thread'],['緋月','今のは……御神木の声じゃない！'],['白妙','あの黒い靄。消えたのではなく、一筋だけ森の外へ流れていったような……。']
 ]);
 const discovered=ids=>FOREST_DISCOVERY_IDS.every(id=>ids.includes(id));
 export function forestChapterStage(ids=[]){
  if(!discovered(ids))return 'observe';
+ if(!ids.includes(FOREST_ANGER_FLAG)&&!ids.includes(FOREST_TESTIMONY_FLAG))return 'testimony';
  if(!ids.includes(FOREST_ANGER_FLAG))return 'confront';
  if(!ids.includes(FOREST_WOODCUTTER_FLAG))return 'woodcutter';
  if(!ids.includes(FOREST_BOUNDARY_FLAG))return 'boundary';
@@ -31,14 +45,14 @@ export function forestChapterStage(ids=[]){
 }
 export function advanceForestChapter(ids=[],event){
  const stage=forestChapterStage(ids);
- const id=stage==='confront'&&event==='anger-victory'?FOREST_ANGER_FLAG:stage==='woodcutter'&&event==='woodcutter-agreement'?FOREST_WOODCUTTER_FLAG:stage==='boundary'&&event==='boundary-renewed'?FOREST_BOUNDARY_FLAG:stage==='contract'&&event==='contract'?FOREST_CONTRACT_FLAG:null;
+ const id=stage==='testimony'&&event==='woodcutter-testimony'?FOREST_TESTIMONY_FLAG:stage==='confront'&&event==='anger-victory'?FOREST_ANGER_FLAG:stage==='woodcutter'&&event==='woodcutter-agreement'?FOREST_WOODCUTTER_FLAG:stage==='boundary'&&event==='boundary-renewed'?FOREST_BOUNDARY_FLAG:stage==='contract'&&event==='contract'?FOREST_CONTRACT_FLAG:null;
  return id&&!ids.includes(id)?[...ids,id]:ids;
 }
 // The old production saves have only observations. Later flags are accepted
 // only in the order the victory, the human vow, and the renewed contract arise.
 export function validForestProgress(ids=[],windFlags=0){
- const victory=ids.includes(FOREST_ANGER_FLAG),promise=ids.includes(FOREST_WOODCUTTER_FLAG),boundary=ids.includes(FOREST_BOUNDARY_FLAG),contract=ids.includes(FOREST_CONTRACT_FLAG);
- if(!victory&&!promise&&!boundary&&!contract)return true;
+ const testimony=ids.includes(FOREST_TESTIMONY_FLAG),victory=ids.includes(FOREST_ANGER_FLAG),promise=ids.includes(FOREST_WOODCUTTER_FLAG),boundary=ids.includes(FOREST_BOUNDARY_FLAG),contract=ids.includes(FOREST_CONTRACT_FLAG);
+ if(!testimony&&!victory&&!promise&&!boundary&&!contract)return true;
  return Boolean(windFlags&16)&&discovered(ids)&&(!promise||victory)&&(!boundary||promise)&&(!contract||boundary);
 }
 
@@ -57,10 +71,10 @@ const observations={
 export function forestLocalStory(id,handled=[]){
  if(observations[id]){const o=observations[id],seen=handled.includes(o.flag);return {pages:seen?o.repeat:o.first,flag:seen?null:o.flag};}
  if(id==='forest-work-observe'){
-  const seen=handled.includes(FOREST_DISCOVERY_IDS[2]);return {pages:seen?[['白妙','神域を守りながら、木を植え育ててきた記録ね。']]:[['緋月','昔の作業小屋だ。こんなところに、木を植えた数まで書いてある。'],['白妙','必要な分だけ木を切って、若い木を育てていたのね。森を育てるのも、木こりたちの務めだったんだわ。'],['緋月','……この後の記録だけ、急に木を切った数が増えている。'],['白妙','神域との境を示す木札まで倒されている。御神木が怒ったのには、理由があったのね。']],flag:seen?null:FOREST_DISCOVERY_IDS[2]};}
+  const seen=handled.includes(FOREST_DISCOVERY_IDS[2]);return {pages:seen?[['白妙','神域を守りながら、木を植え育ててきた記録ね。']]:[['緋月','昔の作業小屋だ。こんなところに、木を植えた数まで書いてある。'],['白妙','必要な分だけ木を切って、若い木を育てていたのね。森を育てるのも、木こりたちの務めだったんだわ。'],['緋月','……この後の記録だけ、急に木を切った数が増えている。'],['白妙','神域との境を示す木札まで倒されている。御神木が怒ったのには、理由があったのね。'],['緋月','木こりさんなら、この帳面を知っているかもしれない。森の様子を確かめ終えたら、集落へ戻って詳しく聞こう。']],flag:seen?null:FOREST_DISCOVERY_IDS[2]};}
  if(id===FOREST_BOUNDARY_MARKER.id){
   if(forestChapterStage(handled)!=='boundary')return null;
-  return {pages:[['緋月','この古い木札が、森と植林の境だったんだ。'],['木こり','先代たちの約束を、俺たちが違えてしまった。言葉だけでは、もう信じてもらえん。'],['木こり','この先は神域。人の植えた林は責任を持って手入れする。もう一度ここに境を立てよう。'],['','木こりは古い境の木札を立て直した。'],['御神木の精','……今度は、その木札が倒れぬよう。共に守っていこう。']],flag:null,action:'boundary-renewed'};
+  return {pages:[['緋月','この古い木札が、森と植林の境だったんだ。'],['木こり','先代たちの約束を、俺たちが違えてしまった。言葉だけでは、もう信じてもらえん。','forest-boundary-approach'],['木こり','この先は神域。人の植えた林は責任を持って手入れする。もう一度ここに境を立てよう。'],['','木こりは古い境の木札を立て直した。','forest-boundary-raise'],['御神木の精','……今度は、その木札が倒れぬよう。共に守っていこう。']],flag:null,action:'boundary-renewed'};
  }
  if(id===FOREST_WOODCUTTER_MARKER.id){
   if(!forestWoodcutterPresent('forest-sanctum',handled))return null;
@@ -70,11 +84,12 @@ export function forestLocalStory(id,handled=[]){
  }
  if(id==='forest-sacred-observe'){
   const d=handled.includes(FOREST_DISCOVERY_IDS[0]),g=handled.includes(FOREST_DISCOVERY_IDS[1]),stage=forestChapterStage(handled);
+  if(stage==='testimony')return {pages:[['御神木の精','人の手で育てる森だと？　ならば、森を育てるという人の声を聞かせよ。'],['白妙','昔の仕事帳のことを、集落の木こりさんに聞いてみましょう。']],flag:null};
   if(stage==='restored')return {pages:[['御神木の精','静かに耳を澄ませてみよ。小さな命の声が聞こえるじゃろう。']],flag:null};
   if(stage==='boundary')return {pages:[['白妙','言葉だけでなく、二人の約束を形にしましょう。西側の古い境の木札へ行きましょう。']],flag:null};
-  if(stage==='contract')return {pages:[['白妙','花結びは、離れた縁を結び直すもの。でも結ばれた縁がこれからどう続くのかは、二人に委ねられているのね。'],['緋月','それなら、これからのことを約束しよう。'],['木こり','神域は守る。人が植えた林は、光が届き、新しい命が育つように手を入れる。もらった恵みを次の世代へ返す。'],['御神木の精','わしも、森と共に生きる人を守ろう。人の言葉を聞き、森の声を伝えよう。'],['緋月','結ばれた縁に、これからの約束を。'],['白妙','……花契り。','flower-bond']],flag:null,action:'contract'};
+  if(stage==='contract')return {pages:[['白妙','花結びは、離れた縁を結び直すもの。でも結ばれた縁がこれからどう続くのかは、二人に委ねられているのね。'],['緋月','それなら、これからのことを約束しよう。'],['木こり','神域は守る。人が植えた林は、光が届き、新しい命が育つように手を入れる。もらった恵みを次の世代へ返す。'],['御神木の精','わしも、森と共に生きる人を守ろう。人の言葉を聞き、森の声を伝えよう。'],['緋月','結ばれた縁に、これからの約束を。'],['白妙','……花契り。','flower-bond'],['','二つの言葉は、同じ花から伸びる二本の糸となり、森に結ばれた。'],['御神木の精','この契りは一度結べば終わりではない。毎年、木の数と森の命を共に確かめよう。'],['木こり','ああ。その約束を子や孫にも伝えよう。']],flag:null,action:'contract'};
   if(stage==='woodcutter')return {pages:[['御神木の精','お前たちの言葉は分かった。だが、木を育てる者自身の声も聞きたい。'],['白妙','あそこに木こりさんが来ているわ。']],flag:null};
-  if(stage==='confront')return {pages:[['御神木の精','人の手が森を整えていた頃は、その音を好んでおった。'],['御神木の精','いつからか育てる音ではなく、奪う音ばかりになった。境の木札を越え、幼い命まで奪われた。人の斧など二度と入れさせぬ！'],['緋月','昔の小屋で、木を植えた記録と、倒された境の木札のことを読んだよ。'],['緋月','でも、木が密集して地面に光が届かない林もあったよ。'],['白妙','自然に育った神域と、人が植えた林は違うのです。植えた林は、育てるための手入れが必要なのです。'],['','……また、約束を破られるぞ。'],['白妙','今の声……？'],['御神木の精','人間の言葉など、もう信じぬ……！'],['','黒い靄が根や枝を巻き上げ、怒りが姿を得た。']],flag:null,action:'confront'};
+  if(stage==='confront')return {pages:[['御神木の精','人の手が森を整えていた頃は、その音を好んでおった。'],['御神木の精','子供は木の実を拾い、木こりは苗を植えた。森も人も、同じ水と光を分け合っておった。','forest-memory'],['緋月','木こりさんから、昔の約束のことを聞いてきたよ。大雨のあとに村を救おうとして、境を越えてしまったんだって。'],['御神木の精','いつからか育てる音ではなく、奪う音ばかりになった。境の木札を越え、幼い命まで奪われた。人の斧など二度と入れさせぬ！'],['緋月','昔の小屋で、木を植えた記録と、倒された境の木札のことを読んだよ。'],['緋月','でも、木が密集して地面に光が届かない林もあったよ。'],['白妙','自然に育った神域と、人が植えた林は違うのです。植えた林は、育てるための手入れが必要なのです。'],['','……また、約束を破られるぞ。','forest-black-thread'],['白妙','今の声……？'],['御神木の精','人間の言葉など、もう信じぬ……！'],['','黒い靄が根や枝を巻き上げ、怒りが姿を得た。']],flag:null,action:'confront'};
   return {pages:[['白妙',d&&g?'古い作業小屋には、昔の森の手入れについて何か残されているかもしれないわ。':d?'沢の近くには、また違う森の姿があるかもしれないわ。':g?'木こりが手入れしていた森の様子も、確かめてみましょう。':'この森で何が起きているのか、もう少し確かめてみましょう。']],flag:null};
  }
  return null;

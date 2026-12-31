@@ -5,7 +5,7 @@ import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=enemyRegions1';
 export const MAX_MONEY=99999;
 export const DUMPLING_PRICE=8;
 export const INN_PRICE=12;
-const rewards=Object.freeze({...Object.fromEntries(Object.entries({...WIND_ENEMY_DEFS,...FOREST_ENEMY_DEFS}).map(([id,e])=>[id,e.money])),warajiSpirit:40,frog:8,mouse:6,crab:8,redCrab:17,susuki:9,kodama:7,kawahime:10,tanuki:13,nurikabe:14,moguri:15,mirrorSpirit:24,stonePrincess:32,mizuchi:64,guardian:105,tengu:160});
+const rewards=Object.freeze({...Object.fromEntries(Object.entries({...WIND_ENEMY_DEFS,...FOREST_ENEMY_DEFS}).map(([id,e])=>[id,e.money])),warajiSpirit:40,frog:8,mouse:6,crab:8,redCrab:17,susuki:9,kodama:7,kawahime:10,tanuki:13,nurikabe:14,moguri:15,mirrorSpirit:24,stonePrincess:32,mizuchi:64,guardian:105,tengu:160,forestWrath:260});
 export function travelProceeds(money,enemy,outcome){
  const gain=outcome==='win'?Math.min(MAX_MONEY-money,(Array.isArray(enemy)?enemy:[enemy]).reduce((sum,id)=>sum+(Object.hasOwn(rewards,id)?rewards[id]:0),0)):0;
  return {money:money+gain,gain};
