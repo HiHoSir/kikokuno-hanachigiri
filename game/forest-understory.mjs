@@ -8,9 +8,10 @@ const textures=new Map();
 function texture(kind){if(!textures.has(kind)){const map=typeof document==='undefined'?new T.Texture():new T.TextureLoader().load(new URL('./assets/forest-plant-'+kind+'.webp?v=forestFloor1',import.meta.url).href);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;textures.set(kind,map);}return textures.get(kind);}
 export function mountUnderstorySprites(scene,plants,name,{textureFor=texture}={}){
  const group=new T.Group(),buckets=new Map();group.name=name;
- for(const q of plants){const s=profiles[q.kind];if(!s)continue;const tall=q.kind.startsWith('bamboo'),h=q.h,flip=!q.kind.startsWith('jizo')&&Math.sin(q.x*9.1+q.z*4.7)>.1;
-  // Keep bamboo's visible root spread close to the existing tree collider.
-  const w=tall?Math.min(h*s.a,Math.max(.40,q.radius*2.35)/s.base):(q.width??h*s.a);
+ for(const q of plants){const s=profiles[q.kind];if(!s)continue;const tall=q.kind.startsWith('bamboo'),flip=!q.kind.startsWith('jizo')&&Math.sin(q.x*9.1+q.z*4.7)>.1;
+  // Fit both axes together to the established root footprint, preserving the painted silhouette.
+  const h=tall?Math.min(q.h,Math.max(.40,q.radius*2.35)/(s.a*s.base)):q.h;
+  const w=tall?h*s.a:(q.width??h*s.a);
   const profile={tile:0,standalone:true,w,h,pivot:flip?1-s.p:s.p,reversed:flip,bend:tall?.16:.12,lift:0,columns:tall?5:3,rows:tall?5:3};
   const surface=crownSurface(q,profile);surface.anchor=[q.x,q.y,q.z,h];
   if(!buckets.has(q.kind))buckets.set(q.kind,[]);buckets.get(q.kind).push(surface);

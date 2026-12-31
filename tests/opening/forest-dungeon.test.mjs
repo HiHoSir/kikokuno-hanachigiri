@@ -145,3 +145,16 @@ test('distinct roadside bamboo groves and tall sasa stands supplement low underg
  assert.ok(stands.length>=12);
  for(const p of stands){assert.ok(p.kind.startsWith('sasa')&&p.h>=1.05&&p.h<=1.6);assert.ok(can(D.id,p.x,p.z,.12));}
 });
+
+test('painted bamboo retains the source image aspect ratio at different heights and existing root sizes',()=>{
+ const ratios=[237/512,400/512,433/512],rootFractions=[.329,.29,.203];
+ for(let k=0;k<3;k++)for(const height of [4,6.5,8.6]){
+  const group=mountUnderstorySprites(new T.Scene(),[{kind:'bamboo-'+k,x:0,y:0,z:0,h:height,radius:.24}],'qa',{textureFor:()=>new T.Texture()});
+  const positions=group.children[0].geometry.attributes.position;
+  const xs=[],ys=[];for(let i=0;i<positions.count;i++){xs.push(positions.getX(i));ys.push(positions.getY(i));}
+  const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
+  assert.ok(w*rootFractions[k]<=.24*2.35+.001,'bamboo roots stay within the established footprint');
+  assert.ok(h>0 && h<=height+.001,'fit uniformly without enlarging the height');
+  assert.ok(Math.abs(w/h-ratios[k])<.001,`bamboo-${k}, ${height}m: ${w/h} != ${ratios[k]}`);
+ }
+});
