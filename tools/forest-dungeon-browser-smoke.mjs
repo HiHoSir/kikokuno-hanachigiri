@@ -9,12 +9,12 @@ const browser=await engine.launch(engine===chromium?{...(process.env.CHROMIUM_BI
 const makeSave=(zone,p)=>{const state=checkpoint(zone,p,2);state.windFlags=31;state.handled.push('wind-tengu');state.innerVesselDock='forest';const bytes={};assert(writeSuspend({getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v},state));return bytes;};
 const errors=[];fs.mkdirSync('screens',{recursive:true});
 const portrait={width:393,height:852},landscape={width:852,height:393},key=saveKey('suspend',1);
-const shot=(page,name)=>page.screenshot({path:`screens/forest-${name}.png`});
+const shot=(page,name)=>page.screenshot({path:`screens/forest-${process.env.FOREST_MOOD?process.env.FOREST_MOOD+'-':''}${name}.png`});
 const text=loc=>loc.evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rp,rt').forEach(n=>n.remove());return c.textContent;});
 async function open(name,viewport,zone,p,doTest){
  if(process.env.WOODWORK_CASE&&!process.env.WOODWORK_CASE.split(',').includes(name))return;
  const context=await browser.newContext({viewport,hasTouch:true,isMobile:true,reducedMotion:'reduce',deviceScaleFactor:1});const page=await context.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message);});page.on('console',m=>{if(m.type()==='error'){console.log(m.type(),m.text().slice(0,300));if(/shader error|VALIDATE_STATUS|THREE.WebGLProgram/i.test(m.text()))errors.push(m.text());}});page.setDefaultTimeout(120000);await context.addInitScript(bytes=>{for(const [k,v] of Object.entries(bytes))if(!localStorage.getItem(k))localStorage.setItem(k,v);},makeSave(zone,p));
- try{await page.goto(base+'/game/?qa=1&graphics=balanced&v=forestFallen1',{waitUntil:'domcontentloaded'});console.log(name,'navigated');await page.locator('#game[data-ready=true]').waitFor();console.log(name,'ready');await page.locator('#opening-resume:not([disabled])').tap();await page.locator(`#game[data-cinema=done][data-zone=${zone}][data-hero="3d"]`).waitFor();await page.waitForTimeout(800);console.log(name,'resumed');await doTest(page);}
+ try{await page.goto(base+'/game/?qa=1&graphics=balanced&v=forestMoodTrial1&forestMood='+(process.env.FOREST_MOOD||'clear'),{waitUntil:'domcontentloaded'});console.log(name,'navigated');await page.locator('#game[data-ready=true]').waitFor();console.log(name,'ready');await page.locator('#opening-resume:not([disabled])').tap();await page.locator(`#game[data-cinema=done][data-zone=${zone}][data-hero="3d"]`).waitFor();await page.waitForTimeout(800);console.log(name,'resumed');await doTest(page);}
  catch(e){console.error(name,e.message,errors);await shot(page,name+'-failure').catch(()=>{});throw e;}finally{await context.close();}
 }
 async function position(page){return page.locator('#game').evaluate(e=>({x:Number(e.dataset.heroX??e.dataset.x),z:Number(e.dataset.heroZ??e.dataset.z),zone:e.dataset.zone}));}
@@ -23,7 +23,7 @@ async function crossDir(page,[u,v],target){const g=page.locator('#game');await a
 try {
  for (const [name,view,zone,p] of [['dense',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['gap',landscape,'forest-dungeon',FOREST_LOCAL_POINTS.gap],['sacred',landscape,'forest-sanctum',FOREST_LOCAL_POINTS.contract],['dense-portrait',portrait,'forest-dungeon',FOREST_LOCAL_POINTS.dense],['hill',landscape,'forest-dungeon',{x:(840-490)/18,z:(740-772)/18}],['fallen-close',landscape,'forest-dungeon',{x:12,z:-27}],['jizo',landscape,'forest-dungeon',{x:-9,z:-7.8}],['bamboo',landscape,'forest-dungeon',{x:-11,z:-12}],['foothill',landscape,'field',{x:-12,z:7}],['foothill-east',landscape,'field',{x:7,z:1}]]) {
  await open(name,view,zone,p,async page=>{await page.waitForTimeout(800);await shot(page,name);
- if(name==='dense'||name==='gap'){
+ if(!process.env.FOREST_MOOD_ONLY&&(name==='dense'||name==='gap')){
   await page.keyboard.press('e');const story=page.locator('#story');await story.waitFor();assert.ok((await text(page.locator('#speaker'))).includes('緋月'));await shot(page,name+'-dialogue');
   for(let i=0;i<5&&(await story.isVisible());i++){await page.waitForTimeout(300);await page.keyboard.press('e');}await story.waitFor({state:'hidden'});
   await page.locator('#hero-status-button').tap();await page.locator('[data-field-command=suspend]').tap();await page.locator('#suspend').tap();await page.locator('#opening-resume:not([disabled])').waitFor();const saved=JSON.parse(await page.evaluate(k=>localStorage.getItem(k),key));assert.ok(saved.handled.includes(name==='dense'?'forest-dense-seen':'forest-gap-seen'));assert.equal(saved.zone,zone);console.log(name,'observation and save verified');

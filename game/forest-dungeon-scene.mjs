@@ -1,3 +1,4 @@
+import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestMoodTrial1';
 import {contactShadeIndex,buildingContact,rockContact} from './contact-light.mjs';
 import {riparianScatter,riparianPebbles,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 // Three.js local forest, exact authored path / collision geometry in forest-dungeon-layout.
@@ -156,7 +157,8 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  if(!scene.userData.regionalHerbAtlas){const pockets=(L===D?[[P.gap.x,P.gap.z,2.4,2.8,40,'fern'],[P.falls.x-1,P.falls.z,1.6,1.9,24,'fern']]:[[-6,0,1.6,3,24,'fern'],[6,4,2,2,24,'fern']]);addUnderstory(scene,pockets,(x,z)=>forestLocalWalkable(zone,x,z,.22)&&forestLocalRoad(zone,x,z)>1.23?height(x,z):NaN,soft);}
  if(L===D){const b=L.bounds,sample=(x,z)=>{const t=forestLocalTerrain(L.id,x,z),r=forestLocalStream(x,z).d;return {clear:r>.88&&r<2.10&&!t.bridge&&t.road>1.55,rootClear:!t.bridge&&t.road>1.4,ground:t.ground,waterLow:t.waterLevel,waterHigh:t.waterLevel};};const rows=riparianScatter({bounds:[b.minX,b.maxX,b.minZ,b.maxZ],sample,seed:64,limit:95,soft,spacing:.81});mountRiparian(scene,rows,soft,'forest-local-reeds',riparianPebbles(rows,sample,48));}
  const material=L===D?mountBrook(scene,L):null,source=L===D?mountSpringSource(scene,L):null;bindDaylightWater(scene);
+ const atmosphere=mountForestAtmosphere(scene,ground,{soft});
  const clear=createForegroundClearance(roots,{soft}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !forestLocalWalkable(zone,x,z,r);}};
- return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:new Map(),isResolved:()=>true,forestLocal:true,setHandled,
- update(t,_opened,cam,hero){if(material)updateRegionalWater(material,t,true);if(source)updateRegionalWater(source,t,true);if(hero&&cam){clear(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);}}};
+ return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:new Map(),isResolved:()=>true,forestLocal:true,setHandled,setCorruption:atmosphere.setCorruption,corruption:atmosphere.amount,
+ update(t,_opened,cam,hero){atmosphere.update(t,hero);if(material)updateRegionalWater(material,t,true);if(source)updateRegionalWater(source,t,true);if(hero&&cam){clear(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);}}};
 }

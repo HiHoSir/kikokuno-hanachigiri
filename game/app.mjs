@@ -264,6 +264,7 @@ function sceneFor(area,style){
    if(area==='lake')world.userData.regionalWillowCards=willowCards;
   }
   const region=isEarthZone(area)?buildEarthScene(world,area,soft,ink):area==='tenyo'?buildTenyoSanctum(world,soft,ink,atmosphere):area==='island'?buildHanagasumino(world,soft,ink,atmosphere):area==='field'?buildNorthEastField(world,soft,ink,atmosphere):area==='world'?buildConnectedWind(world,soft,world.userData.regionalTreeAtlas,buildOverland(world,soft,ink,atmosphere,false,true)):forestLocalZone(area)?buildForestLocal(world,area,soft,world.userData.regionalTreeAtlas):area==='woodwork-village'?buildWoodworkVillage(world,soft,world.userData.regionalTreeAtlas):area==='east-port'?buildEastPort(world,soft,world.userData.regionalTreeAtlas):area==='bridge-village'?buildBridgeVillage(world,soft,world.userData.regionalTreeAtlas):area==='windfield'?buildWindField(world,soft,world.userData.regionalTreeAtlas,()=>sceneFor('world',style)):area==='lake'?buildLakeside(world,soft,ink,atmosphere,elderGeometry):build(world,soft,ink,elderGeometry,atmosphere,openingStory);
+  if(launchParams.get('qa')==='1'&&forestLocalZone(area)&&launchParams.get('forestMood')==='dark')region.setCorruption?.(1);
   region.moonShellGlints=mountMoonShellGlints(world,area,region.height);
   if(area==='valley'&&openingStory)region.updateRoadPuddle=addOldRoadPuddle(world,(x,z)=>surfaceHeight(x,z,cellSize));
   if(area!=='windfield'&&area!=='bridge-village'&&area!=='east-port'&&area!=='woodwork-village'&&!forestLocalZone(area))polishNature(world,area,soft);
