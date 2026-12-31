@@ -55,5 +55,5 @@ test('sacred-site dialogue exposes only the correct next story action and woodcu
 });
 test('forest terms and verbs use contextual readings rather than isolated kanji',async()=>{
  const {rubySegments,plainText}=await import('../../game/furigana.mjs');
- for(const [text,expected] of [['間伐','かんばつ'],['植林','しょくりん'],['御神木','ごしんぼく'],['木琴','もっきん'],['黒い靄','くろもや'],['手を出さない','てだ']]){const p=rubySegments(text);assert.equal(plainText(p),text);assert.equal(p.map(x=>x[1]).join(''),expected,text);}
+ for(const [text,expected] of [['間伐','かんばつ'],['植林','しょくりん'],['御神木','ごしんぼく'],['木琴','もっきん'],['黒い靄','くろもや'],['手を出さない','てだ'],['守る','まも'],['再び','ふたた'],['持ってお行き','もゆ'],['手に入れた','てい'],['森の外','もりそと'],['流れて','なが'],['結ばれた','むす']]){const p=rubySegments(text);assert.equal(plainText(p),text);assert.equal(p.map(x=>x[1]).join(''),expected,text);}
 });
