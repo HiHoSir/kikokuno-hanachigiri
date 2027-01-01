@@ -76,7 +76,7 @@ export function eastPortPathDistance(p,fieldDatum=false){
  return d;
 }
 export const EAST_PORT_TREES=Object.freeze([[215.1,65.1,3.9],[215.1,54.1,3.5],[226.5,41.8,4.2],[229.9,45.5,3.4]].map(([x,z,h],i)=>Object.freeze({x,z,kind:'pine',sx:h*.86,sy:h,sz:h*.81,angle:i*1.33})));
-export const eastPortBlocks=(p,r=0)=>eastPortShrineBlocks(p,r)||EAST_PORT_TREES.some(t=>Math.hypot(t.x-p.x,t.z-p.z)<.34+r)||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<(n.child?.16:.23)+r);
+export const eastPortBlocks=(p,r=0,positions)=>eastPortShrineBlocks(p,r)||EAST_PORT_TREES.some(t=>Math.hypot(t.x-p.x,t.z-p.z)<.34+r)||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)||(positions!==null&&EAST_PORT_PEOPLE.some(n=>{const at=positions?.get(n.id)??n;return Math.hypot(at.x-p.x,at.z-p.z)<(n.child?.16:.23)+r;}));
 export const eastPortClearance=p=>p.x>=212.7&&((Math.abs(p.x-S.x)<3.1&&p.z>39&&p.z<46.6)||eastPortPathDistance(p)<1.5||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+1.25&&Math.abs(p.z-b.z)<b.d/2+1.25)||EAST_PORT_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<.9));
 export const eastPortFieldOccupied=(p,r=0)=>fieldSettlementOccupied(EAST_PORT_FIELD_SITE,p,r);
 export const eastPortGateFence=(p,r=0)=>[EAST_PORT_GATE,EAST_PORT_HARBOR_GATE].some(g=>Math.abs(p.x-g.exit.x)<.13+r&&Math.abs(p.z-g.exit.z)>g.halfWidth-r&&p.z>32&&p.z<72);

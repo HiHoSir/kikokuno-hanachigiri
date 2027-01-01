@@ -1,6 +1,6 @@
 import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=fieldAudit1';
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=fieldAudit1';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=villageLife1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -27,7 +27,7 @@ import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,EARTH_EXIT,EARTH_ENTRY,earthLocalFenceSegments,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=fieldAudit1';
 import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=fieldAudit1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
-import {fitWardrobe,outdoorWardrobeId} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
+import {fitWardrobe,outdoorWardrobeId} from './runtime/lake-interior-3d/wardrobes.mjs?v=villageLife1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';
 const C=x=>new T.Color(x),clamp=x=>Math.min(1,Math.max(0,x));
 const hash=(i,j)=>{const v=Math.sin(i*73.62+j*19.87)*43758.545;return v-Math.floor(v);};

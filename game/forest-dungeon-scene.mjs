@@ -28,7 +28,7 @@ import {FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,FOREST_BOUNDARY_FLAG,for
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
+import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=villageLife1';
 function mountReconciliationForester(scene,zone,height,soft){
  const n=FOREST_WOODCUTTER_MARKER;
  let actor=null,shadow=null,pending=false,shown=false,deform=null,lastT=null,route=null;

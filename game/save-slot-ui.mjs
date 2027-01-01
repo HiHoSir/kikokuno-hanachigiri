@@ -1,6 +1,6 @@
-import {heroGrowth} from './hero-growth.mjs?v=fieldAudit1';
-import {areaCaptionName} from './arrival-caption.mjs?v=fieldAudit1';
-import {roomPlotFor} from './room-entrances.mjs?v=fieldAudit1';
+import {heroGrowth} from './hero-growth.mjs?v=villageLife1';
+import {areaCaptionName} from './arrival-caption.mjs?v=villageLife1';
+import {roomPlotFor} from './room-entrances.mjs?v=villageLife1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';
 const writable=row=>['record','suspend'].every(k=>!['unavailable','unsupported'].includes(row[k].status));

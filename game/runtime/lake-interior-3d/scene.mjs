@@ -1,5 +1,5 @@
-import {roomServiceIdentity} from '../../npc-narrative.mjs?v=fieldAudit1';
-import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=fieldAudit1';
+import {roomServiceIdentity} from '../../npc-narrative.mjs?v=villageLife1';
+import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=villageLife1';
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
 import {toWorld} from './plans.mjs?v=fieldAudit1';
@@ -7,7 +7,7 @@ import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=fieldAudit1';
 import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=fieldAudit1';
-import {renderInteriorProp} from '../../interior-props.mjs?v=npcContext1';
+import {renderInteriorProp} from '../../interior-props.mjs?v=villageLife1';
 import {teaHouseRoom} from '../../tea-house-props.mjs?v=npcContext1';
 import {placeShopSigns} from '../../shop-signs.mjs?v=fuujin1';
 import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../interior-structure.mjs?v=roomFrontCut1';

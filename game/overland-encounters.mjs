@@ -1,6 +1,6 @@
 import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE} from './earth-journey.mjs?v=fieldAudit1';
 import {SEA,LAKE,geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=fieldAudit1';
-import {continuousWalkable,walkContinuous,toWindAtlas,windTerrain,innerSeaTerrain,inWindRegion} from './wind-field-model.mjs?v=fieldAudit1';
+import {continuousWalkable,walkContinuous,toWindAtlas,windTerrain,innerSeaTerrain,inWindRegion} from './wind-field-model.mjs?v=villageLife1';
 import {NATURE_HINT} from './overland-nature.mjs?v=fieldAudit1';
 import {createFoothillPace} from './random-foothill.mjs?v=fieldAudit1';
 import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead,waterEnemyCandidate} from './encounter-habitats.mjs?v=hermitCoastEncounter1';

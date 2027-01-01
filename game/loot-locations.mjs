@@ -1,7 +1,7 @@
 import {INNER_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs?v=coastShoulder1';
 import {FOREST_CACHES} from './forest-dungeon-layout.mjs?v=fieldAudit1';
 import {MOON_SHELLS} from './moon-shells.mjs?v=fieldAudit1';
-import {WIND_STOPS,WIND_NORTHWEST_TREASURE} from './wind-road-stops.mjs?v=tsukumo1';
+import {WIND_STOPS,WIND_NORTHWEST_TREASURE} from './wind-road-stops.mjs?v=villageLife1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=fieldAudit1';
 const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');
 // Stable identities: never recycle a collected id. The physical prop itself

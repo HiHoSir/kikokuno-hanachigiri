@@ -1,10 +1,10 @@
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE,hermitBankDistance} from './inner-detours.mjs?v=coastShoulder1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=fieldAudit1';
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=fieldAudit1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=villageLife1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
-import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
+import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=villageLife1';
 import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClearance} from './field-settlement.mjs?v=fieldAudit1';
 import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settlementArea1';
 import {localSettlementTerrain} from './field-settlement.mjs?v=fieldAudit1';
@@ -14,15 +14,15 @@ import {mountForestLandscape} from './forest-landscape-scene.mjs?v=fieldAudit1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=fieldAudit1';
 import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=fieldAudit1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
-import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=fieldAudit1';
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=fieldAudit1';
+import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=villageLife1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=villageLife1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=fieldAudit1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=fieldAudit1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=villageLife1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=villageLife1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=fieldAudit1';
-import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=fieldAudit1';
-import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=villageLife1';
+import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=villageLife1';
+import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=villageLife1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=fieldAudit1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldAudit1';
@@ -30,7 +30,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=fieldAudit1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=fieldAudit1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=villageLife1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -296,7 +296,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=fieldAudit1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=villageLife1';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=fieldAudit1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
@@ -451,9 +451,9 @@ export function buildBridgeVillage(scene,soft=false,atlas=null){
  for(let i=-2;i<=2;i++)box(gateGeo,gate.x+i*.7,gateY+.05,gate.z,.11,1.10,.13,0x805638);
  const closedGate=mesh(gateGeo);closedGate.name='bridge-village-permit-gate';scene.add(closedGate);
 
- const height=(x,z)=>windFloor({x,z}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !bridgeVillageWalkable(x,z,r);}};
+ const height=(x,z)=>windFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16,policy){return !bridgeVillageWalkable(x,z,r,null)||village.blocks(ox,oz,x,z,r,policy);}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,setWindPermit:permit=>{closedGate.visible=!permit;},isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
-  update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height);monument.update(t,hero,cam,height);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);}
+  update(t,_opened,cam,hero,_gate,_clock,_tea,_lakeClock,paused){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height,paused);monument.update(t,hero,cam,height);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);}
  };
 }
 
@@ -478,7 +478,7 @@ export function buildEastPort(scene,soft=false,atlas=null){
  // samples at the boatwright's forecourt are grounded by the same height.
  const g=meshData();for(const [x,z] of [[229.6,50.1],[229.8,50.2],[230.0,50.2]]){const y=eastPortFloor({x,z});box(g,x,y,z,.28,.35,.28,0x96734c);box(g,x,y+.31,z,.32,.07,.32,0xba9b6e);}
  const rack=mesh(g);rack.name='east-port-sailmaker-props';scene.add(rack);
- const height=(x,z)=>eastPortFloor({x,z}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !eastPortWalkable(x,z,r);}};
+ const height=(x,z)=>eastPortFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16,policy){return !eastPortWalkable(x,z,r,null)||village.blocks(ox,oz,x,z,r,policy);}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,windAirSnapshot:air.counts,isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
- update(t,_opened,cam,hero){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);air.update(t,hero);shrine.update(t);}};
+ update(t,_opened,cam,hero,_gate,_clock,_tea,_lakeClock,paused){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height,paused);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);air.update(t,hero);shrine.update(t);}};
 }

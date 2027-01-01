@@ -7,7 +7,7 @@ import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=fieldAudit1'
 import {fieldSettlementFenceSegments} from './field-settlement.mjs?v=fieldAudit1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
 import {placeShopSigns} from './shop-signs.mjs?v=fuujin1';
-import {settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=fieldAudit1';
+import {settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=villageLife1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=fieldAudit1';
@@ -21,7 +21,7 @@ import {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
+import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=villageLife1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {WOODWORK_PEOPLE,WOODWORK_VILLAGE as V,WOODWORK_GATES as G,woodworkVillageHeight as height,woodworkVillagePathDistance as path,woodworkVillageWalkable as walkable} from './woodwork-village-layout.mjs?v=fieldAudit1';
 import {forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=fieldAudit1';

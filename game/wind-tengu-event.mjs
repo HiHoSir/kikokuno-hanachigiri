@@ -1,4 +1,4 @@
-import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=fieldAudit1';
+import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=villageLife1';
 import {BRIDGE as ATLAS_BRIDGE} from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=fieldAudit1';
 const dx=WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,dz=WIND_BRIDGE.b.z-WIND_BRIDGE.a.z;

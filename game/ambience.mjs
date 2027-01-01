@@ -1,5 +1,5 @@
 import {forestLocalStream} from './forest-dungeon-layout.mjs?v=fieldAudit1';
-import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=fieldAudit1';
+import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=villageLife1';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=fieldAudit1';
 import {deepLake,shore as coastEdge} from './overland.mjs?v=fieldAudit1';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=fieldAudit1';
