@@ -10,17 +10,29 @@ const page=await ctx.newPage();page.setDefaultTimeout(120000);const errors=[];pa
 const game=page.locator('#game'),base=process.env.MAP_TEST_URL;
 const xy=()=>game.evaluate(e=>({x:Number(e.dataset.x),z:Number(e.dataset.z),zone:e.dataset.zone,battle:e.dataset.encounter,state:e.dataset.encounterState,loading:e.dataset.encounterLoading}));
 async function walkTo(x,z,zone){
- let p=await xy(),stall=0;
- for(let i=0;i<100;i++){
-  if(p.zone!==zone||p.battle||p.loading)return p;
-  const d=Math.hypot(x-p.x,z-p.z);if(d<.23)return p;
-  const wx=(x-p.x)/d,wz=(z-p.z)/d,sx=wx*Math.cos(initialYaw)+wz*Math.sin(initialYaw),sy=-wx*Math.sin(initialYaw)+wz*Math.cos(initialYaw);
-  const b=await page.locator('#view').boundingBox(),ox=b.x+b.width*.52,oy=b.y+b.height*.53;
-  await page.mouse.move(ox,oy);await page.mouse.down();await page.mouse.move(ox+sx*27,oy+sy*27,{steps:3});
-  await page.waitForTimeout(Math.min(450,Math.max(70,d/4*1000)));await page.mouse.up();await page.waitForTimeout(80);
-  const q=await xy();stall=Math.hypot(q.x-p.x,q.z-p.z)<.035?stall+1:0;p=q;if(stall>=4)throw Error('walk blocked '+JSON.stringify({x,z,p}));
- }
- throw Error('walk did not reach '+JSON.stringify({x,z,p}));
+ // Drive the real portrait swipe event handlers at frame boundaries. The old
+ // round-trip mouse controller overshot on loaded Chromium runners.
+ return page.evaluate(({x,z,zone,yaw})=>new Promise((resolve,reject)=>{
+  const canvas=document.querySelector('#view'),g=document.querySelector('#game'),b=canvas.getBoundingClientRect();
+  const ox=b.x+b.width*.52,oy=b.y+b.height*.53,id=791;
+  const read=()=>({x:Number(g.dataset.x),z:Number(g.dataset.z),zone:g.dataset.zone,battle:g.dataset.encounter,state:g.dataset.encounterState,loading:g.dataset.encounterLoading});
+  const event=(type,dx=0,dy=0)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:ox+dx,clientY:oy+dy}));
+  let began=false,last=read(),lastMove=performance.now(),started=lastMove;
+  function stop(p,why){if(began)event('pointerup');if(why)reject(Error(why+' '+JSON.stringify({x,z,p})));else resolve(p);}
+  function frame(){
+   const p=read(),now=performance.now(),d=Math.hypot(x-p.x,z-p.z);
+   if(p.zone!==zone||p.battle||p.loading||d<.23)return stop(p);
+   if(now-started>90000)return stop(p,'walk timed out');
+   if(Math.hypot(p.x-last.x,p.z-last.z)>.02){last=p;lastMove=now;}
+   if(now-lastMove>15000)return stop(p,'walk blocked');
+   if(!began&&Number(document.querySelector('#route-fade').style.opacity||0)>.01){requestAnimationFrame(frame);return;}
+   if(!began){event('pointerdown');began=true;}
+   const wx=(x-p.x)/d,wz=(z-p.z)/d,sx=wx*Math.cos(yaw)+wz*Math.sin(yaw),sy=-wx*Math.sin(yaw)+wz*Math.cos(yaw);
+   event('pointermove',sx*18,sy*18);
+   requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+ }),{x,z,zone,yaw:initialYaw});
 }
 try{
  await ctx.addInitScript(()=>{let s=91;Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};});
@@ -48,3 +60,4 @@ try{
  assert.deepEqual(errors,[]);console.log('new game first battle won and field resumed');
 }catch(e){console.log('failure',e.message,await xy(),errors);await page.screenshot({path:'test-results/fresh-opening-failure-'+engine+'.png'}).catch(()=>{});throw e;}
 finally{await ctx.close();await browser.close();}
+
