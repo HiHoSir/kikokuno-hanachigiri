@@ -27,7 +27,7 @@ test('the distinctive moss stone leaves ordinary upstream routes and first encou
   const approaches=[[{x:-6,z:6.2},[0,-1]],[{x:-5.6,z:6.5},[0,-1]],[{x:-6.05,z:5.1},[0,-1]],[{x:-6,z:-1},[0,1]],[{x:-2,z:3},[-1,0]]];
   for(const [p,heading] of approaches){
    assert.ok(fieldWalkable(p.x,p.z,.16)&&!stage.obstacles.blocks(p.x,p.z,p.x,p.z,.16),JSON.stringify({soft,p}));
-   const e=foothillEncounterSite(p,heading,{...stage,onlyRare:true,random:()=>0});
+   const e=foothillEncounterSite(p,heading,{...stage,rank:4,onlyRare:true,random:()=>0});
    assert.equal(e?.enemy,r.enemy,JSON.stringify({soft,p,e}));
    assert.ok(Math.hypot(e.x-r.spawnAt.x,e.z-r.spawnAt.z)<=r.spawnRadius);
   }
