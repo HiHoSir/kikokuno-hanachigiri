@@ -6,7 +6,7 @@ import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFe
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=fieldAudit1';
 import {fieldSettlementFenceSegments} from './field-settlement.mjs?v=fieldAudit1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
-import {placeShopSigns} from './shop-signs.mjs?v=firstAwakening1';
+import {placeShopSigns} from './shop-signs.mjs?v=enishiWarp1';
 import {settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=villageLife1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -23,8 +23,8 @@ import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=villageLife1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {WOODWORK_PEOPLE,WOODWORK_VILLAGE as V,WOODWORK_GATES as G,woodworkVillageHeight as height,woodworkVillagePathDistance as path,woodworkVillageWalkable as walkable} from './woodwork-village-layout.mjs?v=firstAwakening1';
-import {forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=firstAwakening1';
+import {loadHermitModel,updateHermitIdle} from './hermit-model.mjs?v=hermitV10cIdle1';
+import {WOODWORK_CAST,woodworkResidentPresent,WOODWORK_VILLAGE as V,WOODWORK_GATES as G,woodworkVillageHeight as height,woodworkVillagePathDistance as path,woodworkVillageWalkable as walkable} from './woodwork-village-layout.mjs?v=enishiWarp1';
 const C=n=>new T.Color(n),mat=celMaterial({vertexColors:true,side:T.DoubleSide}),rnd=(x,z)=>{let a=Math.sin(x*89.15+z*27.81)*43758.53;return a-Math.floor(a);};
 const s=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q);};
 function box(g,x,y,z,w,h,d,c){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],v=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],D=[v[0],y+h,v[2]],E=[e[0],y+h,e[2]];for(const [p,q,r,t,f] of [[A,E,D,B,1.08],[a,b,B,A,.77],[b,v,D,B,.89],[v,e,E,D,1],[e,a,A,E,.84]]){const cc=C(c).multiplyScalar(f);face(g,p,q,r,cc);face(g,p,r,t,cc);}}
@@ -76,17 +76,19 @@ export function buildWoodworkVillage(scene,soft=false,atlas=null){
  const woods=regionalWoodland(trees,atlas,'woodwork-surrounding-forest',{height:groundY,volumeDistance:(x,z)=>Math.min(outer(x,z),path({x,z})),volumeBudget:18,boughAtlas:scene.userData.regionalBoughAtlas})??placeLibrary(inkTreeLibrary(soft,true,true),trees,soft,'woodwork-surrounding-forest');scene.add(woods);
  const wind=createCoastalWind(soft),plants=[],rocks=[],viewClear=frontagePlantClearance(V.plots,height);
  for(let i=-17;i<=17;i++)for(let j=-14;j<=14;j++){
-  const x=(i+.24+.53*rnd(i,j))*.79,z=(j+.24+.53*rnd(j,i))*.79,p={x,z};if(outer(x,z)>.8||path(p)<1.15||!walkable(x,z,.32)||!viewClear(x,z)||rnd(i+83,j)<.53)continue;
+  const x=(i+.24+.53*rnd(i,j))*.79,z=(j+.24+.53*rnd(j,i))*.79,p={x,z};if(outer(x,z)>.8||path(p)<1.15||!walkable(x,z,.32,['forest-contract'])||!viewClear(x,z)||rnd(i+83,j)<.53)continue;
   const h=.15+.25*rnd(i,j+7);if(rnd(i,j+10)>.83)rocks.push({x,z,y:height(x,z)-.025,kind:'moss',sx:h,sy:h*.38,sz:h*.81,angle:rnd(i,j)*6.3});else plants.push({x,z,y:height(x,z)-.02,kind:['fern','sorrel','shrub'][Math.floor(rnd(i,j)*3)],h,seed:rnd(i,j)*6.3});
  }
  if(rocks.length)scene.add(placeLibrary(inkRockLibrary(),rocks,soft,'woodwork-stones'));const herbs=windPaintedPlants(plants,scene.userData.regionalHerbAtlas,wind,'woodwork-herbs',150);if(herbs)scene.add(herbs);
- let handled=[];const people=WOODWORK_PEOPLE.map(n=>({n,actor:null,requested:false})),positions=new Map(WOODWORK_PEOPLE.map(n=>[n.id,n]));
- const load=member=>{const {n}=member;member.requested=true;void loadLakeResidentModel(n,true).then(({geometry,texture})=>{const o=fitWardrobe(celActor(geometry,3,soft,null,texture),geometry,n.wardrobe),y=height(n.x,n.z);o.name=n.id;o.position.set(n.x,y,n.z);o.rotation.y=n.yaw;const shadow=makeContactShadow(.21,.13,soft);placeContactShadow(shadow,n.x,n.z,y,height);scene.add(o,shadow);member.actor=o;member.shadow=shadow;registerNpcFacing(scene,n.id,o,n.yaw,{position:()=>n,enabled:()=>o.visible});}).catch(e=>console.warn('Woodwork resident',n.id,e));};
+ let handled=[],lastResidentT=null;const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');const people=WOODWORK_CAST.map(n=>({n,actor:null,requested:false})),positions=new Map(WOODWORK_CAST.map(n=>[n.id,n]));
+ const load=member=>{const {n}=member;member.requested=true;
+  const model=n.model==='hermit'?loadHermitModel(n.palette):loadLakeResidentModel(n,true).then(({geometry,texture})=>fitWardrobe(celActor(geometry,3,soft,null,texture),geometry,n.wardrobe));
+  void model.then(o=>{const y=height(n.x,n.z);o.name=n.id;o.position.set(n.x,y,n.z);o.rotation.y=n.yaw;const shadow=makeContactShadow(.21,.13,soft);placeContactShadow(shadow,n.x,n.z,y,height);scene.add(o,shadow);member.actor=o;member.shadow=shadow;o.visible=shadow.visible=woodworkResidentPresent(n,handled);registerNpcFacing(scene,n.id,o,n.yaw,{position:()=>n,enabled:()=>o.visible});}).catch(e=>{console.warn('Woodwork resident',n.id,e);});};
  const borderPockets=[[-10.5,-5.5,1.0,2.9,18,'fern'],[-4.8,-7.1,2.2,1.1,16,'fern'],[6.0,-7.5,4.0,1.2,23,'fern'],[11,-1.0,.85,3.0,17,'fern'],[-11,5.5,.7,2.5,16,'fern'],[-3.0,9.4,3.5,.5,18,'fern'],[5.3,9.2,3,.5,15,'fern']];
- const eligible=(x,z)=>path({x,z})>1.3&&viewClear(x,z)&&walkable(x,z,.22)?height(x,z):NaN;
+ const eligible=(x,z)=>path({x,z})>1.3&&viewClear(x,z)&&walkable(x,z,.22,['forest-contract'])?height(x,z):NaN;
  if(!herbs)addUnderstory(scene,borderPockets,eligible,soft);
  addMeadowPockets(scene,borderPockets.map(([x,z,rx,rz,n])=>[x,z,rx,rz,n,1]),eligible);
  const fade=createForegroundClearance([...houseRoots,...gates],{soft}),obstacles={blocks(_ox,_oz,x,z,r=.16){return !walkable(x,z,r,handled);}};
- return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:positions,windRoadReady:()=>people.filter(p=>p.actor).length,windVillage:true,isResolved:()=>true,setHandled(ids){handled=ids;for(const m of people)if(m.n.id==='woodwork-forester'&&m.actor&&!forestWoodcutterPresent('woodwork-village',ids)){m.actor.visible=false;m.shadow.visible=false;}},
-  update(t,_opened,cam,hero){if(!hero)return;if(typeof document!=='undefined')for(const member of people){const d=Math.hypot(hero.x-member.n.x,hero.z-member.n.z);if(d<23&&!member.requested)load(member);if(member.actor){member.actor.visible=d<20&&(member.n.id!=='woodwork-forester'||forestWoodcutterPresent('woodwork-village',handled));member.shadow.visible=member.actor.visible;}}fade(t,cam,scene.userData.foregroundTargets??[hero],height);fence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);for(const sign of signs)sign();wind.update(t,hero);}}
+ return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:positions,windRoadReady:()=>people.filter(p=>p.actor).length,windVillage:true,isResolved:()=>true,setHandled(ids){handled=ids;for(const m of people)if(m.actor&&!woodworkResidentPresent(m.n,ids)){m.actor.visible=false;m.shadow.visible=false;}},
+  update(t,_opened,cam,hero){if(!hero)return;const dt=lastResidentT===null?0:Math.max(0,Math.min(.08,t-lastResidentT));lastResidentT=t;if(typeof document!=='undefined')for(const member of people){const d=Math.hypot(hero.x-member.n.x,hero.z-member.n.z);if(d<23&&!member.requested&&woodworkResidentPresent(member.n,handled))load(member);if(member.actor){member.actor.visible=d<20&&woodworkResidentPresent(member.n,handled);member.shadow.visible=member.actor.visible;if(member.n.model==='hermit'&&member.actor.visible)updateHermitIdle(member.actor,dt,reducedMotion?.matches??false);}}fade(t,cam,scene.userData.foregroundTargets??[hero],height);fence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);for(const sign of signs)sign();wind.update(t,hero);}}
 }

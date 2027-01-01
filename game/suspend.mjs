@@ -1,31 +1,32 @@
+import {validEnishiProgress} from './enishi-progress.mjs?v=enishiWarp1';
 import {validForestProgress} from './forest-dungeon-story.mjs?v=firstAwakening1';
 import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs?v=fieldAudit1';
-import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=firstAwakening1';
+import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=enishiWarp1';
 import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=fieldAudit1';
 import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=fieldAudit1';
 import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreInnerSail} from './inner-sea-route.mjs?v=fieldAudit1';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=villageLife1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=fieldAudit1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=firstAwakening1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom,isHermitRoom} from './room-entrances.mjs?v=firstAwakening1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=enishiWarp1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom,isHermitRoom} from './room-entrances.mjs?v=enishiWarp1';
 import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=villageLife1';
-import {restorePreservedField} from './preserved-field-save.mjs?v=firstAwakening1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=enishiWarp1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=fieldAudit1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=fieldAudit1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=fieldAudit1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=fieldAudit1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=firstAwakening1';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=firstAwakening1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=enishiWarp1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=enishiWarp1';
 import {MAX_MONEY} from './lake-economy.mjs?v=firstAwakening1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=firstAwakening1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=enishiWarp1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=fieldAudit1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=fieldAudit1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=fieldAudit1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=firstAwakening1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=enishiWarp1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -192,7 +193,7 @@ function validate(record,restore=false,garden=false){
  if(combatVitals?.inventory!==undefined&&(!validInventory(combatVitals.inventory)||combatVitals.items!==countItem(combatVitals,'hizuki','dumpling')))return null;
  if(handled!==undefined&&(!Array.isArray(handled)||handled.some(id=>!SAVED_ENCOUNTER_IDS.includes(id))||new Set(handled).size!==handled.length))return null;
  if(!validKyubiProgress(handled??[],joined))return null;
- if(!validForestProgress(handled??[],windFlags??0))return null;
+ if(!validForestProgress(handled??[],windFlags??0)||!validEnishiProgress(handled??[]))return null;
  return {zone,x,z,face:[...face],...(sail?{innerSail:{x:sail.x,z:sail.z,yaw:sail.yaw}}:{}),...(innerVesselDock==='forest'?{innerVesselDock}:mooring?{innerVesselDock:'shore',innerMooring:{berth:{...mooring.berth},board:{...mooring.board}}}:{}),gateStory,thanked,teaState,stoneSeen,...(lakeClues?{lakeClues}:{}),...(mizuchiSeen?{mizuchiSeen}:{}),...(mizuchiResolved?{mizuchiResolved}:{}),...(shirotaeFlags?{shirotaeFlags}:{}),...(windFlags?{windFlags}:{}),...(joined?{shirotaeProgress:{...shirotaeProgress}}:{}),...(lakeCrossed?{lakeCrossed}:{}),...(farStoneSeen?{farStoneSeen}:{}),...(earthSeen?{earthSeen}:{}),...(earthResolved?{earthResolved}:{}),...(earthTrace?{earthTrace}:{}),...(earthBell?{earthBell}:{}),...(earthBriefed?{earthBriefed}:{}),...(heart!==undefined?{heart}:{}),...(money!==undefined?{money}:{}),...(equipment!==undefined?{equipment:equipmentCopy(equipment)}:{}),...(combatVitals?{combatVitals:{...combatVitals}}:{}),...(inn?{lastInn}:{}),...(interior?{interior:{id:interior.id,x:interior.x,z:interior.z,heading:interior.heading}}:{}),...(rescueLoss!==undefined?{rescueLoss,...(rescueBy!==undefined?{rescueBy}:{})}:{}),...(handled?.length?{handled:[...handled]}:{})};
 }
 // Migrate only old outdoor coordinates and retired room IDs, never grant a story flag.

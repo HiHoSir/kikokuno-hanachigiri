@@ -9,6 +9,9 @@
 #wind-tea-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:flex-end}
 #story #wind-tea-options button{position:static;min-height:44px;min-width:96px;padding:6px 12px;border:1px solid #baaf87;border-radius:6px;background:#35483d;color:#f6efda;font:inherit;touch-action:manipulation}
 #route-fade{position:absolute;inset:0;z-index:11;background:#171e19;opacity:0;pointer-events:none}
+#route-fade[data-enishi]{background:radial-gradient(ellipse at center,#2d253c 0%,#1d162c 48%,#100e1b 100%)}
+#route-fade[data-enishi=true]::after{content:'';position:absolute;inset:0;opacity:.7;background:repeating-radial-gradient(ellipse at center,transparent 0 10%,rgba(228,204,163,.19) 10.2% 10.6%,transparent 11% 18%);mask-image:radial-gradient(ellipse,#000 10%,transparent 75%);animation:enishi-threads 1.65s ease-in-out both}
+@keyframes enishi-threads{0%{transform:scale(.7);opacity:0}42%{transform:scale(1.15);opacity:.7}60%{transform:scale(1.15);opacity:.7}100%{transform:scale(.7);opacity:0}}
 #skirmish-vitals[data-party]{display:grid;gap:.15rem;width:100%;font-size:.76rem;line-height:1.25}.party-battle-vitals{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}.battle-ailment-list{font-size:.75rem;margin:.2rem 0;color:#efc199;line-height:1.25}.battle-ailment-list[hidden]{display:none}.battle-ailment-badge{border:1px solid #c2a17b;border-radius:3px;color:#ffcfaa;padding:0 .23rem;font-size:.74rem;white-space:nowrap}
 </style><link rel="stylesheet" href="./shop-menu.css?v=shopCompact1"><link rel="stylesheet" href="./exploration-menu.css?v=keyItems1"><link rel="stylesheet" href="./debug.css?v=battleDebug1"><link rel="stylesheet" href="./touch-ui.css?v=tapAction1"><link rel="stylesheet" href="./controls-guide.css?v=controlsGuide3"></head>
 <body><main id="game" data-cinema="loading" tabindex="-1" class="ink" aria-label="鬼哭の花契り 序章マップ">
@@ -134,6 +137,6 @@
 </aside><div id="debug-launch" class="debug-launch" hidden><p id="debug-launch-note"></p><button id="debug-launch-button" type="button">戦闘検査を開始</button></div>
 <div id="route-fade" aria-hidden="true"></div><p id="route-label" class="arrival-caption" aria-live="polite" hidden></p>
 <footer><span>移動：WASD・方向キー ／ 走る：Shift＋移動 ／ アクション：E ／ メニュー：M</span></footer>
-</main><script type="module" src="./app.mjs?v=firstAwakening1"></script></body></html>
+</main><script type="module" src="./app.mjs?v=enishiWarp1"></script></body></html>
 
 

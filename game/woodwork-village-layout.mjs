@@ -1,3 +1,4 @@
+import {ENISHI_HERMIT,enishiHermitPresent} from './enishi-progress.mjs?v=enishiWarp1';
 import {forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=firstAwakening1';
 // Shizukumori woodwork hamlet: atlas-scale footprint and separate local metres.
 // Approved 31 Dec: west harbor, north stream trail, southeast old logging road.
@@ -36,7 +37,7 @@ export function woodworkVillageWalkable(x,z,r=.16,handled=[]){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  const p={x,z},outside=x<bounds.minX+r||x>bounds.maxX-r||z<bounds.minZ+r||z>bounds.maxZ-r;
  if(outside&&!gates.some(g=>{const dx=x-g.exit.x,dz=z-g.exit.z,[u,v]=g.out,along=dx*u+dz*v,side=-dx*v+dz*u;return along>=-r-.001&&along<=.45&&Math.abs(side)<g.halfWidth-r;}))return false;
- return !WOODWORK_PEOPLE.some(n=>(n.id!=='woodwork-forester'||forestWoodcutterPresent('woodwork-village',handled))&&Math.hypot(n.x-x,n.z-z)<.23+r)&&!plots.some(b=>rectBlocks(p,b,r))&&!rectBlocks(p,WOODWORK_VILLAGE.logs,r)&&!rectBlocks(p,WOODWORK_VILLAGE.bench,r)&&Math.hypot(x-WOODWORK_VILLAGE.well.x,z-WOODWORK_VILLAGE.well.z)>.5+r;
+ return !WOODWORK_CAST.some(n=>woodworkResidentPresent(n,handled)&&Math.hypot(n.x-x,n.z-z)<.23+r)&&!plots.some(b=>rectBlocks(p,b,r))&&!rectBlocks(p,WOODWORK_VILLAGE.logs,r)&&!rectBlocks(p,WOODWORK_VILLAGE.bench,r)&&Math.hypot(x-WOODWORK_VILLAGE.well.x,z-WOODWORK_VILLAGE.well.z)>.5+r;
 }
 const toWorld=p=>pt(p.x-WEST_REGION_OFFSET.x,p.z-WEST_REGION_OFFSET.z);
 export function woodworkVillageRoutes(zone,{lakeCrossed=false,earthResolved=false,windStoryFlags=0,windFlags=0}={}){
@@ -50,6 +51,8 @@ export const WOODWORK_PEOPLE=freeze([
  {id:'woodwork-villager',x:2.7,z:1.3,r:1.65,asset:'dyer-rust',wardrobe:'woodwork-villager',yaw:-.60},
  {id:'woodwork-apprentice',x:6.3,z:2.2,r:1.65,asset:'fisher-indigo',wardrobe:'woodwork-apprentice',yaw:-.65}
 ].map(freeze));
+export const WOODWORK_CAST=freeze([...WOODWORK_PEOPLE,ENISHI_HERMIT]);
+export const woodworkResidentPresent=(n,handled=[])=>n.id===ENISHI_HERMIT.id?enishiHermitPresent(handled):n.id==='woodwork-forester'?forestWoodcutterPresent('woodwork-village',handled):true;
 export function walkWoodworkVillage(p,u,v,len,obstacles,handled=[]){
  const mag=Math.hypot(u,v);if(!mag||!Number.isFinite(len)||len<=0)return 0;
  const n=Math.max(1,Math.ceil(len/.095)),dx=u/mag*len/n,dz=v/mag*len/n;let moved=0;

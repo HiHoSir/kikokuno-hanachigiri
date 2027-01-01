@@ -1,0 +1,50 @@
+// Production UI on isolated legacy-format suspend. No debug unlock or real save.
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {checkpoint} from './party-qa-fixtures.mjs';
+import {writeSuspend,saveKey} from '../game/suspend.mjs';
+import {FOREST_DISCOVERY_IDS,FOREST_CHAPTER_FLAGS} from '../game/forest-dungeon-story.mjs';
+import {ENISHI_HERMIT,ENISHI_LEARNED} from '../game/enishi-progress.mjs';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});
+const page=await ctx.newPage();page.setDefaultTimeout(150000);const errors=[];
+page.on('pageerror',e=>errors.push(e.message));fs.mkdirSync('test-results',{recursive:true});
+const base=process.env.FOREST_QA_URL;
+const state=checkpoint('woodwork-village',{x:ENISHI_HERMIT.x,z:ENISHI_HERMIT.z+.7},2);
+state.windFlags=31;state.innerVesselDock='forest';state.lastInn='woodwork-inn';
+state.handled.push('wind-tengu','woodwork-intro',...FOREST_DISCOVERY_IDS,...FOREST_CHAPTER_FLAGS);
+const bytes={};assert.ok(writeSuspend({getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v},state));
+const g=page.locator('#game'),status=page.locator('#hero-status-button');
+const openMagic=async()=>{await status.tap();await page.locator('[data-field-command=magic]').tap();};
+const closeMagic=async()=>{await page.locator('[data-menu-close]').tap();await page.locator('[data-menu-close]').tap();await page.locator('#hero-status-panel').waitFor({state:'hidden'});};
+const dest=zone=>page.locator('[data-enishi-destination="'+zone+'"]');
+const shot=name=>page.screenshot({path:'test-results/enishi-'+name+'.png',timeout:150000});
+try{
+ await ctx.addInitScript(b=>{for(const [k,v] of Object.entries(b))localStorage.setItem(k,v);},bytes);
+ const response=await page.goto(base+'?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);
+ await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap();
+ await page.locator('#game[data-cinema=done][data-zone=woodwork-village][data-hero="3d"]').waitFor();
+ await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.roadResidents)>=4);
+ await shot('hermit-portrait');
+ await openMagic();assert.equal(await page.locator('[data-magic-art=enishiWarp]').count(),0);await closeMagic();console.log('hermit ready and initial spell locked');
+ await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
+ for(let n=0;n<12&&await page.locator('#story').isVisible();n++){await page.keyboard.press('e');await page.waitForTimeout(400);}
+ await page.locator('#story').waitFor({state:'hidden'});console.log('hermit dialogue completed');
+ await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();
+ assert.equal(await page.locator('[data-enishi-destination]').count(),4);assert.equal(await dest('woodwork-village').count(),0);
+ await shot('choices-portrait');await closeMagic();assert.equal(await g.getAttribute('data-road-mp'),'10');
+ await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();await dest('lake').tap();
+ await page.locator('#game[data-zone=lake][data-inner-vessel-dock=wind][data-road-mp="5"]').waitFor();
+ await page.locator('#hero-status-button:not([disabled])').waitFor();console.log('warp to lake verified');await page.setViewportSize({width:852,height:393});
+ await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();await shot('choices-landscape');
+ await dest('woodwork-village').tap();await page.locator('#game[data-zone=woodwork-village][data-inner-vessel-dock=forest][data-road-mp="0"]').waitFor();
+ await page.locator('#hero-status-button:not([disabled])').waitFor();await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();assert.equal(await page.locator('[data-field-menu-cast]').isDisabled(),true);
+ await page.locator('[data-menu-close]').tap();await page.locator('[data-field-command=suspend]').tap();await page.locator('#suspend').tap();
+ await page.locator('#opening-resume:not([disabled])').waitFor();
+ const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey('suspend',1));
+ assert.equal(saved.zone,'woodwork-village');assert.equal(saved.innerVesselDock,'forest');assert.equal(saved.combatVitals.mp,0);assert.ok(saved.handled.includes(ENISHI_LEARNED));
+ await page.locator('#opening-resume:not([disabled])').tap();await page.locator('#game[data-cinema=done][data-zone=woodwork-village]').waitFor();
+ await openMagic();assert.equal(await page.locator('[data-magic-art=enishiWarp]').count(),1);
+ assert.deepEqual(errors,[]);console.log('enishi: actual hermit, learning gate, portrait/landscape choices, cancellation, cost5, both boat docks, saved/reloaded');
+}catch(e){console.log('enishi failure',e.message,errors);await shot('failure').catch(()=>{});throw e;}finally{await ctx.close();await browser.close();}
