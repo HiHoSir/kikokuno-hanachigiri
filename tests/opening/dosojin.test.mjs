@@ -9,7 +9,7 @@ import {WIND_INSPECT_PAGES} from '../../game/wind-field-text.mjs';
 import {rubySegments,plainText} from '../../game/furigana.mjs';
 import {mountRoadsideDosojin} from '../../game/roadside-dosojin.mjs';
 
-test('two distinct guardians stand off existing paths and give readable, facing-sensitive route hints',()=>{
+test('two distinct guardians stand off existing paths and give readable nearby route hints',()=>{
  assert.equal(WIND_DOSOJIN.length,2);
  assert.equal(new Set(WIND_DOSOJIN.map(s=>s.variant)).size,2);
  for(const site of WIND_DOSOJIN){
@@ -21,7 +21,7 @@ test('two distinct guardians stand off existing paths and give readable, facing-
   if(site.sign)assert.equal(windWalkable(site.sign.x,site.sign.z),false);
   assert.ok(windMarkers(p).includes(id));
   const face=[x-p.x,z-p.z];assert.equal(windAction(p,face)?.id,id);
-  assert.notEqual(windAction(p,face.map(a=>-a))?.id,id);
+  assert.equal(windAction(p,face.map(a=>-a))?.id,id);
   assert.ok(WIND_DOSOJIN_MARKERS.some(m=>m.id===id));
   for(const page of WIND_INSPECT_PAGES[id]){
    assert.equal(plainText(rubySegments(page)),page);

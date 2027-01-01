@@ -2,7 +2,7 @@
 // Preserve the earlier fully modeled local tree forms and sacred-tree assets.
 import * as T from './assets/three.mjs';
 import {crownSurface,displayComposedTrees} from './sawane-composed.mjs?v=walkAssist1';
-import {regionalClearance,regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
+import {regionalClearance,regionalWoodland} from './sawane-regional-tree.mjs?v=fieldAudit1';
 const profiles=Object.freeze({
  'cedar-column':{aspect:0.2747,pivot:0.5069},'cedar-full':{aspect:0.5984,pivot:0.5055},
  'momiji-red':{aspect:1.0718,pivot:0.5143},'momiji-green':{aspect:1.2143,pivot:0.506},'kunugi':{aspect:0.9575,pivot:0.4965},

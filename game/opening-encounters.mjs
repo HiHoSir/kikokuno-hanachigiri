@@ -1,10 +1,10 @@
 import {FUUJIN_LEARNED} from './fuujin.mjs?v=fuujin1';
 import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
-import {FOREST_DISCOVERY_IDS,FOREST_CHAPTER_FLAGS} from './forest-dungeon-story.mjs?v=coastShoulder1';
-import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=coastShoulder1';
+import {FOREST_DISCOVERY_IDS,FOREST_CHAPTER_FLAGS} from './forest-dungeon-story.mjs?v=fieldAudit1';
+import {KYUBI_HANDLED_IDS} from './kyubi-shell-event.mjs?v=fieldAudit1';
 import {WIND_ENEMY_DEFS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
-import {LOOT_IDS} from './loot-locations.mjs?v=coastShoulder1';
+import {LOOT_IDS} from './loot-locations.mjs?v=fieldAudit1';
 import {enemyArts} from './combat-arts.mjs?v=seaBattle1';
 export const OPENING_HERO=Object.freeze({hp:42,mp:15,atk:14,def:9,speed:13,spellPower:10});
 export const ENEMIES=Object.freeze({

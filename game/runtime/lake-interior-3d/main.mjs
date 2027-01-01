@@ -1,21 +1,21 @@
-import {roomResidentLine} from '../../npc-narrative.mjs?v=coastShoulder1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=fieldAudit1';
 import {bindPortraitSwipe} from '../../portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
-import {roomLootTarget} from '../../exploration-loot.mjs?v=coastShoulder1';
+import {roomLootTarget,LOOT} from '../../exploration-loot.mjs?v=fieldAudit1';
 import * as T from '../../assets/three.mjs';
-import {loadHizuki3D} from '../../hizuki-3d.mjs?v=coastShoulder1';
-import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=lakeInteriorFix1';
-import {buildLakeside} from '../../lakeside-scene.mjs?v=coastShoulder1';
+import {loadHizuki3D} from '../../hizuki-3d.mjs?v=fieldAudit1';
+import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=fieldAudit1';
+import {buildLakeside} from '../../lakeside-scene.mjs?v=fieldAudit1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=fuujin1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=coastShoulder1';
-import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=fuujin1';
-import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=coastShoulder1';
-import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=coastShoulder1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=coastShoulder1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=hermitV10cIdle1';
-import {mountInteriorParty} from './party.mjs?v=coastShoulder1';
+import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=fieldAudit1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=fieldAudit1';
+import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=fieldAudit1';
+import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=fieldAudit1';
+import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=fieldAudit1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=fieldAudit1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=fieldAudit1';
+import {mountInteriorParty} from './party.mjs?v=fieldAudit1';
 import {installFurigana,setRubyText} from '../../furigana.mjs?v=fuujin1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,6 +34,7 @@ async function boot(){
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.06;
  const data=await fetch(seed).then(r=>{if(!r.ok)throw Error('間取りを読み込めませんでした');return r.json();});
  const plans=makePlans(data.fish,data),rooms=new Map(),outside=live?null:new T.Scene();
+ const exactRoomTitles=new Set(live?Object.values(LOOT).filter(l=>l.zone===live.bridge.zone&&l.room===live.bridge.instanceId).map(l=>l.title):[]);
  if(outside)outside.background=new T.Color(0x55664c);
  const stage=outside?buildLakeside(outside,true,true,true):null;
  const player=await loadHizuki3D(false,false),shadow=contactShadow();shadow.scale.set(.86,.65,1);
@@ -110,7 +111,7 @@ async function boot(){
  wideButton.onclick=()=>{wide=!wide;snap=true;syncCameraMode();};
  function target(){
   if(current==='outside')return null;
-  const existing=roomTarget(plans[current],p,rooms.get(current).residents.cast,heading);
+  const existing=roomTarget(plans[current],p,rooms.get(current).residents.cast,heading,exactRoomTitles);
   if(existing?.resident||atService(existing))return existing;
   return (live?roomLootTarget(plans[current],p,heading,live.bridge.zone,live.bridge.instanceId):null)??existing;
  }

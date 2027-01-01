@@ -1,6 +1,6 @@
 import {regionalSlope} from './regional-bedrock.mjs?v=regionalRock1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
-import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
+import {markedReach,MARK_REACH} from './interaction-range.mjs?v=fieldAudit1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {PIER,LAKE_BOAT,PIER_LOOK,FAR_PIER,FAR_LOOK,FAR_STONE,FAR_EXIT,farDockHeight,farDockHalfWidth,onFarPier,farPath} from './lake-voyage.mjs?v=partyPolish1';
 export {PIER,LAKE_BOAT,PIER_LOOK} from './lake-voyage.mjs?v=partyPolish1';
@@ -215,8 +215,8 @@ const at=(p,a,r)=>Math.hypot(p.x-a.x,p.z-a.z)<(r??a.r);
 export function crossedLakeRoom(from,to){
  return LAKE_ROOM_PLOTS.find(({door})=>crossesLine(from,to,{x:door.x,z:door.front+.43},[0,-1],.38));
 }
-export function lakeAction(p,expanded=false,positions,restored=false,face){
- const inspect=(a,look=a)=>markedReach(p,a,MARK_REACH.lake,face,a.r,look);
+export function lakeAction(p,expanded=false,positions,restored=false,face,clear){
+ const inspect=(a,look=a)=>markedReach(p,a,MARK_REACH.lake,face,a.r,look,clear);
  if(restored&&onFarPier(p.x,p.z)&&inspect(FAR_LOOK))return {id:'boat-return',label:'舟に乗る'};
  if(restored&&at(p,FAR_STONE))return {id:'far-trace',label:'石を調べる'};
  if(inspect(MIZUCHI_LOOK,{x:MIZUCHI_LOOK.x,z:MIZUCHI_LOOK.z-.82}))return {id:'mizuchi-pool',label:'淵を調べる'};

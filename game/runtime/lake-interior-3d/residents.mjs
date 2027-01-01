@@ -1,12 +1,12 @@
 import {loadHermitModel,updateHermitIdle} from '../../hermit-model.mjs?v=hermitV10cIdle1';
 import {registerNpcFacing,updateNpcFacing} from '../../npc-conversation.mjs?v=npcShared1';
-import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
+import {facingTarget} from '../../interaction-range.mjs?v=fieldAudit1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=walkAssist1';
 import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=fuujin1';
-import {toWorld} from './plans.mjs?v=fuujin1';
-import {roomResidentLine} from '../../npc-narrative.mjs?v=coastShoulder1';
-import {roomTemplateFor} from '../../room-entrances.mjs?v=coastShoulder1';
+import {toWorld} from './plans.mjs?v=fieldAudit1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=fieldAudit1';
+import {roomTemplateFor} from '../../room-entrances.mjs?v=fieldAudit1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.
@@ -84,16 +84,16 @@ function inSight(plan,from,n){
  }
  return true;
 }
-export function roomTarget(plan,p,residents,heading){
+export function roomTarget(plan,p,residents,heading,exactTitles=new Set()){
  let best=null,range=.86;
  const facing=(x,z)=>!Number.isFinite(heading)||facingTarget({x:p.x*plan.scale,z:p.z*plan.scale},[Math.sin(heading),Math.cos(heading)],{x:x*plan.scale,z:z*plan.scale});
  for(const [title,x,z,detail] of plan.targets){
   const d=meters(plan,p,{x,z});
-  if(d<range&&facing(x,z)){range=d;best={title,label:'調べる',detail,x,z};}
+  if(d<range&&(facing(x,z)||!exactTitles.has(title)&&inSight(plan,p,{x,z}))){range=d;best={title,label:'調べる',detail,x,z};}
  }
  for(const resident of residents){
   const d=meters(plan,p,resident);
-  if(d<range&&facing(resident.x,resident.z)&&inSight(plan,p,resident)){range=d;best={title:resident.name,label:'話す',resident,x:resident.x,z:resident.z};}
+  if(d<(best?range:1.06)&&inSight(plan,p,resident)){range=d;best={title:resident.name,label:'話す',resident,x:resident.x,z:resident.z};}
  }
  if(best?.title==='受付'||best?.title==='注文台'||best?.title==='兵具の受付')best.label='話す';
  return best;

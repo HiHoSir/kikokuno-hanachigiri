@@ -1,21 +1,21 @@
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
-import {createForegroundClearance,createBatchedForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {createSeaWater} from './sawane-water-surface.mjs?v=fuujin1';
+import {createForegroundClearance,createBatchedForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=fieldAudit1';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
-import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=cameraClear1';
+import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS,ease,forestSurface} from './natural-forest.mjs?v=fieldAudit1';
 import * as T from './assets/three.mjs';
 import {data,center,coreRoute,openCell,targets,tile} from './runtime/world-study/hanamusubi.mjs?v=canon1';
 import {meshData,face,geometryFor,pose,putMesh,placeLibrary,inkRockLibrary} from './ink-props.mjs?v=rockPaint1';
-import {inkTreeLibrary} from './ink-world.mjs?v=cameraClear1';
+import {inkTreeLibrary} from './ink-world.mjs?v=fieldAudit1';
 import {makeForestCards} from './tree-cards.mjs?v=treeFacing1';
-import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
-import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestFloor1';
+import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldAudit1';
+import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=fieldAudit1';
 import {buildMirrorShrine,lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
 import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
 import {waterTint} from './nature-polish.mjs?v=waterSky1';
-import {ISLAND_LANDMARKS,ISLAND_GATE,ISLAND_ORIGIN,ISLAND_GRID,ISLAND_DIV,ISLAND_SEA,ISLAND_BRIDGE,ISLAND_STAIRS,stairTread,islandHeight,islandPoint,islandSample,islandRoadDistance} from './hanagasumino-return.mjs?v=inspectReach1';
+import {ISLAND_LANDMARKS,ISLAND_GATE,ISLAND_ORIGIN,ISLAND_GRID,ISLAND_DIV,ISLAND_SEA,ISLAND_BRIDGE,ISLAND_STAIRS,stairTread,islandHeight,islandPoint,islandSample,islandRoadDistance} from './hanagasumino-return.mjs?v=fieldAudit1';
 
 const C=x=>new T.Color(x),clamp=x=>Math.max(0,Math.min(1,x));
 const sm=(a,b,x)=>{const k=clamp((x-a)/(b-a));return k*k*(3-2*k);};

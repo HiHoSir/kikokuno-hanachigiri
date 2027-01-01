@@ -1,6 +1,6 @@
 import * as T from './assets/three.mjs';
 import {SMALL_BOAT_COAST_ROWS} from './small-boat-coast-data.mjs?v=coastalBoat1';
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=fieldAudit1';
 export const OUTER_SEA_NAVY=new T.Color(0x3277a7);
 let navigationMask,colorMask;
 export function smallBoatNavigationMask(){

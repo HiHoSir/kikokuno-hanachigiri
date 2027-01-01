@@ -1,7 +1,7 @@
 // Local forest trees. A single deterministic branching plan drives both budgets.
 // Sprays occupy actual 3-D space; no full-tree billboard for playable woodland.
 import * as T from './assets/three.mjs';
-import {regionalClearance} from './sawane-regional-tree.mjs?v=cameraClear1';
+import {regionalClearance} from './sawane-regional-tree.mjs?v=fieldAudit1';
 const TAU=2*Math.PI,V=(x,y,z)=>new T.Vector3(x,y,z),C=n=>new T.Color(n);
 const noise=(a,b)=>{const n=Math.sin(a*93.13+b*47.31+7.17)*43758.5453;return n-Math.floor(n);};
 const add=(p,a,r,y=0)=>p.clone().add(V(Math.cos(a)*r,y,Math.sin(a)*r));

@@ -1,4 +1,4 @@
-import {markedReach,markerNear} from './interaction-range.mjs?v=inspectReach1';
+import {markedReach,preciseMarkedReach,markerNear} from './interaction-range.mjs?v=fieldAudit1';
 import {foundations} from './foundation.mjs?v=walkAssist1';
 import {SLUICE} from './sluice.mjs?v=valley17';
 import {TEA,TRAIL_STONE,TEA_SEAT} from './valley-tea.mjs?v=oldRoadHint1';
@@ -76,16 +76,16 @@ export function teaApproachPoint(route,progress){
  return route.path.at(-1);
 }
 
-export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',tea='ready',garden=false,face,teaPath}={}){
+export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',tea='ready',garden=false,face,teaPath,clear}={}){
  if(!canWalk(p.x,p.z,.07,garden))return undefined;
  const person=nearestTalk(p,cast);
- const byBoard=markedReach(p,gateSite,markerRadius(OBJECT_RADIUS),face,OBJECT_RADIUS,gateLook);
+ const byBoard=markedReach(p,gateSite,markerRadius(OBJECT_RADIUS),face,OBJECT_RADIUS,gateLook,clear);
  if(byBoard&&gateCanOpen(story,state))return help;
- if(face&&byBoard&&state==='helped')return water;
+ if(face&&byBoard&&state==='helped'&&(!person||preciseMarkedReach(p,gateSite,markerRadius(OBJECT_RADIUS),face,OBJECT_RADIUS,gateLook)))return water;
  // Talk remains omnidirectional in its original circle. A deliberately faced
  // marked object takes priority; merely walking near it does not steal dialogue.
  if(story&&state==='helped'&&teaIsReady(story,state,tea)){
-  if(face&&markedReach(p,TEA,markerRadius(TEA.r),face,TEA.r,teaLook)){
+  if(face&&markedReach(p,TEA,markerRadius(TEA.r),face,TEA.r,teaLook,clear)&&(!person||preciseMarkedReach(p,TEA,markerRadius(TEA.r),face,TEA.r,teaLook))){
    const route=teaPath?teaPath(p):planTeaApproach(p,{cast,garden});
    if(route)return {...teaTray,route};
   }
@@ -94,6 +94,6 @@ export function resolveValleyInteraction(p,{cast=[],story=false,state='unmet',te
  if(person)return person;
  if(story&&state==='helped'&&(tea==='heard'||tea==='examined')&&distance2(p,TRAIL_STONE.x,TRAIL_STONE.z)<=TRAIL_STONE.r**2)return trailStone;
  if(byBoard&&state==='helped')return water;
- if(markedReach(p,mirrorSite,markerRadius(mirrorSite.r),face,mirrorSite.r,mirrorLook))return mirror;
+ if(markedReach(p,mirrorSite,markerRadius(mirrorSite.r),face,mirrorSite.r,mirrorLook,clear))return mirror;
  if(garden&&terrain(p.x,p.z).type==='garden')return gardenInspection(p);
 }

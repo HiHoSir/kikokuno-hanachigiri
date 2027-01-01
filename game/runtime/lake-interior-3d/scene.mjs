@@ -1,17 +1,17 @@
-import {roomServiceIdentity} from '../../npc-narrative.mjs?v=coastShoulder1';
-import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=coastShoulder1';
+import {roomServiceIdentity} from '../../npc-narrative.mjs?v=fieldAudit1';
+import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=fieldAudit1';
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
-import {toWorld} from './plans.mjs?v=fuujin1';
+import {toWorld} from './plans.mjs?v=fieldAudit1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../interior-materials.mjs?v=sawaneQuality1';
-import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=fuujin1';
-import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=fuujin1';
+import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=fieldAudit1';
+import {mountExcavatedInteriorPond,mountInteriorPine} from '../../interior-garden.mjs?v=fieldAudit1';
 import {renderInteriorProp} from '../../interior-props.mjs?v=npcContext1';
 import {teaHouseRoom} from '../../tea-house-props.mjs?v=npcContext1';
 import {placeShopSigns} from '../../shop-signs.mjs?v=fuujin1';
 import {interiorWallMetrics,interiorWindowPosts,INTERIOR_OCCLUSION_HEIGHTS,isInteriorFrontCutaway} from '../../interior-structure.mjs?v=roomFrontCut1';
-import {createForegroundClearance} from '../../foreground-clearance.mjs?v=cameraClear1';
+import {createForegroundClearance} from '../../foreground-clearance.mjs?v=fieldAudit1';
 
 // 湖畔集落の色・木組みは全施設で共通。一室だけの色設定は使わず、用途は造作で変える。
 const colors={base:0x937657,wood:0x746049,rough:0x827059,slats:0x9e8a6e,wharf:0x777b70,earth:0x91806a,stone:0x9c9988,garden:0x939588,tatami:0x9ea17a,mat:0xa39d74};

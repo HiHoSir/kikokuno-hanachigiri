@@ -1,6 +1,6 @@
-import {moonShellCount,TIDE_BELL_NAME} from './moon-shells.mjs?v=coastShoulder1';
-import {KYUBI_REUNION_ID,KYUBI_REWARDS,kyubiAvailable,BAMBOO_FLASK_ID,BAMBOO_FLASK_NAME} from './kyubi-shell-event.mjs?v=coastShoulder1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=coastShoulder1';
+import {moonShellCount,TIDE_BELL_NAME} from './moon-shells.mjs?v=fieldAudit1';
+import {KYUBI_REUNION_ID,KYUBI_REWARDS,kyubiAvailable,BAMBOO_FLASK_ID,BAMBOO_FLASK_NAME} from './kyubi-shell-event.mjs?v=fieldAudit1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=fieldAudit1';
 // Call once when the completed conversation closes. All grants and flags
 // change together, so a full bag does not consume a one-time reward.
 export function settleKyubiRewards(handled,joined,vitals,equipment){

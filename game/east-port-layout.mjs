@@ -1,4 +1,4 @@
-import {EAST_PORT_FIELD_SITE,fieldSettlementOccupied} from './field-settlement.mjs?v=earthCompact1';
+import {EAST_PORT_FIELD_SITE,fieldSettlementOccupied} from './field-settlement.mjs?v=fieldAudit1';
 // Eastern half of Hashimori: existing island metres, not another world map.
 const pt=(x,z)=>Object.freeze({x,z});
 const plot=(id,title,kind,x,z,w,d,h,template='home')=>{

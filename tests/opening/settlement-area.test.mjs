@@ -11,7 +11,7 @@ const progress={lakeCrossed:true,earthResolved:true,front:true,windStoryFlags:7}
 const oldPoints=[
  {zone:'world',x:-3,z:-18.5},
  {zone:'world',x:EARTH_FIELD_SITE.frame.x+EARTH_FIELD_SITE.frame.u*1.5,z:EARTH_FIELD_SITE.frame.z+EARTH_FIELD_SITE.frame.v*1.5},
- {zone:'windfield',x:192.26,z:86.785},
+ {zone:'windfield',x:192.26,z:89.285},
  {zone:'windfield',x:210.0,z:58.5}
 ];
 const walkable=(p)=>p.zone==='world'?W.continuousWalkable(p.x,p.z,.16,true,true):p.zone==='windfield'?W.windWalkable(p.x,p.z):E.earthWalkable('earth',p.x,p.z,.18,true);
