@@ -1,3 +1,4 @@
+import {FUUJIN_LEARNED} from './fuujin.mjs?v=fuujin1';
 import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {FOREST_DISCOVERY_IDS,FOREST_CHAPTER_FLAGS} from './forest-dungeon-story.mjs?v=fuujin1';
@@ -31,7 +32,7 @@ export const ENCOUNTERS=Object.freeze([
 ]);
 // Prior versions stored wins on now-retired fixed mountain encounters.
 export const SAVED_ENCOUNTER_IDS=Object.freeze([
- ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu','woodwork-intro',...FOREST_DISCOVERY_IDS,...FOREST_CHAPTER_FLAGS,...LOOT_IDS,...KYUBI_HANDLED_IDS,'rare-mirror-spirit','rare-stone-princess','rare-waraji-spirit','waraji-rumor',WIND_BELL_SITE.id
+ ...ENCOUNTERS.map(e=>e.id),'foothill-crab','foothill-mouse','foothill-pass-mouse','mizuchi-boss','earth-guardian','wind-tengu','woodwork-intro',...FOREST_DISCOVERY_IDS,...FOREST_CHAPTER_FLAGS,...LOOT_IDS,...KYUBI_HANDLED_IDS,FUUJIN_LEARNED,'rare-mirror-spirit','rare-stone-princess','rare-waraji-spirit','waraji-rumor',WIND_BELL_SITE.id
 ]);
 export function findEncounter(zone,pos,travel,dx,dz,handled){
  if(travel<=.001)return null;

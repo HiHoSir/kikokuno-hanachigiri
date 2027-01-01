@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {smallBoatNavigationMask,OUTER_SEA_NAVY} from './sawane-regional-water.mjs?v=fuujin1';
+import {smallBoatColorMask,OUTER_SEA_NAVY} from './sawane-regional-water.mjs?v=fuujin1';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterPresence2';
 
@@ -36,7 +36,7 @@ const connectedWindGLSL=`
  }
 `;
 export function createSeaWater({fog=true,windShore=false,windTransition=[0,0],smallBoatRange=false}={}){
- const nav=smallBoatRange?smallBoatNavigationMask():null;
+ const nav=smallBoatRange?smallBoatColorMask():null;
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexColors:true,fog,depthWrite:true,transparent:false,
   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)},shoreClock:{value:0},shoreWindTransition:{value:new T.Vector2(...windTransition)},boatRangeEnabled:{value:Number(smallBoatRange)},boatRangeMask:{value:nav?.texture??null},boatRangeAtlas:{value:new T.Vector4(nav?.offset.x??0,nav?.offset.z??0,nav?.width??1,nav?.height??1)},outerSeaNavy:{value:OUTER_SEA_NAVY}},
@@ -91,10 +91,10 @@ export function createSeaWater({fog=true,windShore=false,windTransition=[0,0],sm
     if(boatRangeEnabled>.5){
      vec2 cell=p.xz+boatRangeAtlas.xy,uv=(cell+.5)/boatRangeAtlas.zw;
      float allowed=0.;if(uv.x>=0.&&uv.x<=1.&&uv.y>=0.&&uv.y<=1.)allowed=texture2D(boatRangeMask,uv).r;
-     float depthShade=vShoreInfo.y<.5?1.:smoothstep(.42,1.15,vShoreInfo.x);
+     float depthShade=vShoreInfo.y<.5?1.:smoothstep(.35,2.55,vShoreInfo.x);
      float dark=(1.-allowed)*depthShade;
      // Keep a little wave texture, but deny the bright reflected cyan in the outer sea.
-     water=mix(water,outerSeaNavy*(.90+.10*wave*nearDetail),dark*.94);
+     water=mix(water,outerSeaNavy*(.90+.10*wave*nearDetail),dark*.84);
     }
     gl_FragColor=vec4(water,1.);
     #include <tonemapping_fragment>
