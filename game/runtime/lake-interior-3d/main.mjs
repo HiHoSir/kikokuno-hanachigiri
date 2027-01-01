@@ -14,7 +14,7 @@ import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=fuujin1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=coastShoulder1';
 import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=coastShoulder1';
 import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=coastShoulder1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=coastShoulder1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=hermitV10cIdle1';
 import {mountInteriorParty} from './party.mjs?v=coastShoulder1';
 import {installFurigana,setRubyText} from '../../furigana.mjs?v=fuujin1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
@@ -215,15 +215,15 @@ async function boot(){
   if(captionId!==current){captionId=current;const title=document.createElement('span'),small=document.createElement('small');setRubyText(title,P?.title??'湖畔の村');setRubyText(small,P?compareTitle[current]:helpers.outside);caption.replaceChildren(title,small);}
   if(talk){const subjects=[{x:X,y:Y,z:Z}];if(P&&talkSubject?.resident){const n=talkSubject.resident,[x,z]=toWorld(P,n.x,n.z);subjects.push({x,y:P.level(n.x,n.z)*P.scale,z});}placeDialogue(speech,view,cam,subjects,hit);}
   const marker=$('#target-marker');marker.hidden=true;if(P&&!talk&&!morning&&!menuPaused&&!serviceDialog.open&&t&&Number.isFinite(t.x)){const [x,z]=toWorld(P,t.x,t.z);cam.updateMatrixWorld();hit.set(x,P.level(t.x,t.z)*P.scale+(t.resident?1.7:.65),z).project(cam);if(hit.z>=-1&&hit.z<=1&&Math.abs(hit.x)<.96&&Math.abs(hit.y)<.96){marker.hidden=false;marker.style.left=((hit.x+1)*50)+'%';marker.style.top=((1-hit.y)*50)+'%';}}
-  let staffPose=null,partyPose=[];
+  let staffPose=null,partyPose=[],hermitIdle=[];
   if(P){
    const {room,staff,residents,party}=rooms.get(current);
    partyPose=party.update(p,heading,dt,now/1000,qa);
-   residents.update(p,dt,talk?talkSubject:null,reducedMotion.matches);
+   hermitIdle=residents.update(p,dt,talk?talkSubject:null,reducedMotion.matches)??[];
    staffPose=staff.update(p,now/1000,dt,atService(t));
    room.update(now/1000,player.root.position,cam,party.occlusionTargets());
   }else stage.update(now/1000,false,cam,p);
-  if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',heading:String(heading),height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose),partyPose:JSON.stringify(partyPose)});
+  if(qa)Object.assign(view.dataset,{x:p.x.toFixed(2),z:p.z.toFixed(2),area:P?relativeArea(P).toFixed(1):'',heading:String(heading),height:Y.toFixed(2),focusX:focus.x.toFixed(3),focusZ:focus.z.toFixed(3),tap:usesTap,staffPose:JSON.stringify(staffPose),partyPose:JSON.stringify(partyPose),hermitIdle:JSON.stringify(hermitIdle)});
   r.render(state,cam);
   if(!presented){presented=true;live?.bridge.presented?.();}
   if(qa)view.dataset.roomRender=JSON.stringify({calls:r.info.render.calls,triangles:r.info.render.triangles,textures:r.info.memory.textures,finish:P?rooms.get(current).room.stats:null});
