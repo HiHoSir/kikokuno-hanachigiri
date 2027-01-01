@@ -54,7 +54,7 @@ test('all actual rare footings support safe encounters in mobile and desktop ter
  for(const soft of [true,false])for(const r of RARE_ENCOUNTERS){
   const field=r.zone==='field',wind=r.zone==='windfield',scene=new T.Scene(),stage=field?buildNorthEastField(scene,soft,true,true):wind?buildWindField(scene,soft,null):buildEarthScene(scene,'clay',soft,true);
   const seek=field?foothillEncounterSite:wind?windEncounterSite:clayEncounterSite;
-  const opts={...stage,random:()=>0,handled:[],onlyRare:true};
+  const opts={...stage,rank:4,random:()=>0,handled:[],onlyRare:true};
   const e=seek(r.at,r.forward,opts);
   assert.equal(e?.enemy,r.enemy,`${r.enemy} soft=${soft}`);
   assert.equal(e.repeatable,false);
@@ -81,7 +81,7 @@ test('sampled real paths select diverse foes, with whole-sprite collision cleara
  for(const [stage,seek,points,walkable,safe] of sets){
   const found=new Set();
   for(const [x,z] of points)for(const off of [-.5,.5])for(const heading of [[1,0],[-1,0],[0,1],[0,-1]])for(const roll of [0,.4,.7,.8,.98]){
-   const result=seek({x:x+off,z},heading,{...stage,random:()=>roll,handled:RARE_ENCOUNTERS.map(r=>r.id),safe});
+   const result=seek({x:x+off,z},heading,{...stage,rank:4,random:()=>roll,handled:RARE_ENCOUNTERS.map(r=>r.id),safe});
    if(!result)continue;found.add(result.enemy);all.add(result.enemy);
    if(Number.isFinite(result.waterY)){
     assert.ok(['frog','crab','redCrab','kawahime','mirrorSpirit','kite','bell'].includes(result.enemy));

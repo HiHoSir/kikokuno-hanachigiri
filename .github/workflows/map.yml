@@ -302,6 +302,7 @@ jobs:
           MAP_TEST_URL: http://127.0.0.1:8782/game/
         run: |
           python3 -m http.server 8782 --directory dist-release > /tmp/walk-server.log 2>&1 &
+          node tools/fresh-opening-browser.mjs
           node tools/player-walk-browser-smoke.mjs
       - name: Mountain compass and natural rare encounter
         env:

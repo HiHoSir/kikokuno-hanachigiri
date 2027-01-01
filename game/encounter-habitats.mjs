@@ -15,8 +15,9 @@ const pools={
 // Conservative swept horizontal radius (half sprite width + motion margin).
 // Never use the narrower contact shadow as the visible body radius.
 export const encounterRadius=id=>id==='windWoman'?enemySizeRadius(id):FOREST_ENEMY_DEFS[id]?Math.max(FOREST_ENEMY_DEFS[id].radius,enemySizeRadius(id)):WIND_ENEMY_DEFS[id]?.radius??enemySizeRadius(id);
-export function chooseHabitatEnemy(region,habitat,random=Math.random){
- const entries=pools[region]?.[habitat]??pools[region]?.grass??pools.clay.clay;
+export function chooseHabitatEnemy(region,habitat,random=Math.random,eligible=()=>true){
+ const entries=(pools[region]?.[habitat]??pools[region]?.grass??pools.clay.clay).filter(([id])=>eligible(id));
+ if(!entries.length)return null;
  let n=Math.max(0,Math.min(.999999,random()))*entries.reduce((s,e)=>s+e[1],0);
  for(const [id,w] of entries){if(n<w)return id;n-=w;}
  return entries.at(-1)[0];
@@ -82,13 +83,13 @@ const SURFACE_ENEMIES={
  fresh:new Set(['frog','crab','redCrab','kawahime','mirrorSpirit','sawaHime']),
  sea:new Set(['crab','kite','bell'])
 };
-export function waterEnemyCandidate(region,zone,hero,p,rare,{height,waterAt,obstacles,spawnObstacles,safe=()=>false,random=Math.random}){
+export function waterEnemyCandidate(region,zone,hero,p,rare,{height,waterAt,obstacles,spawnObstacles,safe=()=>false,random=Math.random,eligible=()=>true}){
  const surface=waterAt(p.x,p.z),waterY=surface?.y,allowed=SURFACE_ENEMIES[surface?.kind];
  if(!allowed||!Number.isFinite(waterY)||safe(p)||height(p.x,p.z)>waterY+.08||Math.abs(height(hero.x,hero.z)-waterY)>1.25)return null;
- const entries=(pools[region]?.[surface.kind==='sea'?'coast':'water']??[]).filter(([id])=>allowed.has(id));
+ const entries=(pools[region]?.[surface.kind==='sea'?'coast':'water']??[]).filter(([id])=>allowed.has(id)&&eligible(id));
  let enemy=rare?.enemy;
  if(!enemy){if(!entries.length)return null;let n=Math.max(0,Math.min(.999999,random()))*entries.reduce((sum,e)=>sum+e[1],0);for(const [id,w] of entries){enemy=id;if(n<w)break;n-=w;}}
- if(!allowed.has(enemy))return null;
+ if(!allowed.has(enemy)||!eligible(enemy))return null;
  const radius=encounterRadius(enemy);
  if(obstacles?.blocks(hero.x,hero.z,p.x,p.z,.10)||obstacles?.blocks(p.x,p.z,p.x,p.z,radius)||spawnObstacles?.blocks(p.x,p.z,p.x,p.z,radius))return null;
  for(const k of [.25,.5,.75]){const x=hero.x+(p.x-hero.x)*k,z=hero.z+(p.z-hero.z)*k;if(safe({x,z})||height(x,z)>Math.max(height(hero.x,hero.z),waterY)+.35)return null;}

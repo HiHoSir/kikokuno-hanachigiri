@@ -109,7 +109,7 @@ import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEn
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=fieldAudit1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=enishiWarp1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite,worldUsesWindEncounters} from './overland-encounters.mjs?v=villageLife1';
-import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=fieldAudit1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=openingEncounter1';
 import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=seaBattle1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
@@ -1960,7 +1960,7 @@ function frame(now){
      if(zone==='field'){
       const safe=p=>!!travelAt('field',p)||Math.hypot(p.x-FIELD_RETURN.x,p.z-FIELD_RETURN.z)<2.1||!!fieldInteraction(p);
       if(!safe(hero)){
-       const options={...stage,safe,handled};
+       const options={...stage,safe,handled,rank:heroGrowth(heart).level};
        // Rare first discovery uses the wider enemy habitat and actual heading,
        // rather than requiring an unrelated random-distance threshold.
        const rare=foothillEncounterSite(hero,[mx,mz],{...options,onlyRare:true});
