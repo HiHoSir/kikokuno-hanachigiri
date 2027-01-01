@@ -52,7 +52,7 @@ test('reuse existing normal-attack brush design with per-equipped-weapon tint on
  e=E.gearPurchase(200,e,'windPinwheel').equipment;e=E.selectEquipment(e,'weapon','windPinwheel','shirotae');
  assert.equal(E.shirotaeAttackTint(e),'#c6efab');assert.equal(F.artEffectColor('ally-spell',E.shirotaeAttackTint(e)),'#c6efab');
  assert.equal(F.artEffectColor('ally-spell'),'#ffd2e7');assert.equal(F.artEffectColor('ally-heal','#c6efab'),'#d6f7b5');
- const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');assert.match(app,/m==='paper'\?shirotaeAttackTint\(equipment\):undefined/);
+ const app=readFileSync(new URL('../../game/app.mjs',import.meta.url),'utf8');assert.match(app,/m==='paper'\?shirotaeAttackTint\(equipment\):m==='spell'\?WHITE_ARTS\[state.whiteArt\]\?\.tint:undefined/);
 });
 
 import {rubySegments} from '../../game/furigana.mjs';
