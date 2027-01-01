@@ -1,7 +1,7 @@
 import {forestLocalStream} from './forest-dungeon-layout.mjs?v=fuujin1';
 import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=fuujin1';
 import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=lakeInteriorFix1';
-import {deepLake,shore as coastEdge} from './overland.mjs?v=earthCompact1';
+import {deepLake,shore as coastEdge} from './overland.mjs?v=boatCameraClear1';
 import {fieldShore,fieldBrook} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {streamX,bands,paddyGauge} from './world.mjs?v=walkAssist1';
 import {CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';

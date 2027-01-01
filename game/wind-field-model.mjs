@@ -1,4 +1,4 @@
-import {innerIsletTerrain,innerIsletWalkable,innerDetourBlocks} from './inner-detours.mjs?v=fuujin1';
+import {innerIsletTerrain,innerIsletWalkable,innerDetourBlocks,hermitCoastalArea,hermitHutBlocks,hermitBankDistance,hermitBankHeight} from './inner-detours.mjs?v=fuujin1';
 import {forestAccessNear,forestPlantationProxy} from './forest-local-field-site.mjs?v=forestDungeon1';
 import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
@@ -14,7 +14,7 @@ import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeV
 // terrain directly adjoining the restored western broad-field exit.
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
-import {geography as oldGeography,overlandWalkable,overlandFloor,overlandGrid,WORLD_EAST_LIMIT} from './overland.mjs?v=earthCompact1';
+import {geography as oldGeography,overlandWalkable,overlandFloor,overlandGrid,WORLD_EAST_LIMIT,createTerrainVertexCache} from './overland.mjs?v=boatCameraClear1';
 import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
 import {WIND_STOPS,WIND_NORTHWEST_TRAIL,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=tsukumo1';
 export {WIND_STOPS};
@@ -112,7 +112,7 @@ function rawWindTerrain(x,z){
  const region=i>c?'wind':'corridor';
  if(old>0&&((joining&&x<=OLD_EDGE)||(!joining&&old>signed))){
   const oldRoad=Math.min(o.road,o.east,o.side,joining?join:Infinity),lake=o.l<0;
-  return {x,z,shore:old,region:'preserved',kind:lake?'lake':'land',y:o.y,road:oldRoad,forest:lake?0:.50*smooth(.25,3.5,oldRoad),ridge:0,crack:0,ravine:0,bridge};
+  return {x,z,shore:old,region:'preserved',kind:lake?'lake':'land',y:o.y+hermitBankHeight(x,z,old),road:oldRoad,forest:lake?0:.50*smooth(.25,3.5,oldRoad),ridge:0,crack:0,ravine:0,bridge};
  }
  if(shore<=0)return {x,z,shore,region:'sea',kind:'sea',y:Math.max(-5,shore*.38-.025),road,forest:0,ridge:0,crack:0,ravine:0,bridge};
  let hill=region==='wind'?Math.max(0,A.terrain(x,z,2).y-.9):ridge(x,z);
@@ -151,7 +151,7 @@ export function windTerrain(x,z){
  const t=rawWindTerrain(x,z);
  // The preserved west already applies the shared marine relief in geography.
  if(t.region==='preserved'||t.region==='inner-islet')return t;
- const coast=marineTerrain(t);
+ const coast=marineTerrain(t.kind==='land'?{...t,y:t.y+hermitBankHeight(x,z,t.shore)}:t);
  let y=coast.kind==='land'&&coast.shore>.8&&!windBridgeAt({x,z},-.25)?fieldSettlementBench(FIELD_SETTLEMENT_SITES,{x,z},coast.y):coast.y;
  // Real pier support: reserve the width plus one full terrain-grid apron.
  // This only cuts high ground; the existing sea and signed coastline stay put.
@@ -163,12 +163,15 @@ export function windTerrain(x,z){
  return y===coast.y?coast:{...coast,y};
 }
 export const WIND_GRID_CHUNK=25,WIND_GRID_SEGMENTS=25;
-function terrainFloor(p,sample){
+function terrainFloor(p,height){
  const x=Math.floor(p.x),z=Math.floor(p.z),u=p.x-x,v=p.z-z;
- const h00=sample(x,z).y,h10=sample(x+1,z).y,h01=sample(x,z+1).y,h11=sample(x+1,z+1).y;
+ const h00=height(x,z),h10=height(x+1,z),h01=height(x,z+1),h11=height(x+1,z+1);
  return u+v<=1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);
 }
-export function windGroundFloor(p){return terrainFloor(p,windTerrain);}
+// Wind field terrain has no mutable story-height input. Both camera and
+// movement see the identical rendered triangular lattice, including coasts.
+const windVertexHeight=createTerrainVertexCache((x,z)=>windTerrain(x,z).y);
+export function windGroundFloor(p){return terrainFloor(p,windVertexHeight);}
 
 // Full-size village coordinates are independent of the compact field symbol.
 // Anchor the map's shoreline to both field gates. Beyond the eastern gate,
@@ -199,7 +202,7 @@ export function eastPortLocalTerrain(x,z){
  if(integer){if(eastLocalCache.size>16000)eastLocalCache.clear();eastLocalCache.set(key,result);}
  return result;
 }
-export function eastPortGroundFloor(p){return terrainFloor(p,eastPortLocalTerrain);}
+export function eastPortGroundFloor(p){return terrainFloor(p,(x,z)=>eastPortLocalTerrain(x,z).y);}
 
 export function windFloor(p){
  if(windBridgeAt(p))return WIND_BRIDGE.y;
@@ -274,7 +277,7 @@ function rockVertex(x,z){
  const key=x+','+z;if(rockVertexCache.has(key))return rockVertexCache.get(key);
  const t=windFieldTerrain(x,z);
  let weight=0;
- if(t.kind==='land'&&['wind','corridor','forest'].includes(t.region)){
+ if(t.kind==='land'&&(['wind','corridor','forest'].includes(t.region)||hermitBankDistance(x,z)<2.5)){
   const dx=(windFieldTerrain(x+1,z).y-windFieldTerrain(x-1,z).y)/2,dz=(windFieldTerrain(x,z+1).y-windFieldTerrain(x,z-1).y)/2;
   weight=naturalBedrockExposure({x:x-WEST_REGION_OFFSET.x,z:z-WEST_REGION_OFFSET.z,y:t.y,dx,dz,road:t.road,shore:t.shore});
  }
@@ -286,7 +289,12 @@ export function windRockFaceWeight(x,z){
  const A=rockVertex(a,b),B=rockVertex(a+1,b),C=rockVertex(a,b+1),D=rockVertex(a+1,b+1);
  return u+v<=1?A*(1-u-v)+B*u+C*v:D*(u+v-1)+B*(1-v)+C*(1-u);
 }
-const windRockFace=(x,z)=>windRockFaceWeight(x,z)>=ROCK_FACE_BLOCK_THRESHOLD;
+function hermitScarpFace(x,z){
+ if(hermitBankDistance(x,z)>2.75||x<=150||x>=167.0||northwestDistance({x,z})<1.35)return false;
+ const slope=Math.hypot((windGroundFloor({x:x+.61,z})-windGroundFloor({x:x-.61,z}))/1.22,(windGroundFloor({x,z:z+.61})-windGroundFloor({x,z:z-.61}))/1.22);
+ return slope>.82;
+}
+const windRockFace=(x,z)=>hermitScarpFace(x,z)||windRockFaceWeight(x,z)>=ROCK_FACE_BLOCK_THRESHOLD;
 // Shared field-village fence rule: natural water and steep exposed coast
 // provide the boundary; do not place upright wood down rock slopes.
 export function windFieldFenceFooting(x,z){
@@ -516,8 +524,22 @@ export function forestWalkable(p,r=.16){
   const q={x:p.x+dx,z:p.z+dz},t=windTerrain(q.x,q.z);return forestBridgeAt(q)||t.region==='forest'&&t.kind==='land'&&!t.tidePool&&t.shore>.42&&!windRockFace(q.x,q.z)&&(t.y<7.8||t.road<1.8);
  });
 }
+// The existing low dry headland was beyond the old western rectangle.
+// Grant physical walking on the actual surface, not a fixed path to the hut.
+// Steep rock, water and the hut footprint remain solid.
+export function hermitCoastalWalkable(p,r=.16){
+ if(!hermitCoastalArea(p.x,p.z)||hermitHutBlocks(p,r))return false;
+ return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{
+  const x=p.x+dx,z=p.z+dz,t=windTerrain(x,z);
+  if(t.region!=='preserved'||t.kind!=='land'||t.tidePool||t.shore<.28||t.y<-.14||t.y>6.5)return false;
+  const h=(x,z)=>x<=OLD_EDGE?overlandFloor(x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,overlandGrid(false),true):windGroundFloor({x,z});
+  const slope=Math.hypot((h(x+.61,z)-h(x-.61,z))/1.22,(h(x,z+.61)-h(x,z-.61))/1.22);
+  return slope<.70;
+ });
+}
 export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forestUnlocked=false){
  if(overlandWalkable(x,z,r,false,resolved))return true;
+ if(crossed&&resolved&&forestUnlocked&&hermitCoastalWalkable(toWindAtlas({x,z}),r))return true;
  if(x<WORLD_EAST_LIMIT-.25||!crossed||!resolved)return false;
  const p=toWindAtlas({x,z});
  if(bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r)||fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,r)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,r)||innerDetourBlocks(p,r))return false;

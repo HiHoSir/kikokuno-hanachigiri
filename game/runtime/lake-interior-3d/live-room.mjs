@@ -6,9 +6,10 @@ import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=fuujin1';
 import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=fuujin1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=lakeInteriorFix1';
 
-const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home','woodwork-workshop','woodwork-stock']);
+const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home','woodwork-workshop','woodwork-stock','hermit']);
 export function roomSession(search,bridge){
  if(new URLSearchParams(search).get('live')!=='lake'||!known.has(bridge?.room))return null;
+ if(bridge.room==='hermit'&&(bridge.zone!=='world'||bridge.instanceId!=='fuujin-hermit'))return null;
  const rescued=bridge.room==='inn'&&Number.isSafeInteger(bridge.rescueLoss)&&bridge.rescueLoss>=0;
  return {room:bridge.room,bridge,rescued};
 }

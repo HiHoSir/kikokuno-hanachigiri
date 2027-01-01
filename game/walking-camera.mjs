@@ -1,4 +1,3 @@
-import {FUUJIN_ISLET,innerIsletTerrain} from './inner-detours.mjs?v=fuujin1';
 // Keep the nominal exploration anchor centered on narrow displays regardless
 // of input, facing, or speed. Use the authored rig rather than the smoothed eye
 // so the existing camera lag is not canceled on every step.
@@ -46,7 +45,7 @@ export function localExplorationPose(hero,height,aspect,fov=explorationLens(aspe
 
 // 2026-12-26: approved roadside close view is not a new map/camera rig.
 // Only the physical site proximity blends the two existing shared poses.
-import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=earthCompact1';
+import {lookOverland,overlandBattleBasePose,OVERLAND_YAW} from './overland.mjs?v=boatCameraClear1';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
 import {WIND_BRIDGE,bridgeCoordinates} from './wind-field-model.mjs?v=fuujin1';
 import {WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
@@ -65,7 +64,6 @@ export function roadsideCameraWeight(hero,zone='world'){
  const x=hero.x+offset.x,z=hero.z+offset.z;
  const district=Math.hypot((x-BRIDGE_VILLAGE.x)/8.4,(z-BRIDGE_VILLAGE.z)/13.0);
  let weight=0;
- if(Math.abs(x-FUUJIN_ISLET.x)<FUUJIN_ISLET.rx+1&&Math.abs(z-FUUJIN_ISLET.z)<FUUJIN_ISLET.rz+1){const t=innerIsletTerrain(x,z);if(t?.isletId===FUUJIN_ISLET.id&&t.kind==='land')weight=smoothStep(t.shore/.70);}
  for(const s of roadsideBounds){
   const d=Math.hypot(x-s.x,z-s.z);
   weight=Math.max(weight,1-smoothStep((d-s.core)/3.05));

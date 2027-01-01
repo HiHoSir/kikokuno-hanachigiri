@@ -51,9 +51,33 @@ export function woodcraftPlan(id){
  const raw={room,entry,door,porch:null,fixtures,guards:[],treads:[],floors:[],spawn:[203,274],stops,window:[172,65]};const f=compile(id,raw);
  return {...f,title:workshop?'木工工房':'材木置場',scale,origin:[208,146],bounds:[24,24,368,283],exit:exitLine(entry,scale),walls:shoreWalls(f),floors:[stamp('base',room),stamp('earth',room),stamp('stone',entry)],windows:[{x:172,w:65,y:48,h:45,cols:4,rows:3,kind:'paper'}],props:fixtures,staff:[],targets:stops};
 }
+// Approved hermitage: a humble ten-tatami tea room, with a real recessed
+// tokonoma. Fixtures and the (inaccessible) rear bays have the same plan
+// footprints used by the shared walk/trace/path compiler and 3D renderer.
+export function hermitPlan(){
+ const room=[24,24,250,242],entry=[112,266,74,38],door=[112,186],scale=.018;
+ const mats=[[0,0,2,1],[2,0,2,1],[4,0,1,2],[0,1,1,2],[1,1,2,1],[3,1,1,2],[1,2,2,1],[4,2,1,2],[0,3,2,1],[2,3,2,1]];
+ const tatami=mats.map(([a,b,w,h])=>stamp('tatami',[24+a*50,66+b*50,w*50,h*50],1));
+ const fixtures=[
+  stamp('hermit-tokonoma',[94,24,110,42]),
+  stamp('hermit-cushion',[126,71,46,29],1),
+  stamp('hermit-tea-tray',[191,81,28,28],1)
+ ];
+ const raw={room,entry,door,porch:null,fixtures,guards:[[24,24,70,42],[204,24,70,42]],treads:[],floors:tatami,spawn:[149,284],stops:[],window:[0,0]};
+ const f=compile('hermit',raw);
+ return {...f,title:'仙人の庵',scale,origin:[149,145],bounds:[24,24,250,280],exit:exitLine(entry,scale),
+  walls:[[24,66,94,66,'shoji'],[94,24,204,24,'tokonoma-back'],[204,66,274,66,'shoji'],
+   [94,24,94,66,'side'],[204,24,204,66,'side'],
+   [24,66,24,266,'shoji-side-window'],[274,66,274,266,'shoji-side-window'],
+   [24,266,112,266,'low'],[186,266,274,266,'low']],
+  sideWindows:[{startCM:66,endCM:266,sillCM:15,topCM:102,columns:8,rows:5}],
+  floors:[stamp('base',room),stamp('stone',entry),...tatami],props:fixtures,staff:[],targets:[],
+  hermitAnchor:{x:149,z:114,approach:{x:149,z:151}}};
+}
 export function makePlans(fish,homes={}){
  const f=compile('fish',fish);
  return {
+  hermit:hermitPlan(),
   [SAWANE_ROOM]:makeSawanePlan(),
   'woodwork-workshop':woodcraftPlan('woodwork-workshop'),'woodwork-stock':woodcraftPlan('woodwork-stock'),
   inn:{id:'inn',exit:exitLine(inn.entry,.017),title:'湖畔の宿',scale:.017,origin:[419,411],spawn:[inn.spawn.x,inn.spawn.y],bounds:inn.bounds,recoverArrival:inn.recoverArrival,entry:inn.entry,clear:inn.clear,move:inn.move,path:inn.route,level:heightAt,

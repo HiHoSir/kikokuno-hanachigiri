@@ -7,7 +7,7 @@ import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreIn
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=earthCompact1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
 import {validShirotaeProgress} from './shirotae-growth.mjs?v=fuujin1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom} from './room-entrances.mjs?v=fuujin1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom,isHermitRoom} from './room-entrances.mjs?v=fuujin1';
 import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=fuujin1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=fuujin1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
@@ -21,7 +21,7 @@ import {MAX_MONEY} from './lake-economy.mjs?v=fuujin1';
 import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=fuujin1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeInteriorFix1';
-import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=earthCompact1';
+import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=boatCameraClear1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeInteriorFix1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
@@ -182,7 +182,7 @@ function validate(record,restore=false,garden=false){
   ![interior.x,interior.z,interior.heading].every(Number.isFinite)||
   Math.abs(interior.x)>10000||Math.abs(interior.z)>10000
  ))return null;
- if(isWindTeaRoom(zone,interior?.id)||isWindVillageRoom(zone,interior?.id)){
+ if(isWindTeaRoom(zone,interior?.id)||isWindVillageRoom(zone,interior?.id)||isHermitRoom(zone,interior?.id)){
   const door=roomExteriorPoint(zone,interior.id);
   if(!lakeCrossed||!earthResolved||Math.hypot(x-door.x,z-door.z)>.50)return null;
  }

@@ -2,7 +2,7 @@ import {roomServiceIdentity} from '../../npc-narrative.mjs?v=fuujin1';
 import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=fuujin1';
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
-import {toWorld} from './plans.mjs?v=woodworkVillage1';
+import {toWorld} from './plans.mjs?v=fuujin1';
 import {staffMotion} from './staff-motion.mjs?v=interiorGreeting1';
 import {interiorMaterial,interiorFloorSurface,tatamiRepeat,finishInteriorBatch} from '../../interior-materials.mjs?v=sawaneQuality1';
 import {updateRegionalWater} from '../../sawane-water-surface.mjs?v=fuujin1';
@@ -19,7 +19,17 @@ const beam=0x514739,wall=0xb8ab88,paper=0xd8cbb0;
 const ink=0x39362c,water=0x68857b,stone=0x7c7c70,rim=0x97836a,join=0x76604b,lacquer=0x624c40;
 const cube=new T.BoxGeometry(), cylinder=new T.CylinderGeometry(1,1,1,20), ball=new T.SphereGeometry(1,16,10), smallBall=new T.SphereGeometry(1,10,7);
 const latheCache=new Map();
-let gardenViewMat;
+const sidePaperWall=kind=>kind==='sawane-side-window'||kind==='shoji-side-window';
+let gardenViewMat,hermitScrollMat;
+function hermitScrollMaterial(){
+ if(typeof document==='undefined')return surface('paper',0xdbc9a3);
+ if(!hermitScrollMat){
+  const map=new T.TextureLoader().load(new URL('../../assets/hermit-sumi-scroll.webp',import.meta.url).href);
+  map.colorSpace=T.SRGBColorSpace;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
+  hermitScrollMat=new T.MeshLambertMaterial({map,color:0xffffff});hermitScrollMat.name='hermit-sumi-paper';
+ }
+ return hermitScrollMat;
+}
 function gardenWindowMaterial(){
  // A cropped distant foliage view from the already adopted tree painting.
  // No outside scene, reflection pass, or new artwork is loaded; one shared
@@ -65,7 +75,7 @@ export function interiorWindowSources(plan){
  for(const [x,z,X,Z,kind] of plan.walls){
   if(kind==='window-wall')for(const w of plan.windows??[]){const [a,b]=toWorld(plan,w.x+w.w/2,z);sources.push({x:a,z:b,width:w.w*plan.scale,cols:w.cols,rows:w.rows,bright:w.kind==='paper'?1:.85});}
   // Inn screens also receive diffuse daylight, without adding light objects.
-  if(kind==='sawane-side-window'&&Math.abs(x-X)<1){
+  if(sidePaperWall(kind)&&Math.abs(x-X)<1){
    const [a,b]=toWorld(plan,x,(z+Z)/2),aperture=plan.sideWindows?.find(w=>w.startCM===z&&w.endCM===Z);
    sources.push({x:a,z:b,width:Math.abs(Z-z)*plan.scale,cols:aperture?.columns??5,rows:aperture?.rows??3,bright:.90,nx:x>plan.origin[0]?-1:1,nz:0});
   }
@@ -143,11 +153,18 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(faces);geo.computeVertexNormals();geo.computeBoundingSphere();
   const q=mesh(mount,geo,c,x,y,z,1,1,1);q.castShadow=false;q.userData.roomOwnedGeometry=true;return q;
  };
- const ground=(kind,x,y,z,w,d)=>{
+ const ground=(kind,x,y,z,w,d,individualTatami=false)=>{
   const finish=interiorFloorSurface(kind),geometry=litFloor(new T.PlaneGeometry(w,d,Math.max(1,Math.ceil(w/.23)),Math.max(1,Math.ceil(d/.23))),x,z,windows,finish);
   const m=new T.Mesh(geometry,surface(finish,colors[kind]??colors.wood));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;
   m.userData.roomStatic=true;m.userData.roomOwnedGeometry=true;
-  m.userData.roomRepeat=finish==='tatami'?tatamiRepeat(w,d):finish==='plank'?[w/2.65,d/.96]:[w/1.1,d/1.1];g.add(m);
+  // A full, rotated one-tatami rectangle still uses exactly one
+  // texture; otherwise portrait-oriented mats repeat half-mat seams.
+  if(individualTatami&&w<d){
+   const uv=geometry.attributes.uv;
+   for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,v,1-u);}
+   uv.needsUpdate=true;
+  }
+  m.userData.roomRepeat=individualTatami?[1,1]:finish==='tatami'?tatamiRepeat(w,d):finish==='plank'?[w/2.65,d/.96]:[w/1.1,d/1.1];g.add(m);
  };
 
  plan.floors.forEach(([kind,x,z,w,d,y],i)=>{
@@ -181,7 +198,8 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    box(X,h-.032,Z,w*f,.060,d*f,surface('wood',0x534437));
    box(X,.033,Z,w*f,.058,d*f,surface('wood',0x6d503b));
   }
-  ground(kind,X,h+.003+.001*i,Z,w*f,d*f);
+  const individualTatami=plan.id==='hermit'&&kind==='tatami';
+  ground(kind,X,h+.003+(individualTatami?0:.001*i),Z,w*f,d*f,individualTatami);
  });
  for(const [index,wall] of plan.walls.entries()){
   const [x,z,X,Z,kind]=wall;
@@ -203,7 +221,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   const done=()=>{wallStats.push(finishInteriorBatch(wallGroup));if(foreground){
    // The foreground cutaway is a full physical wall. Keep the existing
    // diffuse, camera-side illumination (it is not a literal outdoor wall).
-   if(kind==='low'||kind==='cutside'||kind==='side')wallGroup.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+   if(kind==='low'||kind==='cutside'||kind==='side'||kind==='shoji-side-window')wallGroup.traverse(o=>{if(o.isMesh)o.castShadow=false;});
    wallGroups.push(wallGroup);
   }mount=g;};
   // Collinear wall sections form one timber run. Butt the horizontal
@@ -214,9 +232,9 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   const left=adjacent(x,z),right=adjacent(X,Z);
   const extendL=left.length?0:.013,extendR=right.length?0:.013;
   const perpendicularJoint=(px,pz,d)=>{
-   if(kind==='window-wall'||kind==='sawane-side-window')return null;
+   if(kind==='window-wall'||sidePaperWall(kind))return null;
    for(const [j,w] of plan.walls.entries()){
-    if(j===index||isInteriorFrontCutaway(plan,w)||['window-wall','sawane-side-window'].includes(w[4]))continue;
+    if(j===index||isInteriorFrontCutaway(plan,w)||(w[4]==='window-wall'||sidePaperWall(w[4])))continue;
     const [ax,az,bx,bz]=w,dx=bx-ax,dz=bz-az;
     if(Math.abs((X-x)*dx+(Z-z)*dz)>.001)continue;
     if(Math.abs((px-ax)*dz-(pz-az)*dx)>.001||((px-ax)*dx+(pz-az)*dz)<0||((px-bx)*dx+(pz-bz)*dz)>0)continue;
@@ -239,7 +257,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
     let ranges=[[base,base+h]];
     for(const {w,j} of t===0?left:right){
      const other=interiorWallMetrics(plan,w[4]);
-     if(w[4]==='sawane-side-window'||other.height<h-1e-6||other.height<=h+1e-6&&j>index)continue;
+     if(sidePaperWall(w[4])||other.height<h-1e-6||other.height<=h+1e-6&&j>index)continue;
      const lo=other.base,hi=lo+other.height;
      ranges=ranges.flatMap(([a,b])=>hi<=a||lo>=b?[[a,b]]:[...(lo>a?[[a,lo]]:[]),...(hi<b?[[hi,b]]:[])]);
     }
@@ -296,7 +314,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
    }
    done();continue;
   }
-  if(kind==='sawane-side-window'){
+  if(sidePaperWall(kind)){
    const aperture=plan.sideWindows?.find(w=>w.startCM===z&&w.endCM===Z),sill=(aperture?.sillCM??101)*f-base,top=(aperture?.topCM??178)*f-base;
    line(sill/2,sill,.13,wallFinish);
    // The infill ends inside the adjoining structural post, so its upper
@@ -313,7 +331,7 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   line(.025,.116,.20);line(h,.108,low?.19:.26);
   if(!low)line(h-.18,.037,.162,join);
   if(low)line(h*.55,.043,.125,join);
-  const div=Math.max(1,Math.ceil(len/((kind==='shoji'||kind==='sawane-shoji')?.55:1.45)));
+  const div=kind==='tokonoma-back'?1:Math.max(1,Math.ceil(len/((kind==='shoji'||kind==='sawane-shoji')?.55:1.45)));
   for(let i=0;i<=div;i++){
    const q=i/div;
    const ranges=postRanges(q);
@@ -346,7 +364,53 @@ export function buildInterior(s,plan,treeAtlas=null,{zone='lake',instanceId=null
   const [X,Z]=toWorld(plan,x+w/2,z+d/2),Y=y*f+.02,W=w*f,D=d*f;
   const shadow=contactShadow();shadow.position.set(X,Y+.005,Z);shadow.scale.set(W*1.25,D*1.35,1);g.add(shadow);
   if(renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval,lathe,curve,surface,zone,instanceId}))continue;
-  if(type==='lantern'){
+  if(type==='hermit-tokonoma'){
+   const back=Z-D*.5,platform=.145;
+   // Raised alcove of real wood, not a texture painted on the tatami.
+   box(X,Y+platform*.5,Z,W,platform,D,surface('plank',0x896849));
+   box(X,Y+platform+.027,Z,W,.054,D,surface('wood',0x8f6d4d));
+   box(X,Y+.07,Z+D*.5+.012,W+.024,.13,.075,beam);
+   // Quiet plain cloth mounting and individual woven paper art plane.
+   // Forward offsets and distinct thicknesses prevent overlapping faces.
+   box(X,Y+1.24,back+.104,.64,1.24,.022,surface('fabric',0x897f64));
+   box(X,Y+1.73,back+.107,.65,.23,.025,surface('fabric',0x686b60));
+   box(X,Y+.77,back+.107,.65,.13,.025,surface('fabric',0x686b60));
+   box(X,Y+1.873,back+.12,.71,.035,.048,join);
+   box(X,Y+.60,back+.127,.72,.04,.055,beam);
+   curve(X,Y,back+.10,[[-.31,1.89,0],[0,2.015,0],[.31,1.89,0]],[.008,.008,.008],surface('fabric',0x6f5840));
+   const scroll=new T.Mesh(new T.PlaneGeometry(.515,.82),hermitScrollMaterial());
+   scroll.name='hermit-ink-scroll';scroll.position.set(X,Y+1.235,back+.132);scroll.receiveShadow=true;mount.add(scroll);
+   // A restrained ceramic single-branch flower arrangement at the side.
+   const vx=X-W*.32,vz=Z+.085,vy=Y+platform+.054;
+   lathe(vx,vy,vz,.16,.34,.16,[[0,0],[.50,0],[.59,.08],[.92,.36],[.85,.68],[.50,.83],[.42,.92],[.49,1],[.36,1],[.31,.88]],surface('clay',0x7c7968));
+   curve(vx,vy+.31,vz,[[0,0,0],[-.018,.13,-.03],[.06,.29,-.047],[.16,.49,-.075]],[.012,.010,.007,.002],surface('wood',0x68533c));
+   curve(vx,vy+.31,vz,[[.02,.17,-.015],[-.13,.28,.014],[-.20,.39,.024]],[.008,.005,.002],surface('wood',0x756248));
+   curve(vx,vy+.31,vz,[[.075,.31,-.05],[.21,.39,-.03],[.26,.40,-.03]],[.006,.004,.002],surface('wood',0x756248));
+   for(const [a,b,c] of [[.162,.49,-.075],[-.20,.39,.024],[-.128,.28,.014],[.21,.39,-.03],[.075,.31,-.05]]){
+    smallOval(vx+a,vy+.31+b,vz+c,.022,.017,.020,surface('clay',0xe3d8b7));
+    smallOval(vx+a+.014,vy+.31+b+.011,vz+c+.004,.012,.014,.011,surface('clay',0xcfb89b));
+   }
+  }else if(type==='hermit-cushion'){
+   const cloth=surface('fabric',0x987565);
+   box(X,Y+.044,Z,W*.96,.08,D*.91,cloth);
+   oval(X,Y+.081,Z,W*.455,.054,D*.438,cloth);
+   // Seam at the cushion's edge and small corner ties.
+   for(const a of [-1,1])for(const b of [-1,1]){
+    const u=X+a*W*.46,v=Z+b*D*.43;
+    curve(u,Y+.038,v,[[0,0,0],[a*.025,-.002,b*.025],[a*.041,-.005,b*.040]],[.012,.009,.004],surface('fabric',0x7d5b4c));
+   }
+  }else if(type==='hermit-tea-tray'){
+   const rr=Math.min(W,D)*.47;
+   round(X,Y+.026,Z,rr,.052,rr,surface('wood',0x73513b));
+   round(X,Y+.055,Z,rr*.90,.018,rr*.90,surface('wood',0x9a7452));
+   const tx=X+rr*.22,tz=Z-rr*.24;
+   lathe(tx,Y+.07,tz,.10,.145,.10,[[0,0],[.52,0],[.74,.09],[.93,.40],[.84,.70],[.55,.93],[.50,1],[.37,1]],surface('clay',0x8f856f));
+   oval(tx,Y+.214,tz,.086,.031,.086,surface('clay',0x948974));
+   smallOval(tx,Y+.245,tz,.025,.018,.025,surface('clay',0x746753));
+   curve(tx,Y+.12,tz,[[-.07,0,0],[-.12,.02,0],[-.16,.07,0]],[.037,.027,.017],surface('clay',0x8f856f));
+   curve(tx,Y+.13,tz,[[.065,.01,0],[.14,.05,0],[.15,-.026,0],[.07,-.042,0]],[.020,.016,.016,.019],surface('clay',0x746753));
+   cup(X-rr*.38,Y+.07,Z+rr*.29,.65);
+  }else if(type==='lantern'){
    box(X,Y+.076,Z,.27,.14,.27,stone);box(X,Y+.175,Z,.18,.075,.18,ink);
    box(X,Y+.277,Z,.155,.14,.155,0xe6c594);box(X,Y+.376,Z,.24,.068,.24,beam);
    box(X,Y+.424,Z,.155,.055,.153,join);

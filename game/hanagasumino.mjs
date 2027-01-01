@@ -3,7 +3,7 @@ import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
 import {atlas} from './hanagasumino-relief.mjs?v=valley28';
 import {enterLake} from './lakeside.mjs?v=lakeInteriorFix1';
-import {OVERLAND_START} from './overland.mjs?v=earthCompact1';
+import {OVERLAND_START} from './overland.mjs?v=boatCameraClear1';
 
 const WORLD_SCALE=5, WORLD_ORIGIN=[94,15], CENTER=[9.17,32.76];
 // The shared atlas places the original Flower Mist island west-southwest of

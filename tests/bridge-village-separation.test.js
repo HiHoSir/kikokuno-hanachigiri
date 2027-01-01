@@ -30,7 +30,7 @@ test('directed contact lines enter village and require permit only for north dep
 });
 test('all bridge rooms only open from village and tea room removed',()=>{
  assert.equal(roomPlotsFor('bridge-village').length,6);
- assert.equal(roomPlotsFor('world').length,0);assert.equal(roomPlotsFor('windfield').length,0);
+ assert.ok(roomPlotsFor('world').every(p=>!p.id.startsWith('bridge-')&&p.id!=='tea'));assert.equal(roomPlotsFor('windfield').length,0);
  assert.equal(innCheckpoint('bridge-inn').zone,'bridge-village');
  for(const p of roomPlotsFor('bridge-village')){const door=roomExteriorPoint('bridge-village',p.id);assert.ok(model.bridgeVillageWalkable(door.x,door.z,.16),p.id);}
  assert.ok(!WIND_STOPS.some(s=>s.id==='ridge-teahouse'));

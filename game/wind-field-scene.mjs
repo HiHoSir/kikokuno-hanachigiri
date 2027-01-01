@@ -1,10 +1,5 @@
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
-import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
-import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
-import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
-import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {INNER_ISLET,FUUJIN_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs?v=fuujin1';
+import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE,hermitBankDistance} from './inner-detours.mjs?v=fuujin1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
 import {frontagePlantClearance} from './frontage-geometry.mjs?v=fuujin1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
@@ -70,27 +65,26 @@ function mountTideKnotIslet(root){
  return shrine;
 }
 
-function mountFuujinHermitage(scene,props,soft,ox,oz){
- const i=FUUJIN_ISLET,b=i.hut,n=i.hermit,g=meshData(),floor=(x,z)=>windGroundFloor({x,z}),base=floor(b.x,b.z);
+function mountFuujinHermitage(_scene,props,soft){
+ const b=FUUJIN_HERMITAGE.hut,g=meshData(),floor=(x,z)=>windGroundFloor({x,z}),base=floor(b.x,b.z);
  let low=base,high=base;for(const x of [-1,1])for(const z of [-1,1]){const y=floor(b.x+x*b.w*.5,b.z+z*b.d*.5);low=Math.min(low,y);high=Math.max(high,y);}
  const y=Math.max(base,high-.12)+.055;box(g,b.x,low-.08,b.z,b.w+.06,y-low+.08,b.d+.06,0x918771);
  lakeCarpentry(g,{...b,y,id:'fisher',detailed:true,exterior:true});
+ // A genuine two-tread stone step bridges the ~.37m natural foundation
+ // rise, starting inside the existing doorway contact line.
+ const {x:entry,front}=FUUJIN_HERMITAGE.door;
+ const foot=floor(entry,front+.43)-.035,rise=y-foot;
+ box(g,entry,foot,front+.22,.94,rise*.46,.42,0x87877b);
+ box(g,entry,foot,front+.10,.94,rise*.83,.20,0x949084);
  const building=mesh(g);building.name='fuujin-hermitage-carpentry';props.add(building);
- const root=new T.Group();root.name='fuujin-hermit-resident';props.add(root);let actor=null,requested=false;
  const fade=createForegroundClearance([building],{soft});
- const positions=new Map([[n.id,{...n,x:n.x+ox,z:n.z+oz}]]);
- const load=()=>{requested=true;void loadLakeResidentModel(n,true).then(({geometry,texture})=>{
-  const geo=geometry.clone();const a=fitWardrobe(celActor(geo,3,soft,null,texture),geo,n.id);const f=floor(n.x,n.z);a.name=n.id;a.position.set(n.x,f,n.z);a.rotation.y=n.yaw;
-  const shadow=makeContactShadow(.21,.13,soft);placeContactShadow(shadow,n.x,n.z,f,floor);root.add(a,shadow);actor=a;
-  registerNpcFacing(scene,n.id,a,n.yaw,{position:()=>positions.get(n.id),enabled:()=>root.visible&&a.visible});
- }).catch(e=>console.warn('Hermit model',e));};
- return {positions,ready:()=>Boolean(actor),update(t,hero,cam,height){if(!hero)return;const d=Math.hypot(hero.x-n.x-ox,hero.z-n.z-oz);root.visible=d<24;if(d<25&&!requested&&typeof document!=='undefined')load();fade(t,cam,[hero],height);}};
+ return {ready:()=>true,update(t,hero,cam,height){if(hero)fade(t,cam,[hero],height);}};
 }
 
 function windSurface(t,x,z,dx,dz,base){
- if(t.region==='preserved')return base;
+ if(t.region==='preserved'&&hermitBankDistance(x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z)>2.5)return base;
  if(t.region==='inner-islet'&&t.kind==='land'){const green=Math.max(0,Math.min(.58,(t.shore-1.65)*.48));return {...base,color:C(0xd0b78d).lerp(C(0x82965b),green*(.72+.28*Math.sin(x*1.9+z*2.1))),soil:1,cover:0,rock:0};}
- if(t.kind!=='land'||!['corridor','wind','forest'].includes(t.region))return {...base,rock:0};
+ if(t.kind!=='land'||!['corridor','wind','forest','preserved'].includes(t.region))return {...base,rock:0};
  const foliage=Math.min(.97,t.forest*1.18),moisture=Math.max(0,Math.min(1,(4.2-t.shore)/4.2))*.40;
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:t.road,shore:t.shore,forest:foliage,soil:base.soil,moisture,protectedLand:0,color:base.color});
  return {color:finish.color,soil:finish.soil,cover:finish.forest,rock:finish.rock};
@@ -303,7 +297,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
 import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=fuujin1';
-import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=earthCompact1';
+import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=boatCameraClear1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
  const edge=WORLD_EAST_LIMIT;
@@ -373,7 +367,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   if(x<edge)return old.blocks(ox,oz,x,z,r,policy);
   return !continuousWalkable(x,z,r,true,true,true)||old.blocks(ox,oz,x,z,r,policy);
  }
- return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:new Map([...stops.positions,...hermitage.positions]),hermitReady:hermitage.ready,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);coveLid.rotation.x=ids?.includes('forest-tide-cove-chest')?-1.15:0;},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
+ return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:new Map(stops.positions),hermitReady:hermitage.ready,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);coveLid.rotation.x=ids?.includes('forest-tide-cove-chest')?-1.15:0;},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
  }},waterObstacles:{blocks(ox,oz,x,z,r){const a=shift(point(ox,oz)),b=shift(point(x,z));return windWaterObstacles.blocks(a.x,a.z,b.x,b.z,r);}},seaY:SEA,connectedWind:true,setInnerVessel,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
  update(t,opened,cam,hero,...args){

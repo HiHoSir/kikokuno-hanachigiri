@@ -1,4 +1,4 @@
-import {INNER_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs?v=fuujin1';
+import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE} from './inner-detours.mjs?v=fuujin1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
 // Collectibles use stable exploration IDs, not consumable inventory or equipment.
 // Never recycle these identities when adding further reachable beaches.
@@ -18,7 +18,8 @@ export const MOON_SHELLS=Object.freeze(Object.fromEntries([
  ['moon-shell-forest-shore',{zone:'world',x:180,z:-124.5,afterDiscovery:true}],
  ['moon-shell-inner-islet',{zone:'world',x:INNER_ISLET.shell.x-WEST_REGION_OFFSET.x,z:INNER_ISLET.shell.z-WEST_REGION_OFFSET.z,afterDiscovery:true}],
  ['moon-shell-forest-tide-cove',{zone:'world',x:FOREST_TIDE_COVE.shell.x-WEST_REGION_OFFSET.x,z:FOREST_TIDE_COVE.shell.z-WEST_REGION_OFFSET.z,afterDiscovery:true}],
- ['moon-shell-forest-inlet',{zone:'world',x:177.75,z:-129,afterDiscovery:true}]
+ ['moon-shell-forest-inlet',{zone:'world',x:177.75,z:-129,afterDiscovery:true}],
+ ['moon-shell-hermit-cove',{zone:'world',x:FUUJIN_HERMITAGE.shell.x-WEST_REGION_OFFSET.x,z:FUUJIN_HERMITAGE.shell.z-WEST_REGION_OFFSET.z,afterDiscovery:true}]
 ].map(([id,p])=>[id,Object.freeze({...p,kind:'collectible',item:'moonShell'})])));
 export const MOON_SHELL_GOAL=88;
 export const MOON_SHELL_NAME='月白の貝殻';

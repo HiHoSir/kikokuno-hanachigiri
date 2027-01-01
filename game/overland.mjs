@@ -109,10 +109,27 @@ export function geography(x,z,legacy=false,restored=false){
  return {s,l,road,side,east,hills,foothill,ridge,pass,y:bench,crack,mineRise,tidePool:marine?.tidePool??false,reefFeature:marine?.reefFeature??false};
 }
 export const overlandGrid=soft=>soft?.89:.66, overlandOrigin=[-61,-68];
+// Terrain geometry is deterministic. Cache only the real grid vertices,
+// not rounded arbitrary positions: interpolation stays bit-for-bit equal
+// to the renderer and each story restoration state has its own sampler.
+export function createTerrainVertexCache(sample,limit=8192){
+ const cache=new Map();
+ return (x,z)=>{
+  const key=x+','+z;
+  if(cache.has(key))return cache.get(key);
+  const value=sample(x,z);
+  if(cache.size>=limit)cache.delete(cache.keys().next().value);
+  cache.set(key,value);
+  return value;
+ };
+}
+const originalVertexHeight=createTerrainVertexCache((x,z)=>geography(x,z,false,false).y);
+const restoredVertexHeight=createTerrainVertexCache((x,z)=>geography(x,z,false,true).y);
 export function overlandFloor(x,z,d,restored=false){
  const [ox,oz]=overlandOrigin,a=ox+Math.floor((x-ox)/d)*d,b=oz+Math.floor((z-oz)/d)*d;
- const u=(x-a)/d,v=(z-b)/d,A=geography(a,b,false,restored).y,C=geography(a+d,b+d,false,restored).y;
- return u>=v?A*(1-u)+geography(a+d,b,false,restored).y*(u-v)+C*v:A*(1-v)+geography(a,b+d,false,restored).y*(v-u)+C*u;
+ const height=restored?restoredVertexHeight:originalVertexHeight;
+ const u=(x-a)/d,v=(z-b)/d,A=height(a,b),C=height(a+d,b+d);
+ return u>=v?A*(1-u)+height(a+d,b)*(u-v)+C*v:A*(1-v)+height(a,b+d)*(v-u)+C*u;
 }
 function baseOverlandWalkable(x,z,r=.16,legacy=false,restored=false,beforeRock=false){
  if(x<-25+r||x>(legacy?31:WORLD_EAST_LIMIT)-r||z<-29+r||z>21-r)return false;

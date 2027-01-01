@@ -1,4 +1,4 @@
-import {fuujinLearned,fuujinFlight,grantFuujin,hermitTeaching} from './fuujin.mjs?v=fuujin1';
+import {fuujinLearned,fuujinFlight} from './fuujin.mjs?v=fuujin1';
 import {seaBattleAnchors,seaBattleCamera,seaBattleSite,seaMeleeClock} from './sea-battle-layout.mjs?v=fuujin1';
 import {mountForestStoryVision,forestVisionDuration,forestContractShot} from './forest-story-vision.mjs';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
@@ -14,7 +14,7 @@ import {KYUBI_POSITION,kyubiAvailable,kyubiConversation,BAMBOO_FLASK_ID,BAMBOO_F
 import {settleKyubiRewards} from './kyubi-shell-rewards.mjs?v=fuujin1';
 import {moonShellCount,MOON_SHELL_NAME,TIDE_BELL_ID,TIDE_BELL_NAME,TIDE_BELL_DESCRIPTION,tideBellSignal} from './moon-shells.mjs?v=fuujin1';
 import {mountMoonShellGlints} from './moon-shell-glint.mjs?v=fuujin1';
-import {safeExplorationPose,isExplorationEyeClear} from './exploration-camera-clearance.mjs?v=cameraClear1';
+import {safeExplorationPose,isExplorationEyeClear,safeBoatExplorationPose} from './exploration-camera-clearance.mjs?v=boatCameraClear1';
 import {createNpcPassage,walkWithAssist,playerObstaclePolicy,playerObstacleIndex} from './player-walk.mjs?v=walkAssist1';
 import {launchMode} from './release-mode.mjs?v=actorShadowTrial1';
 import {FOREST_SITES,FOREST_WARAJI,warajiEncounter} from './forest-region.mjs?v=fuujin1';
@@ -123,9 +123,9 @@ import {showLakeInnDetail} from './lake-inn-detail.mjs?v=lakeInteriorFix1';
 import {residentTalk} from './lake-residents.mjs?v=walkAssist1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
 import {HAMLET,STONE,OBSERVE,PIER_LOOK,MIZUCHI_LOOK,MIZUCHI_POOL,streamY,lakeAction,stepLake} from './lakeside.mjs?v=lakeInteriorFix1';
-import {buildOverland} from './overland-scene.mjs?v=fuujin1';
+import {buildOverland} from './overland-scene.mjs?v=boatCameraClear1';
 import {fieldTreeVolumeEnabled} from './field-tree-settings.mjs?v=treeUnity1';
-import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=earthCompact1';
+import {OVERLAND_YAW,OVERLAND_START,LOCAL_START,travelAt,overlandWalkable,lookOverland,overlandBattleBasePose} from './overland.mjs?v=boatCameraClear1';
 import {buildNorthEastField} from './northeast-field-scene.mjs?v=fuujin1';
 import {FIELD_SPAWN,FIELD_RETURN,FIELD_OVERLOOK,stepField,fieldWalkable,fieldInteraction} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {TEA_TIMING,teaDialogueFrame} from './hizuki-tea-motion.mjs?v=oldRoadHint1';
@@ -971,6 +971,10 @@ function applyShopResult(next){
 const npcNarrative=()=>({...windProgress(),handled:[...handled]});
 const lakeRooms=createLakeRooms(game,{
  readNarrative:npcNarrative,
+ grantRoomFuujin:(next,location)=>{
+  if(zone==='world'&&location.zone===zone&&location.instanceId==='fuujin-hermit'&&lakeRooms.active===location.instanceId){handled=next;stage.setHandled?.(handled);}
+ },
+
  onVisitInn:(zone,id)=>{const inn=innIdentity(zone,id);if(inn)lastInn=inn;},
  readParty:()=>activeFieldParty().map(member=>member.id),
  readRunMultiplier:fast=>equipmentRunMultiplier(equipment,fast),
@@ -1497,10 +1501,6 @@ function action(){
    else if(beat.action==='contract'){handled=advanceForestChapter(handled,'contract');stage.setHandled?.(handled);dialogue(FOREST_REWARD_PAGES,null,true);}
   },true);return;}}
  if(zone==='woodwork-village'&&s?.id==='woodwork-forester'){const testimony=forestVillageTestimony(handled);if(testimony){dialogue(testimony.pages,()=>{handled=advanceForestChapter(handled,'woodcutter-testimony');stage.setHandled?.(handled);},true);return;}if(handled.includes(FOREST_CONTRACT_FLAG))dialogue(windRoadDialogue(s.id,npcNarrative()));else if(handled.includes('woodwork-intro'))dialog('木こり',['森へ行くなら気をつけるんじゃよ。']);else dialogue(windRoadDialogue(s.id,npcNarrative()),()=>{handled=[...new Set([...handled,'woodwork-intro'])];},true);return;}
- if(zone==='world'&&s?.id==='fuujin-hermit'){
-  if(!stage.hermitReady?.())return;
-  const learned=fuujinLearned(handled);dialogue(hermitTeaching(handled),()=>{if(!learned){handled=grantFuujin(handled);stage.setHandled?.(handled);}},true);return;
- }
  if(zone==='east-port'&&s?.id==='east-port-sailor'&&(windStoryFlags&WIND_FLAGS.bond)&&!fuujinLearned(handled)){
   dialogue([['船乗り','船で海を渡ると海の妖が現れるんだ。あいつらには刀が届かない。'],['船乗り','そんな妖と戦うのに便利な剣技を授けてくれる仙人様がいるらしいよ。そこへも船に乗っていくんだけどね。'],['船乗り','それまでに遭遇したら、術か白妙様の式神で戦うしかないね。'],['船乗り','仙人様の庵かい？ ここまで来る間、風鳴き峠の北側の浜近くに小さな庵が見えただろう。あそこにお住まいだよ。'],...windRoadDialogue(s.id,npcNarrative())]);return;
  }
@@ -2235,16 +2235,24 @@ function frame(now){
   game.dataset.visualX=display.x.toFixed(2);game.dataset.visualZ=display.z.toFixed(2);
  }
  const explorationFrame=cinema==='off'&&windEntrance?.kind!=='after'&&!windChildrenShot&&!shot&&!skirmish&&!battleLoading&&!showIsland&&!millShot&&!poolShot&&!gateShot&&(!boatFrame||boatFrame.inner)&&!earthEmergence&&!earthCutaway&&!earthSceneFade&&!(earthAwake&&talk&&!earthResolved&&zone==='clay')&&teaPose===null;
- // Shared exploration fallback only, never the authored story/battle/boat shot.
+ // Shared exploration fallback only; do not touch authored story, battle or lake-voyage cuts.
  const cameraSafety=explorationFrame&&!boatFrame&&!storyCameraAnchor&&!hardLook;
+ const boatCameraSafety=explorationFrame&&boatFrame?.inner&&!storyCameraAnchor&&!hardLook;
  cam.userData.explorationForeground=explorationFrame&&!boatFrame&&!storyCameraAnchor;
  const cameraAnchor={x:display.x,y:floor+.78,z:display.z};
  if(cameraSafety)pose=safeExplorationPose(pose,cameraAnchor,stage.height,stage.cameraVolumes,cam.fov);
+ const boatCameraSubjects=boatCameraSafety?[{x:display.x,y:floor+.12,z:display.z},...(boatFrame.passenger?[{x:boatFrame.passenger.x,y:boatFrame.passenger.y+.12,z:boatFrame.passenger.z}]:[])]:[];
+ if(boatCameraSafety)pose=safeBoatExplorationPose(pose,cameraAnchor,boatCameraSubjects,stage.height);
  targetEye.fromArray(pose.eye);targetLook.fromArray(pose.focus);
  const ease=first||hardLook?1:1-Math.pow(.0005,dt);eye.lerp(targetEye,ease);look.lerp(targetLook,ease);
  if(cameraSafety){
   const actual={eye:eye.toArray(),focus:look.toArray()};
   const safe=safeExplorationPose(actual,cameraAnchor,stage.height,stage.cameraVolumes,cam.fov);
+  if(safe!==actual){eye.fromArray(safe.eye);look.fromArray(safe.focus);}
+ }
+ if(boatCameraSafety&&ease<1&&eye.distanceToSquared(targetEye)>1e-12){
+  const actual={eye:eye.toArray(),focus:look.toArray(),fov:cam.fov};
+  const safe=safeBoatExplorationPose(actual,cameraAnchor,boatCameraSubjects,stage.height,true);
   if(safe!==actual){eye.fromArray(safe.eye);look.fromArray(safe.focus);}
  }
  cam.position.copy(eye);cam.lookAt(look);first=false;
@@ -2256,6 +2264,7 @@ function frame(now){
   cam.updateMatrixWorld();
   game.dataset.portraitLens=lensShift.toFixed(3);
   if(cameraSafety)game.dataset.cameraClearance=JSON.stringify({clear:isExplorationEyeClear(eye.toArray(),cameraAnchor,stage.height,stage.cameraVolumes),eye:eye.toArray(),focus:look.toArray()});else delete game.dataset.cameraClearance;
+  if(boatCameraSafety)game.dataset.boatCameraClearance=JSON.stringify({clear:boatCameraSubjects.every(p=>isExplorationEyeClear(eye.toArray(),p,stage.height)),eye:eye.toArray(),focus:look.toArray()});else delete game.dataset.boatCameraClearance;
   if((roadsideFrame||zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village'||forestLocalZone(zone))&&explorationFrame){game.dataset.roadCameraWeight=(roadsideFrame?.weight??1).toFixed(3);game.dataset.fieldCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
   if(skirmish){game.dataset.battleCamera=JSON.stringify({eye:cam.position.toArray(),focus:look.toArray(),fov:cam.fov,aspect:cam.aspect});}
   const ndc=walkAnchor.set(display.x,floor+.7,display.z).project(cam);
@@ -2329,7 +2338,7 @@ function frame(now){
  islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>markerNear(hero,p.at,MARK_REACH.island)).map(p=>p.id):[],s?.markerId??s?.id);
  if(frameProbe){game.dataset.markers=flagIds.join(',');game.dataset.worldMarkers=worldFlags.root.children.filter(n=>worldFlags.root.visible&&n.visible).map(n=>n.name).join(',');game.dataset.windMarkers=windFlags.root.children.filter(n=>windFlags.root.visible&&n.visible).map(n=>n.name).join(',');}
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
- if(frameProbe){game.dataset.fuujinLearned=String(fuujinLearned(handled));game.dataset.hermitReady=String(Boolean(stage.hermitReady?.()));game.dataset.warajiRumor=String(handled.includes(FOREST_WARAJI.rumor));game.dataset.windSwayTime=(stage.windTime?.value??0).toFixed(2);game.dataset.windAir=JSON.stringify(stage.windAirSnapshot?.()??{dust:0,leaves:0});game.dataset.windSafe=String(zone==='world'&&inWindRegion(hero)?windEncounterSafe(toWindAtlas(hero)):zone==='windfield'?windEncounterSafe(hero):(zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village'));game.dataset.roadResidents=String(stage.windRoadReady?.()??0);game.dataset.roadWallet=String(money);game.dataset.roadHp=String(combatVitals.hp);game.dataset.roadMp=String(combatVitals.mp);game.dataset.roadDumpling=String(countItem(combatVitals,'bag','dumpling'));game.dataset.roadChest=String(handled.includes('wind-cape-chest'));game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
+ if(frameProbe){game.dataset.fuujinLearned=String(fuujinLearned(handled));game.dataset.hermitReady=String(lakeRooms.active==='fuujin-hermit');game.dataset.warajiRumor=String(handled.includes(FOREST_WARAJI.rumor));game.dataset.windSwayTime=(stage.windTime?.value??0).toFixed(2);game.dataset.windAir=JSON.stringify(stage.windAirSnapshot?.()??{dust:0,leaves:0});game.dataset.windSafe=String(zone==='world'&&inWindRegion(hero)?windEncounterSafe(toWindAtlas(hero)):zone==='windfield'?windEncounterSafe(hero):(zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village'));game.dataset.roadResidents=String(stage.windRoadReady?.()??0);game.dataset.roadWallet=String(money);game.dataset.roadHp=String(combatVitals.hp);game.dataset.roadMp=String(combatVitals.mp);game.dataset.roadDumpling=String(countItem(combatVitals,'bag','dumpling'));game.dataset.roadChest=String(handled.includes('wind-cape-chest'));game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=viewYaw.toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  const paceWind=(zone==='windfield'||zone==='world'&&inWindRegion(hero))&&!skirmish;if(!paceWind)windPacer.reset();

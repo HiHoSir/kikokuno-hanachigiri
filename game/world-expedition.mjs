@@ -8,7 +8,7 @@ import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
 import {loadHizuki3D} from './hizuki-3d.mjs?v=fuujin1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
-import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=earthCompact1';
+import {lookOverland,OVERLAND_YAW} from './overland.mjs?v=boatCameraClear1';
 import {applyWalkingLens,portraitCenterShift} from './walking-camera.mjs?v=fuujin1';
 import {relativeMotion} from './view.mjs?v=walkAssist1';
 import {readStick,movementIntent,NEUTRAL_STICK} from './stick-input.mjs';
