@@ -1,13 +1,13 @@
 import {fuujinLearned,fuujinFlight} from './fuujin.mjs?v=fuujin1';
 import {seaBattleAnchors,seaBattleCamera,seaBattleSite,seaMeleeClock} from './sea-battle-layout.mjs?v=coastShoulder1';
 import {mountForestStoryVision,forestVisionDuration,forestContractShot} from './forest-story-vision.mjs';
-import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
+import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs?v=hermitCoastEncounter1';
 import {ailmentLabels} from './battle-ailments.mjs';
 import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=coastShoulder1';
 import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=coastShoulder1';
 import {buildForestLocal} from './forest-dungeon-scene.mjs?v=coastShoulder1';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=coastShoulder1';
-import {forestLocalStory,forestVillageTestimony,forestEncounterSafe,forestEncounterSite,forestConfrontation,advanceForestChapter,FOREST_AFTER_VICTORY_PAGES,FOREST_REWARD_PAGES,FOREST_ANGER_FLAG,FOREST_WOODCUTTER_MARKER} from './forest-dungeon-story.mjs?v=coastShoulder1';
+import {forestLocalStory,forestVillageTestimony,forestEncounterSafe,forestEncounterSite,forestConfrontation,advanceForestChapter,FOREST_AFTER_VICTORY_PAGES,FOREST_REWARD_PAGES,FOREST_ANGER_FLAG,FOREST_WOODCUTTER_MARKER} from './forest-dungeon-story.mjs?v=hermitCoastEncounter1';
 import {buildWoodworkVillage} from './woodwork-village-scene.mjs?v=coastShoulder1';
 import {WOODWORK_VILLAGE,walkWoodworkVillage} from './woodwork-village-layout.mjs?v=coastShoulder1';
 import {KYUBI_POSITION,kyubiAvailable,kyubiConversation,BAMBOO_FLASK_ID,BAMBOO_FLASK_NAME,BAMBOO_FLASK_HEAL} from './kyubi-shell-event.mjs?v=coastShoulder1';
@@ -40,7 +40,7 @@ import {createActorDirectionalShadow,actorShadowVertexGLSL,actorShadowVertexAssi
 import {createPerformanceHUD} from './performance-hud.mjs?v=actorShadowTrial1';
 import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=coastShoulder1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=coastShoulder1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=coastShoulder1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=hermitCoastEncounter1';
 import {WIND_INSPECT_PAGES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=fuujin1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
@@ -55,17 +55,17 @@ import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=coastShou
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=seaBattle1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=enemyRegions1';
 import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=coastShoulder1';
-import {debugBattleArena} from './debug-arena.mjs?v=coastShoulder1';
+import {debugBattleArena} from './debug-arena.mjs?v=hermitCoastEncounter1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=fuujin1';
 import {markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
-import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=enemyRegions1';
+import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=coastShoulder1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=hermitCoastEncounter1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
 import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=coastShoulder1';
 import {walkingTransition} from './map-transitions.mjs?v=coastShoulder1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=woodworkVillage1';
-import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=fuujin1';
+import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=hermitCoastEncounter1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=earthCompact1';
 import {loadClayTextures} from './clay-scenery.mjs?v=coastShoulder1';
 import {buildEarthScene} from './earth-scene.mjs?v=coastShoulder1';
@@ -105,14 +105,14 @@ import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemySc
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleCameraOriginal1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=fuujin1';
 import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=coastShoulder1';
-import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite} from './overland-encounters.mjs?v=earthCompact1';
-import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=enemyRegions1';
+import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite,worldUsesWindEncounters} from './overland-encounters.mjs?v=hermitCoastEncounter1';
+import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=hermitCoastEncounter1';
 import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=seaBattle1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
 import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches,bambooFlaskRecovery} from './party-exploration-menu.mjs?v=coastShoulder1';
 import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=coastShoulder1';
-import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=coastShoulder1';
+import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=hermitCoastEncounter1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=fuujin1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=earthCompact1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=coastShoulder1';
@@ -617,7 +617,7 @@ function beginLoadedCombat(event,[sprite,second]){
  for(let n=1;!boss&&!stoneBoss&&!windBoss&&!Number.isFinite(waterY)&&n<=15;n++){
   const dist=n*.04,x=fx+face[0]*dist,z=fz+face[1]*dist;
   const floor=battleFloor(x,z);
-  if(zone==='world'&&(inWindRegion({x,z})?windEncounterSafe(toWindAtlas({x,z})):isOverlandEncounterSafe({x,z},earthResolved)))break;
+  if(zone==='world'&&(worldUsesWindEncounters({x,z},Boolean(windStoryFlags&WIND_FLAGS.bond))?windEncounterSafe(toWindAtlas({x,z})):isOverlandEncounterSafe({x,z},earthResolved,Boolean(windStoryFlags&WIND_FLAGS.bond))))break;
   if(zone==='windfield'&&windEncounterSafe({x,z}))break;
   const walkable=zone==='windfield'?windWalkable:zone==='world'?(X,Z,r)=>continuousWalkable(X,Z,r,lakeCrossed,earthResolved,Boolean(windStoryFlags&WIND_FLAGS.bond)):zone==='field'?fieldWalkable:zone==='clay'?(X,Z,r)=>earthWalkable('clay',X,Z,r):forestLocalZone(zone)?(X,Z,r)=>forestLocalWalkable(zone,X,Z,r):null;
   if(!Number.isFinite(floor)||Math.abs(floor-y)>.27||stage.obstacles.blocks(fx,fz,x,z,.14))break;
@@ -1864,7 +1864,8 @@ function frame(now){
        }
       }
      }else if(zone==='world'){
-      if(inWindRegion(hero)){
+      const coastal=Boolean(windStoryFlags&WIND_FLAGS.bond);
+      if(worldUsesWindEncounters(hero,coastal)){
        const p=toWindAtlas(hero),shift=(x,z)=>toContinuousWorld({x,z});
        const translateIndex=index=>({blocks(ox,oz,x,z,r){const a=shift(ox,oz),b=shift(x,z);return index.blocks(a.x,a.z,b.x,b.z,r);}});
        const translated={height:(x,z)=>{const q=shift(x,z);return stage.height(q.x,q.z);},obstacles:translateIndex(stage.obstacles),spawnObstacles:translateIndex(stage.spawnObstacles),waterObstacles:stage.waterObstacles&&translateIndex(stage.waterObstacles),seaY:stage.seaY};
@@ -1875,8 +1876,8 @@ function frame(now){
         const event=rare||windEncounterSite(p,[mx,mz],options);
         if(event){windPace.reset();startCombat({...event,...toContinuousWorld(event),zone:'world',enemies:event.enemies?.map(e=>({...e,...toContinuousWorld(e)}))});}else windPace.defer();
        }
-      }else if(!(lakeCrossed&&nearby(FAR_WORLD,3.2))&&!isOverlandEncounterSafe(hero,earthResolved)&&overlandPace.step(ordinaryMetres)){
-       const event=overlandEncounterSite(hero,[mx,mz],stage);
+      }else if(!(lakeCrossed&&nearby(FAR_WORLD,3.2))&&!isOverlandEncounterSafe(hero,earthResolved,coastal)&&overlandPace.step(ordinaryMetres)){
+       const event=overlandEncounterSite(hero,[mx,mz],{...stage,coastal});
        if(event){overlandPace.reset();startCombat(event);}
        else overlandPace.defer();
       }
@@ -2345,7 +2346,7 @@ function frame(now){
  islandFlags.update(zone==='island'&&visible?Object.values(ISLAND_LANDMARKS).filter(p=>markerNear(hero,p.at,MARK_REACH.island)).map(p=>p.id):[],s?.markerId??s?.id);
  if(frameProbe){game.dataset.markers=flagIds.join(',');game.dataset.worldMarkers=worldFlags.root.children.filter(n=>worldFlags.root.visible&&n.visible).map(n=>n.name).join(',');game.dataset.windMarkers=windFlags.root.children.filter(n=>windFlags.root.visible&&n.visible).map(n=>n.name).join(',');}
  $('nearby-call').hidden=!(openingStory&&cinema==='off'&&!talk&&gateStory==='unmet'&&s?.id==='farmer');
- if(frameProbe){game.dataset.fuujinLearned=String(fuujinLearned(handled));game.dataset.hermitReady=String(lakeRooms.active==='fuujin-hermit');game.dataset.warajiRumor=String(handled.includes(FOREST_WARAJI.rumor));game.dataset.windSwayTime=(stage.windTime?.value??0).toFixed(2);game.dataset.windAir=JSON.stringify(stage.windAirSnapshot?.()??{dust:0,leaves:0});game.dataset.windSafe=String(zone==='world'&&inWindRegion(hero)?windEncounterSafe(toWindAtlas(hero)):zone==='windfield'?windEncounterSafe(hero):(zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village'));game.dataset.roadResidents=String(stage.windRoadReady?.()??0);game.dataset.roadWallet=String(money);game.dataset.roadHp=String(combatVitals.hp);game.dataset.roadMp=String(combatVitals.mp);game.dataset.roadDumpling=String(countItem(combatVitals,'bag','dumpling'));game.dataset.roadChest=String(handled.includes('wind-cape-chest'));game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
+ if(frameProbe){game.dataset.fuujinLearned=String(fuujinLearned(handled));game.dataset.hermitReady=String(lakeRooms.active==='fuujin-hermit');game.dataset.warajiRumor=String(handled.includes(FOREST_WARAJI.rumor));game.dataset.windSwayTime=(stage.windTime?.value??0).toFixed(2);game.dataset.windAir=JSON.stringify(stage.windAirSnapshot?.()??{dust:0,leaves:0});game.dataset.windSafe=String(zone==='world'?(worldUsesWindEncounters(hero,Boolean(windStoryFlags&WIND_FLAGS.bond))?windEncounterSafe(toWindAtlas(hero)):isOverlandEncounterSafe(hero,earthResolved,Boolean(windStoryFlags&WIND_FLAGS.bond))):zone==='windfield'?windEncounterSafe(hero):(zone==='bridge-village'||zone==='east-port'||zone==='woodwork-village'));game.dataset.roadResidents=String(stage.windRoadReady?.()??0);game.dataset.roadWallet=String(money);game.dataset.roadHp=String(combatVitals.hp);game.dataset.roadMp=String(combatVitals.mp);game.dataset.roadDumpling=String(countItem(combatVitals,'bag','dumpling'));game.dataset.roadChest=String(handled.includes('wind-cape-chest'));game.dataset.footY=ground.toFixed(3);game.dataset.heroX=hero.x.toFixed(3);game.dataset.heroZ=hero.z.toFixed(3);}
  if(s?.id==='host')arrived=true;
  game.dataset.yaw=viewYaw.toFixed(3);game.dataset.x=hero.x.toFixed(2);game.dataset.z=hero.z.toFixed(2);game.dataset.at=s?.id??'';game.dataset.arrived=arrived?'true':'false';
  const paceWind=(zone==='windfield'||zone==='world'&&inWindRegion(hero))&&!skirmish;if(!paceWind)windPacer.reset();

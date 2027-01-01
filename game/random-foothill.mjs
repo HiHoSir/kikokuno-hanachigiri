@@ -1,5 +1,5 @@
 import {FIELD_BOUNDS,SHORE_LEVEL,fieldBrook,fieldTerrain,fieldWalkable,stepField} from './northeast-field.mjs?v=lakeInteriorFix1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=enemyRegions1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
 
 export function createFoothillPace(random=Math.random,min=7,max=13){
  let left=0;
@@ -36,7 +36,7 @@ export function foothillEncounterSite(hero,heading,{obstacles,spawnObstacles,enc
    if(onlyRare&&!rare)continue;
    const aquatic=waterEnemyCandidate('field','field',hero,p,rare,{height,obstacles,spawnObstacles,safe,random,waterAt:(X,Z)=>{
     if(X<FIELD_BOUNDS.w||X>FIELD_BOUNDS.e||Z<FIELD_BOUNDS.n||Z>FIELD_BOUNDS.s)return null;
-    const t=fieldTerrain(X,Z);return t.brook.wet&&!t.brook.shallow?t.brook.y:t.type==='sea'?SHORE_LEVEL:null;
+    const t=fieldTerrain(X,Z);return t.type==='sea'?{kind:'sea',y:SHORE_LEVEL}:t.brook.wet&&!t.brook.shallow?{kind:'fresh',y:t.brook.y}:null;
    }});
    if(aquatic)return aquatic;
    const habitat=foothillHabitat(p);
@@ -46,7 +46,7 @@ export function foothillEncounterSite(hero,heading,{obstacles,spawnObstacles,enc
    const dest={...hero};
    const travelled=stepField(dest,dx,dz,gap,obstacles);
    if(travelled<gap-.02||Math.hypot(dest.x-x,dest.z-z)>.02)continue;
-   const kind=habitat==='water-edge'?'water':forwardWood(hero,p,heading,encounterTrees)?'wood':'grass';
+   const kind=habitat==='water-edge'?(fieldTerrain(x,z).type==='shore'?'coast':'water'):forwardWood(hero,p,heading,encounterTrees)?'wood':'grass';
    const enemy=rare?.enemy??chooseHabitatEnemy('field',kind,random);
    if(!clearEncounterFootprint(p,{height,walkable:fieldWalkable,obstacles,spawnObstacles,radius:encounterRadius(enemy),safe}))continue;
    return rare?rareEvent(rare,p):{id:'foothill-random-'+enemy,enemy,zone:'field',x,z,repeatable:true};

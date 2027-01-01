@@ -1,5 +1,5 @@
-import {FOREST_ENEMY_DEFS,FOREST_HABITAT_POOLS} from './forest-enemies.mjs';
-import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_CORRIDOR_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=enemyRegions1';
+import {FOREST_ENEMY_DEFS,FOREST_HABITAT_POOLS} from './forest-enemies.mjs?v=hermitCoastEncounter1';
+import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_CORRIDOR_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=hermitCoastEncounter1';
 import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyRegions1';
 // Ordinary and rare foes use the real spawn position in front of accepted movement.
 // Rare sites describe natural encounter regions, not a precise hero position or compass heading.
@@ -7,9 +7,9 @@ const pools={
  forest:FOREST_HABITAT_POOLS,
  wind:WIND_HABITAT_POOLS,
  corridor:WIND_CORRIDOR_HABITAT_POOLS,
- field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',45],['frog',15],['kawahime',40]],cliff:[['mouse',70],['kodama',30]]},
- world:{grass:[['susuki',50],['tanuki',35],['mouse',15]],wood:[['kodama',45],['tanuki',40],['susuki',15]],water:[['crab',55],['kawahime',45]],cliff:[['nurikabe',70],['tanuki',30]]},
- east:{grass:[['tanuki',40],['moguri',50],['susuki',10]],wood:[['tanuki',45],['kodama',20],['moguri',35]],water:[['kawahime',70],['crab',30]],cliff:[['nurikabe',60],['moguri',40]]},
+ field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',45],['frog',15],['kawahime',40]],coast:[['crab',75],['mouse',25]],cliff:[['mouse',70],['kodama',30]]},
+ world:{grass:[['susuki',50],['tanuki',35],['mouse',15]],wood:[['kodama',45],['tanuki',40],['susuki',15]],water:[['crab',55],['kawahime',45]],coast:[['crab',65],['tanuki',35]],cliff:[['nurikabe',70],['tanuki',30]]},
+ east:{grass:[['tanuki',40],['moguri',50],['susuki',10]],wood:[['tanuki',45],['kodama',20],['moguri',35]],water:[['kawahime',70],['crab',30]],coast:[['crab',55],['tanuki',25],['moguri',20]],cliff:[['nurikabe',60],['moguri',40]]},
  clay:{clay:[['moguri',75],['nurikabe',25]],water:[['redCrab',45],['kawahime',55]],cliff:[['nurikabe',65],['moguri',35]]}
 };
 // Conservative swept horizontal radius (half sprite width + motion margin).
@@ -76,14 +76,19 @@ export const rareEvent=(r,p)=>({id:r.id,enemy:r.enemy,zone:r.zone,x:p.x,z:p.z,re
 // Water is a valid enemy surface, not an extension of the player's walk mesh.
 // Only aquatic or flying spirits/animals qualify. Terrain, props and safe areas
 // remain real obstacles; a narrow brook may have dry banks under the model edge.
-const WATER_ENEMIES=new Set(['frog','crab','redCrab','kawahime','mirrorSpirit','kite','bell','sawaHime']);
+// Salt water and fresh water are different habitats, even when both are
+// visually close to the player. Land on the beach uses the same coast pool.
+const SURFACE_ENEMIES={
+ fresh:new Set(['frog','crab','redCrab','kawahime','mirrorSpirit','sawaHime']),
+ sea:new Set(['crab','kite','bell'])
+};
 export function waterEnemyCandidate(region,zone,hero,p,rare,{height,waterAt,obstacles,spawnObstacles,safe=()=>false,random=Math.random}){
- const waterY=waterAt(p.x,p.z);
- if(!Number.isFinite(waterY)||safe(p)||height(p.x,p.z)>waterY+.08||Math.abs(height(hero.x,hero.z)-waterY)>1.25)return null;
- const entries=(pools[region]?.water??[]).filter(([id])=>WATER_ENEMIES.has(id));
+ const surface=waterAt(p.x,p.z),waterY=surface?.y,allowed=SURFACE_ENEMIES[surface?.kind];
+ if(!allowed||!Number.isFinite(waterY)||safe(p)||height(p.x,p.z)>waterY+.08||Math.abs(height(hero.x,hero.z)-waterY)>1.25)return null;
+ const entries=(pools[region]?.[surface.kind==='sea'?'coast':'water']??[]).filter(([id])=>allowed.has(id));
  let enemy=rare?.enemy;
  if(!enemy){if(!entries.length)return null;let n=Math.max(0,Math.min(.999999,random()))*entries.reduce((sum,e)=>sum+e[1],0);for(const [id,w] of entries){enemy=id;if(n<w)break;n-=w;}}
- if(!WATER_ENEMIES.has(enemy))return null;
+ if(!allowed.has(enemy))return null;
  const radius=encounterRadius(enemy);
  if(obstacles?.blocks(hero.x,hero.z,p.x,p.z,.10)||obstacles?.blocks(p.x,p.z,p.x,p.z,radius)||spawnObstacles?.blocks(p.x,p.z,p.x,p.z,radius))return null;
  for(const k of [.25,.5,.75]){const x=hero.x+(p.x-hero.x)*k,z=hero.z+(p.z-hero.z)*k;if(safe({x,z})||height(x,z)>Math.max(height(hero.x,hero.z),waterY)+.35)return null;}

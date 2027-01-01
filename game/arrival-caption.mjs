@@ -1,5 +1,6 @@
 import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=tsukumo1';
 import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=coastShoulder1';
+import {FUUJIN_HERMITAGE} from './inner-detours.mjs?v=hermitCoastEncounter1';
 import {setRubyText} from './furigana.mjs?v=fuujin1';
 
 export const ARRIVAL_CAPTION_MS=2350;
@@ -9,7 +10,16 @@ const areaNames={
  earth:'土鈴の里',clay:'粘土の洞窟',earthland:'山の向こうの大地',windfield:'風鳴き橋への道','bridge-village':'橋守の村','east-port':'橋守の村・東側','woodwork-village':'木工の集落','forest-dungeon':'雫森の奥','forest-sanctum':'御神木の神域'
 };
 export function areaCaptionName(zone,point={}){
- if(zone==='world'&&inWindRegion(point))return areaCaptionName('windfield',toWindAtlas(point));
+ if(zone==='world'&&Number.isFinite(point.x)&&Number.isFinite(point.z)){
+  const atlas=toWindAtlas(point),east=inWindRegion(point);
+  // The named northern headland ends at its existing rocky shoulder.
+  const {x0,x1,z0,z1}=FUUJIN_HERMITAGE.regionBounds,near=atlas.x>=x0&&atlas.x<=x1&&atlas.z>=z0&&atlas.z<z1;
+  if(!near&&!east)return areaNames.world;
+  if(east&&windBridgeAt(atlas))return '風鳴き橋';
+  const t=windTerrain(atlas.x,atlas.z);
+  if(t.region==='preserved'&&t.kind==='land')return near?FUUJIN_HERMITAGE.regionName:areaNames.world;
+  if(east)return areaCaptionName('windfield',atlas);
+ }
  if(zone==='windfield'&&Number.isFinite(point.x)&&Number.isFinite(point.z)){if(windBridgeAt(point))return '風鳴き橋';const t=windTerrain(point.x,point.z);if(t.region==='inner-islet')return '潮継ぎの小島';if(t.region==='wind')return '空鏡島';if(t.outlineIsland==='forest')return '雫森の島';}
  if(zone==='lake'){
   if(point.x>17)return '湖の対岸';
