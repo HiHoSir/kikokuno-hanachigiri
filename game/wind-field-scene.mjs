@@ -1,7 +1,7 @@
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
-import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE,hermitBankDistance} from './inner-detours.mjs?v=fuujin1';
+import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE,hermitBankDistance} from './inner-detours.mjs?v=coastShoulder1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=fuujin1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=coastShoulder1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
@@ -9,19 +9,19 @@ import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClear
 import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settlementArea1';
 import {localSettlementTerrain} from './field-settlement.mjs?v=earthCompact1';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=regionalRock1';
-import {forestLandmarkBlocks} from './forest-region.mjs?v=fuujin1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=fuujin1';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=coastShoulder1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=coastShoulder1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=coastalBoat1';
 import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=woodworkVillage1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=woodworkVillage1';
 import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=earthCompact1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=fuujin1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=fuujin1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=coastShoulder1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=coastShoulder1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=fuujin1';
-import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=fuujin1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=coastShoulder1';
+import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=coastShoulder1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
 import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=fuujin1';
@@ -30,7 +30,7 @@ import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=forestFloor1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=fuujin1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=coastShoulder1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -296,7 +296,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=fuujin1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=coastShoulder1';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=boatCameraClear1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;

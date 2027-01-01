@@ -2,7 +2,7 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
-import {mountGateRope} from './tenyo-sacred.mjs?v=fuujin1';
+import {mountGateRope} from './tenyo-sacred.mjs?v=coastShoulder1';
 import {createRegionalWater,updateRegionalWater} from './sawane-water-surface.mjs?v=fuujin1';
 import {clayTerrain,clayLight,CLAY_TORCHES,CLAY_SPRING,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 const textures={};

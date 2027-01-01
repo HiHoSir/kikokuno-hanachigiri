@@ -1,4 +1,4 @@
-import {FOREST_TIDE_COVE} from './inner-detours.mjs?v=fuujin1';
+import {FOREST_TIDE_COVE} from './inner-detours.mjs?v=coastShoulder1';
 import {FOREST_ACCESS,forestAccessNear,sacredFieldScale} from './forest-local-field-site.mjs?v=forestDungeon1';
 // Shizukumori — approved geography and route sheet, atlas metres only.
 // Keep the original coast. Interior relief, road grades, stream and footbridge

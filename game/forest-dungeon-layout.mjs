@@ -2,7 +2,7 @@ import {FOREST_ACCESS} from './forest-local-field-site.mjs?v=forestDungeon1';
 // Local metres derived from the 07:21 approved expanded forest structure.
 // The renderer, walk planes and directed gate transitions consume this data.
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
-import {FOREST_SACRED} from './forest-region.mjs?v=fuujin1';
+import {FOREST_SACRED} from './forest-region.mjs?v=coastShoulder1';
 const pt=(x,z)=>Object.freeze({x,z}),F=Object.freeze;
 const q=(x,z)=>pt((x-490)/18,(z-772)/18),path=rows=>F(rows.map(p=>q(...p)));
 const paths=F([

@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {MOON_SHELLS,shellDiscoverable} from './moon-shells.mjs?v=fuujin1';
+import {MOON_SHELLS,shellDiscoverable} from './moon-shells.mjs?v=coastShoulder1';
 const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>{const t=clamp(x);return t*t*(3-2*t);};
 // One discreet, soft point of light. No arrow or floating UI label.
 export function shellGlintState(t,d,claimed=false,reduce=false){

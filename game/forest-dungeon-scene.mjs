@@ -1,5 +1,5 @@
 import {loadResidentWalk,walkDeformer} from './lake-resident-walk.mjs?v=lakeDoorSpace1';
-import {forestLocalWaterClear} from './forest-dungeon-layout.mjs?v=fuujin1';
+import {forestLocalWaterClear} from './forest-dungeon-layout.mjs?v=coastShoulder1';
 import {contactShadeIndex,buildingContact,rockContact,makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {riparianScatter,riparianPebbles,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 // Three.js local forest, exact authored path / collision geometry in forest-dungeon-layout.
@@ -22,9 +22,9 @@ import {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import {addUnderstory} from './nature-craft.mjs?v=rockPaint1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
-import {mountSacredHokora} from './forest-landscape-scene.mjs?v=fuujin1';
-import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable,forestPropCoordinates} from './forest-dungeon-layout.mjs?v=fuujin1';
-import {FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,FOREST_BOUNDARY_FLAG,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=fuujin1';
+import {mountSacredHokora} from './forest-landscape-scene.mjs?v=coastShoulder1';
+import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable,forestPropCoordinates} from './forest-dungeon-layout.mjs?v=coastShoulder1';
+import {FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,FOREST_BOUNDARY_FLAG,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=coastShoulder1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';

@@ -1,31 +1,31 @@
-import {validForestProgress} from './forest-dungeon-story.mjs?v=fuujin1';
-import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs?v=fuujin1';
-import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=fuujin1';
-import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=fuujin1';
+import {validForestProgress} from './forest-dungeon-story.mjs?v=coastShoulder1';
+import {forestLocalWalkable,forestLocalZone} from './forest-dungeon-layout.mjs?v=coastShoulder1';
+import {woodworkVillageWalkable} from './woodwork-village-layout.mjs?v=coastShoulder1';
+import {KYUBI_POSITION,kyubiAvailable,validKyubiProgress} from './kyubi-shell-event.mjs?v=coastShoulder1';
 import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} from './field-settlement.mjs?v=earthCompact1';
 import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreInnerSail} from './inner-sea-route.mjs?v=coastalBoat1';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=earthCompact1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=fuujin1';
-import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom,isHermitRoom} from './room-entrances.mjs?v=fuujin1';
-import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=fuujin1';
-import {restorePreservedField} from './preserved-field-save.mjs?v=fuujin1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=coastShoulder1';
+import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom,isHermitRoom} from './room-entrances.mjs?v=coastShoulder1';
+import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=coastShoulder1';
+import {restorePreservedField} from './preserved-field-save.mjs?v=coastShoulder1';
 import {validInventory,countItem,CARRY_LIMIT} from './inventory.mjs?v=gearExplore1';
 import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth-journey.mjs?v=earthCompact1';
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
-import {shrineWalkable} from './tenyo-sanctum.mjs?v=fuujin1';
+import {shrineWalkable} from './tenyo-sanctum.mjs?v=coastShoulder1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=inspectReach1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=fuujin1';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=fuujin1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=coastShoulder1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=coastShoulder1';
 import {MAX_MONEY} from './lake-economy.mjs?v=fuujin1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=fuujin1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=coastShoulder1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=lakeInteriorFix1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=boatCameraClear1';
 import {LAKE_ROOM_PLOTS,PREVIOUS_LAKE_DOORS,walkable as lakesideWalkable} from './lakeside.mjs?v=lakeInteriorFix1';
 
 import {validLakeClues} from './lake-clues.mjs?v=lakeVoyage1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=fuujin1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=coastShoulder1';
 
 export const SUSPEND_KEY='hanachigiri:story:suspend';
 export const RECORD_KEY='hanachigiri:story:record';
@@ -74,7 +74,7 @@ function validate(record,restore=false,garden=false){
   const safe=restoreWindRoadPosition({x,z},zone==='windfield');if(safe)({x,z}=safe);
  }
  if(zone==='world'&&!sailingFoot){
-  if(restore&&!(x>=64.75&&walkable(x,z))){
+  if(restore&&!(walkable(x,z)&&(x>=64.75||seaPermit))){
    const safe=restoreOverlandPosition(x,z,lakeCrossed===true,earthResolved===true);
    if(!safe)return null;
    ({x,z}=safe);

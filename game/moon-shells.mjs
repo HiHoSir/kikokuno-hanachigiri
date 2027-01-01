@@ -1,4 +1,4 @@
-import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE} from './inner-detours.mjs?v=fuujin1';
+import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE} from './inner-detours.mjs?v=coastShoulder1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
 // Collectibles use stable exploration IDs, not consumable inventory or equipment.
 // Never recycle these identities when adding further reachable beaches.

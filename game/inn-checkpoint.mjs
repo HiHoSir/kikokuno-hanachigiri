@@ -1,4 +1,4 @@
-import {roomExteriorPoint} from './room-entrances.mjs?v=fuujin1';
+import {roomExteriorPoint} from './room-entrances.mjs?v=coastShoulder1';
 import {EARTH_HOUSES} from './earth-journey.mjs?v=earthCompact1';
 import {LAKE_PLOTS} from './lakeside.mjs?v=lakeInteriorFix1';
 

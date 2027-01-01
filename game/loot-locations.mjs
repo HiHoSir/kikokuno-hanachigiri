@@ -1,6 +1,6 @@
-import {INNER_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs?v=fuujin1';
-import {FOREST_CACHES} from './forest-dungeon-layout.mjs?v=fuujin1';
-import {MOON_SHELLS} from './moon-shells.mjs?v=fuujin1';
+import {INNER_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs?v=coastShoulder1';
+import {FOREST_CACHES} from './forest-dungeon-layout.mjs?v=coastShoulder1';
+import {MOON_SHELLS} from './moon-shells.mjs?v=coastShoulder1';
 import {WIND_STOPS,WIND_NORTHWEST_TREASURE} from './wind-road-stops.mjs?v=tsukumo1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
 const capeChest=WIND_STOPS[0].solids.find(q=>q.id==='wind-cape-chest');

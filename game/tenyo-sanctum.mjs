@@ -1,4 +1,4 @@
-import {KYUBI_POSITION,kyubiFootBlocked} from './kyubi-shell-event.mjs?v=fuujin1';
+import {KYUBI_POSITION,kyubiFootBlocked} from './kyubi-shell-event.mjs?v=coastShoulder1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
