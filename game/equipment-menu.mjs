@@ -1,6 +1,6 @@
 import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=villageLife1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=gearExplore1';
-import {renderStatComparison} from './shop-menu.mjs?v=fuujin1';
+import {renderStatComparison} from './shop-menu.mjs?v=gearSort1';
 import {setRubyText} from './furigana.mjs?v=fuujin1';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;

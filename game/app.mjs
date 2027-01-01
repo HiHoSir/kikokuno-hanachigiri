@@ -76,8 +76,8 @@ import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,
 import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=fieldAudit1';
 import {rollRareEquipment,settleRareEquipment} from './rare-equipment-drops.mjs?v=villageLife1';
 import {GEAR_GOODS,equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear,encounterPaceMultiplier,equipmentHeartMultiplier,equipmentRunMultiplier,equipmentRareDropMultiplier,TSUKUMO_PARTS} from './equipment.mjs?v=villageLife1';
-import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=villageLife1';
-import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=villageLife1';
+import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=gearSort1';
+import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=gearSort1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=fieldAudit1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=fieldAudit1';
 import {mirrorJourney} from './mirror-journey.mjs?v=fieldAudit1';
@@ -90,9 +90,9 @@ import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
 import {fieldRecovery} from './field-recovery.mjs?v=fuujin1';
 import {bindExplorationMenu,renderMenuParty,inventoryLocations,KEY_INVENTORY_LOCATION} from './exploration-menu.mjs?v=keyItems1';
-import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION} from './battle-window.mjs?v=seaBattle1';
+import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION,battleHudVisibility} from './battle-window.mjs?v=battleExitHud1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=villageLife1';
-import {createLakeRooms} from './lake-rooms.mjs?v=villageLife1';
+import {createLakeRooms} from './lake-rooms.mjs?v=gearSort1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=fuujin1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=villageLife1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=villageLife1';
@@ -392,7 +392,9 @@ function updatePartyRig(display,time,dt,boatFrame=null,fast=false){
 function showCombat(){
  const {event,state}=skirmish;
  const ready=state.mode==='ready',result=state.mode==='win'||state.mode==='lose';
- combatPanel.toggleAttribute('data-result',result);
+ const hud=battleHudVisibility(state.mode);
+ combatPanel.hidden=!hud.visible;
+ combatPanel.toggleAttribute('data-result',!hud.vitals);
  const menu=skirmish.menu,call=battleCall(state,skirmish.t-state.phaseAt);
  skirmish.shownCall=call?.text??'';
  combatPanel.toggleAttribute('data-critical',state.mode==='attack'&&state.acted&&state.critical===true);

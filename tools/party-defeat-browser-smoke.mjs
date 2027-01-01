@@ -1,3 +1,4 @@
+import {trackBattleReturn,assertBattleReturnHidden} from './battle-hud-return-qa.mjs';
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,8 +38,10 @@ try{
   await page.locator('[data-move=guard]').tap();
   await page.locator('#game[data-encounter-state=lose]').waitFor({timeout:60000});
   assert.match(await plain(page.locator('#skirmish-line')),/緋月は戦闘不能/);
+  await trackBattleReturn(page);
   await page.waitForTimeout(2000);await page.locator('[data-move=close]').tap();
   await page.locator('.lake-room[data-transition=ready]').waitFor({timeout:120000});
+  await assertBattleReturnHidden(page);
   const r=await saved(page);assert.equal(r.zone,'lake');assert.equal(r.lastInn,LAKE_INN);assert.equal(r.rescueBy,'companion');assert.equal(r.money,9);
   assert.equal(r.combatVitals.hp,1);assert.equal(r.combatVitals.mp,7);assert.equal(r.shirotaeProgress.hp,12);assert.equal(r.shirotaeProgress.mp,7);
   const frame=page.frameLocator('.lake-room__frame');await frame.locator('#view[data-ready=true]').waitFor({timeout:120000});

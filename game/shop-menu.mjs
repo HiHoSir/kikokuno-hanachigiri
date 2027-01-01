@@ -208,7 +208,8 @@ export function bindClassicShop(dialog,options,beforeOpen){
     const categories=add(toolbar,'nav','classic-tabs classic-category-tabs');
     for(const [id,label] of SHOP_CATEGORIES){const count=id==='all'?all.length:all.filter(g=>g.slot===id).length;buttons(categories,label+count,'category',id,'',s.category===id);}
    }
-   const goods=gear?[...(s.category!=='all'?all.filter(g=>g.slot===s.category):all)].sort((a,b)=>SHOP_CATEGORIES.findIndex(([id])=>id===a.slot)-SHOP_CATEGORIES.findIndex(([id])=>id===b.slot)||(a.price??Infinity)-(b.price??Infinity)):all;
+   // The shared trade view already sorts gear; preserve selection and scroll order.
+   const goods=gear&&s.category!=='all'?all.filter(g=>g.slot===s.category):all;
    const list=panel(content);list.classList.add('classic-stock');
    const range=add(list,'div','classic-range');range.setAttribute('aria-live','polite');
    const items=add(list,'div','classic-scroll classic-list');items.tabIndex=0;items.setAttribute('aria-label','商品一覧');
