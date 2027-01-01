@@ -19,6 +19,7 @@ const g=page.locator('#game'),status=page.locator('#hero-status-button');
 const openMagic=async()=>{await status.tap();await page.locator('[data-field-command=magic]').tap();};
 const closeMagic=async()=>{await page.locator('[data-menu-close]').tap();await page.locator('[data-menu-close]').tap();await page.locator('#hero-status-panel').waitFor({state:'hidden'});};
 const dest=zone=>page.locator('[data-enishi-destination="'+zone+'"]');
+const choicesVisible=async()=>{const info=await page.locator('[data-enishi-destination]').evaluateAll(nodes=>{const bounds=document.querySelector('#hero-status-panel .menu-body').getBoundingClientRect();return nodes.map(n=>{const r=n.getBoundingClientRect();return {id:n.dataset.enishiDestination,visible:r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1&&r.left>=bounds.left-1&&r.right<=bounds.right+1};});});assert.ok(info.length>=4&&info.every(x=>x.visible),JSON.stringify(info));};
 const shot=name=>page.screenshot({path:'test-results/enishi-'+name+'.png',timeout:150000});
 try{
  await ctx.addInitScript(b=>{for(const [k,v] of Object.entries(b))localStorage.setItem(k,v);},bytes);
@@ -33,11 +34,11 @@ try{
  await page.locator('#story').waitFor({state:'hidden'});console.log('hermit dialogue completed');
  await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();
  assert.equal(await page.locator('[data-enishi-destination]').count(),4);assert.equal(await dest('woodwork-village').count(),0);
- await shot('choices-portrait');await closeMagic();assert.equal(await g.getAttribute('data-road-mp'),'10');
+ await choicesVisible();await shot('choices-portrait');await closeMagic();assert.equal(await g.getAttribute('data-road-mp'),'10');
  await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();await dest('lake').tap();
  await page.locator('#game[data-zone=lake][data-inner-vessel-dock=wind][data-road-mp="5"]').waitFor();
  await page.locator('#hero-status-button:not([disabled])').waitFor();console.log('warp to lake verified');await page.setViewportSize({width:852,height:393});
- await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();await shot('choices-landscape');
+ await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();await choicesVisible();await shot('choices-landscape');
  await dest('woodwork-village').tap();await page.locator('#game[data-zone=woodwork-village][data-inner-vessel-dock=forest][data-road-mp="0"]').waitFor();
  await page.locator('#hero-status-button:not([disabled])').waitFor();await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();assert.equal(await page.locator('[data-field-menu-cast]').isDisabled(),true);
  await page.locator('[data-menu-close]').tap();await page.locator('[data-field-command=suspend]').tap();await page.locator('#suspend').tap();

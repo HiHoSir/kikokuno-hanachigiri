@@ -271,3 +271,8 @@
 #hero-status-panel.exploration-menu [data-bond-instruments]>li{min-width:0;padding:5px 8px;border-bottom:1px solid var(--edge)}
 #hero-status-panel.exploration-menu [data-bond-instruments] .inventory-row{width:100%;text-align:left;margin:0}
 #hero-status-panel.exploration-menu [data-bond-instruments] .bamboo-flask-targets button{white-space:normal}
+
+/* The transfer selects a place, not a party member. Give the destination list
+   the available panel height instead of burying it beneath combat arts. */
+#hero-status-panel.exploration-menu [data-field-page=magic][data-enishi-picking=true] :is([data-magic-list],[data-magic-actors],.magic-actions){display:none}
+#hero-status-panel.exploration-menu [data-field-page=magic][data-enishi-picking=true] [data-magic-targets]{margin:0;align-content:start}

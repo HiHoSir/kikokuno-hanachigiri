@@ -1118,8 +1118,10 @@ function renderMagicMenu(){
  const art=arts.find(a=>a.id===magicArt);
  magicCast.disabled=!art?.enabled;
  magicTargets.replaceChildren();magicTargets.hidden=!magicTargeting||!art?.enabled;
+ const enishiPicking=!magicTargets.hidden&&art.kind==='travel';
+ statusPanel.querySelector('[data-field-page=magic]').dataset.enishiPicking=String(enishiPicking);
  if(!magicTargets.hidden){
-  const label=document.createElement('p');setRubyText(label,art.kind==='travel'?'どこへ向かいますか？':'誰に使いますか？');magicTargets.append(label);
+  const label=document.createElement('p');setRubyText(label,art.kind==='travel'?ENISHI_NAME+'　技 '+ENISHI_COST+'　どこへ向かいますか？':'誰に使いますか？');magicTargets.append(label);
   if(art.kind==='travel')for(const destination of art.targets){
    const b=document.createElement('button');b.type='button';b.dataset.enishiDestination=destination.id;
    setRubyText(b,destination.name);b.onclick=()=>beginEnishiWarp(destination.id);magicTargets.append(b);
