@@ -66,10 +66,11 @@ try{
  await steer(readInner,{x:149,z:151},6,async()=>await roomFrame().locator('#target-marker').isVisible());
  await roomFrame().locator('#screen').tap();
  const speech=roomFrame().locator('#speech');await speech.waitFor({state:'visible',timeout:60000});
- assert.match(await roomFrame().locator('#speech-line').innerText(),/よう来たな/);
+ const lineText=()=>roomFrame().locator('#speech-line').evaluate(el=>{const clone=el.cloneNode(true);clone.querySelectorAll('rt,rp').forEach(n=>n.remove());return clone.textContent;});
+ assert.match(await lineText(),/よう来たな/);
  await snap('teaching');
  for(let i=0;i<3;i++){await speech.tap();await page.waitForTimeout(200);}
- assert.match(await roomFrame().locator('#speech-line').innerText(),/会得した/);
+ assert.match(await lineText(),/会得した/);
  await speech.tap();await speech.waitFor({state:'hidden',timeout:60000});
  const last=await readInner();
  await roomFrame().locator('#room-menu').tap();await wait('#hero-status-panel[open]');

@@ -1,5 +1,7 @@
 # 風刃と仙人の庵 Implementation Plan
 
+> 2027-01-01 10:24 改訂：下記の小島案と屋外会話案は不採用。赤丸の実ゲームスクショで承認された既存の西側海岸（庵中心 atlas 157.7,139.6）・共通室内・風刃習得に差し替えた。最新の庵仕様は `2027-01-01-hermit-interior-and-shared-model-draft.md`、実装手順は `2027-01-01-fuujin-indoor-teaching.md`。戦闘仕様の部分は引き続き有効。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax.
 
 **Goal:** 船上探索で風刃を習得し、通常攻撃の届かない敵との戦略を変える。
