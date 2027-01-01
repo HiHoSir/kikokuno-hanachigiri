@@ -1,5 +1,5 @@
-import {roomServiceIdentity} from '../../npc-narrative.mjs?v=fuujin1';
-import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=fuujin1';
+import {roomServiceIdentity} from '../../npc-narrative.mjs?v=coastShoulder1';
+import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=coastShoulder1';
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
 import {toWorld} from './plans.mjs?v=fuujin1';

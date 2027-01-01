@@ -4,7 +4,7 @@ import * as T from './assets/three.mjs';
 import {GLTFLoader} from './assets/gltf/GLTFLoader.mjs';
 import {celMaterial} from './toon.mjs';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
-import {KYUBI_POSITION} from './kyubi-shell-event.mjs?v=fuujin1';
+import {KYUBI_POSITION} from './kyubi-shell-event.mjs?v=coastShoulder1';
 export const KYUBI_MODEL=Object.freeze({
  file:'kyubi-v34-approved.glb',sha256:'ec615aa0aa63d310006ffdf1adc6aa74de5597e34f18c5542047c1401dc6ec19',height:2.0,idle:'Kyubi_Idle'
 });

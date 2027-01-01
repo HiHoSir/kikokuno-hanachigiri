@@ -16,7 +16,6 @@ export const FUUJIN_HERMITAGE=Object.freeze({id:'fuujin-hermit',name:'仙人の�
  approach:Object.freeze({x:158.28,z:141.26}),
  shell:Object.freeze({x:162.30,z:131.60})
 });
-export const hermitCoastalArea=(x,z)=>x>=141&&x<=167.5&&z>=121&&z<=151;
 // The headland already lies behind the scarp visible at the player's feet.
 // Finish that rocky shoulder as an actual continuous raised bank, tied to
 // the western mountain and the inlet (not a hidden collision wall).

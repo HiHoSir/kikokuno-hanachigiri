@@ -1,6 +1,6 @@
 import {fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
-import {settlementShopFrontage} from './frontage-geometry.mjs?v=fuujin1';
+import {settlementShopFrontage} from './frontage-geometry.mjs?v=coastShoulder1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow,contactShadeIndex,buildingContact,rockContact,applyContactShade} from './contact-light.mjs';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -25,7 +25,7 @@ import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
 import {mountFlowerBond} from './flower-bond.mjs?v=mizuchiBoss1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {earthBounds,earthTerrain,earthWalkable,EARTH_HOUSES,EARTH_RESIDENTS,EARTH_DISPLAY_BELL,WORKSHOPS,KILNS,kilnCenters,CLAY_GATE,EARTH_EXIT,EARTH_ENTRY,earthLocalFenceSegments,CLAY_CACHES,GUARDIAN_AT,CLAY_SITE,CLAY_TRACE,crackDist,crackCenter,crackHalf} from './earth-journey.mjs?v=earthCompact1';
-import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=fuujin1';
+import {firedClayTint,firedClayMaterial,cavePaint,caveGroundMaterial,mountClayDetails,mountClayTorches,mountClaySanctuary} from './clay-scenery.mjs?v=coastShoulder1';
 import {createClayBell} from './clay-bell.mjs?v=earthBond3';
 import {fitWardrobe,outdoorWardrobeId} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
 import {mountClayMiningEquipment} from './mining-props.mjs?v=rockPaint1';

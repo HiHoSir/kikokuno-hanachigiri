@@ -19,7 +19,7 @@ test('boat battle anchors stay on actual two-seat deck while enemy sits beyond p
 test('portrait and landscape camera contain both crew and enemy without placing a character behind the camera',()=>{
  for(const aspect of [852/393,393/852])for(const yaw of [0,.77,2.4])for(const side of [-1,1])for(const kind of ['flyingFish','seaJelly','tideSnake','waveOctopus']){
   const boat={x:235,z:52,yaw},a=staging.seaBattleAnchors(boat,side,0,kind),pose=staging.seaBattleCamera(boat,side,aspect,kind);
-  const cam=new T.PerspectiveCamera(pose.fov,aspect,.05,120);cam.position.fromArray(pose.eye);cam.lookAt(...pose.focus);cam.updateMatrixWorld();
+  const cam=new T.PerspectiveCamera(pose.fov,aspect,.05,120);cam.position.fromArray(pose.eye);cam.lookAt(...pose.focus);cam.filmOffset=-(pose.shiftX??0)*cam.getFilmWidth()/cam.projectionMatrix.elements[0];cam.updateProjectionMatrix();cam.updateMatrixWorld();
   const points=Object.entries(a).flatMap(([k,p])=>{const r=k==='enemy'?(kind==='waveOctopus'?.75:.56):.32,h=k==='enemy'?1.4:1.55;return [-r,r].flatMap(dx=>[-r,r].flatMap(dz=>[0,h].map(dy=>new T.Vector3(p.x+dx,p.y+dy,p.z+dz))));});
   // The portrait command panel covers the lower 40%; the landscape panel is on the right.
   for(const p of points){const ndc=p.project(cam);assert(ndc.x>-.94&&ndc.x<(aspect>1?.30:.94)&&ndc.y>(aspect>1?-.90:-.06)&&ndc.y<.94&&ndc.z<1,JSON.stringify({aspect,yaw,side,ndc}));}

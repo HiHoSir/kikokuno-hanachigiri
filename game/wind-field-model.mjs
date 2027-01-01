@@ -1,11 +1,11 @@
-import {innerIsletTerrain,innerIsletWalkable,innerDetourBlocks,hermitCoastalArea,hermitHutBlocks,hermitBankDistance,hermitBankHeight} from './inner-detours.mjs?v=fuujin1';
+import {innerIsletTerrain,innerIsletWalkable,innerDetourBlocks,hermitBankDistance,hermitBankHeight} from './inner-detours.mjs?v=coastShoulder1';
 import {forestAccessNear,forestPlantationProxy} from './forest-local-field-site.mjs?v=forestDungeon1';
 import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {naturalBedrockExposure,ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
-import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance,FIELD_SETTLEMENT_SITES,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthCompact1';
+import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance,WEST_FIELD_SETTLEMENT_SITES,FIELD_SETTLEMENT_SITES,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthCompact1';
 import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=regionalRock1';
-import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=fuujin1';
+import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=coastShoulder1';
 import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=coastalBoat1';
 import {futureIslandTerrain} from './world-island-outlines.mjs?v=woodworkVillage1';
 import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=earthCompact1';
@@ -524,22 +524,39 @@ export function forestWalkable(p,r=.16){
   const q={x:p.x+dx,z:p.z+dz},t=windTerrain(q.x,q.z);return forestBridgeAt(q)||t.region==='forest'&&t.kind==='land'&&!t.tidePool&&t.shore>.42&&!windRockFace(q.x,q.z)&&(t.y<7.8||t.road<1.8);
  });
 }
-// The existing low dry headland was beyond the old western rectangle.
-// Grant physical walking on the actual surface, not a fixed path to the hut.
-// Steep rock, water and the hut footprint remain solid.
-export function hermitCoastalWalkable(p,r=.16){
- if(!hermitCoastalArea(p.x,p.z)||hermitHutBlocks(p,r))return false;
+// After the small boat opens coastal exploration, the preserved mainland
+// uses its real rendered landscape, not the old foot-only story rectangle.
+// The same physical checks apply around its entire shoreline, including the
+// previously opened hermitage headland. There are no named landing areas.
+// Both terrain grids must agree that western ground is dry.
+function preservedCoastalWalkable(p,r=.16){
+ if(!oldBounds(p)||innerDetourBlocks(p,r))return false;
+ const q=toContinuousWorld(p);
+ if(WEST_FIELD_SETTLEMENT_SITES.some(s=>fieldSettlementOccupied(s,q,r)||fieldSettlementFence(s,q,r)))return false;
+ const coastTerrain=a=>{
+  const b=toContinuousWorld(a),t=oldGeography(b.x,b.z,false,true);
+  if(a.x>OLD_EDGE){
+   const actual=windTerrain(a.x,a.z);
+   return {...actual,tidePool:t.tidePool||actual.tidePool};
+  }
+  return {x:a.x,z:a.z,kind:t.s>0&&t.l>0?'land':t.l<0?'lake':'sea',region:'preserved',shore:t.s,y:t.y,road:Math.min(t.road,t.east,t.side),tidePool:t.tidePool,reefFeature:t.reefFeature};
+ };
+ if(marineStoneBlocks(p,r,coastTerrain))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{
-  const x=p.x+dx,z=p.z+dz,t=windTerrain(x,z);
-  if(t.region!=='preserved'||t.kind!=='land'||t.tidePool||t.shore<.28||t.y<-.14||t.y>6.5)return false;
-  const h=(x,z)=>x<=OLD_EDGE?overlandFloor(x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,overlandGrid(false),true):windGroundFloor({x,z});
-  const slope=Math.hypot((h(x+.61,z)-h(x-.61,z))/1.22,(h(x,z+.61)-h(x,z-.61))/1.22);
-  return slope<.70;
+  const x=p.x+dx,z=p.z+dz,t=coastTerrain({x,z});
+  if(t.region!=='preserved'||t.kind!=='land'||t.shore<=.20||t.tidePool||t.reefFeature||t.y<=-.14)return false;
+  // Use the same terrain and slope criterion as existing coastal feet;
+  // the rendered grids can differ slightly at the shore's triangle edge.
+  return [overlandGrid(false),overlandGrid(true)].every(grid=>{
+   const h=(x,z)=>x<=OLD_EDGE?overlandFloor(x-WEST_REGION_OFFSET.x,z-WEST_REGION_OFFSET.z,grid,true):windGroundFloor({x,z});
+   const slope=Math.hypot((h(x+.61,z)-h(x-.61,z))/1.22,(h(x,z+.61)-h(x,z-.61))/1.22);
+   return h(x,z)>-.14&&slope<=.70;
+  });
  });
 }
 export function continuousWalkable(x,z,r=.16,crossed=false,resolved=false,forestUnlocked=false){
  if(overlandWalkable(x,z,r,false,resolved))return true;
- if(crossed&&resolved&&forestUnlocked&&hermitCoastalWalkable(toWindAtlas({x,z}),r))return true;
+ if(crossed&&resolved&&forestUnlocked&&preservedCoastalWalkable(toWindAtlas({x,z}),r))return true;
  if(x<WORLD_EAST_LIMIT-.25||!crossed||!resolved)return false;
  const p=toWindAtlas({x,z});
  if(bridgeRailBlocks(p,WIND_RAIL,r)||bridgeRailBlocks(p,FOREST_RAIL,r)||fieldSettlementOccupied(WOODWORK_FIELD_SITE,p,r)||fieldSettlementFence(WOODWORK_FIELD_SITE,p,r)||innerDetourBlocks(p,r))return false;

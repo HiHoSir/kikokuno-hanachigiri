@@ -14,21 +14,22 @@ export function seaBattleAnchors(boat,side,time=0,kind=null){
  return {hero,white,enemy};
 }
 // Fit the crew and the opponent to the unobscured part of the real HUD.
-// Camera is viewed nearly along the hull so Hizuki cannot cover the foe.
-// Use identical framing on either bearing (including the screen-right HUD).
+// Look over Hizuki's shoulder along his attack direction, not along the hull.
+// Use the optical centre shift instead of physically moving the camera sideways
+// to reserve the same HUD area irrespective of which side the foe is on.
 const seaCameraCache=new Map();
-function fitSeaCamera(side,aspect,kind){
- const s=SIDE(side),narrow=aspect<.8,fov=narrow?46:37;
+function fitSeaCamera(side,aspect,kind,tilt=null,along=null){
+ const s=SIDE(side),narrow=aspect<.8,fov=narrow?59:43;
  const local={x:0,z:0,yaw:0},anchors=seaBattleAnchors(local,s,0,kind);
  const E=Object.values(anchors).flatMap((p,i)=>{const r=i===2?(kind==='waveOctopus'?.80:.60):.34,h=i===2?1.50:1.64;return [-r,r].flatMap(x=>[-r,r].flatMap(z=>[0,h].map(y=>[p.x+x,p.y+y,p.z+z])));});
  const dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),norm=a=>a.map(v=>v/Math.hypot(...a));
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
- // The slightly oblique bow view separates the two opponents horizontally,
- // and the higher viewpoint keeps Shirotae in her own patch of screen.
- const forward=norm([s*.18,-.48,1]),right=norm(cross(forward,[0,1,0])),up=norm(cross(right,forward));
- const window=narrow?[-.91,.91,.025,.92]:[-.91,.28,-.86,.91];
+ // Stern-side oblique view keeps the hero's back central and the foe beyond.
+ // The portrait pitch also exposes gunwale and waterline instead of hiding the foe.
+ const forward=norm([s*.86,tilt??(narrow?-.54:-.32),along??(narrow?.45:.51)]),right=norm(cross(forward,[0,1,0])),up=norm(cross(right,forward));
+ const window=narrow?[-.91,.91,.025,.92]:[-.595,.595,-.86,.91];
  const center=[(window[0]+window[1])/2,(window[2]+window[3])/2],tan=Math.tan(fov*Math.PI/360);
- let focus=[s*.48,INNER_SEA_LEVEL+.80,-.25],distance=narrow?8.5:6.9,eye;
+ let focus=[s*.48,INNER_SEA_LEVEL+.80,-.25],distance=narrow?6.5:4.5,eye;
  for(let i=0;i<14;i++){
   eye=add(focus,forward,-distance);
   const p=E.map(v=>{const d=add(v,eye,-1),z=dot(d,forward);return [dot(d,right)/(z*tan*aspect),dot(d,up)/(z*tan)];});
@@ -40,13 +41,45 @@ function fitSeaCamera(side,aspect,kind){
   if(ratio<=.96&&Math.abs(mx-center[0])<.002&&Math.abs(my-center[1])<.002)break;
  }
  eye=add(focus,forward,-distance);
- return {eye,focus,fov};
+ return {eye,focus,fov,shiftX:narrow?0:-.315};
 }
-export function seaBattleCamera(boat,side,aspect,kind=null){
- const key=[SIDE(side),aspect.toFixed(4),kind].join(':');
- if(!seaCameraCache.has(key)){if(seaCameraCache.size>=32)seaCameraCache.clear();seaCameraCache.set(key,fitSeaCamera(side,aspect,kind));}
+function poseFor(boat,side,aspect,kind,tilt=null,along=null){
+ const key=[SIDE(side),aspect.toFixed(4),kind,tilt,along].join(':');
+ if(!seaCameraCache.has(key)){if(seaCameraCache.size>=64)seaCameraCache.clear();seaCameraCache.set(key,fitSeaCamera(side,aspect,kind,tilt,along));}
  const pose=seaCameraCache.get(key),world=([x,y,z])=>{const p=boatLocal(boat,x,z,y);return [p.x,p.y,p.z];};
- return {eye:world(pose.eye),focus:world(pose.focus),fov:pose.fov};
+ return {eye:world(pose.eye),focus:world(pose.focus),fov:pose.fov,shiftX:pose.shiftX};
+}
+export function seaCameraClearance(pose,anchors,height){
+ let clearance=Infinity;
+ const [ex,ey,ez]=pose.eye;
+ for(const a of Object.values(anchors)){
+  const n=Math.ceil(Math.hypot(a.x-ex,a.z-ez)/.20);
+  // Keep the visible lower body, plus a near-plane margin, clear of actual terrain.
+  // The lower portions of sea enemy models are underwater by design.
+  const y=Math.max(INNER_SEA_LEVEL+.02,a.y+.1);
+  for(let i=0;i<=n;i++){
+   const t=i/n,x=ex+(a.x-ex)*t,z=ez+(a.z-ez)*t,Y=ey+(y-ey)*t;
+   clearance=Math.min(clearance,Y-height(x,z));
+   if(clearance<-.02)return clearance;
+  }
+ }
+ return clearance;
+}
+export function seaBattleCamera(boat,side,aspect,kind=null,height=null){
+ const nominal=poseFor(boat,side,aspect,kind);
+ if(!height)return nominal;
+ const anchors=seaBattleAnchors(boat,side,0,kind);
+ // Use once when entering battle or rotating the display. Nominal shoulder
+ // pose wins unless the terrain geometry makes it impossible.
+ if(seaCameraClearance(nominal,anchors,height)>=0)return nominal;
+ const candidates=[[-.68,.45],[-.72,-.45],[-1,.51],[-1,-.51],[-1.35,.65],[-1.35,-.65],[-1.85,.51],[-1.85,-.51],[-2.5,.45],[-2.5,-.45],[-3.8,.45],[-3.8,-.45]];
+ let best=nominal,score=seaCameraClearance(nominal,anchors,height);
+ for(const [tilt,along] of candidates){
+  const p=poseFor(boat,side,aspect,kind,tilt,along),q=seaCameraClearance(p,anchors,height);
+  if(q>=0)return p;
+  if(q>score){best=p;score=q;}
+ }
+ return best;
 }
 
 export function seaBattleSite(boat,terrain,{landing=false,random=Math.random,kind=null,partySize=2}={}){
