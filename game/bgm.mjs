@@ -1,3 +1,4 @@
+import {enishiSoundSamples} from './enishi-sound.mjs?v=enishiWarp1';
 import {playRooster} from './inn-morning.mjs?v=innMorning1';
 import {BATTLE_SE} from './battle-impact.mjs?v=fuujin1';
 
@@ -120,6 +121,17 @@ export function createMusic(buttons, openingSeconds) {
       g.gain.exponentialRampToValueAtTime(.0001,now+decay);o.connect(g).connect(context.destination);
       o.onended=()=>{o.disconnect();g.disconnect();};o.start(now);o.stop(now+decay+.01);
     }
+  }
+  const enishiBuffers=new Map();
+  function playEnishiSE(phase){
+    if(!enabled||document.hidden||context?.state!=='running')return;
+    if(!enishiBuffers.has(phase)){
+      const data=enishiSoundSamples(context.sampleRate,phase),buffer=context.createBuffer(1,data.length,context.sampleRate);
+      buffer.getChannelData(0).set(data);enishiBuffers.set(phase,buffer);
+    }
+    const src=context.createBufferSource(),gain=context.createGain();
+    src.buffer=enishiBuffers.get(phase);gain.gain.value=.7;
+    src.connect(gain).connect(context.destination);src.onended=()=>{src.disconnect();gain.disconnect();};src.start(context.currentTime);
   }
   function updateButtons() {
     // The setting represents player intent, not transient AudioContext state.
@@ -317,5 +329,5 @@ export function createMusic(buttons, openingSeconds) {
     else unlock();
   });
   updateButtons();
-  return {select, playBattleSE, playInnCrow, playClayBell, playEarthRumble, playWaterHarp, playTideBell};
+  return {select, playBattleSE, playInnCrow, playClayBell, playEarthRumble, playWaterHarp, playTideBell, playEnishiSE};
 }

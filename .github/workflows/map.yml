@@ -295,6 +295,7 @@ jobs:
           cp dist-release/game/qa.html dist/game/qa.html
           python3 -m http.server 8900 --directory dist > /tmp/forest-server.log 2>&1 &
           node tools/forest-chapter-browser.mjs
+          node tools/enishi-warp-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

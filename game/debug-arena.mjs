@@ -4,8 +4,8 @@ import {encounterRadius,clearEncounterFootprint} from './encounter-habitats.mjs?
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=villageLife1';
 import {seaBattleSite,seaBattleAnchors} from './sea-battle-layout.mjs?v=fieldAudit1';
 import {toContinuousWorld,innerSeaTerrain} from './wind-field-model.mjs?v=villageLife1';
-import {DEBUG_ZONES} from './debug-battle.mjs?v=firstAwakening1';
-import {windEncounterSite,windPairFootprints,windEncounterSafe,windEncounterWalkable} from './wind-field.mjs?v=firstAwakening1';
+import {DEBUG_ZONES} from './debug-battle.mjs?v=enishiWarp1';
+import {windEncounterSite,windPairFootprints,windEncounterSafe,windEncounterWalkable} from './wind-field.mjs?v=enishiWarp1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=hermitCoastEncounter1';
 import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
 import {foothillEncounterSite} from './random-foothill.mjs?v=fieldAudit1';

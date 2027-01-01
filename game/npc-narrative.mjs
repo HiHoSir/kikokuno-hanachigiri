@@ -3,7 +3,7 @@ import {isGoodsRoomInstance} from './room-service-kind.mjs?v=npcContext1';
 // Room plans and geometry can be shared, but neither people nor story state is.
 import {WIND_FLAGS} from './wind-chapter-story.mjs?v=fieldAudit1';
 import {WIND_ROAD_DIALOGUES} from './wind-field-text.mjs?v=firstAwakening1';
-import {roomPlotFor,roomTemplateFor} from './room-entrances.mjs?v=firstAwakening1';
+import {roomPlotFor,roomTemplateFor} from './room-entrances.mjs?v=enishiWarp1';
 import {FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=firstAwakening1';
 export {FOREST_CONTRACT_FLAG};
 export function npcStoryContext(state={}){
