@@ -31,7 +31,13 @@ export const FOREST_TESTIMONY_PAGES=Object.freeze([
 ]);
 export function forestVillageTestimony(ids=[]){return forestChapterStage(ids)==='testimony'?{pages:FOREST_TESTIMONY_PAGES,action:'woodcutter-testimony'}:null;}
 export const FOREST_REWARD_PAGES=Object.freeze([
- ['御神木の精','森に再び、風と光が戻った。これを持ってお行き。'],['御神木の精','枝の響きに、わしらの約束を宿したものだ。'],['','森の木琴を手に入れた！'],['','……約束を、いつまで守れる。','forest-black-thread'],['緋月','今のは……御神木の声じゃない！'],['白妙','あの黒い靄。消えたのではなく、一筋だけ森の外へ流れていったような……。']
+ ['御神木の精','森に再び、風と光が戻った。これを持ってお行き。'],['御神木の精','枝の響きに、わしらの約束を宿したものだ。'],['','森の木琴を手に入れた！'],
+ ['緋月','……あれ？　刀が震えてる。今まで出会ったみんなの声が聞こえるような……。'],
+ ['白妙','水、大地、風、そして木。あなたが結んできた四つの縁が、今の花契りに応えたのね。'],
+ ['','四つの縁の光が、緋月の刀に宿った。','forest-awakening'],
+ ['緋月','みんなの力を借りて、もっと強くなれるんだね。'],
+ ['','緋月は、水の剣戟・大地の剣戟・風の剣戟・木の剣戟を特技として覚えた！'],
+ ['','……約束を、いつまで守れる。','forest-black-thread'],['緋月','今のは……御神木の声じゃない！'],['白妙','あの黒い靄。消えたのではなく、一筋だけ森の外へ流れていったような……。']
 ]);
 const discovered=ids=>FOREST_DISCOVERY_IDS.every(id=>ids.includes(id));
 export function forestChapterStage(ids=[]){

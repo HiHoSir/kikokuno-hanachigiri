@@ -1,8 +1,8 @@
 // Existing physical command buttons are mapped to the currently selected
 // member's shared battle engine action; they do not create another engine.
 import {ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from './runtime/combat-lab/state.mjs?v=forestFlowFire1';
-import {commandGroup} from './field-commands.mjs?v=forestFlowFire1';
+import {battleActionAllowed,battleActionTargets,battleEnemyTargets,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=firstAwakening1';
+import {commandGroup} from './field-commands.mjs?v=firstAwakening1';
 const targetButton={targetHizuki:'hizuki',targetShirotae:'white'};
 const enemyButton={targetEnemy0:0,targetEnemy1:1};
 export function partyCommandValue(state,button){
@@ -12,9 +12,11 @@ export function partyCommandValue(state,button){
 }
 const canReturn=state=>state.picker==='white'&&Boolean(state.queue[0])&&state.hizuki>0;
 export function partyCommandVisible(state,button){
+ if(button==='specials'||Object.hasOwn(SWORD_ARTS,button))return state.picker==='hizuki'&&Boolean(state.setup?.swordAwakened);
  return !(state.picker==='white'&&button==='flowerStorm'||state.picker!=='white'&&['whitePurify','whiteLullaby','whiteFire'].includes(button)||button==='flee'&&canReturn(state));
 }
 export function partyCommandEnabled(state,button,pending=null){
+ if(button==='specials')return partyCommandVisible(state,button);
  if(button==='chooseBack')return canReturn(state);
  if(['spells','items','back','targetBack'].includes(button))return true;
  if(button==='flee')return !state.boss&&partyCommandVisible(state,button);
@@ -28,7 +30,7 @@ export function partyCommandEnabled(state,button,pending=null){
 export function partyCommandChoice(state,menu,button,pending=null){
  if(state.mode!=='ready'||!partyCommandEnabled(state,button,pending))return null;
  if(menu==='enemyTargets'){
-  if(button==='enemyTargetBack')return {menu:['attack','paper'].includes(pending)?'root':'spells'};
+  if(button==='enemyTargetBack')return {menu:['attack','paper'].includes(pending)?'root':Object.hasOwn(SWORD_ARTS,pending)?'specials':'spells'};
   if(button in enemyButton)return {event:{type:'action',value:pending,enemyTarget:enemyButton[button]}};
   return null;
  }
@@ -40,7 +42,7 @@ export function partyCommandChoice(state,menu,button,pending=null){
  if(button==='chooseBack'&&menu==='root')return {event:{type:'chooseBack'}};
  const group=commandGroup[button];
  if(group!==menu&&!(group==='child'&&menu!=='root'))return null;
- if(button==='spells'||button==='items')return {menu:button};
+ if(['spells','items','specials'].includes(button))return {menu:button};
  if(button==='back')return {menu:'root'};
  if(button==='flee')return {event:{type:'flee'}};
  const value=partyCommandValue(state,button),targets=battleActionTargets(state,value);

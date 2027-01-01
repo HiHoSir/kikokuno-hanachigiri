@@ -14,6 +14,7 @@ import {equipmentEmpty,grantEquipment,selectEquipment,GEAR_GOODS} from '../game/
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const base=process.env.FOREST_QA_URL,errors=[];fs.mkdirSync('test-results',{recursive:true});
 const key=saveKey('suspend',1);
+const observedVisions=new Set();
 const shot=(page,name)=>page.screenshot({path:'test-results/forest-chapter-'+name+'.png',timeout:150000});
 const str=loc=>loc.evaluate(e=>{const c=e.cloneNode(true);c.querySelectorAll('rp,rt').forEach(x=>x.remove());return c.textContent;});
 const move=(page,id)=>page.locator('[data-move="'+id+'"]:not([hidden])').tap();
@@ -24,6 +25,7 @@ async function pages(page,name){
   const text=await str(page.locator('#line'));
   if(text!==prior){console.log(name,i,text);prior=text;unchanged=0;}else unchanged++;
   const vision=await page.locator('#game').getAttribute('data-forest-story-vision');
+  if(vision)observedVisions.add(vision);
   if(vision&&unchanged===0){await page.waitForTimeout(750);await shot(page,name+'-'+vision);if(vision==='flower-contract'){await page.setViewportSize({width:393,height:852});await page.waitForTimeout(600);await shot(page,name+'-flower-contract-portrait');await page.setViewportSize({width:852,height:393});}}
   await page.waitForTimeout(350);await page.keyboard.press('e');await page.waitForTimeout(400);
  }
@@ -109,9 +111,32 @@ try{
    else {await page.waitForFunction(()=>document.querySelector('#hero-status-button').disabled||!document.querySelector('#story').hidden||(document.querySelector('#game').dataset.questInstruments??'').includes('forest-xylophone'),{},{timeout:30000});await page.waitForTimeout(300);}
   }
   await page.waitForFunction(()=>JSON.parse(document.querySelector('#game').dataset.forestAtmosphere).amount===0);
-  assert.ok((await game.getAttribute('data-quest-instruments')).includes('forest-xylophone'));await shot(page,'restored');
+  assert.ok((await game.getAttribute('data-quest-instruments')).includes('forest-xylophone'));await shot(page,'restored');assert.ok(observedVisions.has('forest-awakening'),'first awakening cue');
   const saved=await save(page);for(const flag of ['forest-anger-quelled','forest-woodcutter-agreed','forest-boundary-renewed','forest-contract'])assert.ok(saved.handled.includes(flag),flag);
   console.log('all actual chapter event flags, '+(mode==='boss'?'boss fight, ':'post-victory route, ')+'restored atmosphere and reward verified');
+  if(mode==='boss'){
+   // Isolated test fixture reproduces an already-completed contract. The
+   // public game cannot set this flag via URL, and no real save is touched.
+   const qctx=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});
+   try{
+    const q=await qctx.newPage();q.setDefaultTimeout(150000);q.on('pageerror',e=>errors.push(e.message));
+    const response=await q.goto(base+'qa.html?debug=1&qa=1&enemy=mouse&rank=20&roll=hit&graphics=balanced&party=1&awakeningQA=1',{waitUntil:'domcontentloaded'});
+    assert.equal(response?.status(),200,'QA fixture must be served from the built game');
+    assert.equal(await q.locator('html').getAttribute('data-release-mode'),'qa');
+    await q.locator('#debug-launch-button').tap();
+    const g=q.locator('#game');await q.locator('#game[data-encounter-state=ready]').waitFor();
+    const before=JSON.parse(await g.getAttribute('data-party-battle'));
+    await move(q,'specials');
+    for(const id of ['waterSlash','earthSlash','windSlash','woodSlash'])assert.match(await str(q.locator('[data-move='+id+']:not([hidden])')),/剣戟.*6/);
+    await shot(q,'specials-portrait');await q.setViewportSize({width:852,height:393});await shot(q,'specials-landscape');
+    await move(q,'windSlash');
+    assert.equal(await q.locator('[data-move=specials]').isVisible(),false);
+    await move(q,'guard');
+    await q.waitForFunction(mp=>JSON.parse(document.querySelector('#game').dataset.partyBattle).mp===mp-6,before.mp);
+    assert.equal(await q.evaluate(()=>localStorage.getItem('hanachigiri:story:suspend')),null);
+    console.log('awakened special menu portrait/landscape and 6-TP cost verified');
+   }finally{await qctx.close();}
+  }
   assert.deepEqual(errors,[]);
  }
 } catch(error){console.log('chapter failure',error.message,errors);await shot(page,'failure').catch(()=>{});throw error;}finally{await ctx.close();await browser.close();}

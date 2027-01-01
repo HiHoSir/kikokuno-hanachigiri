@@ -1,17 +1,18 @@
+import {hiddenFortune,fortunateCriticalChance,fortunateDropMultiplier} from './hidden-fortune.mjs?v=firstAwakening1';
 import {fuujinLearned,fuujinFlight} from './fuujin.mjs?v=fuujin1';
 import {seaBattleAnchors,seaBattleCamera,seaBattleSite,seaMeleeClock} from './sea-battle-layout.mjs?v=fieldAudit1';
-import {mountForestStoryVision,forestVisionDuration,forestContractShot} from './forest-story-vision.mjs';
+import {mountForestStoryVision,forestVisionDuration,forestContractShot} from './forest-story-vision.mjs?v=firstAwakening1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs?v=hermitCoastEncounter1';
 import {ailmentLabels} from './battle-ailments.mjs';
-import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=forestFlowFire1';
-import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=forestFlowFire1';
-import {buildForestLocal} from './forest-dungeon-scene.mjs?v=forestFlowFire1';
+import {mountForestAtmosphere} from './forest-atmosphere.mjs?v=firstAwakening1';
+import {FOREST_CONTRACT_FLAG,windRoadDialogue,sawaneReturnDialogue} from './npc-narrative.mjs?v=firstAwakening1';
+import {buildForestLocal} from './forest-dungeon-scene.mjs?v=firstAwakening1';
 import {forestLocalZone,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=fieldAudit1';
-import {forestLocalStory,forestVillageTestimony,forestEncounterSafe,forestEncounterSite,forestConfrontation,advanceForestChapter,forestContinuationStep,planForestStoryWalk,FOREST_AFTER_VICTORY_PAGES,FOREST_REWARD_PAGES,FOREST_ANGER_FLAG,FOREST_WOODCUTTER_MARKER} from './forest-dungeon-story.mjs?v=forestFlowFire1';
-import {buildWoodworkVillage} from './woodwork-village-scene.mjs?v=forestFlowFire1';
-import {WOODWORK_VILLAGE,walkWoodworkVillage} from './woodwork-village-layout.mjs?v=forestFlowFire1';
+import {forestLocalStory,forestVillageTestimony,forestEncounterSafe,forestEncounterSite,forestConfrontation,advanceForestChapter,forestContinuationStep,planForestStoryWalk,FOREST_AFTER_VICTORY_PAGES,FOREST_REWARD_PAGES,FOREST_ANGER_FLAG,FOREST_WOODCUTTER_MARKER} from './forest-dungeon-story.mjs?v=firstAwakening1';
+import {buildWoodworkVillage} from './woodwork-village-scene.mjs?v=firstAwakening1';
+import {WOODWORK_VILLAGE,walkWoodworkVillage} from './woodwork-village-layout.mjs?v=firstAwakening1';
 import {KYUBI_POSITION,kyubiAvailable,kyubiConversation,BAMBOO_FLASK_ID,BAMBOO_FLASK_NAME,BAMBOO_FLASK_HEAL} from './kyubi-shell-event.mjs?v=fieldAudit1';
-import {settleKyubiRewards} from './kyubi-shell-rewards.mjs?v=forestFlowFire1';
+import {settleKyubiRewards} from './kyubi-shell-rewards.mjs?v=firstAwakening1';
 import {moonShellCount,MOON_SHELL_NAME,TIDE_BELL_ID,TIDE_BELL_NAME,TIDE_BELL_DESCRIPTION,tideBellSignal} from './moon-shells.mjs?v=fieldAudit1';
 import {mountMoonShellGlints} from './moon-shell-glint.mjs?v=fieldAudit1';
 import {safeExplorationPose,isExplorationEyeClear,safeBoatExplorationPose} from './exploration-camera-clearance.mjs?v=boatCameraClear1';
@@ -25,12 +26,12 @@ import {hizukiBattlePose} from './hizuki-battle-pose.mjs?v=hizukiPose1';
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,windTenguEvent,windTenguAftermathEvent,windTenguSurvivesVictory,windTenguAftermathPose,windChildrenAt,windKitePose,WIND_GUARD_PAGES,WIND_TENGU_BEFORE,WIND_TENGU_AFTER,WIND_TENGU_CRANE,WIND_TENGU_CHILDREN,WIND_TENGU_RECONCILE} from './wind-tengu-event.mjs?v=villageLife1';
 import {mountWindBondScene} from './wind-tengu-bond-scene.mjs?v=walkAssist1';
 import {WIND_FLAGS,windChapterStage,advanceWindChapter,windCluePages,windRecruitPages} from './wind-chapter-story.mjs?v=fieldAudit1';
-import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=forestFlowFire1';
+import {shirotaeGrowth,createShirotaeProgress,settleShirotaeGrowth} from './shirotae-growth.mjs?v=firstAwakening1';
 import {mountShirotae,SHIROTAE_MODEL} from './tenyo-shirotae.mjs?v=fieldAudit1';
 import {createPartyTrail} from './party-trail.mjs?v=bridgeVillageSeparate1';
 import {chooseCompanionBattlePosition,companionViewScore} from './party-battle-placement.mjs?v=partyPolish1';
-import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=forestFlowFire1';
-import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=forestFlowFire1';
+import {partyCommandVisible,partyCommandEnabled,partyCommandChoice} from './party-field-commands.mjs?v=firstAwakening1';
+import {roomExteriorPoint,crossedRoomEntrance} from './room-entrances.mjs?v=firstAwakening1';
 import {conversationForegroundTargets} from './conversation-foreground.mjs?v=bambooFlask1';
 import {updateNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {WIND_DOSOJIN} from './wind-road-stops.mjs?v=villageLife1';
@@ -38,10 +39,10 @@ import {loadNaturalBedrockTexture} from './natural-bedrock.mjs?v=cliffPass1';
 import {installLocalDirectionalShadows,releaseLocalDirectionalShadow,localShadowProfile} from './local-directional-shadow.mjs?v=terrainShadow1';
 import {createActorDirectionalShadow,actorShadowVertexGLSL,actorShadowVertexAssignGLSL,actorShadowFragmentGLSL} from './actor-directional-shadow.mjs?v=actorShadowTrial1';
 import {createPerformanceHUD} from './performance-hud.mjs?v=actorShadowTrial1';
-import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=forestFlowFire1';
+import {buildConnectedWind,buildWindField,buildBridgeVillage,buildEastPort} from './wind-field-scene.mjs?v=firstAwakening1';
 import {WIND_START,WIND_STOPS,WIND_JOIN_START,WIND_LOCAL_BACK,WIND_BRIDGE,WIND_VILLAGE,VILLAGE_GATES,walkBridgeVillage,walkEastPort,windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,walkWind,continuousWalkable,walkContinuous,toWindAtlas,toContinuousWorld,inWindRegion} from './wind-field-model.mjs?v=villageLife1';
-import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=forestFlowFire1';
-import {WIND_INSPECT_PAGES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=forestFlowFire1';
+import {windAction,windMarkers,WIND_MARKERS,windEncounterSafe,windEncounterSite} from './wind-field.mjs?v=firstAwakening1';
+import {WIND_INSPECT_PAGES,WIND_TEA_CHOICES,WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP,windTeaAction} from './wind-field-text.mjs?v=firstAwakening1';
 import {createWorldFramePacer} from './world-frame-pacing.mjs?v=worldAtlasPace1';
 import {readExploreDebug,randomEncountersEnabled} from './explore-debug.mjs?v=worldExpedition1';
 import {bindGraphicsContext} from './graphics-context.mjs?v=battleLoadStable1';
@@ -51,33 +52,33 @@ import {PARAMETER_NAMES,parameterText,battleVitalText} from './parameter-labels.
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,battleViewport,bindDialogueTap} from './dialogue-ui.mjs?v=battleCameraOriginal1';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
 import {ITEM_DEFS,CARRY_LIMIT,BAG_LIMIT,countItem,carriedTotal,transferItem,migrateInventory,itemDescription,canUseItem} from './inventory.mjs?v=gearExplore1';
-import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=forestFlowFire1';
+import {LOOT,claimLoot,fieldLootTarget} from './exploration-loot.mjs?v=firstAwakening1';
 import {HERO_ARTS,enemyArtAttacks} from './combat-arts.mjs?v=seaBattle1';
 import {enemySpriteFrame} from './enemy-sizes.mjs?v=enemyRegions1';
-import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=forestFlowFire1';
-import {debugBattleArena} from './debug-arena.mjs?v=forestFlowFire1';
+import {readDebugConfig,debugBattleStats,debugLiveStats,debugBattleRolls,debugMenuURL,debugGameURL,DEBUG_ROLLS} from './debug-battle.mjs?v=firstAwakening1';
+import {debugBattleArena} from './debug-arena.mjs?v=firstAwakening1';
 import {rollBattleEvasion,battleImpactCue,dodgeEnvelope} from './battle-impact.mjs?v=fuujin1';
 import {markerNear,MARK_REACH,unobstructedInteraction} from './interaction-range.mjs?v=fieldAudit1';
 import {clearEncounterFootprint,encounterRadius} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
 import {bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=forestFlowFire1';
+import {areaCaptionName,createArrivalCaption} from './arrival-caption.mjs?v=firstAwakening1';
 import {GUARDIAN_EMERGENCE_SECONDS,guardianStoryPose} from './guardian-emergence.mjs?v=guardianRise1';
-import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=forestFlowFire1';
-import {walkingTransition} from './map-transitions.mjs?v=forestFlowFire1';
+import {bondInstruments,WATER_INSTRUMENT_PAGES,EARTH_INSTRUMENT_PAGES,WIND_INSTRUMENT_PAGES} from './bond-instruments.mjs?v=firstAwakening1';
+import {walkingTransition} from './map-transitions.mjs?v=firstAwakening1';
 import {repairShot,REPAIR_SECONDS} from './earth-repair.mjs?v=fieldAudit1';
-import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=forestFlowFire1';
+import {createClayPace,claySafe,clayEncounterSite} from './clay-dungeon.mjs?v=firstAwakening1';
 import {isEarthZone,earthAction,walkEarth,earthWalkable,earthResumePosition,EARTH_RESIDENTS,EARTH_START,EARTH_CRACK_LOOK,EARTH_WORLD_CRACK,EARTH_NEXT_RETURN,CLAY_START,CLAY_WORKSITE,CLAY_SITE,CLAY_TRACE,CLAY_CACHES,GUARDIAN_AT,GUARDIAN_LOOK,EARTH_BOSS,EARTH_DISPLAY_BELL,EARTH_BELL_RING_SECONDS,EARTH_BOND_PAGES,EARTH_TRAVELLER_PAGES,EARTH_BEFORE_BATTLE_PAGES,EARTH_AFTER_BATTLE_PAGES,EARTH_BRIEFING_IDS,guardianArrival,earthBriefedFromSave,earthPages} from './earth-journey.mjs?v=fieldAudit1';
 import {loadClayTextures} from './clay-scenery.mjs?v=fieldAudit1';
-import {buildEarthScene} from './earth-scene.mjs?v=forestFlowFire1';
+import {buildEarthScene} from './earth-scene.mjs?v=firstAwakening1';
 import {PIER_LOOK as WEST_DOCK,FAR_LOOK,FAR_STONE,FAR_WORLD,onFarPier,VOYAGE_SECONDS,voyagePose,TRACE_PAGES} from './lake-voyage.mjs?v=boatMotion1';
-import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=forestFlowFire1';
+import {installFurigana,furiganaEnabled,setFuriganaEnabled,setRubyText} from './furigana.mjs?v=firstAwakening1';
 import {SHIROTAE_POSITION,SHIROTAE_FLAGS,shirotaeBeat} from './tenyo-shirotae-story.mjs?v=fieldAudit1';
 import {SHRINE_GATES,SHRINE_START,SHRINE_YAW,shrinePose,stepShrine,shrineAction,shrineMarkers,shrineCrossing,islandShrineCrossing} from './tenyo-sanctum.mjs?v=fieldAudit1';
-import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=forestFlowFire1';
-import {rollRareEquipment,settleRareEquipment} from './rare-equipment-drops.mjs?v=forestFlowFire1';
-import {GEAR_GOODS,equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear,encounterPaceMultiplier,equipmentHeartMultiplier,equipmentRunMultiplier,equipmentRareDropMultiplier,TSUKUMO_PARTS} from './equipment.mjs?v=forestFlowFire1';
-import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=forestFlowFire1';
-import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=forestFlowFire1';
+import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=firstAwakening1';
+import {rollRareEquipment,settleRareEquipment} from './rare-equipment-drops.mjs?v=firstAwakening1';
+import {GEAR_GOODS,equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear,encounterPaceMultiplier,equipmentHeartMultiplier,equipmentRunMultiplier,equipmentRareDropMultiplier,TSUKUMO_PARTS} from './equipment.mjs?v=firstAwakening1';
+import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=firstAwakening1';
+import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=firstAwakening1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=fieldAudit1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=fieldAudit1';
 import {mirrorJourney} from './mirror-journey.mjs?v=fieldAudit1';
@@ -88,37 +89,37 @@ import {createSceneCloseups,waterwheelSubjects} from './readable-shots.mjs?v=rea
 import {finishRegionalGround} from './sawane-regional-art.mjs?v=fieldAudit1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
-import {fieldRecovery} from './field-recovery.mjs?v=forestFlowFire1';
+import {fieldRecovery} from './field-recovery.mjs?v=firstAwakening1';
 import {bindExplorationMenu,renderMenuParty,inventoryLocations,KEY_INVENTORY_LOCATION} from './exploration-menu.mjs?v=keyItems1';
-import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION,battleHudVisibility} from './battle-window.mjs?v=forestFlowFire1';
-import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=forestFlowFire1';
-import {createLakeRooms} from './lake-rooms.mjs?v=forestFlowFire1';
-import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=forestFlowFire1';
+import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION,battleHudVisibility} from './battle-window.mjs?v=firstAwakening1';
+import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=firstAwakening1';
+import {createLakeRooms} from './lake-rooms.mjs?v=firstAwakening1';
+import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=firstAwakening1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=villageLife1';
-import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=forestFlowFire1';
-import {WHITE_ARTS,battleAilments,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=forestFlowFire1';
+import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=firstAwakening1';
+import {WHITE_ARTS,SWORD_ARTS,battleAilments,battleOpeningLog,battleRewardIds,battleEnemyTargetName,start as startLab,dispatch as dispatchLab,phase as phaseLab} from './runtime/combat-lab/state.mjs?v=firstAwakening1';
 import {createBattleClock} from './runtime/combat-lab/battle-clock.mjs?v=battleEvade1';
-import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=forestFlowFire1';
+import {OPENING_ITEMS,openingVitals,commandGroup,commandChoice,commandEnabled,SPELL_NAME,ITEM_NAME} from './field-commands.mjs?v=firstAwakening1';
 import {flowerStormCue} from './flower-storm-fx.mjs?v=flowerStorm2';
-import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=fuujin1';
+import {leapBrushCue,brushContact,createLeapBrush,criticalBrushCue,CRITICAL_BRUSH_MS} from './field-leap-brush.mjs?v=firstAwakening1';
 import {jumpAttackPose,jumpBattleTiming} from './field-jump-attack.mjs?v=enemyScale1';
 import {fieldCommandShot,fieldCombatShot,fieldBattleCut,encounterRetreat,fieldEnemyReveal,fieldFoeOpacity,fieldEnemyReaction,fieldEnemyHitHop} from './field-combat-plan.mjs?v=battleCameraOriginal1';
 import {addOldRoadPuddle} from './foothill-brook-render.mjs?v=fieldAudit1';
-import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=forestFlowFire1';
+import {ENEMIES,OPENING_HERO,findEncounter} from './opening-encounters.mjs?v=firstAwakening1';
 import {createOverlandPace,isOverlandEncounterSafe,overlandEncounterSite,worldUsesWindEncounters} from './overland-encounters.mjs?v=villageLife1';
 import {createFoothillPace,foothillEncounterSite} from './random-foothill.mjs?v=fieldAudit1';
 import {createEncounterActor,prepareBattleActor,enemySpriteSpec} from './opening-encounter-actor.mjs?v=seaBattle1';
 import {NEUTRAL_STICK,readStick,movementIntent} from './stick-input.mjs?v=valley37';
 import {sampleTitleDemo} from './title-demo.mjs?v=valley36';
-import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches,bambooFlaskRecovery} from './party-exploration-menu.mjs?v=forestFlowFire1';
-import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=forestFlowFire1';
-import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=forestFlowFire1';
+import {partyStatusView,partyArtView,partyRecovery,partyRestView,innReliefPatches,bambooFlaskRecovery} from './party-exploration-menu.mjs?v=firstAwakening1';
+import {loadSuspend,writeSuspend,loadRecord,writeRecord,canRecordAt,listSaveSlots} from './suspend.mjs?v=firstAwakening1';
+import {openSaveSlots,directSlot,slotChoices,showSaveNotice,AUTO_SAVE_FAILURE} from './save-slot-ui.mjs?v=firstAwakening1';
 import {hanagasuminoPose,hanagasuminoShot,hanagasuminoView} from './hanagasumino.mjs?v=fieldAudit1';
 import {fieldNatureAction,fieldNatureMarker,NATURE_HINT} from './overland-nature.mjs?v=fieldAudit1';
 import {lakesidePose,lakesideSceneryPose} from './lakeside-view.mjs?v=villageLife1';
 import {loadForestCards} from './tree-cards.mjs?v=treeFacing1';
 import {polishNature} from './nature-polish.mjs?v=waterSky1';
-import {buildLakeside} from './lakeside-scene.mjs?v=forestFlowFire1';
+import {buildLakeside} from './lakeside-scene.mjs?v=firstAwakening1';
 import {showLakeInnDetail} from './lake-inn-detail.mjs?v=fieldAudit1';
 import {residentTalk} from './lake-residents.mjs?v=walkAssist1';
 import {lakeClueBeat} from './lake-clues.mjs?v=lakeVoyage1';
@@ -153,7 +154,7 @@ import {createEncounterIntro,encounterTiming} from './encounter-intro.mjs?v=flas
 import {ambience} from './ambience.mjs?v=villageLife1';
 import {createFieldCompass} from './field-compass.mjs?v=cameraClear1';
 import {spawn,step} from './world.mjs?v=walkAssist1';
-import {loadHizuki3D} from './hizuki-3d.mjs?v=fieldAudit1';
+import {loadHizuki3D} from './hizuki-3d.mjs?v=firstAwakening1';
 import {celSprite} from './character-cel.mjs?v=contactGrade1';
 const $=id=>document.getElementById(id), screen=$('view'), game=$('game');
 const updateFieldCompass=createFieldCompass($('field-compass'));
@@ -408,7 +409,7 @@ function showCombat(){
  // Only the isolated QA document can force a random drop; production still
  // uses the real rates. A victory's result is rolled once and then settled.
  if(state.mode==='win'){
-  skirmish.rareGear??=rollRareEquipment(rewardIds,'win',equipment,qaEntry&&debugConfig&&launchParams.get('rareDrop')==='1'?()=>0:Math.random,equipmentRareDropMultiplier(equipment,['hizuki',...(state.white>0?['shirotae']:[])]));
+  skirmish.rareGear??=rollRareEquipment(rewardIds,'win',equipment,qaEntry&&debugConfig&&launchParams.get('rareDrop')==='1'?()=>0:Math.random,fortunateDropMultiplier(equipmentRareDropMultiplier(equipment,['hizuki',...(state.white>0?['shirotae']:[])]),hiddenFortune({level:state.setup.hero.level,gateStory,mizuchiResolved,earthResolved,windFlags:windStoryFlags,handled})));
   if(qaEntry&&frameProbe)game.dataset.rareGear=JSON.stringify(skirmish.rareGear);
  }
  const proceeds=preview?travelProceeds(money,rewardIds,'win').gain:0;
@@ -420,7 +421,7 @@ function showCombat(){
  const rareLine=state.mode==='win'?(skirmish.rareGear??[]).map(id=>id==='tsukumoWaraji'?'　走り草鞋は笑ってうなずいた。これからは一緒に旅をしよう。九十九の草鞋を授かった。':'　'+GEAR_GOODS.find(g=>g.id===id).name+'を手に入れた。').join(''):'';
  const heartLine=(loot?'　'+loot+'を得た。':'')+(reward?.promotedTo?' 緋月は '+reward.promotedTo+' 段に昇段した。体力と技が全快した。':'')+(companionReward?.promotedTo?' 白妙は '+companionReward.promotedTo+' 段に昇段した。'+(shirotaeGrowth(shirotaeProgress.heart).level<WHITE_ARTS.whiteFire.rank&&companionReward.promotedTo>=WHITE_ARTS.whiteFire.rank?'火の術を会得した！':''):'');
  const member=state.picker==='white'?'白妙':'緋月';
- const line=$('skirmish-line'),message=ready?(['targets','enemyTargets'].includes(menu)?'対象を選ぶ':menu==='spells'?'術を選ぶ':menu==='items'?'道具を選ぶ':state.turn===0&&state.log===battleOpeningLog(state)?state.log:member+'のコマンド'):(call?.text??state.log)+heartLine+rareLine+defeatLine;
+ const line=$('skirmish-line'),message=ready?(['targets','enemyTargets'].includes(menu)?'対象を選ぶ':menu==='spells'?'術を選ぶ':menu==='specials'?'特技を選ぶ':menu==='items'?'道具を選ぶ':state.turn===0&&state.log===battleOpeningLog(state)?state.log:member+'のコマンド'):(call?.text??state.log)+heartLine+rareLine+defeatLine;
  const converted=state.enemies?.some(e=>e.hp>0)&&skirmish.slots.some(s=>s.redeemedAt!=null&&skirmish.t-s.redeemedAt<520);
  setRubyText(line,message+(converted&&!ready?'　改心した。':''));
  const heroStats=preview?.hero??state.setup.hero,vitals=preview?.vitals??spent;
@@ -462,13 +463,14 @@ function showCombat(){
   const party=Boolean(state.setup.white),special=move.startsWith('target')||move==='chooseBack';
   if(special){
    e.hidden=!party||!ready||(move==='chooseBack'?menu!=='root'||!partyCommandEnabled(state,move):menu!=='targets');
-  }else e.hidden=move==='close'?!result:!ready||move==='flee'&&state.boss||menu==='targets'||!(group===menu||group==='child'&&menu!=='root')||(party&&!partyCommandVisible(state,move))||(!party&&['whitePurify','whiteLullaby','whiteFire'].includes(move));
+  }else e.hidden=move==='close'?!result:!ready||move==='flee'&&state.boss||menu==='targets'||!(group===menu||group==='child'&&menu!=='root')||(party&&!partyCommandVisible(state,move))||(!party&&(['whitePurify','whiteLullaby','whiteFire'].includes(move)||((move==='specials'||Object.hasOwn(SWORD_ARTS,move))&&!state.setup.swordAwakened)));
   e.disabled=move==='close'?false:party?!partyCommandEnabled(state,move,skirmish.pendingAction):!commandEnabled(state,move);
 
   if(move==='close')setRubyText(e,debugConfig?'検査を終える':state.mode==='lose'?(rescue?rescue.name+'へ':'安全な場所に戻る'):(event.id===MIZUCHI_BOSS?'蛟に近づく':event.id===EARTH_BOSS?'番人に近づく':'探索に戻る'));
   if(move==='heal')setRubyText(e,state.picker==='white'?WHITE_ARTS.whiteHeal.name+'　技'+WHITE_ARTS.whiteHeal.cost:SPELL_NAME+'　技5');
   if(['flowerBlade','flowerStorm'].includes(move)){const a=HERO_ARTS[move];setRubyText(e,state.picker==='white'?'風の術　技4':a.name+(a.target==='all'?'（全体）':'')+'　技'+a.cost+(heroStats.level<a.rank?'（'+a.rank+'段）':''));}
   if(['whitePurify','whiteLullaby','whiteFire'].includes(move)){const a=WHITE_ARTS[move],rank=state.setup.white?.level??1;setRubyText(e,a.name+'　技'+a.cost+(rank<a.rank?'（'+a.rank+'段）':''));if(rank<a.rank)e.hidden=true;}
+  if(Object.hasOwn(SWORD_ARTS,move))setRubyText(e,SWORD_ARTS[move].name+'　技'+SWORD_ARTS[move].cost);
   if(Object.hasOwn(ITEM_DEFS,move)){const n=countItem(state,state.picker==='white'?'shirotae':'hizuki',move);setRubyText(e,ITEM_DEFS[move].name+' ×'+n);if(n===0)e.hidden=true;}
  }
  commands.dataset.menu=menu;combatPanel.dataset.menu=menu;
@@ -600,11 +602,12 @@ function beginLoadedCombat(event,[sprite,second]){
  const beforeFace=event.originalPosition?.face??face;
  const clock=createBattleClock(mode=>mode==='cinematicPause'?0:1,180);clock(performance.now(),'field');
  const equipped=equippedHero(heart,equipment);
- const rolls=debugConfig?debugBattleRolls(debugConfig,equipped,enemy):{rollCritical:attacker=>rollBattleCritical(Math.random,attacker?.criticalChance),rollEvasion:rollBattleEvasion};
+ const fortuneFor=level=>hiddenFortune({level,gateStory,mizuchiResolved,earthResolved,windFlags:windStoryFlags,handled});
+ const rolls=debugConfig?debugBattleRolls(debugConfig,equipped,enemy):{rollCritical:attacker=>rollBattleCritical(Math.random,fortunateCriticalChance(attacker?.criticalChance,fortuneFor(attacker?.level))),rollEvasion:rollBattleEvasion};
  if(qaEntry&&debugConfig&&launchParams.get('tsukumo')==='1')rolls.rollExtraAttack=()=>0;
  if(qaEntry&&debugConfig&&launchParams.get('statusQA')==='1'){rolls.rollAilment=()=>0;rolls.rollEnemyAction=()=>1;}
  const companion=hasShirotae()?{white:equippedActor(shirotaeGrowth(shirotaeProgress.heart),equipment,'shirotae'),whiteVitals:{hp:shirotaeProgress.hp,mp:shirotaeProgress.mp}}:{};
- const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equipped,enemy,sea:Boolean(sea),fuujin:fuujinLearned(handled),...(event.enemies?{enemies:event.enemies.map(({enemy:id})=>({id,enemy:ENEMIES[id]}))}:{}),vitals:combatVitals,timing:campaignBattleTiming,...companion,...rolls}},0);
+ const state=dispatchLab(startLab(),{type:'encounter',atPosition:true,setup:{hero:equipped,enemy,sea:Boolean(sea),fuujin:fuujinLearned(handled),swordAwakened:handled.includes(FOREST_CONTRACT_FLAG),...(event.enemies?{enemies:event.enemies.map(({enemy:id})=>({id,enemy:ENEMIES[id]}))}:{}),vitals:combatVitals,timing:campaignBattleTiming,...companion,...rolls}},0);
  function placement(actor,kind,fx,fz,foeY,foeFraming,waterY){
  const gap=Math.hypot(fx-hero.x,fz-hero.z),y=foeY;
  const face=[(fx-hero.x)/(gap||1),(fz-hero.z)/(gap||1)];
@@ -1504,9 +1507,9 @@ function show(){
  $('story').scrollTop=0;const [who,line,tag]=talk.pages[talk.i];if(earthCutaway){stage.setStoryConversation?.(true,tag);if(tag==='clay-bell'){earthCutaway.ringAge=0;}if(frameProbe)game.dataset.earthStoryBeat=tag??'talk';}if(tag==='flower-bond')bondSince=performance.now();
  if(tag==='forest-boundary-approach'||tag==='forest-boundary-raise'){stage.forestBoundaryCue?.(tag.endsWith('raise')?'raise':'approach',reduce);forestBoundarySince=performance.now();}else forestBoundarySince=0;
  if(forestVision){forestVision.dispose();forestVision=null;forestVisionSince=0;delete game.dataset.forestStoryVision;}
- if(zone==='forest-sanctum'&&['forest-memory','forest-black-thread','flower-bond'].includes(tag)){
+ if(zone==='forest-sanctum'&&['forest-memory','forest-black-thread','flower-bond','forest-awakening'].includes(tag)){
   const kind=tag==='flower-bond'?'flower-contract':tag;
-  forestVision=mountForestStoryVision(scene,kind,stage.height,{tree:{x:0,z:-2.1},forester:FOREST_WOODCUTTER_MARKER});
+  forestVision=mountForestStoryVision(scene,kind,stage.height,{tree:{x:0,z:-2.1},forester:FOREST_WOODCUTTER_MARKER,actor:()=>{const model=use3D&&hero3d?.root.visible?hero3d.root:null;return model?{x:model.position.x,y:model.position.y,z:model.position.z,yaw:model.rotation.y}:{x:hero.x,z:hero.z,y:stage.height(hero.x,hero.z),yaw:Math.atan2(...face)};}});
   forestVisionSince=performance.now();if(frameProbe)game.dataset.forestStoryVision=kind;
  }if(tag==='water-harp')music.playWaterHarp();if(tag==='clay-bell'){stage.ringClayBell?.();music.playClayBell();}setRubyText($('speaker'),who);setRubyText($('line'),line);setRubyText($('next'),dialogueHint(talk));setRubyText($('story-hint'),'タップで　'+dialogueHint(talk));showWindTeaChoice(tag==='wind-tea-choice');
 }
@@ -1768,6 +1771,7 @@ function prepareDebugBattle(){
  const tenguPoint=qaTengu?toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)):null;
  const point=seaDebug?.at??tenguPoint??(debugConfig.enemy==='forestWrath'?{x:0,z:5.6}:debugConfig.zone==='field'?FIELD_SPAWN:debugConfig.zone==='world'?OVERLAND_START:debugConfig.zone==='lake'?MIZUCHI_LOOK:qaWind?toContinuousWorld(WIND_START):CLAY_START);
  applyCheckpoint({zone:qaTengu||qaWind||qaSea?'world':debugConfig.zone,...point,...(qaSea?{innerSail:seaDebug?.boat}:{}),face:[0,-1],gateStory:'helped',thanked:true,teaState:'examined',stoneSeen:true,mizuchiSeen:true,mizuchiResolved:debugConfig.zone!=='lake',lakeCrossed:debugConfig.zone==='clay'||qaWind||qaForest,heart:v.heart,money:100,...(qaEquipment?{equipment:qaEquipment}:{}),combatVitals:{hp:v.hero.hp,mp:v.hero.mp,items:3,inventory:{bag:{},held:{hizuki:{dumpling:3,herb:1,medicine:1,spiritWater:1,guardCharm:1,...(qaStatus?{antidote:1}:{})},shirotae:qaParty||qaTengu?{dumpling:2,spiritWater:1,...(qaStatus?{purifyingMedicine:1}:{})}:{},ainagi:{}}}},...(qaTengu?{windFlags:7,shirotaeProgress:{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp},earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaParty?{windFlags:qaSea||qaForest?31:qaWind?7:3,shirotaeProgress:qaStatus?{heart:116,hp:shirotaeGrowth(116).hp,mp:shirotaeGrowth(116).mp}:frameProbe?{...createShirotaeProgress(),hp:19,mp:22}:createShirotaeProgress(),earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}:qaWind?{earthSeen:true,earthBell:true,earthBriefed:true,earthResolved:true,lakeCrossed:true,mizuchiResolved:true,handled:['mizuchi-boss','earth-guardian']}: {})});
+ if(qaEntry&&launchParams.get('awakeningQA')==='1')handled=[...new Set([...handled,FOREST_CONTRACT_FLAG])];
  if(!debugArenaPlan){
   const id=debugConfig.enemy;
   if(qaSea)debugArenaPlan=seaDebug;
@@ -2450,12 +2454,13 @@ function frame(now){
   ].filter(Boolean);
   brushFrame.storm.allies=partySubjects;brushFrame.storm.inspect=Boolean(frameProbe);
  }
+ if(brushFrame&&skirmish?.state.mode==='attack'&&SWORD_ARTS[skirmish.state.swordArt])brushFrame.swordTint=SWORD_ARTS[skirmish.state.swordArt].tint;
  const fxPainted=leapBrush.paint(brushFrame,cam);
  if(frameProbe){
   game.dataset.leapSlash=fxPainted?brushFrame.cue.slash.toFixed(3):'0';
   game.dataset.leapHitFx=fxPainted?brushFrame.cue.hit.toFixed(3):'0';
   game.dataset.criticalFx=fxPainted&&brushFrame.criticalCue?brushFrame.criticalCue.opacity.toFixed(3):'0';
-  game.dataset.artTint=fxPainted?brushFrame.art?.tint??'': '';
+  game.dataset.artTint=fxPainted?brushFrame.art?.tint??brushFrame.swordTint??'': '';
   game.dataset.paperFlight=fxPainted&&brushFrame.paper?.from?'true':'false';
   game.dataset.fuujinFlight=fxPainted&&brushFrame.windBlade?'true':'false';
   game.dataset.flowerStorm=fxPainted&&brushFrame.storm?String(brushFrame.storm.points.length):'0';

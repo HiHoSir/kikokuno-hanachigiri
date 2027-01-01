@@ -5,8 +5,8 @@ import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=walkAssist1';
 import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=villageLife1';
 import {toWorld} from './plans.mjs?v=fieldAudit1';
-import {roomResidentLine} from '../../npc-narrative.mjs?v=forestFlowFire1';
-import {roomTemplateFor} from '../../room-entrances.mjs?v=forestFlowFire1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=firstAwakening1';
+import {roomTemplateFor} from '../../room-entrances.mjs?v=firstAwakening1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.

@@ -1,6 +1,6 @@
 import {katanaFootCenter,seaKatanaOffset} from './sea-battle-layout.mjs?v=fieldAudit1';
 import * as T from './assets/three.mjs';
-import {readLeapTip} from './field-leap-brush.mjs?v=fuujin1';
+import {readLeapTip} from './field-leap-brush.mjs?v=firstAwakening1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {archiveBase,archiveTiming,fieldBattleClips,decodeCombatClip,sampleCombatClip,motionForBattle,composeGuardedStep,battleGripAnchor,battleGripLift,displaceBattleGrip,expressiveAttackTime,windupDrop} from './field-combat-plan.mjs?v=enemyScale1';
 

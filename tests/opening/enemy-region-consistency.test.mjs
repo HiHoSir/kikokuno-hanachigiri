@@ -78,7 +78,7 @@ test('production entry takes canonical enemy definitions for both single and gro
  const begin=app.slice(app.indexOf('function beginLoadedCombat('),app.indexOf('function resolveCombat('));
  // Guard the real game adapter, not only the independent combat-lab reducer.
  assert.match(begin,/const enemy=ENEMIES\[event\.enemy\];/);
- assert.match(begin,/setup:\{hero:equipped,enemy,sea:Boolean\(sea\),fuujin:fuujinLearned\(handled\),\.\.\.\(event\.enemies\?\{enemies:event\.enemies\.map\(\(\{enemy:id\}\)=>\(\{id,enemy:ENEMIES\[id\]\}\)\)\}/);
+ assert.match(begin,/setup:\{hero:equipped,enemy,sea:Boolean\(sea\),fuujin:fuujinLearned\(handled\),swordAwakened:[^,]+,\.\.\.\(event\.enemies\?\{enemies:event\.enemies\.map\(\(\{enemy:id\}\)=>\(\{id,enemy:ENEMIES\[id\]\}\)\)\}/);
  assert.doesNotMatch(begin,/\benemy\.(hp|mp|atk|def|speed|spellPower|element|actions)\s*([+*\/-]?=)(?!=)/);
 });
 
