@@ -120,7 +120,9 @@ try{
    const qctx=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'});
    try{
     const q=await qctx.newPage();q.setDefaultTimeout(150000);q.on('pageerror',e=>errors.push(e.message));
-    await q.goto(base+'qa.html?debug=1&qa=1&enemy=mouse&rank=20&roll=hit&graphics=balanced&party=1&awakeningQA=1',{waitUntil:'domcontentloaded'});
+    const response=await q.goto(base+'qa.html?debug=1&qa=1&enemy=mouse&rank=20&roll=hit&graphics=balanced&party=1&awakeningQA=1',{waitUntil:'domcontentloaded'});
+    assert.equal(response?.status(),200,'QA fixture must be served from the built game');
+    assert.equal(await q.locator('html').getAttribute('data-release-mode'),'qa');
     await q.locator('#debug-launch-button').tap();
     const g=q.locator('#game');await q.locator('#game[data-encounter-state=ready]').waitFor();
     const before=JSON.parse(await g.getAttribute('data-party-battle'));
