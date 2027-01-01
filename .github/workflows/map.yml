@@ -6,22 +6,105 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
   group: layered-map-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 5
+    outputs:
+      unit: ${{ steps.scope.outputs.unit }}
+      map: ${{ steps.scope.outputs.map }}
+      shop: ${{ steps.scope.outputs.shop }}
+      world: ${{ steps.scope.outputs.world }}
+      party: ${{ steps.scope.outputs.party }}
+      party_matrix: ${{ steps.scope.outputs.party_matrix }}
+      tsukumo: ${{ steps.scope.outputs.tsukumo }}
+      walk: ${{ steps.scope.outputs.walk }}
+      shadow: ${{ steps.scope.outputs.shadow }}
+      forest: ${{ steps.scope.outputs.forest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/ci-impact.test.js
+      - name: Select checks from actual change or exact validated tree
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == pull_request ]]; then
+            node tools/ci-impact.mjs diff "$BASE" HEAD
+            exit 0
+          fi
+          if [[ "$EVENT" == push && "$BRANCH" == refs/heads/main ]]; then
+            head=$(git rev-parse --verify HEAD^2 2>/dev/null || true)
+            tree=$(git rev-parse 'HEAD^{tree}')
+            if [[ -n "$head" && "$(git rev-parse "$head^{tree}")" == "$tree" ]]; then
+              # Reuse only a successful run of this workflow for this exact PR head.
+              # Receipt is generated after each selected check has succeeded.
+              runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow map.yml --commit "$head" --event pull_request --status success --limit 20 --json databaseId --jq '.[].databaseId' || true)
+              for id in $runs; do
+                tmp=$(mktemp -d)
+                if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name ci-tested-tree --dir "$tmp" && node tools/ci-impact.mjs receipt "$tmp/receipt.json" "$tree" "$head" "$id"; then
+                  echo "Reusing successful PR checks for exact tree $tree (run $id)"
+                  node tools/ci-impact.mjs reuse
+                  exit 0
+                fi
+                rm -rf "$tmp"
+              done
+            fi
+          fi
+          # Manual runs, direct pushes, divergent trees, and missing proof fail closed.
+          node tools/ci-impact.mjs full
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/verify-archive.mjs
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist-release
+  test:
+    needs: plan
+    if: needs.plan.outputs.unit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm test
-      - run: node tools/verify-archive.mjs
+  map-browser:
+    needs: plan
+    if: needs.plan.outputs.map == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: npm run build
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium webkit
@@ -29,19 +112,35 @@ jobs:
           python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           DEBUG=pw:browser node tools/map-browser-smoke.mjs
           node tools/hozuki-browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: map-browser-checks
+          path: test-results/
+  shop-browser:
+    needs: plan
+    if: needs.plan.outputs.shop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          python3 -m http.server 8765 --directory dist > /tmp/map-server.log 2>&1 &
           node tools/shop-layout-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: layered-map-browser-checks
+          name: shop-browser-checks
           path: test-results/
-      - uses: actions/configure-pages@v5
-        if: github.ref == 'refs/heads/main'
-      - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
-        with:
-          path: dist-release
   world-browser:
+    needs: plan
+    if: needs.plan.outputs.world == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -75,13 +174,13 @@ jobs:
           name: world-traversal-browser-checks-${{ matrix.engine }}
           path: test-results/
   party-browser:
+    needs: plan
+    if: needs.plan.outputs.party == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
-        suite: [combat, rewards, recovery]
+      matrix: ${{ fromJSON(needs.plan.outputs.party_matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -151,6 +250,8 @@ jobs:
           name: party-menu-browser-checks-${{ matrix.engine }}-${{ matrix.suite }}
           path: test-results/
   tsukumo-browser:
+    needs: plan
+    if: needs.plan.outputs.tsukumo == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -179,6 +280,8 @@ jobs:
           name: tsukumo-browser-checks-${{ matrix.engine }}
           path: test-results/
   player-walk-browser:
+    needs: plan
+    if: needs.plan.outputs.walk == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -247,6 +350,8 @@ jobs:
           name: walking-browser-${{ matrix.engine }}
           path: test-results/
   static-scene-shadow-browser:
+    needs: plan
+    if: needs.plan.outputs.shadow == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -277,6 +382,8 @@ jobs:
           name: static-scene-shadow-${{ matrix.engine }}
           path: test-results/
   forest-chapter-browser:
+    needs: plan
+    if: needs.plan.outputs.forest == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -301,9 +408,28 @@ jobs:
         with:
           name: forest-chapter-browser-checks
           path: test-results/
+  seal:
+    if: >-
+      always() && github.event_name == 'pull_request' && needs.plan.result == 'success' && needs.build.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (needs.plan.outputs.unit != 'true' || needs.test.result == 'success') && (needs.plan.outputs.map != 'true' || needs.map-browser.result == 'success') && (needs.plan.outputs.shop != 'true' || needs.shop-browser.result == 'success') && (needs.plan.outputs.world != 'true' || needs.world-browser.result == 'success') && (needs.plan.outputs.party != 'true' || needs.party-browser.result == 'success') && (needs.plan.outputs.tsukumo != 'true' || needs.tsukumo-browser.result == 'success') && (needs.plan.outputs.walk != 'true' || needs.player-walk-browser.result == 'success') && (needs.plan.outputs.shadow != 'true' || needs.static-scene-shadow-browser.result == 'success') && (needs.plan.outputs.forest != 'true' || needs.forest-chapter-browser.result == 'success')
+    needs: [plan, build, test, map-browser, shop-browser, world-browser, party-browser, tsukumo-browser, player-walk-browser, static-scene-shadow-browser, forest-chapter-browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the exact tested tree
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p ci-proof
+          printf '{"schema":1,"tree":"%s","head":"%s","runId":"%s"}\n' "$(git rev-parse 'HEAD^{tree}')" "$PR_HEAD" "$GITHUB_RUN_ID" > ci-proof/receipt.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-tested-tree
+          path: ci-proof/receipt.json
   deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: [test, world-browser, party-browser, tsukumo-browser, player-walk-browser, static-scene-shadow-browser, forest-chapter-browser]
+    if: >-
+      always() && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.build.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (needs.plan.outputs.unit != 'true' || needs.test.result == 'success') && (needs.plan.outputs.map != 'true' || needs.map-browser.result == 'success') && (needs.plan.outputs.shop != 'true' || needs.shop-browser.result == 'success') && (needs.plan.outputs.world != 'true' || needs.world-browser.result == 'success') && (needs.plan.outputs.party != 'true' || needs.party-browser.result == 'success') && (needs.plan.outputs.tsukumo != 'true' || needs.tsukumo-browser.result == 'success') && (needs.plan.outputs.walk != 'true' || needs.player-walk-browser.result == 'success') && (needs.plan.outputs.shadow != 'true' || needs.static-scene-shadow-browser.result == 'success') && (needs.plan.outputs.forest != 'true' || needs.forest-chapter-browser.result == 'success')
+    needs: [plan, build, test, map-browser, shop-browser, world-browser, party-browser, tsukumo-browser, player-walk-browser, static-scene-shadow-browser, forest-chapter-browser]
     runs-on: ubuntu-22.04
     environment:
       name: github-pages
