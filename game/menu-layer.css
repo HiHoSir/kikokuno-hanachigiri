@@ -1,0 +1,8 @@
+/* Shared overlay geometry for every menu host. Parent lists keep their size. */
+.menu-overlay:not([hidden]){
+ box-sizing:border-box;position:absolute;inset:8px;margin:auto;width:min(100%,520px);max-width:calc(100% - 16px);
+ height:max-content;max-height:calc(100% - 16px);z-index:6;overflow:auto;
+ border:1px solid var(--layer-rim,#d9b579);border-radius:6px;background:#312431;
+ padding:10px;box-shadow:0 0 0 120vmax #140f19a0,0 4px 16px #000a;
+ overscroll-behavior:contain;touch-action:pan-y;
+}

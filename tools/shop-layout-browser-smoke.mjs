@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const base=new URL('.',process.env.MAP_TEST_URL||'http://127.0.0.1:8765/classic.html');
 const room=fs.readFileSync(new URL('../game/runtime/lake-interior-3d/index.html',import.meta.url),'utf8'),style=room.match(/<style>[\s\S]*?<\/style>/)[0];
-const fixture=`<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${style}<link rel="stylesheet" href="${new URL('game/shop-menu.css',base)}"><dialog id="room-service"><h2></h2><p data-details></p><p data-stats></p><div data-gear-goods hidden></div><p data-result></p><form method="dialog"><button autofocus>閉じる</button></form></dialog><script type="module">
+const fixture=`<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${style}<link rel="stylesheet" href="${new URL('game/menu-layer.css',base)}"><link rel="stylesheet" href="${new URL('game/shop-menu.css',base)}"><dialog id="room-service"><h2></h2><p data-details></p><p data-stats></p><div data-gear-goods hidden></div><p data-result></p><form method="dialog"><button autofocus>閉じる</button></form></dialog><script type="module">
 import {bindClassicShop} from '${new URL('game/shop-menu.mjs',base)}';import {shopTradeView,commitTrade,equipTrade} from '${new URL('game/shop-transactions.mjs',base)}';import {equipmentEmpty} from '${new URL('game/equipment.mjs',base)}';import {migrateInventory} from '${new URL('game/inventory.mjs',base)}';import {installFurigana} from '${new URL('game/furigana.mjs',base)}';
 let s={kind:'gear',region:'bridge-village',money:300,equipment:equipmentEmpty(),vitals:migrateInventory({hp:42,mp:15,items:0}),party:[{id:'hizuki',name:'緋月',base:{level:9,atk:36,def:23,speed:28,spellPower:25}},{id:'shirotae',name:'白妙',base:{level:1,atk:9,def:7,speed:12,spellPower:16}}]};installFurigana(document);bindClassicShop(document.querySelector('#room-service'),{title:'橋守の兵具屋',read:()=>shopTradeView(s),commit:r=>(s=commitTrade(s,r)),equip:(a,i)=>(s=equipTrade(s,a,i))},()=>{})();</script>`;
 fs.mkdirSync('test-results',{recursive:true});
@@ -33,6 +33,18 @@ for(const [name,kind] of [['chromium',chromium],['webkit',webkit]]){
     if(before>5)assert.ok(check.listScroll>5,`${name} ${width}x${height} selection must not reset scroll`);
     const initialRange=await page.locator('.classic-range').innerText();assert.match(initialRange,/20/);console.log(name,width+'x'+height,'gear range',initialRange.replace(/\n/g,' '));
     const detail=await page.locator('.classic-detail').evaluate(e=>({height:e.clientHeight,scrollHeight:e.scrollHeight}));assert.ok(detail.height>=65,'comparison pane collapsed');await page.screenshot({path:`test-results/${name}-shop-${width}x${height}.png`});
+    const originalList=await list.elementHandle(),bounds=await page.locator('.classic-shop-root').boundingBox();
+    await action('purchase','equip').tap();
+    assert.equal(await list.count(),1,'confirmation must keep the shop list mounted');
+    assert.ok(await originalList.evaluate(e=>e.isConnected),'same stock DOM retained');
+    assert.equal(await page.locator('.classic-shop-overlay').evaluate(e=>getComputedStyle(e).position),'absolute');
+    assert.ok(await originalList.evaluate(e=>Boolean(e.closest('[inert]'))));
+    assert.deepEqual(await page.locator('.classic-shop-root').boundingBox(),bounds);
+    await page.screenshot({path:`test-results/${name}-shop-confirm-${width}x${height}.png`});
+    await page.locator('.classic-shop-overlay [data-shop-action=back]').tap();
+    assert.ok(await originalList.evaluate(e=>e.isConnected),'cancel restores the exact list');
+    assert.equal(await action('pick','knotBrace').getAttribute('aria-pressed'),'true');
+    assert.match(await page.locator('.classic-wallet').innerText(),/300/);
     await action('purchase','equip').tap();await action('yes').tap();assert.match(await page.locator('.classic-prompt').innerText(),/装備/);await action('continue').tap();assert.equal(await action('compare','shirotae').getAttribute('aria-pressed'),'true');assert.equal(await action('pick','knotBrace').getAttribute('aria-pressed'),'true');assert.equal(await action('category','all').getAttribute('aria-pressed'),'true');assert.match(await page.locator('.classic-wallet').innerText(),/274/);
     if(before>5)assert.ok(await list.evaluate(e=>e.scrollTop)>5,'post-purchase scroll preserved');
     await action('category','weapon').tap();assert.equal(await list.locator('button').count(),6);
@@ -44,8 +56,8 @@ for(const [name,kind] of [['chromium',chromium],['webkit',webkit]]){
     const teaRange=await page.locator('.classic-range').innerText();assert.match(teaRange,/5/);console.log(name,width+'x'+height,'tea range',teaRange.replace(/\n/g,' '));
     await page.screenshot({path:`test-results/${name}-tea-${width}x${height}.png`});
     await action('purchase').tap();await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/284/);assert.match(await page.locator('.classic-detail').innerText(),/2.*個/s);
-    await action('sell').tap();await action('sell-location','bag').tap();await action('pick','herb').tap();await action('purchase').tap();await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/288/);
-    await action('rest').tap();await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/282/);assert.deepEqual(errors,[]);
+    await action('sell').tap();await action('sell-location','bag').tap();await action('pick','herb').tap();await action('purchase').tap();assert.ok(await page.locator('.classic-shop-overlay').isVisible());assert.ok(await list.evaluate(e=>Boolean(e.closest('[inert]'))));await page.screenshot({path:`test-results/${name}-shop-sell-confirm-${width}x${height}.png`});await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/288/);
+    await action('rest').tap();assert.ok(await page.locator('.classic-shop-overlay').isVisible());await action('yes').tap();await action('continue').tap();assert.match(await page.locator('.classic-wallet').innerText(),/282/);assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   }
  }finally{await browser.close();}

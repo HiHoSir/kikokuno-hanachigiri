@@ -149,3 +149,12 @@
  .classic-shop-root[data-screen=list] .classic-detail{grid-column:2;grid-row:3}
  .classic-shop-root[data-screen=list]>.classic-actions{grid-column:2;grid-row:4}
 }
+
+/* Trading uses the same upper layer as party menus, including confirmation,
+   result and rest. The list and its own scroll region remain mounted. */
+.classic-shop-root{position:relative;--layer-rim:var(--shop-rim)}
+.classic-shop-overlay.menu-overlay:not([hidden]){display:flex;flex-direction:column;gap:8px}
+.classic-shop-overlay .classic-overlay-content{display:grid;gap:6px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.classic-shop-overlay>.classic-actions{flex:none}
+
+#room-service[data-classic-shop] .classic-shop-overlay .classic-pane-title{display:block;text-align:left}

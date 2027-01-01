@@ -18,7 +18,7 @@ const engines=[['chromium',chromium],['webkit',webkit]],selected=process.env.PAR
 if(selected&&!engines.some(([name])=>name===selected))throw Error('Unsupported party browser '+selected);
 for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):engines)){
 
- const browser=await engine.launch(),context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
+ const browser=await engine.launch(name==='chromium'&&process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{}),context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await context.addInitScript(data=>{if(!localStorage.getItem('hanachigiri:story:suspend'))localStorage.setItem('hanachigiri:story:suspend',data);},saved);
@@ -35,6 +35,26 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   const magic=actor=>panel.locator('[data-magic-actor='+actor+']').tap();
   const cast=async(art,target)=>{await panel.locator('[data-magic-art='+art+']').tap();await panel.locator('[data-field-menu-cast]').tap();await panel.locator('[data-magic-target='+target+']').tap();};
   await open();
+  // A subsequent choice must occupy a layer over the current page, not extend its scroll height.
+  await choose('items');
+  await panel.locator('[data-inventory-tab=bag]').tap();
+  await panel.locator('[data-item-id=herb]').tap();
+  const layerBounds=()=>panel.locator('.menu-body').boundingBox();
+  const before=await layerBounds();
+  await panel.locator('[data-inventory-transfer]').tap();
+  const layer=panel.locator('[data-inventory-targets]');
+  assert.equal(await layer.evaluate(e=>getComputedStyle(e).position),'absolute','recipient choices overlay the existing menu');
+  assert.ok(await panel.locator('.inventory-scroll').evaluate(e=>e.inert),'underlying list cannot be operated');
+  assert.deepEqual(await layerBounds(),before,'parent position and size are stable');
+  await page.screenshot({path:'test-results/'+name+'-inventory-overlay-portrait.png'});
+  await page.setViewportSize({width:852,height:393});
+  await page.screenshot({path:'test-results/'+name+'-inventory-overlay-landscape.png'});
+  await back();
+  assert.equal(await layer.isVisible(),false);
+  assert.equal(await panel.locator('[data-inventory-tab=bag]').getAttribute('aria-pressed'),'true');
+  assert.ok(!await panel.locator('.inventory-scroll').evaluate(e=>e.inert));
+  await page.setViewportSize({width:393,height:852});
+  await back();
   const cardLabels=()=>panel.locator('.menu-vital.hp small').evaluateAll(nodes=>nodes.map(n=>[...n.childNodes].map(c=>c.nodeName==='RUBY'?c.firstChild.textContent:c.textContent).join('')));
   assert.deepEqual(await cardLabels(),['体力','体力']);
   await choose('status');assert.equal(await status('heart'),'150');
@@ -53,10 +73,23 @@ for(const [name,engine] of (selected?engines.filter(([name])=>name===selected):e
   await back();await choose('equipment');await panel.locator('[data-equip-actor=shirotae]').tap();
   assert.ok((await panel.locator('[data-equip-slot=weapon]').innerText()).replace(/\s/g,'').includes('白紙'));
   assert.ok((await panel.locator('[data-equip-slot=armor]').innerText()).replace(/\s/g,'').includes('木綿'));
+  await panel.locator('[data-equip-slot=weapon]').tap();
+  assert.ok(await panel.locator('.equip-parts').evaluate(e=>e.inert));
+  assert.equal(await panel.locator('.equip-candidates').evaluate(e=>getComputedStyle(e).position),'absolute');
+  await page.screenshot({path:'test-results/'+name+'-equipment-overlay-landscape.png'});
+  await page.setViewportSize({width:393,height:852});
+  await page.screenshot({path:'test-results/'+name+'-equipment-overlay-portrait.png'});
+  await page.setViewportSize({width:852,height:393});
   await panel.locator('[data-equip-choice=windPinwheel]').tap();await panel.locator('[data-equip-confirm]').tap();
   await back();await choose('status');await select('shirotae');assert.equal(await status('atk'),String(w.atk+7));
   await back();await choose('magic');await magic('shirotae');
   await panel.locator('[data-magic-art=spell]').tap();assert.ok(await panel.locator('[data-field-menu-cast]').isDisabled());
+  await panel.locator('[data-magic-art=whiteHeal]').tap();await panel.locator('[data-field-menu-cast]').tap();
+  assert.ok(await panel.locator('[data-magic-list]').evaluate(e=>e.inert));
+  assert.equal(await panel.locator('[data-magic-targets]').evaluate(e=>getComputedStyle(e).position),'absolute');
+  await page.screenshot({path:'test-results/'+name+'-magic-overlay-landscape.png'});
+  await back();assert.equal(await panel.locator('[data-magic-targets]').isVisible(),false);
+  assert.equal(await panel.locator('[data-magic-art=whiteHeal]').getAttribute('aria-pressed'),'true');
   await cast('whiteHeal','hizuki');await back();await choose('status');await select('hizuki');
   assert.equal(await status('hp'),(20+8+Math.floor(w.spellPower*.5))+' / '+h.hp);assert.equal(await status('mp'),'10 / '+h.mp);
   await select('shirotae');assert.equal(await status('mp'),'10 / '+w.mp);assert.equal(await status('hp'),'10 / '+w.hp);
