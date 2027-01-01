@@ -60,3 +60,16 @@ test('world hermit hut uses the shared directional door line and exact exterior 
  assert.equal(crossedRoomEntrance('world',{x:p.door.x+.8,z:line+.2},{x:p.door.x+.8,z:line-.2}),undefined);
  assert.deepEqual(roomExteriorPoint('world',p.id),{x:p.door.x,z:p.door.z+.075});
 });
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+test('approved V8 hermit is the actual preserved mesh and retains all independent garment materials',()=>{
+ const data=readFileSync(new URL('../../game/assets/'+H.HERMIT_MODEL.file,import.meta.url));
+ assert.equal(createHash('sha256').update(data).digest('hex'),H.HERMIT_MODEL.sha256);
+ assert.equal(data.readUInt32LE(0),0x46546c67);assert.equal(data.readUInt32LE(4),2);
+ const g=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
+ assert.equal(g.meshes.length,1);
+ assert.equal(g.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+g.accessors[p.indices].count/3,0),75826);
+ const names=new Set(g.materials.map(m=>m.name));
+ for(const palette of Object.values(H.HERMIT_PALETTES))for(const k of Object.keys(palette))assert(names.has(k),k);
+ for(const k of ['Skin','Face painted age features','Hair white'])assert(names.has(k));
+});

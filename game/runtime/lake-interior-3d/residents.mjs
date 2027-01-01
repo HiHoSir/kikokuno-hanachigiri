@@ -1,4 +1,4 @@
-import {loadHermitModel} from '../../hermit-model.mjs?v=hermitRoom1';
+import {loadHermitModel} from '../../hermit-model.mjs?v=hermitV8';
 import {registerNpcFacing,updateNpcFacing} from '../../npc-conversation.mjs?v=npcShared1';
 import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';

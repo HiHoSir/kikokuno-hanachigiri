@@ -3,7 +3,7 @@
 import * as T from './assets/three.mjs';
 import {GLTFLoader} from './assets/gltf/GLTFLoader.mjs';
 import {celMaterial} from './toon.mjs';
-export const HERMIT_MODEL=Object.freeze({file:'hermit-shared.glb',height:1.58});
+export const HERMIT_MODEL=Object.freeze({file:'hermit-shared.glb',height:1.58,version:'hermitV8',sha256:'7b2a1e741feebf109abbde23ee11d663354e3e195111eca6a9041daf7b2b0cc6'});
 export const HERMIT_PALETTES=Object.freeze({
  wind:Object.freeze({}),
  forest:Object.freeze({OuterRobe:0x64713e, OuterLapel:0x77824b, CuffTrim:0xb6a886, InnerRobe:0xbaab88, Obi:0x9c8d72, ObiFold:0xc2b28e, InnerHem:0x928363, SleeveInside:0x62634a}),
@@ -33,6 +33,6 @@ export function prepareHermitModel(gltf,palette='wind'){
  return root;
 }
 export async function loadHermitModel(palette='wind'){
- const gltf=await new GLTFLoader().loadAsync(new URL('./assets/'+HERMIT_MODEL.file,import.meta.url).href);
+ const gltf=await new GLTFLoader().loadAsync(new URL('./assets/'+HERMIT_MODEL.file+'?v='+HERMIT_MODEL.version,import.meta.url).href);
  return prepareHermitModel(gltf,palette);
 }
