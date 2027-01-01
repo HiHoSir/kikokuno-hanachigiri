@@ -1,11 +1,11 @@
 import {HERO_ARTS} from './combat-arts.mjs?v=seaBattle1';
-import {WHITE_ARTS} from './runtime/combat-lab/state.mjs?v=forestFlowFire1';
+import {WHITE_ARTS,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=firstAwakening1';
 // Short action calls are presented before contact. Result text takes over at impact.
 export function battleCall(state,elapsed=Infinity){
  if(state.acted)return null;
  const {mode,setup}=state;
  if(state.extraAttack&&['attack','paper'].includes(mode))return {side:'ally',text:'九十九神が力を貸した！ 追い撃ち！'};
- if(mode==='attack')return {side:'ally',text:'緋月の攻撃！'};
+ if(mode==='attack')return {side:'ally',text:SWORD_ARTS[state.swordArt]?'緋月の'+SWORD_ARTS[state.swordArt].name+'！':'緋月の攻撃！'};
  if(setup?.white&&mode==='paper')return {side:'ally',text:'白妙の式神！'};
  if(setup?.white&&mode==='spell')return {side:'ally',text:state.whiteArt==='whiteHeal'?'白妙の回復術！':'白妙の'+(WHITE_ARTS[state.whiteArt]?.name??'風の術')+'！'};
  if(mode==='heroCast')return {side:'ally',text:'緋月の術「'+(HERO_ARTS[state.heroArt]?.name??'つむぎ')+'」！'};

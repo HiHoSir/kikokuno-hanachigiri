@@ -1,6 +1,6 @@
-import {heroGrowth} from './hero-growth.mjs?v=forestFlowFire1';
-import {areaCaptionName} from './arrival-caption.mjs?v=forestFlowFire1';
-import {roomPlotFor} from './room-entrances.mjs?v=forestFlowFire1';
+import {heroGrowth} from './hero-growth.mjs?v=firstAwakening1';
+import {areaCaptionName} from './arrival-caption.mjs?v=firstAwakening1';
+import {roomPlotFor} from './room-entrances.mjs?v=firstAwakening1';
 
 const blank=row=>row.record.status==='empty'&&row.suspend.status==='empty';
 const writable=row=>['record','suspend'].every(k=>!['unavailable','unsupported'].includes(row[k].status));

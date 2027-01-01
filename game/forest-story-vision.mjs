@@ -4,7 +4,7 @@
 import * as T from './assets/three.mjs';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-export const FOREST_VISION_SECONDS=Object.freeze({'forest-memory':2.4,'forest-black-thread':2.1,'flower-contract':4.2});
+export const FOREST_VISION_SECONDS=Object.freeze({'forest-memory':2.4,'forest-black-thread':2.1,'flower-contract':4.2,'forest-awakening':3.4});
 export function forestVisionDuration(kind,reduced=false){return (FOREST_VISION_SECONDS[kind]??0)*(reduced?.45:1);}
 // A brief authored story cut only, never a replacement for the exploration rig.
 // Offset from the usual camera so the two ritual threads do not collapse into
@@ -39,7 +39,7 @@ function ribbon(group,segments,color,width){
 function petalShape(){
  const s=new T.Shape();s.moveTo(0,0);s.bezierCurveTo(-.4,.4,-.45,.7,0,1);s.bezierCurveTo(.45,.7,.4,.4,0,0);return new T.ShapeGeometry(s,8);
 }
-export function mountForestStoryVision(scene,kind,height,{tree={x:0,z:-2},forester={x:-3.1,z:3.7}}={}){
+export function mountForestStoryVision(scene,kind,height,{tree={x:0,z:-2},forester={x:-3.1,z:3.7},actor=()=>({x:0,z:3.5,y:height(0,3.5),yaw:Math.PI})}={}){
  const group=new T.Group();group.name=kind;group.visible=false;scene.add(group);
  const base=(x,z)=>height(x,z);
  const petals=[],ribbons=[];
@@ -51,6 +51,10 @@ export function mountForestStoryVision(scene,kind,height,{tree={x:0,z:-2},forest
   for(const c of [0xfbd999,0xf3a0a4,0xffefcf,0xffcfbf])ribbons.push(ribbon(group,32,c,.045));
   const geo=petalShape();
   for(let i=0;i<10;i++){const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:i<5?0xffcfb8:0xffe9bf,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));mesh.rotation.z=i*2*Math.PI/5;group.add(mesh);petals.push(mesh);}
+ }else if(kind==='forest-awakening'){
+  // Four established bonds, distinguished from the pink/gold ritual and dark
+  // omen, draw inward towards Hizuki's left hip. No new asset or light rig.
+  for(const c of [0x78d9ff,0xeec083,0xe3efff,0x92e5a8])ribbons.push(ribbon(group,28,c,.034));
  }else if(kind==='forest-memory'){
   const geo=new T.SphereGeometry(.045,6,4);
   for(let i=0;i<44;i++){const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:i%3===0?0xffe5b0:0xe6ce84,transparent:true,opacity:0,depthWrite:false}));group.add(m);petals.push(m);}
@@ -69,6 +73,17 @@ export function mountForestStoryVision(scene,kind,height,{tree={x:0,z:-2},forest
     const u=clamp(t*.6+smooth(p)*.63),x=tree.x+u*5.4+.52*Math.sin(u*11+p*5+i*.22),z=tree.z+u*5.2;
     return {x,y:base(tree.x,tree.z)+1.45+u*2.2+.32*Math.sin(u*8+p*3),z};
    },f*(i===0?.86:.58)));
+  }else if(kind==='forest-awakening'){
+   const a=actor(),yaw=a.yaw??0,c=Math.cos(yaw),s=Math.sin(yaw);
+   // Local left hip and waist (actor mesh faces +Z), transformed with the
+   // same Y rotation as the current field model. Endpoints remain fixed
+   // on the actor as the pose/camera settle.
+   const x=a.x+.28*c+.09*s,y=a.y+.87,z=a.z-.28*s+.09*c;
+   const radius=.25+1.35*(1-smooth(p)),turn=(.6+p)*Math.PI;
+   ribbons.forEach((r,i)=>r.update(t=>{
+    const angle=i*pi2/4+turn+t*1.2,remaining=1-t,rad=radius*remaining;
+    return{x:x+Math.cos(angle)*rad,y:y+(.45+1.05*(1-smooth(p)))*remaining+.2*Math.sin(Math.PI*t),z:z+Math.sin(angle)*rad};
+   },f*.9));
   }else if(kind==='forest-memory'){
    petals.forEach((m,i)=>{const a=i*2.39996+p*.4,dist=1.3+(i%11)*.23,x=tree.x+Math.cos(a)*dist,z=tree.z+Math.sin(a)*dist;
     m.position.set(x,base(x,z)+.25+(i%7)*.33+smooth(p)*.38,z);m.material.opacity=f*(.30+.6*Math.sin(i*2+p*5)**2);m.scale.setScalar(.55+.9*f);});

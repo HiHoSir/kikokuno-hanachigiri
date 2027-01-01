@@ -17,7 +17,7 @@ import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=fieldAudit1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {rockPaintMaterial} from './rock-paint.mjs?v=rockPaint1';
 import {lakeCarpentry,appendWorkshopRoof} from './architecture.mjs?v=localFences1';
-import {placeShopSigns} from './shop-signs.mjs?v=forestFlowFire1';
+import {placeShopSigns} from './shop-signs.mjs?v=firstAwakening1';
 import {celMaterial} from './toon.mjs';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';

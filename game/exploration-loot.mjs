@@ -1,7 +1,7 @@
 import {MOON_SHELL_NAME,shellDiscoverable} from './moon-shells.mjs?v=fieldAudit1';
 import {LOOT} from './loot-locations.mjs?v=villageLife1';
 import {grantItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=forestFlowFire1';
+import {grantEquipment,GEAR_GOODS} from './equipment.mjs?v=firstAwakening1';
 export {LOOT};
 export function claimLoot(id,handled,vitals,equipment,money){
  const l=LOOT[id],r={handled,vitals,equipment,money,status:'taken',notice:'中は空っぽだ。'};

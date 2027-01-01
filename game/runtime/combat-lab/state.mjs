@@ -28,6 +28,9 @@ const party=['hizuki','white'],names={hizuki:'緋月',white:'白妙'};
 // The existing trial's two turn slots are also the runtime party. Only
 // production setups opt in to actual companion stats; trial timings and
 // single-member encounters retain their original contracts.
+export const SWORD_ARTS=Object.freeze(Object.fromEntries([
+ ['waterSlash','水の剣戟','water','#77dfff'],['earthSlash','大地の剣戟','earth','#e4bb69'],['windSlash','風の剣戟','wind','#b9faf0'],['woodSlash','木の剣戟','wood','#90e78b']
+].map(([id,name,element,tint])=>[id,Object.freeze({name,element,tint,cost:6,power:1.15})])));
 export const WHITE_ARTS=Object.freeze({
  spell:Object.freeze({name:'風の術',kind:'spell',element:'wind',cost:4,rank:1,power:.72,base:3}),
  whiteHeal:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),
@@ -52,7 +55,7 @@ const recoveryArt=value=>value==='heroCast'||value==='whiteHeal'||value==='white
 const targetable=value=>recoveryArt(value)||isItem(value);
 // Opt in only with an explicit valid pair. The active slot projects into the
 // existing combat reducer so its timing, damage and guard rules remain shared.
-const offensive=value=>['attack','paper'].includes(value)||['spell','ailment'].includes((WHITE_ARTS[value]??HERO_ARTS[value])?.kind);
+const offensive=value=>Object.hasOwn(SWORD_ARTS,value)||['attack','paper'].includes(value)||['spell','ailment'].includes((WHITE_ARTS[value]??HERO_ARTS[value])?.kind);
 const allTargetArt=value=>HERO_ARTS[value]?.target==='all';
 const hasFormation=s=>Array.isArray(s.enemies);
 const enemyFields={hp:'enemy',mp:'enemyMP',guard:'enemyGuard',guardFactor:'enemyGuardFactor',
@@ -117,6 +120,7 @@ export function battleActionAllowed(s,value,target,enemyTarget){
  if(hasFormation(s)&&offensive(value)&&enemyTarget!=null&&!liveEnemies(s).includes(enemyTarget))return false;
  const actor=s.picker;
  if(s.mode!=='ready'||!party.includes(actor)||s[actor]<=0)return false;
+ if(Object.hasOwn(SWORD_ARTS,value))return actor==='hizuki'&&Boolean(s.setup?.swordAwakened)&&s.mp>=SWORD_ARTS[value].cost;
  const isSpecificItem=typeof value==='string'&&value.startsWith('item:')&&isItem(value);
  if(!(turnChoices[actor].includes(value)||s.setup&&actor==='hizuki'&&isSpecificItem||hasWhite(s)&&actor==='white'&&(isSpecificItem||Object.hasOwn(WHITE_ARTS,value))))return false;
  if(hasWhite(s)){
@@ -215,12 +219,13 @@ function nextAlly(s,i,now,extraAttack=false){
 
  if(hasFormation(s)&&offensive(command))s=projectEnemy(syncEnemy(s),actingEnemyIndex(s,s.queueEnemyTargets[i]));
  const heroArt=s.setup&&i===0?HERO_ARTS[command]:null,whiteArt=hasWhite(s)&&i===1?WHITE_ARTS[command]:null;
- const strike=heroArt?strikes.heroCast:whiteArt?strikes.spell:strikes[command],item=isItem(command);
- const attackMode=command==='attack'?fuujinAttackMode({sea:s.setup?.sea,enemy:s.setup?.enemy,learned:s.setup?.fuujin}):null;
- const physical=command==='attack'&&attackMode!=='unreachable'||hasWhite(s)&&command==='paper';
+ const swordArt=i===0&&s.setup?.swordAwakened?SWORD_ARTS[command]:null;
+ const strike=heroArt?strikes.heroCast:whiteArt?strikes.spell:swordArt?strikes.attack:strikes[command],item=isItem(command);
+ const attackMode=(command==='attack'||swordArt)?fuujinAttackMode({sea:s.setup?.sea,enemy:s.setup?.enemy,learned:s.setup?.fuujin}):null;
+ const physical=(command==='attack'||Boolean(swordArt))&&attackMode!=='unreachable'||hasWhite(s)&&command==='paper';
  const critical=physical&&s.setup?.rollCritical?.(statsFor(s,actor),s.setup.enemy)===true;
  const dodged=Boolean(physical&&!critical&&((!(s.enemyAilments?.sleep>0)&&s.setup?.rollEvasion?.(hasWhite(s)?statsFor(s,actor):s.setup.hero,s.setup.enemy))||(status.dazzled&&statusRoll(s)()<.25)));
- return {...s,extraAttack,attackMode,actionDazzled:status.dazzled,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
+ return {...s,extraAttack,attackMode,swordArt:swordArt?command:null,actionDazzled:status.dazzled,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':swordArt?'attack':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
   log:attackMode==='wind-blade'?'緋月が風刃を放つ。':attackMode==='unreachable'?'緋月が刀を振る。':strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が'+ITEM_DEFS[itemId(command)].name+'を取り出した。':'が防御に構えた。')};
 }
 const victoryLog=s=>(hasFormation(s)?formationNames(s):s.setup?.enemy.name??'土鈴の番人')+'は改心した。';
@@ -283,6 +288,8 @@ export function dispatch(s,event,now){
   return {...s,mode:'win',phaseAt:now,log:victoryLog(s)};
  const strike=strikes[s.mode];
  if(strike&&!s.acted&&elapsed>=(s.setup?.timing?.[s.mode]?.impact??strike.impact)){
+  const sword=s.mode==='attack'?SWORD_ARTS[s.swordArt]:null;
+  if(sword&&!s.extraAttack)s={...s,mp:Math.max(0,s.mp-sword.cost)};
   if(hasWhite(s)&&(s.mode==='heroCast'&&s.heroArt==='heroCast'||s.mode==='spell'&&s.whiteArt==='whiteHeal')){
    const actor=party[s.queueIndex],target=s.actionTarget,art=actor==='white'?WHITE_ARTS.whiteHeal:HERO_ARTS.heroCast,key=mpKey(actor);
    if(!validPartyTarget(s,target)||s[target]>=statsFor(s,target).hp)s={...s,acted:true,log:art.name+'は使わなかった。'};
@@ -333,7 +340,7 @@ export function dispatch(s,event,now){
   }else if(s.setup&&s.mode==='attack'&&s.dodged){
    s={...s,acted:true,log:s.setup.enemy.name+'は攻撃をかわした。'};
   }else if(s.setup&&s.mode==='attack'){
-   const element=s.setup.hero.weaponElement,amount=elementalDamage(Math.max(1,Math.floor(s.setup.hero.atk/2-s.setup.enemy.def/4)),element,s.setup.enemy.element,s.setup.enemy.corrupted);
+   const element=sword?.element??s.setup.hero.weaponElement,raw=Math.max(1,Math.floor(s.setup.hero.atk/2-s.setup.enemy.def/4)),amount=elementalDamage(sword?Math.ceil(raw*sword.power):raw,element,s.setup.enemy.element,s.setup.enemy.corrupted);
    const reduced=s.enemyGuard?Math.max(1,Math.ceil(amount*(s.enemyGuardFactor??.55))):amount;
    const dealt=s.critical?reduced*2:reduced;
    s={...s,enemy:Math.max(0,s.enemy-dealt),enemyAilments:physicalHitAilments(s.enemyAilments),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':(s.enemyGuard?'敵が攻撃を受け止めた。':s.attackMode==='wind-blade'?'風刃が'+s.setup.enemy.name+'に届いた。':strike.hit)+' ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};

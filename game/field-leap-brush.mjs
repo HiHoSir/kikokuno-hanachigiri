@@ -103,7 +103,7 @@ export function createLeapBrush(canvas){
    const points=frame.tips.map(project);
    // Matte ink keyline reads on the light field without brightening the scene.
    stroke(ctx,points,'#685742',cue.slash*.56,size*.101);
-   stroke(ctx,points,'#fff0c4',cue.slash*.83,size*.073);
+   stroke(ctx,points,frame.swordTint??'#fff0c4',cue.slash*.83,size*.073);
   }
   if(critical){
    paintCritical(ctx,frame.criticalTips.map(project),size,frame.criticalCue);
@@ -121,7 +121,7 @@ export function createLeapBrush(canvas){
    ctx.save();ctx.translate(x,y);ctx.rotate(heading);const r=size*(.72+.20*q.progress);
    // A tapered crescent cut moving across the scene, not a glowing laser.
    ctx.globalAlpha=q.opacity*.88;ctx.fillStyle='#315e63';ctx.beginPath();ctx.moveTo(-r*.54,-r);ctx.quadraticCurveTo(r*.98,0,-r*.54,r);ctx.quadraticCurveTo(r*.20,0,-r*.54,-r);ctx.fill();
-   ctx.fillStyle='#e4ffff';ctx.beginPath();ctx.moveTo(-r*.45,-r*.90);ctx.quadraticCurveTo(r*.77,0,-r*.45,r*.90);ctx.quadraticCurveTo(r*.25,0,-r*.45,-r*.90);ctx.fill();
+   ctx.fillStyle=frame.swordTint??'#e4ffff';ctx.beginPath();ctx.moveTo(-r*.45,-r*.90);ctx.quadraticCurveTo(r*.77,0,-r*.45,r*.90);ctx.quadraticCurveTo(r*.25,0,-r*.45,-r*.90);ctx.fill();
    ctx.restore();
   }
   if(frame.storm){
