@@ -88,7 +88,7 @@ export function createLeapBrush(canvas){
   if(!ctx)return false;
   const cue=frame?.cue,hit=cue?.hit>0&&frame?.contact;
   const critical=frame?.criticalCue&&frame?.criticalTips?.length>=3;
-  if(!cue||(!hit&&!critical&&cue.slash<=0&&!frame?.art&&!frame?.paper&&!frame?.storm)){
+  if(!cue||(!hit&&!critical&&cue.slash<=0&&!frame?.art&&!frame?.paper&&!frame?.storm&&!frame?.windBlade)){
    if(last){canvas.hidden=true;last=false;if(canvas.dataset.stormGuards)delete canvas.dataset.stormGuards;}
    return false;
   }
@@ -115,6 +115,14 @@ export function createLeapBrush(canvas){
   // timing. The shared impact brush handles contact exactly once.
   if(frame.paper?.from&&frame.paper?.to){
    drawMotionEffect(ctx,'paper',frame.paper.age,project(frame.paper.from),project(frame.paper.to),frame.reduced,{tint:frame.paper.tint,scale:clamp(size/31,.82,1.15),noGlow:true,skipImpact:true});
+  }
+  if(frame.windBlade){
+   const q=frame.windBlade,[x,y]=project(q.position),a=project(q.source),b=project(q.target),heading=Math.atan2(b[1]-a[1],b[0]-a[0]);
+   ctx.save();ctx.translate(x,y);ctx.rotate(heading);const r=size*(.72+.20*q.progress);
+   // A tapered crescent cut moving across the scene, not a glowing laser.
+   ctx.globalAlpha=q.opacity*.88;ctx.fillStyle='#315e63';ctx.beginPath();ctx.moveTo(-r*.54,-r);ctx.quadraticCurveTo(r*.98,0,-r*.54,r);ctx.quadraticCurveTo(r*.20,0,-r*.54,-r);ctx.fill();
+   ctx.fillStyle='#e4ffff';ctx.beginPath();ctx.moveTo(-r*.45,-r*.90);ctx.quadraticCurveTo(r*.77,0,-r*.45,r*.90);ctx.quadraticCurveTo(r*.25,0,-r*.45,-r*.90);ctx.fill();
+   ctx.restore();
   }
   if(frame.storm){
    const guards=(frame.storm.allies??[]).map(p=>dialogueSubjectBounds(camera,p,{width:w,height:h},v)).filter(Boolean);

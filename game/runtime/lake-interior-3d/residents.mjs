@@ -2,10 +2,10 @@ import {registerNpcFacing,updateNpcFacing} from '../../npc-conversation.mjs?v=np
 import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=walkAssist1';
-import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=npcContext1';
+import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=fuujin1';
 import {toWorld} from './plans.mjs?v=woodworkVillage1';
-import {roomResidentLine} from '../../npc-narrative.mjs?v=seaBattle1';
-import {roomTemplateFor} from '../../room-entrances.mjs?v=woodworkVillage1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=fuujin1';
+import {roomTemplateFor} from '../../room-entrances.mjs?v=fuujin1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.

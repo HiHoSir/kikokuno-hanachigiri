@@ -1,4 +1,17 @@
 import * as T from './assets/three.mjs';
+import {SMALL_BOAT_COAST_ROWS} from './small-boat-coast-data.mjs?v=coastalBoat1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
+export const OUTER_SEA_NAVY=new T.Color(0x19396c);
+let navigationMask;
+export function smallBoatNavigationMask(){
+ if(navigationMask)return navigationMask;
+ const width=Math.max(0,...SMALL_BOAT_COAST_ROWS.flat())+2,height=SMALL_BOAT_COAST_ROWS.length+1,data=new Uint8Array(width*height);
+ SMALL_BOAT_COAST_ROWS.forEach((row,z)=>{for(let i=0;i<row.length;i+=2)data.fill(255,z*width+row[i],z*width+row[i+1]+1);});
+ const texture=new T.DataTexture(data,width,height,T.RedFormat,T.UnsignedByteType);texture.minFilter=texture.magFilter=T.LinearFilter;texture.generateMipmaps=false;texture.unpackAlignment=1;texture.needsUpdate=true;
+ return navigationMask={texture,width,height,offset:WEST_REGION_OFFSET};
+}
+// Bilinear sample of the exact 1m atlas navigation cells; no visual-only boundary.
+export function smallBoatNavigationWeight(x,z){const m=smallBoatNavigationMask(),a=x+m.offset.x,b=z+m.offset.z,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;const cell=(x,z)=>x>=0&&z>=0&&x<m.width&&z<m.height?m.texture.image.data[z*m.width+x]/255:0;return (cell(i,j)*(1-u)+cell(i+1,j)*u)*(1-v)+(cell(i,j+1)*(1-u)+cell(i+1,j+1)*u)*v;}
 
 const themes={
  sea:{tones:[0xa0c9b1,0x559fb4,0x267eac],edge:8.8,deep:28,frequency:.30},
@@ -30,7 +43,8 @@ export function regionalWaterQuad(data,points,kind,sample){
 // One color profile for the two mesh builders of the continuous ocean.
 // Physical bed depth, not the independent signed outline, determines color.
 // Deep water converges to a literal common color including the far plane.
-export function connectedSeaPaint(x,z,seaY,bedY){
+export function connectedSeaPaint(x,z,seaY,bedY,smallBoatRange=false){
  const depth=Math.max(0,seaY-bedY),far=ease((depth-2.8)/1.25);
- return regionalWaterPaint('sea',x,z,depth*6.4).lerp(themes.sea.tones[2],far);
+ const c=regionalWaterPaint('sea',x,z,depth*6.4).lerp(themes.sea.tones[2],far);
+ return smallBoatRange?c.lerp(OUTER_SEA_NAVY,(1-smallBoatNavigationWeight(x,z))*ease((depth-.45)/.7)*.94):c;
 }

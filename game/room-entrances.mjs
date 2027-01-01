@@ -1,4 +1,4 @@
-import {WOODWORK_VILLAGE} from './woodwork-village-layout.mjs?v=woodworkVillage1';
+import {WOODWORK_VILLAGE} from './woodwork-village-layout.mjs?v=fuujin1';
 import {SAWANE_HOUSE_PLOT} from './sawane-house-layout.mjs?v=sawaneEngawa1';
 import {EAST_PORT} from './east-port-layout.mjs?v=earthCompact1';
 // One room registry for outdoor door contacts, leaving, and indoor saves.

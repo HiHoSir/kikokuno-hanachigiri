@@ -3,6 +3,7 @@ import {HAIR_MASKS} from './hair-masks.mjs?v=lakeUniqueCast1';
 import {addTravellerKit} from './traveller-kit.mjs?v=lakeUniqueCast1';
 // Resident wardrobes: dye existing garment colors, preserving painted features and skin.
 export const WARDROBES=Object.freeze({
+ 'fuujin-hermit':{asset:'fisher-indigo',shirt:[72,87,121],dye:[132,127,101],pants:[98,86,76],trousers:[86,88,75],hair:[181,177,164]},
  'earth-potter':{asset:'fisher-indigo',shirt:[111,109,82],dye:[145,110,78],pants:[108,85,63],trousers:[80,77,70],hair:[98,86,70]},
  'earth-clay-worker':{asset:'dyer-rust',shirt:[150,88,72],dye:[139,109,80],pants:[63,44,35],trousers:[89,76,65],hair:[52,43,37]},
  'earth-potter-child':{asset:'shore-boy',shirt:[57,108,112],dye:[170,123,71],pants:[54,43,37],trousers:[82,92,68],hair:[77,59,44]},

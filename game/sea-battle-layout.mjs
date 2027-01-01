@@ -6,11 +6,11 @@ export function boatLocal(boat,x,z,y){
  return {x:boat.x+x*c+z*s,z:boat.z-x*s+z*c,y};
 }
 // Both actors stand in the open portions behind/in front of the benches.
-// The enemy stays outside the gunwale at striking range, independent of
+// The enemy stays outside the gunwale beyond the physical blade reach, independent of
 // the direction the hull was sailing. Shared bob is applied to both feet.
 export function seaBattleAnchors(boat,side,time=0,kind=null){
  const s=SIDE(side),y=INNER_SEA_LEVEL+.015+.025*Math.sin(time*1.8)+.16;
- const hero=boatLocal(boat,0,-1.62,y),white=boatLocal(boat,-s*.04,1.65,y),enemy=boatLocal(boat,s*(kind==='waveOctopus'?1.75:kind==='flyingFish'?1.52:1.44),-1.62,INNER_SEA_LEVEL+(SEA_ENEMY_DISPLAY[kind]?.waterOffset??0));
+ const hero=boatLocal(boat,0,-1.62,y),white=boatLocal(boat,-s*.04,1.65,y),enemy=boatLocal(boat,s*(kind==='waveOctopus'?4.05:kind==='flyingFish'?4.4:kind==='seaJelly'?4.15:3.8),-1.62,INNER_SEA_LEVEL+(SEA_ENEMY_DISPLAY[kind]?.waterOffset??0));
  return {hero,white,enemy};
 }
 // Fit the crew and the opponent to the unobscured part of the real HUD.

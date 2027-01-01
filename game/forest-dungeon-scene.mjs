@@ -1,5 +1,5 @@
 import {loadResidentWalk,walkDeformer} from './lake-resident-walk.mjs?v=lakeDoorSpace1';
-import {forestLocalWaterClear} from './forest-dungeon-layout.mjs?v=forestFallen1';
+import {forestLocalWaterClear} from './forest-dungeon-layout.mjs?v=fuujin1';
 import {contactShadeIndex,buildingContact,rockContact,makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {riparianScatter,riparianPebbles,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 // Three.js local forest, exact authored path / collision geometry in forest-dungeon-layout.
@@ -15,20 +15,20 @@ import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=forestSpriteTr
 import {mountNaturalTreeForm} from './forest-tree-form.mjs?v=forestDungeon1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
-import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=waterPresence2';
+import {createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=fuujin1';
 import {waterFinish} from './nature-polish.mjs?v=waterSky1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import {addUnderstory} from './nature-craft.mjs?v=rockPaint1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
 import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
-import {mountSacredHokora} from './forest-landscape-scene.mjs?v=forestDungeon1';
-import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable,forestPropCoordinates} from './forest-dungeon-layout.mjs?v=forestFallen1';
-import {FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,FOREST_BOUNDARY_FLAG,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=forestContract2';
+import {mountSacredHokora} from './forest-landscape-scene.mjs?v=fuujin1';
+import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable,forestPropCoordinates} from './forest-dungeon-layout.mjs?v=fuujin1';
+import {FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,FOREST_BOUNDARY_FLAG,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=fuujin1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=woodworkVillage1';
+import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
 function mountReconciliationForester(scene,zone,height,soft){
  const n=FOREST_WOODCUTTER_MARKER;
  let actor=null,shadow=null,pending=false,shown=false,deform=null,lastT=null,route=null;

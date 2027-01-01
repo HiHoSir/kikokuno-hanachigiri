@@ -1,6 +1,12 @@
-import {INNER_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs';
+import {lakeCarpentry} from './architecture.mjs?v=localFences1';
+import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
+import {celActor} from './character-cel.mjs?v=contactGrade1';
+import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
+import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
+import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
+import {INNER_ISLET,FUUJIN_ISLET,FOREST_TIDE_COVE} from './inner-detours.mjs?v=fuujin1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=cameraClear1';
-import {frontagePlantClearance} from './frontage-geometry.mjs?v=forestDungeon1';
+import {frontagePlantClearance} from './frontage-geometry.mjs?v=fuujin1';
 import {appendSettlementFence} from './architecture.mjs?v=localFences1';
 import {contactShadeIndex,buildingContact} from './contact-light.mjs';
 import {BRIDGE_VILLAGE,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
@@ -8,28 +14,28 @@ import {FIELD_SETTLEMENT_SITES,fieldSettlementFenceSegments,fieldSettlementClear
 import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settlementArea1';
 import {localSettlementTerrain} from './field-settlement.mjs?v=earthCompact1';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=regionalRock1';
-import {forestLandmarkBlocks} from './forest-region.mjs?v=forestDungeon1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=forestDungeon1';
+import {forestLandmarkBlocks} from './forest-region.mjs?v=fuujin1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=fuujin1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=coastalBoat1';
 import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=woodworkVillage1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=woodworkVillage1';
 import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=earthCompact1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=seaBattle1';
-import {mountWindAirEffects} from './wind-air-effects.mjs?v=eastPortCoast1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=fuujin1';
+import {mountWindAirEffects} from './wind-air-effects.mjs?v=fuujin1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
-import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=forestDungeon1';
-import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=forestDungeon1';
+import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=fuujin1';
+import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=fuujin1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=seaBattle1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=fuujin1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=forestFloor1';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
-import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=coastalBoat1';
+import {WIND_MODEL,WEST_REGION_OFFSET,WIND_BRIDGE,WIND_PIER,WIND_LOOKOUT,WIND_ENTRY,WIND_DOCK,WIND_ROCK_SPACING,windRockSite,windFieldFenceFooting,windTerrain,windFloor,windGroundFloor,windWalkable,forestWalkable,windWaterObstacles,windBridgeAt as windBridgeAtForGate,windTreeSite,bridgeVillageWalkable,eastPortWalkable,eastPortFloor,eastPortGroundFloor,eastPortLocalTerrain,bridgeLocalFenceSegments,eastPortLocalFenceSegments,localWindPaintTerrain,windFieldTerrain,VILLAGE_GATES,WIND_SHRINE} from './wind-field-model.mjs?v=fuujin1';
 const C=n=>new T.Color(n),quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k);};
 const hash=(i,j)=>{const n=Math.sin(i*97.13+j*67.79)*43758.5453;return n-Math.floor(n);};
 const wood=celMaterial({vertexColors:true,side:T.DoubleSide});
@@ -62,6 +68,23 @@ function mountTideKnotIslet(root){
   for(let k=0;k<4;k++){const ang=a+k*1.58,d=.07+.03*hash(i,k),height=.10+.15*hash(k,i);quad(plants,[px-.022,h,pz],[px+.022,h,pz],[px+Math.cos(ang)*d,h+height,pz+Math.sin(ang)*d],[px+Math.cos(ang)*d-.01,h+height,pz+Math.sin(ang)*d],C(0x879357).multiplyScalar(.75+hash(i,k)*.35));}}
  const grass=mesh(plants);grass.name='tide-knot-islet-grasses';root.add(grass);
  return shrine;
+}
+
+function mountFuujinHermitage(scene,props,soft,ox,oz){
+ const i=FUUJIN_ISLET,b=i.hut,n=i.hermit,g=meshData(),floor=(x,z)=>windGroundFloor({x,z}),base=floor(b.x,b.z);
+ let low=base,high=base;for(const x of [-1,1])for(const z of [-1,1]){const y=floor(b.x+x*b.w*.5,b.z+z*b.d*.5);low=Math.min(low,y);high=Math.max(high,y);}
+ const y=Math.max(base,high-.12)+.055;box(g,b.x,low-.08,b.z,b.w+.06,y-low+.08,b.d+.06,0x918771);
+ lakeCarpentry(g,{...b,y,id:'fisher',detailed:true,exterior:true});
+ const building=mesh(g);building.name='fuujin-hermitage-carpentry';props.add(building);
+ const root=new T.Group();root.name='fuujin-hermit-resident';props.add(root);let actor=null,requested=false;
+ const fade=createForegroundClearance([building],{soft});
+ const positions=new Map([[n.id,{...n,x:n.x+ox,z:n.z+oz}]]);
+ const load=()=>{requested=true;void loadLakeResidentModel(n,true).then(({geometry,texture})=>{
+  const geo=geometry.clone();const a=fitWardrobe(celActor(geo,3,soft,null,texture),geo,n.id);const f=floor(n.x,n.z);a.name=n.id;a.position.set(n.x,f,n.z);a.rotation.y=n.yaw;
+  const shadow=makeContactShadow(.21,.13,soft);placeContactShadow(shadow,n.x,n.z,f,floor);root.add(a,shadow);actor=a;
+  registerNpcFacing(scene,n.id,a,n.yaw,{position:()=>positions.get(n.id),enabled:()=>root.visible&&a.visible});
+ }).catch(e=>console.warn('Hermit model',e));};
+ return {positions,ready:()=>Boolean(actor),update(t,hero,cam,height){if(!hero)return;const d=Math.hypot(hero.x-n.x-ox,hero.z-n.z-oz);root.visible=d<24;if(d<25&&!requested&&typeof document!=='undefined')load();fade(t,cam,[hero],height);}};
 }
 
 function windSurface(t,x,z,dx,dz,base){
@@ -279,7 +302,7 @@ export function buildWindField(scene,soft=false,atlas=null,getWesternSource=null
 // Attach the wind geometry to the actual western Scene. All position-bearing
 // meshes (including canopy shader anchors) use western world metres, not a
 // translated second scene. The original sun, sky, fog and camera stay active.
-import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=coastalBoat1';
+import {toWindAtlas,toContinuousWorld,continuousWalkable} from './wind-field-model.mjs?v=fuujin1';
 import {WORLD_EAST_LIMIT,SEA,overlandFloor,overlandGrid} from './overland.mjs?v=earthCompact1';
 export function buildConnectedWind(scene,soft,atlas,west){
  const ox=-WEST_REGION_OFFSET.x,oz=-WEST_REGION_OFFSET.z;
@@ -342,6 +365,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
   decorateChunk(q,{x0:bounds.x0-ox,x1:bounds.x1-ox,z0:bounds.z0-oz,z1:bounds.z1-oz,soft,wind,herbAtlas:scene.userData.regionalHerbAtlas,seaY:SEA});
  }});
  mountTideKnotIslet(props);
+ const hermitage=mountFuujinHermitage(scene,props,soft,ox,oz);
  const coveLid=mountRoadChest(props,FOREST_TIDE_COVE.chest,'forest-tide-cove-chest');
  const forestLandscape=mountForestLandscape(scene,props,{atlas,ground:windGroundFloor,convert:loc,unconvert:shift,soft});
  const old=west.obstacles,oldSpawn=west.spawnObstacles;
@@ -349,14 +373,14 @@ export function buildConnectedWind(scene,soft,atlas,west){
   if(x<edge)return old.blocks(ox,oz,x,z,r,policy);
   return !continuousWalkable(x,z,r,true,true,true)||old.blocks(ox,oz,x,z,r,policy);
  }
- return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:stops.positions,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);coveLid.rotation.x=ids?.includes('forest-tide-cove-chest')?-1.15:0;},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
+ return {...west,height,windTime:wind.time,windAirSnapshot:air.counts,residentPositions:new Map([...stops.positions,...hermitage.positions]),hermitReady:hermitage.ready,windRoadReady:()=>stops.readyCount(),roadFacingSnapshot:stops.facingSnapshot,setHandled(ids){west.setHandled?.(ids);stops.setHandled(ids);coveLid.rotation.x=ids?.includes('forest-tide-cove-chest')?-1.15:0;},obstacles:{blocks},spawnObstacles:{blocks(ox,oz,x,z,r=.16){
   return x<edge?oldSpawn.blocks(ox,oz,x,z,r):blocks(ox,oz,x,z,r);
  }},waterObstacles:{blocks(ox,oz,x,z,r){const a=shift(point(ox,oz)),b=shift(point(x,z));return windWaterObstacles.blocks(a.x,a.z,b.x,b.z,r);}},seaY:SEA,connectedWind:true,setInnerVessel,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
  update(t,opened,cam,hero,...args){
   west.update(t,opened,cam,hero,...args);
   field.update(hero);
   field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);
-  wave(t);stops.update(t,hero,cam,height);guardians.update(t,hero,cam,height);wind.update(t,hero);air.update(t,hero);offshore.update(t);forestLandscape.update(t,hero,cam,height);
+  wave(t);stops.update(t,hero,cam,height);guardians.update(t,hero,cam,height);wind.update(t,hero);air.update(t,hero);offshore.update(t);forestLandscape.update(t,hero,cam,height);hermitage.update(t,hero,cam,height);
   if(sailboat.visible||battleBoat.visible){const b=innerBoatFrame(vesselState??vesselMooring?.berth??INNER_PORTS[vesselDock]?.berth??INNER_PORTS.wind.berth,t).boat;const v=battleBoat.visible?battleBoat:sailboat;v.position.set(b.x,b.y,b.z);v.rotation.y=b.yaw;}
  }
  };

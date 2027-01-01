@@ -21,6 +21,7 @@ export const BATTLE_SE=Object.freeze({
 // enemy's empty shell turn. The recorded clip onset leads the existing hit.
 export function battleImpactCue(state,timing){
  const m=state.mode,white=Boolean(state.setup?.white);
+ if(m==='attack'&&state.attackMode==='unreachable')return null;
  if(state.acted||!['attack','enemy','guard','heroCast',...(white?['paper','spell','whiteGuard']:[])].includes(m)||!Number.isFinite(timing[m]?.impact))return null;
  if(m==='heroCast'&&(!state.heroArt||state.heroArt==='heroCast')||m==='spell'&&['whiteHeal','whitePurify','whiteLullaby'].includes(state.whiteArt))return null;
  if(['enemy','guard','whiteGuard'].includes(m)&&(!enemyArtAttacks(state.enemyAction)||state.setup?.enemy.shell&&state.turn%3===0))return null;

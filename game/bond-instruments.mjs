@@ -1,4 +1,4 @@
-import {FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=forestContract1';
+import {FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=fuujin1';
 // The instruments are proof of restored bonds, not consumables. Deriving the
 // collection from the existing completion flags makes old saves compatible.
 export const BOND_INSTRUMENTS=Object.freeze([

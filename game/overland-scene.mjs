@@ -12,12 +12,12 @@ import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_NEXT_GATE} from './earth-journey.
 import {FAR_WORLD} from './lake-voyage.mjs?v=partyPolish1';
 import {addRegionalUnderstory,addRegionalForestDepth} from './sawane-regional-planting.mjs?v=cameraClear1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
-import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=coastalBoat1';
-import {regionalWaterQuad,connectedSeaPaint} from './sawane-regional-water.mjs?v=coastalBoat1';
+import {createSeaWater,createRegionalWater,paintRegionalDepth,updateRegionalWater} from './sawane-water-surface.mjs?v=fuujin1';
+import {regionalWaterQuad,connectedSeaPaint} from './sawane-regional-water.mjs?v=fuujin1';
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=woodworkVillage1';
+import {addHanagasumino} from './hanagasumino.mjs?v=fuujin1';
 import {buildOverlandNature} from './overland-nature.mjs?v=earthCompact1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
@@ -206,7 +206,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
    const X=x+dx,Z=z+dz;
    const tint=col(0x759d97).lerp(col(0x568a93),C(-d/28)).multiplyScalar(.93+.12*hash(X,Z));
    const vertices=[[X,SEA,Z],[X,SEA,Z+stride],[X+stride,SEA,Z+stride],[X+stride,SEA,Z]];
-   if(connected){for(const i of [0,1,2,0,2,3]){const v=vertices[i],c=connectedSeaPaint(v[0],v[2],SEA,coastalBed(v[0],v[2]));waters.p.push(...v);waters.c.push(c.r,c.g,c.b);}}
+   if(connected){for(const i of [0,1,2,0,2,3]){const v=vertices[i],c=connectedSeaPaint(v[0],v[2],SEA,coastalBed(v[0],v[2]),soft);waters.p.push(...v);waters.c.push(c.r,c.g,c.b);}}
    else if(regional)regionalWaterQuad(waters,vertices,'sea',(x,z)=>reefAt(x,z)?Math.max(0,SEA-coastalBed(x,z))*3.4:-shore(x,z));else Q(waters,...vertices,tint);
   }
  }
@@ -220,7 +220,7 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   const t=geography(x,z);
   return marineAt(x,z,t.s)&&t.s>1.4&&t.l>1&&Math.min(t.road,t.side,t.east)>2.05?h(x,z):null;
  });
- const localSea=waterFinish(mesh(waters,soft?flat:createSeaWater({windShore:connected,windTransition:connected?[WORLD_EAST_LIMIT,18]:[0,0]})),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';if(!soft)paintSeaShore(localSea,coastalBed,SEA);
+ const localSea=waterFinish(mesh(waters,soft?flat:createSeaWater({windShore:connected,windTransition:connected?[WORLD_EAST_LIMIT,18]:[0,0],smallBoatRange:connected})),'sea',(x,z)=>-shore(x,z));localSea.name='walking-sea';if(!soft)paintSeaShore(localSea,coastalBed,SEA);
  // The inland lake has a real continuous bed. The wide sea does not:
  // keep its existing solid surface rather than blending against sky.
  const lakeDepth=(x,z,y=LAKE)=>Math.max(0,y-overlandFloor(x,z,step));

@@ -1,3 +1,4 @@
+import {fuujinAttackMode} from '../../fuujin.mjs?v=fuujin1';
 import {AILMENTS,applyAilment,beginAilmentAction,endAilmentRound,clearAilments,hasCurableAilment,physicalHitAilments} from '../../battle-ailments.mjs';
 import {elementalDamage,affinityNotice,incomingElementalDamage} from '../../element-affinity.mjs?v=elementAffinity1';
 import {ITEM_DEFS,recoveryHP,canUseItem,useRecoveryItem,consumeItem,migrateInventory} from '../../inventory.mjs?v=gearExplore1';
@@ -214,11 +215,12 @@ function nextAlly(s,i,now,extraAttack=false){
  if(hasFormation(s)&&offensive(command))s=projectEnemy(syncEnemy(s),actingEnemyIndex(s,s.queueEnemyTargets[i]));
  const heroArt=s.setup&&i===0?HERO_ARTS[command]:null,whiteArt=hasWhite(s)&&i===1?WHITE_ARTS[command]:null;
  const strike=heroArt?strikes.heroCast:whiteArt?strikes.spell:strikes[command],item=isItem(command);
- const physical=command==='attack'||hasWhite(s)&&command==='paper';
+ const attackMode=command==='attack'?fuujinAttackMode({sea:s.setup?.sea,enemy:s.setup?.enemy,learned:s.setup?.fuujin}):null;
+ const physical=command==='attack'&&attackMode!=='unreachable'||hasWhite(s)&&command==='paper';
  const critical=physical&&s.setup?.rollCritical?.(statsFor(s,actor),s.setup.enemy)===true;
  const dodged=Boolean(physical&&!critical&&((!(s.enemyAilments?.sleep>0)&&s.setup?.rollEvasion?.(hasWhite(s)?statsFor(s,actor):s.setup.hero,s.setup.enemy))||(status.dazzled&&statusRoll(s)()<.25)));
- return {...s,extraAttack,actionDazzled:status.dazzled,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
-  log:strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が'+ITEM_DEFS[itemId(command)].name+'を取り出した。':'が防御に構えた。')};
+ return {...s,extraAttack,attackMode,actionDazzled:status.dazzled,hitEnemyIndices:[],heroArt:heroArt?command:null,...(hasWhite(s)?{whiteArt:whiteArt?command:null,actionTarget:s.queueTargets[i]??actor}:{}),mode:heroArt?'heroCast':whiteArt?'spell':strike?command:item?'useItem':'prepareGuard',phaseAt:now,queueIndex:i,picker:'',acted:false,dodged,critical,
+  log:attackMode==='wind-blade'?'緋月が風刃を放つ。':attackMode==='unreachable'?'緋月が刀を振る。':strike?(s.setup?.timing?.[command]?.start??strike.start):names[party[i]]+(item?'が'+ITEM_DEFS[itemId(command)].name+'を取り出した。':'が防御に構えた。')};
 }
 const victoryLog=s=>(hasFormation(s)?formationNames(s):s.setup?.enemy.name??'土鈴の番人')+'は改心した。';
 function won(s,now){
@@ -325,13 +327,15 @@ export function dispatch(s,event,now){
    const power=s.setup.hero.spellPower??10;
    const amount=Math.min(tsumugiHeal(power),s.setup.hero.hp-s.hizuki);
    s={...s,hizuki:s.hizuki+amount,mp:s.mp-tsumugiCost,acted:true,log:'つむぎ。体力が '+amount+' 戻った。'};
+  }else if(s.setup&&s.mode==='attack'&&s.attackMode==='unreachable'){
+   s={...s,acted:true,log:'緋月の攻撃は届かなかった。'};
   }else if(s.setup&&s.mode==='attack'&&s.dodged){
    s={...s,acted:true,log:s.setup.enemy.name+'は攻撃をかわした。'};
   }else if(s.setup&&s.mode==='attack'){
    const element=s.setup.hero.weaponElement,amount=elementalDamage(Math.max(1,Math.floor(s.setup.hero.atk/2-s.setup.enemy.def/4)),element,s.setup.enemy.element,s.setup.enemy.corrupted);
    const reduced=s.enemyGuard?Math.max(1,Math.ceil(amount*(s.enemyGuardFactor??.55))):amount;
    const dealt=s.critical?reduced*2:reduced;
-   s={...s,enemy:Math.max(0,s.enemy-dealt),enemyAilments:physicalHitAilments(s.enemyAilments),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':(s.enemyGuard?'敵が攻撃を受け止めた。':strike.hit)+' ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
+   s={...s,enemy:Math.max(0,s.enemy-dealt),enemyAilments:physicalHitAilments(s.enemyAilments),acted:true,log:(s.critical?'会心の一撃！ ダメージ '+dealt+'。':(s.enemyGuard?'敵が攻撃を受け止めた。':s.attackMode==='wind-blade'?'風刃が'+s.setup.enemy.name+'に届いた。':strike.hit)+' ダメージ '+dealt+'。')+affinityNotice(element,s.setup.enemy)};
   }else s={...s,enemy:Math.max(0,s.enemy-strike.damage),acted:true,log:strike.hit};
  }
  if(s.mode==='useItem'&&!s.acted&&elapsed>=405){
@@ -411,7 +415,7 @@ export function dispatch(s,event,now){
  if(strike||s.mode==='prepareGuard'||s.mode==='useItem'){
   if(allEnemiesDefeated(s))return won(s,now);
   const actor=party[s.queueIndex],chance=statsFor(s,actor)?.extraAttackChance??0;
-  if(!s.extraAttack&&['attack','paper'].includes(s.mode)&&chance>0&&(s.setup?.rollExtraAttack??Math.random)()<chance){
+  if(!s.extraAttack&&['attack','paper'].includes(s.mode)&&s.attackMode!=='unreachable'&&chance>0&&(s.setup?.rollExtraAttack??Math.random)()<chance){
    return nextAlly(s,s.queueIndex,now,true);
   }
   return nextAlly(s,s.queueIndex+1,now);

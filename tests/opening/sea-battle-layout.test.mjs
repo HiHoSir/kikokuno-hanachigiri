@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../../game/assets/three.mjs';
 import * as staging from '../../game/sea-battle-layout.mjs';
 import {VESSELS} from '../../game/sea-vessel-stage.mjs';
-test('boat battle anchors stay on actual two-seat deck while enemy sits outside hull within sword reach',()=>{
+test('boat battle anchors stay on actual two-seat deck while enemy sits beyond pre-Fuujin sword reach',()=>{
  for(const yaw of [0,.7,Math.PI,Math.PI*1.6])for(const side of [-1,1]){
   const boat={x:235,z:52,yaw},a=staging.seaBattleAnchors(boat,side,6);
   const local=p=>{const dx=p.x-boat.x,dz=p.z-boat.z;return {x:dx*Math.cos(yaw)-dz*Math.sin(yaw),z:dx*Math.sin(yaw)+dz*Math.cos(yaw)}};
@@ -11,7 +11,7 @@ test('boat battle anchors stay on actual two-seat deck while enemy sits outside 
   assert(Math.abs(h.x)<.37&&h.z< -1.32&&h.z> -2);
   assert(Math.abs(w.x)<.45&&w.z>1.42&&w.z<1.90);
   assert(Math.abs(e.x)>VESSELS.inner.width*.5+.10);
-  assert(Math.hypot(e.x-h.x,e.z-h.z)<1.65);
+  assert(Math.hypot(e.x-h.x,e.z-h.z)>2.65&&Math.hypot(e.x-h.x,e.z-h.z)<4.8);
   assert.equal(Math.sign(e.x),side);
   assert.equal(a.hero.y,a.white.y);
  }
