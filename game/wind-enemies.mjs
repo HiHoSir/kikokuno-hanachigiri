@@ -1,4 +1,4 @@
-import {FOREST_HABITAT_POOLS} from './forest-enemies.mjs';
+import {FOREST_HABITAT_POOLS} from './forest-enemies.mjs?v=hermitCoastEncounter1';
 // Fixed rank-9–12 enemy roster. No scaling by the player's progression.
 const art=(kind,name,extra={})=>Object.freeze({kind,name,...extra});
 const odds=(a,p)=>Object.freeze([a,p]);
@@ -23,17 +23,18 @@ export const WIND_ENEMY_DEFS=Object.freeze({
 const weights=entries=>Object.freeze(entries.map(Object.freeze));
 // The land corridor is transitional; the island proper favors native wind
 // creatures. Shared species retain their exact fixed definitions everywhere.
+const WIND_COAST_POOL=weights([['kite',57],['hermit',43]]);
 const WIND_WATER_POOL=weights([['kite',40],['hermit',30],['kawahime',30]]);
 export const WIND_CORRIDOR_HABITAT_POOLS=Object.freeze({
  grass:weights([['weasel',45],['tanuki',25],['susuki',20],['windWoman',10]]),
  wood:weights([['weasel',40],['windWoman',30],['kodama',20],['tanuki',10]]),
- water:WIND_WATER_POOL,
+ water:WIND_WATER_POOL,coast:WIND_COAST_POOL,
  cliff:weights([['gecko',45],['nurikabe',25],['kite',20],['windWoman',10]])
 });
 export const WIND_HABITAT_POOLS=Object.freeze({
  grass:weights([['weasel',60],['windWoman',20],['tanuki',10],['susuki',10]]),
  wood:weights([['weasel',40],['windWoman',40],['kodama',15],['tanuki',5]]),
- water:WIND_WATER_POOL,
+ water:WIND_WATER_POOL,coast:WIND_COAST_POOL,
  cliff:weights([['gecko',50],['kite',30],['nurikabe',10],['windWoman',10]])
 });
 export const WIND_BELL_SITE=Object.freeze({id:'rare-wind-bell',enemy:'bell',zone:'windfield',at:Object.freeze({x:213.8,z:50.65}),radius:.60,forward:Object.freeze([-Math.SQRT1_2,-Math.SQRT1_2]),hint:'島の道祖神から北西の海を向いて歩くと、風に鈴の音が混じることがある。'});
@@ -47,7 +48,7 @@ export function windFormation(lead,habitat,joined,random=Math.random,region='win
  // Pick from the habitat and adjacent compatible roles, fallback to same
  // species only when no mixed option belongs to this habitat.
  const legal=new Set(neutral.map(([id])=>id));
- const adjacent=(habitat==='grass'?['gecko']:habitat==='wood'?['kite']:habitat==='water'?['windWoman']:['weasel']);
+ const adjacent=(habitat==='grass'?['gecko']:habitat==='wood'?['kite']:habitat==='water'?['windWoman']:habitat==='coast'?[]:['weasel']);
  const choices=(region==='forest'?neutral.map(([id])=>id):companions[lead]??[]).filter(e=>legal.has(e)||adjacent.includes(e));
  if(!choices.length)return [lead,lead];
  return [lead,choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))]];

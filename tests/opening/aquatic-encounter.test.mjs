@@ -43,12 +43,12 @@ test('ordinary kawahime appears on the actual brook while dry-land enemies never
 import {buildWindField} from '../../game/wind-field-scene.mjs';
 import {windWalkable} from '../../game/wind-field-model.mjs';
 import {windEncounterSite} from '../../game/wind-field.mjs';
-test('wind water spawns bypass land-only walking constraints but not real props',()=>{
+test('wind sea spawns use coastal species and bypass land-only walking constraints but not real props',()=>{
  const stage=buildWindField(new T.Scene(),true,null);
  const hero={x:209,z:47},heading=[0,-1],opts={...stage,handled:['rare-wind-bell'],random:()=>.99};
  assert.ok(windWalkable(hero.x,hero.z));
  const e=windEncounterSite(hero,heading,opts);
- assert.equal(e?.enemy,'kawahime');
+ assert.equal(e?.enemy,'kite');
  assert.equal(e.waterY,stage.seaY);
  assert.ok(!windWalkable(e.x,e.z));
  const blocked=windEncounterSite(hero,heading,{...opts,waterObstacles:{blocks:()=>true}});

@@ -38,5 +38,6 @@ export const FOREST_HABITAT_POOLS=Object.freeze({
  grass:pool([['forestSnake',36],['armoredBeetle',32],['bambooMouse',22],['weasel',10]]),
  wood:pool([['forestOwl',38],['armoredBeetle',28],['oldKodama',24],['kodama',10]]),
  water:pool([['forestSnake',34],['sawaHime',40],['hermit',16],['kawahime',10]]),
+ coast:pool([['hermit',45],['kite',30],['forestSnake',25]]),
  cliff:pool([['mossWall',38],['forestOwl',27],['armoredBeetle',25],['gecko',10]])
 });

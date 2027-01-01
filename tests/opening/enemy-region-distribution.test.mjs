@@ -63,3 +63,19 @@ test('paired formations still use compatible species and do not alter the leader
   assert.deepEqual(solo,[lead]);assert.equal(paired[0],lead);assert.equal(paired.length,2);
  }
 });
+
+test('coastal pools exclude freshwater yokai for every region and paired formation',()=>{
+ const forbidden=new Set(['frog','kawahime','sawaHime','mirrorSpirit','redCrab']);
+ for(const region of ['field','world','east','corridor','wind','forest']){
+  const coast=Object.keys(weights(region,'coast'));
+  assert.ok(coast.some(id=>['crab','hermit','kite'].includes(id)),region);
+  for(const id of coast){
+   assert.ok(!forbidden.has(id),region+': '+id);
+   if(['wind','corridor','forest'].includes(region))for(let i=0;i<20;i++){
+    let calls=0;for(const member of windFormation(id,'coast',true,()=>calls++===0?0:i/20,region))assert.ok(!forbidden.has(member),region+': '+member);
+   }
+  }
+ }
+ assert.ok(Object.hasOwn(weights('field','water'),'kawahime'));
+ assert.ok(Object.hasOwn(weights('forest','water'),'sawaHime'));
+});

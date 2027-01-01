@@ -10,7 +10,9 @@ export const INNER_ISLET=Object.freeze({
 // the marked slope lies across the narrow northwest inlet, not on an islet.
 // All coordinates use atlas metres. The entrance is the real front of the
 // common fisher carpentry (x = centre + width * .20).
-export const FUUJIN_HERMITAGE=Object.freeze({id:'fuujin-hermit',name:'仙人の庵',
+export const FUUJIN_HERMITAGE=Object.freeze({id:'fuujin-hermit',name:'仙人の庵',regionName:'風鳴き峠・北の浜',
+ // Map caption extent only: follows the north headland before the rocky shoulder.
+ regionBounds:Object.freeze({x0:146,x1:167,z0:124,z1:147}),
  hut:Object.freeze({x:157.7,z:139.6,w:2.9,d:2.0,h:1.75}),
  door:Object.freeze({x:158.28,z:141.185,front:140.60}),
  approach:Object.freeze({x:158.28,z:141.26}),

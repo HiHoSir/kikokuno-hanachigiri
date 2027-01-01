@@ -1,6 +1,6 @@
 import {CLAY_CACHES,CLAY_ENTRY,GUARDIAN_LOOK,GUARDIAN_AT,CLAY_SITE,CLAY_WORKSITE,CLAY_TRACE,earthWalkable,walkEarth} from './earth-journey.mjs?v=earthCompact1';
-import {createFoothillPace} from './random-foothill.mjs?v=enemyRegions1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=enemyRegions1';
+import {createFoothillPace} from './random-foothill.mjs?v=hermitCoastEncounter1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,cliffAhead,encounterRareChoice,rareEncounterNearby,rareEvent,waterEnemyCandidate} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
 import {clayTerrain,springRadius,CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';
 import {MAX_MONEY} from './lake-economy.mjs?v=fuujin1';
 import {OPENING_ITEMS} from './field-commands.mjs?v=fuujin1';
@@ -17,7 +17,7 @@ export function clayEncounterSite(hero,heading,{height,obstacles,spawnObstacles,
     x=hero.x+dx*gap,z=hero.z+dz*gap,p={x,z};
   const rare=encounterRareChoice('clay',p,{handled,random,onlyRare,rolls});
   if(onlyRare&&!rare)continue;
-  const aquatic=waterEnemyCandidate('clay','clay',hero,p,rare,{height,obstacles,spawnObstacles,safe:claySafe,random,waterAt:(X,Z)=>springRadius(X,Z)<1?CLAY_SPRING.y:null});
+  const aquatic=waterEnemyCandidate('clay','clay',hero,p,rare,{height,obstacles,spawnObstacles,safe:claySafe,random,waterAt:(X,Z)=>springRadius(X,Z)<1?{kind:'fresh',y:CLAY_SPRING.y}:null});
   if(aquatic)return aquatic;
   if(claySafe(p)||!earthWalkable('clay',x,z,.28)||Math.abs(height(x,z)-h)>.42||obstacles?.blocks(x,z,x,z,.35))continue;
   if([.25,.5,.75].some(k=>Math.abs(height(hero.x+dx*gap*k,hero.z+dz*gap*k)-h)>.48))continue;

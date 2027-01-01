@@ -4,7 +4,7 @@ import {makeExpeditionScene} from './world-expedition-scene.mjs?v=fuujin1';
 import * as M from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {ATLAS_CRACK,ATLAS_VISTA,ATLAS_HOME,ATLAS_REPAIR_FOCUS,GATES,atlasWalkable,walkAtlas} from './world-atlas-connections.mjs?v=coastShoulder1';
 import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=enemyRegions1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
 import {repairShot} from './earth-repair.mjs?v=woodworkVillage1';
 export function buildAtlasField(scene,soft,atlas){
  const field=makeExpeditionScene(scene,{soft,atlas});
@@ -35,8 +35,8 @@ export function atlasEncounterSite(hero,heading,{height,obstacles,spawnObstacles
    if([.25,.5,.75].some(t=>{const a=hero.x+dx*gap*t,b=hero.z+dz*gap*t;return safe({x:a,z:b})||Math.abs(height(a,b)-(y+(h-y)*t))>.30;}))continue;
    const next={...hero};if(walkAtlas(next,dx,dz,gap,obstacles,restored)<gap-.02||Math.hypot(next.x-x,next.z-z)>.02)continue;
    const t=M.terrain(x,z,restored?2:0),region=x>M.DOCKS.lakeEast.x?'east':'world';
-   const water=t.shore<3.2||M.LAKES.some(l=>l.region===t.region&&Math.hypot((x/M.UNIT-l.x)/l.rx,(z/M.UNIT-l.z)/l.rz)<1.30)||M.RIVERS.some(r=>r.points.some(q=>near(p,q,3)));
-   const habitat=water?'water':cliffAhead(p,heading,height,(X,Z)=>{const q=M.terrain(X,Z,restored?2:0);return q.ridge>.25||q.y>4&&q.road>2.4;})?'cliff':forwardWood(hero,p,heading,trees)?'wood':'grass';
+   const water=M.LAKES.some(l=>l.region===t.region&&Math.hypot((x/M.UNIT-l.x)/l.rx,(z/M.UNIT-l.z)/l.rz)<1.30)||M.RIVERS.some(r=>r.points.some(q=>near(p,q,3)));
+   const habitat=t.shore<3.2?'coast':water?'water':cliffAhead(p,heading,height,(X,Z)=>{const q=M.terrain(X,Z,restored?2:0);return q.ridge>.25||q.y>4&&q.road>2.4;})?'cliff':forwardWood(hero,p,heading,trees)?'wood':'grass';
    const enemy=chooseHabitatEnemy(region,habitat,random);
    if(!clearEncounterFootprint(p,{height,walkable:(X,Z,r)=>atlasWalkable(X,Z,r,restored),obstacles,spawnObstacles,radius:encounterRadius(enemy),safe:q=>isAtlasEncounterSafe(q,restored)}))continue;
    return {id:'overland-random-'+enemy,enemy,zone:'world',x,z,repeatable:true};
