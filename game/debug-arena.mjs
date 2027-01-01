@@ -8,7 +8,7 @@ import {DEBUG_ZONES} from './debug-battle.mjs?v=enishiWarp1';
 import {windEncounterSite,windPairFootprints,windEncounterSafe,windEncounterWalkable} from './wind-field.mjs?v=enishiWarp1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=hermitCoastEncounter1';
 import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
-import {foothillEncounterSite} from './random-foothill.mjs?v=fieldAudit1';
+import {foothillEncounterSite} from './random-foothill.mjs?v=openingEncounter1';
 import {overlandEncounterSite} from './overland-encounters.mjs?v=villageLife1';
 import {clayEncounterSite} from './clay-dungeon.mjs?v=firstAwakening1';
 import {FIELD_ROAD,fieldWalkable} from './northeast-field.mjs?v=fieldAudit1';
@@ -64,7 +64,8 @@ export function debugBattleArena(id,stage,second=null){
  if(id==='tengu'){const at=toContinuousWorld(windBridgePoint(WIND_TENGU_TRIGGER-.55)),foe=toContinuousWorld(windBridgePoint(WIND_BRIDGE_LENGTH*.62)),d=Math.hypot(foe.x-at.x,foe.z-at.z);return {at,face:[(foe.x-at.x)/d,(foe.z-at.z)/d],event:{id:WIND_TENGU,zone:'world',enemy:id,...foe,minGap:5.5,repeatable:false}};}
  if(id==='mizuchi')return {at:{x:MIZUCHI_LOOK.x,z:MIZUCHI_LOOK.z},face:[0,-1],event:{id:MIZUCHI_BOSS,zone,enemy:id,x:MIZUCHI_POOL.x-.2,z:MIZUCHI_POOL.z+1.85,center:MIZUCHI_POOL,minGap:6.25,repeatable:false}};
  if(id==='guardian')return {at:{x:GUARDIAN_LOOK.x,z:GUARDIAN_LOOK.z},face:[0,-1],event:{id:EARTH_BOSS,zone,enemy:id,x:GUARDIAN_AT.x,z:GUARDIAN_AT.z+1.1,center:GUARDIAN_AT,minGap:5.5,repeatable:false}};
- const seek=zone==='field'?foothillEncounterSite:zone==='world'?overlandEncounterSite:clayEncounterSite;
+ // Explicitly chosen QA enemies are not subject to campaign unlock ranks.
+ const seek=zone==='field'?(at,face,options)=>foothillEncounterSite(at,face,{...options,rank:4}):zone==='world'?overlandEncounterSite:clayEncounterSite;
  const rare=RARE_ENCOUNTERS.find(r=>r.enemy===id);
  if(rare){
   const event=seek(rare.at,rare.forward,{...stage,onlyRare:true,handled:[],random:()=>0});
