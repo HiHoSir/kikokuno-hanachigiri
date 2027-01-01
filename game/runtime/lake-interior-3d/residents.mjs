@@ -1,4 +1,4 @@
-import {loadHermitModel} from '../../hermit-model.mjs?v=hermitV8';
+import {loadHermitModel,updateHermitIdle} from '../../hermit-model.mjs?v=hermitV10cIdle1';
 import {registerNpcFacing,updateNpcFacing} from '../../npc-conversation.mjs?v=npcShared1';
 import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';
@@ -121,6 +121,7 @@ export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted
   update(p,dt,target,reduce=false){
    const [x,z]=toWorld(plan,p.x,p.z);
    updateNpcFacing(scene,{x,z},target?.resident?.id,dt,reduce);
+   return members.filter(({npc})=>npc.model==='hermit').map(({actor,npc})=>({id:npc.id,...updateHermitIdle(actor,dt,reduce)}));
   }
  };
 }
