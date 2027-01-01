@@ -2,7 +2,7 @@ import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
 import {ITEM_DEFS,itemsForRegion,grantItem,countItem,BAG_LIMIT} from './inventory.mjs?v=gearExplore1';
-import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=fuujin1';
+import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=forestFlowFire1';
 export const MAX_MONEY=99999;
 export const DUMPLING_PRICE=8;
 export const INN_PRICE=12;

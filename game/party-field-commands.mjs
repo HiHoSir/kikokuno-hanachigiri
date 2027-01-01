@@ -1,8 +1,8 @@
 // Existing physical command buttons are mapped to the currently selected
 // member's shared battle engine action; they do not create another engine.
 import {ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from './runtime/combat-lab/state.mjs?v=fuujin1';
-import {commandGroup} from './field-commands.mjs?v=fuujin1';
+import {battleActionAllowed,battleActionTargets,battleEnemyTargets} from './runtime/combat-lab/state.mjs?v=forestFlowFire1';
+import {commandGroup} from './field-commands.mjs?v=forestFlowFire1';
 const targetButton={targetHizuki:'hizuki',targetShirotae:'white'};
 const enemyButton={targetEnemy0:0,targetEnemy1:1};
 export function partyCommandValue(state,button){
@@ -12,7 +12,7 @@ export function partyCommandValue(state,button){
 }
 const canReturn=state=>state.picker==='white'&&Boolean(state.queue[0])&&state.hizuki>0;
 export function partyCommandVisible(state,button){
- return !(state.picker==='white'&&button==='flowerStorm'||state.picker!=='white'&&['whitePurify','whiteLullaby'].includes(button)||button==='flee'&&canReturn(state));
+ return !(state.picker==='white'&&button==='flowerStorm'||state.picker!=='white'&&['whitePurify','whiteLullaby','whiteFire'].includes(button)||button==='flee'&&canReturn(state));
 }
 export function partyCommandEnabled(state,button,pending=null){
  if(button==='chooseBack')return canReturn(state);

@@ -55,8 +55,8 @@ state.windFlags=31;state.innerVesselDock='forest';state.handled.push('wind-tengu
 if(mode!=='testimony')state.handled.push(FOREST_TESTIMONY_FLAG);
 if(['aftermath','contract'].includes(mode))state.handled.push('forest-anger-quelled');
 if(mode==='contract')state.handled.push('forest-woodcutter-agreed','forest-boundary-renewed');
-state.heart=debugHeart(25);
-let wh=0;for(let r=1;r<23;r++)wh+=shirotaeHeartToAdvance(r);
+state.heart=debugHeart(20);
+let wh=0;for(let r=1;r<20;r++)wh+=shirotaeHeartToAdvance(r);
 state.shirotaeProgress={heart:wh,hp:shirotaeGrowth(wh).hp,mp:shirotaeGrowth(wh).mp};
 state.combatVitals={hp:heroGrowth(state.heart).hp,mp:heroGrowth(state.heart).mp,items:0,inventory:{bag:{},held:{hizuki:{medicine:4,spiritWater:2},shirotae:{medicine:4,spiritWater:2},ainagi:{}}}};
 state.equipment=equipmentEmpty();
@@ -70,7 +70,7 @@ try{
  await ctx.addInitScript(b=>{for(const [k,v]of Object.entries(b))localStorage.setItem(k,v);},bytes);
  await page.goto(base+'?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});
  await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap();
- const game=page.locator('#game[data-cinema=done]');await game.waitFor();console.log('loaded',await game.evaluate(e=>({zone:e.dataset.zone,party:e.dataset.partyShirotae,hero:e.dataset.hero,at:e.dataset.at,cinema:e.dataset.cinema})));await page.waitForFunction(()=>{try{return JSON.parse(document.querySelector('#game').dataset.partyShirotae).ready;}catch{return false;}},{},{timeout:30000});
+ const game=page.locator('#game[data-cinema=done]');await game.waitFor();await page.locator('#game[data-hero="3d"]').waitFor();console.log('loaded',await game.evaluate(e=>({zone:e.dataset.zone,party:e.dataset.partyShirotae,hero:e.dataset.hero,at:e.dataset.at,cinema:e.dataset.cinema})));await page.waitForFunction(()=>{try{return JSON.parse(document.querySelector('#game').dataset.partyShirotae).ready;}catch{return false;}},{},{timeout:30000});
  console.log(mode,'ready');if(mode==='boss'||mode==='testimony'){await page.keyboard.press('e');await pages(page,mode==='boss'?'confront':'testimony');}
  if(mode==='testimony'){
   const saved=await save(page);assert.ok(saved.handled.includes(FOREST_TESTIMONY_FLAG));assert.ok(!saved.handled.includes('forest-anger-quelled'));assert.deepEqual(errors,[]);console.log('testimony flag verified');
@@ -83,11 +83,12 @@ try{
   for(let round=0;round<16;round++){
    if(await page.locator('#game[data-encounter-state=win]').isVisible())break;
    await ready.waitFor();let p=await data();
-   if(p.hp<80){await move(page,'items');await move(page,'medicine');if(await page.locator('[data-move=targetHizuki]:not([hidden])').isVisible())await move(page,'targetHizuki');}
+   if(round===0)await move(page,'guard');
+   else if(p.hp<80){await move(page,'items');await move(page,'medicine');if(await page.locator('[data-move=targetHizuki]:not([hidden])').isVisible())await move(page,'targetHizuki');}
    else if(await page.locator('[data-move=attack]:not([hidden])').isVisible())await move(page,'attack');
    if(await page.locator('#game[data-encounter-state=ready]').isVisible()&&(await data()).picker==='white'){
     p=await data();if(p.white<65){await move(page,'items');await move(page,'medicine');if(await page.locator('[data-move=targetShirotae]:not([hidden])').isVisible())await move(page,'targetShirotae');}
-    else{await move(page,'spells');await move(page,'flowerBlade');}
+    else{await move(page,'spells');if(round===0){const before=p.whiteMP;assert.match(await str(page.locator('[data-move=whiteFire]')),/火の術.*12/);await move(page,'whiteFire');await page.waitForFunction(mp=>{const d=document.querySelector('#game').dataset;return Number(d.encounterHP)===318&&JSON.parse(d.partyBattle).whiteMP===mp-12;},before);console.log('white fire technique verified: 87 damage, 12 MP');}else await move(page,p.whiteMP>=17?'whiteFire':'flowerBlade');}
    }
    if(round===0){await page.waitForFunction(()=>JSON.parse(document.querySelector('#game').dataset.enemyActors??'[]').some(e=>e.kind==='forestWrath'&&e.visible),{},{timeout:30000});await shot(page,'boss-active-landscape');}
    await page.waitForFunction(t=>{const e=document.querySelector('#game').dataset;return e.encounterState==='win'||e.encounterState==='lose'||e.encounterState==='ready'&&JSON.parse(e.partyBattle).turn>t;},p.turn);
@@ -95,20 +96,18 @@ try{
    assert.notEqual(result,'lose');
   }
   await page.locator('#game[data-encounter-state=win]').waitFor();await shot(page,'victory');
-  await page.locator('[data-move=close]:not([hidden]):enabled').tap();await pages(page,'aftermath');console.log('boss victory & aftermath');}
-  async function interact(marker,approach,near,label){
-   await walkTo(page,approach);await walkTo(page,near,.23);await page.locator('#game[data-at="'+marker.id+'"]').waitFor({timeout:30000});
-   if(label==='agreement'||label==='contract')await page.locator('#game[data-forest-forester-ready=true]').waitFor({timeout:30000});
-   await page.keyboard.press('e');await pages(page,label);
+  for(let attempts=0;attempts<12&&await page.locator('#game[data-encounter-state=win]').count();attempts++){await page.waitForTimeout(500);if(await page.locator('#game[data-encounter-state=win]').count())await page.locator('[data-move=close]:not([hidden]):enabled').tap();}
+  await pages(page,'aftermath');console.log('boss victory & aftermath');}
+  // The victory and old intermediate save now chain the three remaining
+  // beats automatically. Never give movement input or interact with markers.
+  const deadline=Date.now()+360000;
+  for(;;){
+   const done=await game.evaluate(e=>(e.dataset.questInstruments??'').includes('forest-xylophone')&&!e.dataset.forestSequence&&document.querySelector('#story').hidden);
+   if(done)break;
+   assert.ok(Date.now()<deadline,'automatic reconciliation did not finish');
+   if(await page.locator('#story').isVisible())await pages(page,await game.getAttribute('data-forest-sequence')??'reward');
+   else {await page.waitForFunction(()=>document.querySelector('#hero-status-button').disabled||!document.querySelector('#story').hidden||(document.querySelector('#game').dataset.questInstruments??'').includes('forest-xylophone'),{},{timeout:30000});await page.waitForTimeout(300);}
   }
-  if(mode!=='contract'){await interact(FOREST_WOODCUTTER_MARKER,{x:-3.1,z:5.0},{x:-3.1,z:4.35},'agreement');
-  await interact(FOREST_BOUNDARY_MARKER,{x:-5.6,z:3.15},{x:-5.5,z:2.45},'boundary');}
-  // The woodcutter returns to his real occupied spot after the marker is raised.
-  // Circle around him instead of trying to push the player through an NPC.
-  await walkTo(page,{x:-5.4,z:4.9});await walkTo(page,{x:-1.0,z:4.9});
-  await interact({id:'forest-sacred-observe'},{x:0,z:4.2},{x:0,z:3.5},'contract');
-  // Reward dialogue follows the contract callback and opens immediately.
-  if(await page.locator('#story').isVisible())await pages(page,'reward');
   await page.waitForFunction(()=>JSON.parse(document.querySelector('#game').dataset.forestAtmosphere).amount===0);
   assert.ok((await game.getAttribute('data-quest-instruments')).includes('forest-xylophone'));await shot(page,'restored');
   const saved=await save(page);for(const flag of ['forest-anger-quelled','forest-woodcutter-agreed','forest-boundary-renewed','forest-contract'])assert.ok(saved.handled.includes(flag),flag);

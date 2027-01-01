@@ -276,9 +276,32 @@ jobs:
         with:
           name: static-scene-shadow-${{ matrix.engine }}
           path: test-results/
+  forest-chapter-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Forest boss fire technique and automatic reconciliation
+        env:
+          FOREST_QA_URL: http://127.0.0.1:8900/game/
+          CHAPTER_CASE: boss
+        run: |
+          python3 -m http.server 8900 --directory dist > /tmp/forest-server.log 2>&1 &
+          node tools/forest-chapter-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forest-chapter-browser-checks
+          path: test-results/
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [test, world-browser, party-browser, tsukumo-browser, player-walk-browser, static-scene-shadow-browser]
+    needs: [test, world-browser, party-browser, tsukumo-browser, player-walk-browser, static-scene-shadow-browser, forest-chapter-browser]
     runs-on: ubuntu-22.04
     environment:
       name: github-pages

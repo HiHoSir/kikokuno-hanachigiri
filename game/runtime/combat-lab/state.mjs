@@ -32,7 +32,8 @@ export const WHITE_ARTS=Object.freeze({
  spell:Object.freeze({name:'風の術',kind:'spell',element:'wind',cost:4,rank:1,power:.72,base:3}),
  whiteHeal:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),
  whitePurify:Object.freeze({name:'清め',kind:'cure',cost:4,rank:4}),
- whiteLullaby:Object.freeze({name:'花眠り',kind:'ailment',ailment:'sleep',statusChance:.55,cost:6,rank:6})
+ whiteLullaby:Object.freeze({name:'花眠り',kind:'ailment',ailment:'sleep',statusChance:.55,cost:6,rank:6}),
+ whiteFire:Object.freeze({name:'火の術',kind:'spell',element:'fire',cost:12,rank:18,power:.90,base:5,tint:'#ffad59'})
 });
 const hasWhite=s=>Boolean(s.setup?.white&&s.setup?.whiteVitals);
 const statsFor=(s,actor)=>actor==='white'?s.setup?.white:s.setup?.hero;
@@ -51,7 +52,7 @@ const recoveryArt=value=>value==='heroCast'||value==='whiteHeal'||value==='white
 const targetable=value=>recoveryArt(value)||isItem(value);
 // Opt in only with an explicit valid pair. The active slot projects into the
 // existing combat reducer so its timing, damage and guard rules remain shared.
-const offensive=value=>['attack','paper','spell','flowerBlade','flowerStorm','whiteLullaby'].includes(value);
+const offensive=value=>['attack','paper'].includes(value)||['spell','ailment'].includes((WHITE_ARTS[value]??HERO_ARTS[value])?.kind);
 const allTargetArt=value=>HERO_ARTS[value]?.target==='all';
 const hasFormation=s=>Array.isArray(s.enemies);
 const enemyFields={hp:'enemy',mp:'enemyMP',guard:'enemyGuard',guardFactor:'enemyGuardFactor',
@@ -117,7 +118,7 @@ export function battleActionAllowed(s,value,target,enemyTarget){
  const actor=s.picker;
  if(s.mode!=='ready'||!party.includes(actor)||s[actor]<=0)return false;
  const isSpecificItem=typeof value==='string'&&value.startsWith('item:')&&isItem(value);
- if(!(turnChoices[actor].includes(value)||s.setup&&actor==='hizuki'&&isSpecificItem||hasWhite(s)&&actor==='white'&&(isSpecificItem||['whiteHeal','whitePurify','whiteLullaby'].includes(value))))return false;
+ if(!(turnChoices[actor].includes(value)||s.setup&&actor==='hizuki'&&isSpecificItem||hasWhite(s)&&actor==='white'&&(isSpecificItem||Object.hasOwn(WHITE_ARTS,value))))return false;
  if(hasWhite(s)){
   const art=actor==='white'?WHITE_ARTS[value]:HERO_ARTS[value];
   if(art&&((statsFor(s,actor).level??1)<art.rank||s[mpKey(actor)]<art.cost))return false;
@@ -297,7 +298,7 @@ export function dispatch(s,event,now){
    const art=WHITE_ARTS.whiteLullaby,hit=statusRoll(s)()<art.statusChance*(s.setup.enemy.boss?.45:1);
    s={...s,whiteMP:s.whiteMP-art.cost,acted:true,enemyAilments:hit?applyAilment(s.enemyAilments,art.ailment):s.enemyAilments,log:hit?s.setup.enemy.name+'は眠りについた。':'花眠りは効かなかった。'};
   }else if(hasWhite(s)&&s.mode==='spell'){
-   const art=WHITE_ARTS.spell,amount=elementalDamage(spellDamage(s.setup.white,art,s.enemyBarrier),art.element,s.setup.enemy.element,s.setup.enemy.corrupted);
+   const art=WHITE_ARTS[s.whiteArt]??WHITE_ARTS.spell,amount=elementalDamage(spellDamage(s.setup.white,art,s.enemyBarrier),art.element,s.setup.enemy.element,s.setup.enemy.corrupted);
    s={...s,enemy:Math.max(0,s.enemy-amount),whiteMP:s.whiteMP-art.cost,acted:true,log:art.name+'！ ダメージ '+amount+'。'+affinityNotice(art.element,s.setup.enemy)};
   }else if(hasWhite(s)&&s.mode==='paper'){
    if(s.dodged)s={...s,acted:true,log:s.setup.enemy.name+'は攻撃をかわした。'};

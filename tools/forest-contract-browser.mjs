@@ -17,12 +17,20 @@ try{for(const c of ['woodcutter','contract']){
  const state=checkpoint('forest-sanctum',p,2),bytes={};state.windFlags=31;state.innerVesselDock='forest';state.handled.push('wind-tengu','woodwork-intro','forest-dense-seen','forest-gap-seen','forest-history-seen','forest-anger-quelled');if(c==='contract')state.handled.push('forest-woodcutter-agreed','forest-boundary-renewed');assert(writeSuspend({getItem:k=>bytes[k]??null,setItem:(k,v)=>bytes[k]=v},state));
  await ctx.addInitScript(b=>{for(const [k,v] of Object.entries(b))localStorage.setItem(k,v);},bytes);await page.goto(url+'?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap({force:true});const game=page.locator('#game[data-zone=forest-sanctum][data-cinema=done]');await game.waitFor();await page.waitForFunction(()=>{const d=document.querySelector('#game').dataset;try{return d.forestForesterReady==='true'&&JSON.parse(d.partyShirotae).ready;}catch{return false;}});
  console.log(c,'ready');
- await page.screenshot({path:'test-results/forest-contract-'+c+'-before.png'});await page.keyboard.press('e');const story=page.locator('#story');await story.waitFor();
- const lines=[];
- for(let i=0;i<14&&(await story.isVisible());i++){const line=await page.locator('#line').textContent();lines.push(line);if(line.includes('新しい約束'))await page.waitForTimeout(1200);else await page.waitForTimeout(260);await page.keyboard.press('e');await page.waitForTimeout(250);}
- console.log(c,'lines',lines);await story.waitFor({state:'hidden'});
- if(c==='contract'){await page.waitForFunction(()=>JSON.parse(document.querySelector('#game').dataset.forestAtmosphere).amount===0);assert.ok((await game.getAttribute('data-quest-instruments')).includes('forest-xylophone'));await page.screenshot({path:'test-results/forest-contract-restored.png'});}
- else assert.equal(JSON.parse(await game.getAttribute('data-forest-atmosphere')).amount,1);
+ const story=page.locator('#story'),deadline=Date.now()+150000,lines=[];
+ // A restored save at either milestone now continues automatically through
+ // all remaining ritual pages; no movement or initial interaction is needed.
+ for(;;){
+  if(await game.evaluate(e=>(e.dataset.questInstruments??'').includes('forest-xylophone')&&!e.dataset.forestSequence&&document.querySelector('#story').hidden))break;
+  assert.ok(Date.now()<deadline,'automatic reconciliation did not finish');
+  if(await story.isVisible()){const line=await page.locator('#line').textContent();if(lines.at(-1)!==line)lines.push(line);await page.keyboard.press('e');}
+  else assert.equal(await page.locator('#hero-status-button').isDisabled(),true);
+  await page.waitForTimeout(400);
+ }
+ console.log(c,'lines',lines);
+ await page.waitForFunction(()=>JSON.parse(document.querySelector('#game').dataset.forestAtmosphere).amount===0);
+ assert.ok((await game.getAttribute('data-quest-instruments')).includes('forest-xylophone'));
+ await page.screenshot({path:'test-results/forest-contract-'+c+'-restored.png'});
  await page.locator('#hero-status-button').tap();await page.locator('[data-field-command=suspend]').tap();await page.locator('#suspend').tap();await page.locator('#opening-resume:not([disabled])').waitFor();
- const saved=JSON.parse(await page.evaluate(k=>localStorage.getItem(k),key));assert.ok(saved.handled.includes(c==='woodcutter'?'forest-woodcutter-agreed':'forest-contract'));assert.ok(c==='contract'||!saved.handled.includes('forest-contract'));assert.deepEqual(errors,[]);console.log(c,'save verified');await ctx.close();
+ const saved=JSON.parse(await page.evaluate(k=>localStorage.getItem(k),key));for(const flag of ['forest-anger-quelled','forest-woodcutter-agreed','forest-boundary-renewed','forest-contract'])assert.equal(saved.handled.filter(id=>id===flag).length,1,flag);assert.deepEqual(errors,[]);console.log(c,'save verified');await ctx.close();
 }}finally{await browser.close();}

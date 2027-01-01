@@ -16,8 +16,8 @@ try{
   page.setDefaultTimeout(120000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader error|VALIDATE_STATUS|THREE.WebGLProgram/.test(m.text()))errors.push(m.text());});
   await ctx.addInitScript(b=>{for(const[k,v]of Object.entries(b))localStorage.setItem(k,v);},bytes);
   await page.goto(process.env.FOREST_QA_URL+'?qa=1&graphics=balanced',{waitUntil:'domcontentloaded'});
-  await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap();await page.locator('#game[data-cinema=done][data-at=forest-sacred-observe][data-forest-forester-ready=true]').waitFor();
-  await page.keyboard.press('e');await page.locator('#story:not([hidden])').waitFor();
+  await page.locator('#game[data-ready=true]').waitFor();await page.locator('#opening-resume:not([disabled])').tap();await page.locator('#game[data-cinema=done][data-forest-sequence=contract]').waitFor();
+  await page.locator('#story:not([hidden])').waitFor();
   const game=page.locator('#game');for(let i=0;i<10;i++){
    if(await game.getAttribute('data-forest-story-vision')==='flower-contract')break;
    await page.keyboard.press('e');await page.waitForTimeout(450);
