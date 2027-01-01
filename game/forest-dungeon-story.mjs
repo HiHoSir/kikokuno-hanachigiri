@@ -68,10 +68,11 @@ const observations={
  'forest-dense-observe':{flag:FOREST_DISCOVERY_IDS[0],first:[['緋月','杉がこんなにたくさん生えているのに、どこか寂しい森だね。'],['白妙','地面に光が届いていないわ。若い木も細くて、草がほとんど育っていない。']],repeat:[['白妙','森は木の数だけでなく、そこに育つ命も大切なのね。']]},
  'forest-gap-observe':{flag:FOREST_DISCOVERY_IDS[1],first:[['緋月','倒れた木の奥から光が差してる。ここだけ草や若木が元気だ！'],['白妙','木が一本なくなったことで、ほかの命が育つ場所ができたのね。']],repeat:[['緋月','木の間から光が入ると、小さな命も育つんだね。']]}
 };
+const withNextObjective=(beat,handled)=>beat.flag&&discovered([...handled,beat.flag])?{...beat,pages:[...(beat.flag===FOREST_DISCOVERY_IDS[2]?beat.pages.slice(0,-1):beat.pages),['白妙','森の様子は三つとも確かめられたわ。集落へ戻って、木こりさんに昔の約束を聞きましょう。']]}:beat;
 export function forestLocalStory(id,handled=[]){
- if(observations[id]){const o=observations[id],seen=handled.includes(o.flag);return {pages:seen?o.repeat:o.first,flag:seen?null:o.flag};}
+ if(observations[id]){const o=observations[id],seen=handled.includes(o.flag);return withNextObjective({pages:seen?o.repeat:o.first,flag:seen?null:o.flag},handled);}
  if(id==='forest-work-observe'){
-  const seen=handled.includes(FOREST_DISCOVERY_IDS[2]);return {pages:seen?[['白妙','神域を守りながら、木を植え育ててきた記録ね。']]:[['緋月','昔の作業小屋だ。こんなところに、木を植えた数まで書いてある。'],['白妙','必要な分だけ木を切って、若い木を育てていたのね。森を育てるのも、木こりたちの務めだったんだわ。'],['緋月','……この後の記録だけ、急に木を切った数が増えている。'],['白妙','神域との境を示す木札まで倒されている。御神木が怒ったのには、理由があったのね。'],['緋月','木こりさんなら、この帳面を知っているかもしれない。森の様子を確かめ終えたら、集落へ戻って詳しく聞こう。']],flag:seen?null:FOREST_DISCOVERY_IDS[2]};}
+  const seen=handled.includes(FOREST_DISCOVERY_IDS[2]);return withNextObjective({pages:seen?[['白妙','神域を守りながら、木を植え育ててきた記録ね。']]:[['緋月','昔の作業小屋だ。こんなところに、木を植えた数まで書いてある。'],['白妙','必要な分だけ木を切って、若い木を育てていたのね。森を育てるのも、木こりたちの務めだったんだわ。'],['緋月','……この後の記録だけ、急に木を切った数が増えている。'],['白妙','神域との境を示す木札まで倒されている。御神木が怒ったのには、理由があったのね。'],['緋月','木こりさんなら、この帳面を知っているかもしれない。森の様子を確かめ終えたら、集落へ戻って詳しく聞こう。']],flag:seen?null:FOREST_DISCOVERY_IDS[2]},handled);}
  if(id===FOREST_BOUNDARY_MARKER.id){
   if(forestChapterStage(handled)!=='boundary')return null;
   return {pages:[['緋月','この古い木札が、森と植林の境だったんだ。'],['木こり','先代たちの約束を、俺たちが違えてしまった。言葉だけでは、もう信じてもらえん。','forest-boundary-approach'],['木こり','この先は神域。人の植えた林は責任を持って手入れする。もう一度ここに境を立てよう。'],['','木こりは古い境の木札を立て直した。','forest-boundary-raise'],['御神木の精','……今度は、その木札が倒れぬよう。共に守っていこう。']],flag:null,action:'boundary-renewed'};
@@ -93,6 +94,40 @@ export function forestLocalStory(id,handled=[]){
   return {pages:[['白妙',d&&g?'古い作業小屋には、昔の森の手入れについて何か残されているかもしれないわ。':d?'沢の近くには、また違う森の姿があるかもしれないわ。':g?'木こりが手入れしていた森の様子も、確かめてみましょう。':'この森で何が起きているのか、もう少し確かめてみましょう。']],flag:null};
  }
  return null;
+}
+// Only post-victory reconciliation is automatic; the forest discoveries,
+// human testimony and deliberate boss confrontation stay player-led.
+const CONTINUATION=Object.freeze({
+ woodcutter:Object.freeze({id:FOREST_WOODCUTTER_MARKER.id,target:{x:-3.1,z:4.35}}),
+ boundary:Object.freeze({id:FOREST_BOUNDARY_MARKER.id,target:{x:-5.5,z:2.45}}),
+ contract:Object.freeze({id:'forest-sacred-observe',target:{x:0,z:3.5}})
+});
+export function forestContinuationStep(handled=[]){
+ const stage=forestChapterStage(handled),next=CONTINUATION[stage];
+ return next?{stage,...next,beat:forestLocalStory(next.id,handled)}:null;
+}
+// Authored shrine paths from the original manual chapter QA (around the
+// standing forester). Find the shortest collision-tested route, not a
+// teleport or straight line through the NPC.
+const STORY_WAYPOINTS=Object.freeze([
+ {x:0,z:4.2},{x:-1,z:4.9},{x:-3.1,z:5.0},{x:-5.4,z:4.9},{x:-5.6,z:3.15},{x:0,z:8},{x:-.9,z:5},{x:-5.5,z:2.6},{x:-6.2,z:-3},{x:4,z:2.3},{x:5.4,z:-.7},{x:8,z:-1}
+]);
+export function planForestStoryWalk(from,to,walk){
+ const points=[from,to,...STORY_WAYPOINTS],dist=points.map(()=>Infinity),prev=[],pending=new Set(points.map((_,i)=>i));dist[0]=0;
+ while(pending.size){
+  const i=[...pending].sort((a,b)=>dist[a]-dist[b])[0];if(!Number.isFinite(dist[i]))break;
+  pending.delete(i);if(i===1)break;
+  for(const j of pending){
+   const a=points[i],b=points[j],len=Math.hypot(b.x-a.x,b.z-a.z);
+   if(dist[i]+len>=dist[j])continue;
+   const p={x:a.x,z:a.z};
+   if(len>.001&&(walk(p,(b.x-a.x)/len,(b.z-a.z)/len,len)<len-.02||Math.hypot(p.x-b.x,p.z-b.z)>.025))continue;
+   dist[j]=dist[i]+len;prev[j]=i;
+  }
+ }
+ if(!Number.isFinite(dist[1]))return null;
+ const route=[];for(let i=1;i!==0;i=prev[i])route.unshift({...points[i]});
+ return route;
 }
 function forestEncounterProtected(p){return FOREST_LOCAL_GATES.some(g=>g.zone==='forest-dungeon'&&Math.hypot(p.x-g.inside.x,p.z-g.inside.z)<3.8)||FOREST_LOCAL_MARKERS.some(m=>m.zone==='forest-dungeon'&&Math.hypot(p.x-m.x,p.z-m.z)<3.0)||forestLocalTerrain('forest-dungeon',p.x,p.z).bridge;}
 export function forestEncounterSafe(p){return forestEncounterProtected(p)||!forestLocalWalkable('forest-dungeon',p.x,p.z,.24);}

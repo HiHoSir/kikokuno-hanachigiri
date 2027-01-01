@@ -18,7 +18,7 @@ const loadouts={
 function stats(r,w,kind){let eq=equipmentEmpty();for(const [id,actor]of loadouts[kind]){eq=grantEquipment(eq,id);assert.ok(eq,id);eq=selectEquipment(eq,GEAR_GOODS.find(g=>g.id===id).slot,id,actor);}let h=0;for(let i=1;i<w;i++)h+=shirotaeHeartToAdvance(i);return [equippedActor(heroGrowth(debugHeart(r)),eq,'hizuki'),equippedActor(shirotaeGrowth(h),eq,'shirotae')];}
 function rand(seed){let n=seed>>>0;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
 const tick=s=>dispatch(s,{type:'tick'},s.phaseAt+10000);
-function trial(hero,white,seed,prepared){
+function trial(hero,white,seed,prepared,fire=false){
  const random=rand(seed);
  const inventory={bag:{},held:{hizuki:prepared?{medicine:3,spiritWater:2}:{},shirotae:prepared?{medicine:3,spiritWater:2}:{},ainagi:{}}};
  const setup={hero,white,vitals:{hp:hero.hp,mp:hero.mp,items:0,inventory},whiteVitals:{hp:white.hp,mp:white.mp},enemy,rollEnemyAction:random,rollAilment:random,rollCritical:a=>rollBattleCritical(random,a?.criticalChance),rollEvasion:(a,b)=>rollBattleEvasion(a,b,random)};
@@ -37,6 +37,7 @@ function trial(hero,white,seed,prepared){
    if(prepared&&s.enemyCharge&&target===actor){cmd(actor==='white'?'whiteGuard':'guard');guards++;}
    else if(prepared&&injured&&battleActionAllowed(s,'item:medicine',injured)){cmd('item:medicine',injured);heals++;}
    else if(prepared&&injured&&battleActionAllowed(s,heal,injured)){cmd(heal,injured);heals++;}
+   else if(actor==='white'&&fire&&s.whiteMP>=17&&battleActionAllowed(s,'whiteFire'))cmd('whiteFire'); // keep one heal in reserve
    else if(actor==='white'&&battleActionAllowed(s,'spell'))cmd('spell');
    else if(prepared&&actor==='white'&&s[mpKey]<4&&battleActionAllowed(s,'item:spiritWater','white')){cmd('item:spiritWater','white');}
    else cmd(actor==='hizuki'?'attack':'paper');
@@ -45,9 +46,9 @@ function trial(hero,white,seed,prepared){
  }
  return {win:false,turn:50,heals,guards,hp:s.hizuki,white:s.white,mp:s.mp,whiteMP:s.whiteMP};
 }
-export function forestBalanceProbe(rank,kind,prepared,N=200){
- const [hero,white]=stats(rank,Math.max(7,rank-2),kind),trials=Array.from({length:N},(_,i)=>trial(hero,white,Math.imul(i+1,2654435761),prepared)),wins=trials.filter(t=>t.win),avg=k=>wins.length?+(wins.reduce((a,t)=>a+t[k],0)/wins.length).toFixed(1):null;
- return {rank,whiteRank:Math.max(7,rank-2),kind,policy:prepared?'guard/heal':'attack only',wins:wins.length,of:N,rounds:avg('turn'),heals:avg('heals'),guards:avg('guards'),hp:avg('hp'),whiteHp:avg('white')};
+export function forestBalanceProbe(rank,kind,prepared,N=200,{whiteRank=Math.max(7,rank-2),fire=false}={}){
+ const [hero,white]=stats(rank,whiteRank,kind),trials=Array.from({length:N},(_,i)=>trial(hero,white,Math.imul(i+1,2654435761),prepared,fire)),wins=trials.filter(t=>t.win),avg=k=>wins.length?+(wins.reduce((a,t)=>a+t[k],0)/wins.length).toFixed(1):null;
+ return {rank,whiteRank,kind,policy:(prepared?'guard/heal':'attack only')+(fire?' + fire':''),wins:wins.length,of:N,rounds:avg('turn'),heals:avg('heals'),guards:avg('guards'),hp:avg('hp'),whiteHp:avg('white')};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  console.log(JSON.stringify({boss:{hp:enemy.hp,atk:enemy.atk,def:enemy.def,spellPower:enemy.spellPower}}));
