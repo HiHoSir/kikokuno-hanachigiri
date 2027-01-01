@@ -200,7 +200,7 @@ export function crossedEarthRoom(from,to){
 export function earthAction(zone,p,resolved=false,face,handled=[],clear){
  const targets=zone==='world'?[{...EARTH_WORLD_CRACK,id:'earth-crack'}]:zone==='earth'?[...EARTH_RESIDENTS, {...EARTH_CRACK_LOOK,id:'earth-crack'}]:
  zone==='clay'?[...(resolved?[{...GUARDIAN_LOOK,id:'earth-guardian'}]:[]),{...CLAY_SITE,id:'clay-site'},{...CLAY_WORKSITE,id:'clay-worksite'}, {...CLAY_TRACE,id:'clay-trace'},...CLAY_CACHES]:[];
- const t=targets.filter(q=>q.asset?markerNear(p,q,face?Math.max(q.r,1.60):q.r)&&(!face||!clear||clear(p,q)):CLAY_CACHES.includes(q)?(handled.includes(q.id)?Math.hypot(q.x-p.x,q.z-p.z)<q.r:preciseMarkedReach(p,q,MARK_REACH.earth,face,q.r)):markedReach(p,q,zone==='world'?MARK_REACH.world:MARK_REACH.earth,face,q.r,undefined,clear)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
+ const t=targets.filter(q=>q.asset?(Math.hypot(p.x-q.x,p.z-q.z)<q.r||!!face&&markerNear(p,q,Math.max(q.r,1.60))&&(!clear||clear(p,q))):CLAY_CACHES.includes(q)?(handled.includes(q.id)?Math.hypot(q.x-p.x,q.z-p.z)<q.r:preciseMarkedReach(p,q,MARK_REACH.earth,face,q.r)):markedReach(p,q,zone==='world'?MARK_REACH.world:MARK_REACH.earth,face,q.r,undefined,clear)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  return t?{...t,label:zone==='earth'&&t.asset?'話す':'調べる'}:null;
 }
 export const earthPages=(id,resolved,seen=false,bell=false)=>({

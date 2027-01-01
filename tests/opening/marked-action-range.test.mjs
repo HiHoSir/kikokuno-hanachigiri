@@ -118,3 +118,14 @@ test('room item fixture keeps its exact direction while an ordinary nearby objec
  assert.equal(roomTarget(plan,p,[],-Math.PI/2,new Set(['タンス'])),null);
  assert.equal(roomTarget(plan,p,[],-Math.PI/2)?.title,'タンス');
 });
+
+test('the existing 土鈴の里 pottery conversation still works beside the authored narrow shed pillar',async()=>{
+ const T=await import('../../game/assets/three.mjs');
+ const {buildEarthScene}=await import('../../game/earth-scene.mjs');
+ const {unobstructedInteraction}=await import('../../game/interaction-range.mjs');
+ const stage=buildEarthScene(new T.Scene(),'earth',true),p={x:1.7,z:-3.75};
+ const clear=(a,b)=>unobstructedInteraction(a,b,stage.obstacles);
+ assert.equal(earthAction('earth',p,false,[0,-1],[],clear)?.id,'potter');
+ // A newly expanded interaction must not reach a blocked NPC at its outer radius.
+ assert.equal(earthAction('earth',{x:2.55,z:-6.15},false,[0,1],[],()=>false),null);
+});
