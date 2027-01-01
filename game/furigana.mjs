@@ -1,10 +1,10 @@
 import {WIND_PARTY_RUBY} from './wind-party-ruby.mjs?v=tenguBond1';
 import {SHOP_RUBY} from './shop-ruby.mjs?v=tsukumo1';
-import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=woodworkVillage1';
+import {WIND_TEXT_RUBY} from './wind-field-text.mjs?v=fuujin1';
 import {PARAMETER_RUBY} from './parameter-labels.mjs?v=parameterLabels2';
 // Native ruby is shared by every text surface, including the live room iframe.
 // Readings are generated offline, with a small project-specific lexicon.
-import {PHRASES,WORDS} from './furigana-data.mjs?v=npcContext1';
+import {PHRASES,WORDS} from './furigana-data.mjs?v=fuujin1';
 import {ENCOUNTER_RUBY} from './encounter-ruby.mjs?v=enemyRegions1';
 const FOREST_RUBY=Object.freeze({
  '御神木':[['御神木','ごしんぼく']], '植林':[['植林','しょくりん']], '間伐':[['間伐','かんばつ']],

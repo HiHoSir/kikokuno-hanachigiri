@@ -10,8 +10,8 @@ import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=forestFloor1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
-import {createSeaWater} from './sawane-water-surface.mjs?v=coastalBoat1';
-import {connectedSeaPaint} from './sawane-regional-water.mjs?v=coastalBoat1';
+import {createSeaWater} from './sawane-water-surface.mjs?v=fuujin1';
+import {connectedSeaPaint} from './sawane-regional-water.mjs?v=fuujin1';
 import {shoreImpactSites,makeCoastalImpact} from './water-edge.mjs?v=waterPresence2';
 import {mountDaylightSky,bindDaylightWater} from './daylight-sky.mjs?v=waterSky1';
 import * as defaultModel from './world-expedition-model.mjs?v=worldAtlasMain1';
@@ -57,12 +57,12 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  if(model.localSettlement)mountSettlementDaylight(scene);else{scene.add(new T.HemisphereLight(0xfff5df,0x71837b,1.65));const sun=new T.DirectionalLight(0xfff1cc,2.0);sun.position.set(-22,28,14);scene.add(sun);}
  mountDaylightSky(scene,soft);scene.userData.actorEnvironment='world';}
  const landMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):groundFinishMaterial({forest:true,bedrock:Boolean(model.bedrockPaint)});
- const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater({windShore:Boolean(wind),windTransition:model.oceanWindTransition??[0,0]});
+ const waterMaterial=soft?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):createSeaWater({windShore:Boolean(wind),windTransition:model.oceanWindTransition??[0,0],smallBoatRange:Boolean(model.connectedOcean)});
  if(wind&&!soft)waterMaterial.uniforms.shoreClock=wind.time;
  // Single shared flat distant water using the same shader, below the
  // nearer coastline-tinted geometry. No mirrored scene rendering.
  const seaBase=new T.PlaneGeometry(model.bedrockPaint?450:290,model.bedrockPaint?450:290);seaBase.rotateX(-Math.PI/2);
- const deepColor=model.connectedOcean?connectedSeaPaint(0,0,waterY,waterY-20):seaDeep;
+ const deepColor=model.connectedOcean?connectedSeaPaint(0,0,waterY,waterY-20,soft):seaDeep;
  seaBase.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:seaBase.attributes.position.count},()=>[deepColor.r,deepColor.g,deepColor.b]).flat(),3));
  const farSea=new T.Mesh(seaBase,waterMaterial);farSea.position.y=waterY-.055;farSea.name='world-deep-sea';farSea.renderOrder=8;scene.add(farSea);bindDaylightWater(scene);
  const chunks=new Map();let repairProgress=0;const step=GRID_CHUNK,N=GRID_SEGMENTS,cols=Math.ceil(WORLD_WIDTH/step),rows=Math.ceil(WORLD_HEIGHT/step);
@@ -147,7 +147,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
    const at=model.marineOffset?{...t,x:x+model.marineOffset.x,z:z+model.marineOffset.z}:t;
    const {color,soil:sp,cover:f,rock=0}=regional&&t.region!=='preserved'?marineCoastPaint(at,gx,gz,natural):natural;
    pos.push(x,t.y,z);rgb.push(color.r,color.g,color.b);soil.push(sp);cover.push(f);bedrock.push(rock);
-   waterPos.push(x,waterY,z);shoreInfo.push(waterY-t.y,1,Math.max(.15,Math.hypot(gx,gz)));const wc=model.connectedOcean?connectedSeaPaint(x,z,waterY,t.y):t.reefFeature?lerp(C(0x6ba7a0),seaDeep,cl((waterY-t.y)/2.2)):lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
+   waterPos.push(x,waterY,z);shoreInfo.push(waterY-t.y,1,Math.max(.15,Math.hypot(gx,gz)));const wc=model.connectedOcean?connectedSeaPaint(x,z,waterY,t.y,soft):t.reefFeature?lerp(C(0x6ba7a0),seaDeep,cl((waterY-t.y)/2.2)):lerp(seaShallow,seaDeep,cl(-t.shore/8));waterRGB.push(wc.r,wc.g,wc.b);
    if(k<N&&l<N)idx.push(n,n+N+1,n+1,n+1,n+N+1,n+N+2);
   }
   function geom(p,c,land){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(idx);if(land){g.setAttribute('soilPaint',new T.Float32BufferAttribute(soil,1));g.setAttribute('forestCover',new T.Float32BufferAttribute(cover,1));if(model.bedrockPaint)g.setAttribute('bedrockPaint',new T.Float32BufferAttribute(bedrock,1));g.computeVertexNormals();}g.computeBoundingSphere();return g;}
@@ -291,7 +291,7 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
  return {update,setStage,setRepairProgress,occlusion,chunkCount:()=>chunks.size,releaseChunks(){for(const o of chunks.values())evict(o);chunks.clear();updateKey='';}};
 }
 // Japanese wooden transport: reusable narrow double ended hull and cloth sail.
-export function makeWorldBoat(){
+export function makeWorldBoat({furled=false}={}){
  const vessel=VESSELS.inner,{length:L,width:W,seats}=vessel,g=meshData(),rows=[[-.5,.06],[-.35,.68],[-.15,.96],[.15,1],[.35,.65],[.5,.03]];
  for(let i=0;i<rows.length-1;i++){const [a,r]=rows[i],[b,s]=rows[i+1];for(const sign of [-1,1]){
   const A=[r*W*.5*sign,.47,a*L],B=[s*W*.5*sign,.47,b*L],C0=[s*W*.32*sign,.03,b*L*.84],D=[r*W*.32*sign,.03,a*L*.84];
@@ -305,8 +305,17 @@ export function makeWorldBoat(){
   for(const side of [-1,1])cube(g,q.x+side*.36,.16,q.z,.11,.19,.27,0x8c6240);
   cube(g,q.x,q.y-.11,q.z,.94,.11,.37,0xbc925e);
  }
- cube(g,0,.16,0,.12,3.10,.12,0x7d583c);cube(g,0,3.08,0,2.40,.11,.09,0x8e6844);
- for(let i=0;i<8;i++){const a=-1.14+i*2.28/8,b=-1.14+(i+1)*2.28/8;quad(g,[a,2.98,.02],[b,2.98,.02],[b*.92,1.42,.25+Math.cos(b)*.22],[a*.92,1.42,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
+ if(furled){
+  // Small-boat rig is taken down and lashed along the middle of the boat.
+  // The sail, mast and yard remain visible, below the crew's sightline.
+  cube(g,0,.44,0,.12,.12,3.10,0x7d583c);
+  cube(g,.24,.47,0,.09,.11,2.40,0x8e6844);
+  for(let i=0;i<10;i++){const a=i*Math.PI/5,b=(i+1)*Math.PI/5,at=(z,t)=>[.24+.125*Math.sin(t),.60+.125*Math.cos(t),z];quad(g,at(-1.14,a),at(1.14,a),at(1.14,b),at(-1.14,b),C(i%2?0xe9ddbf:0xf3e5c6));}
+  for(const z of [-1.03,0,1.03])cube(g,.24,.47,z,.25,.25,.045,0x90714a);
+ }else{
+  cube(g,0,.16,0,.12,3.10,.12,0x7d583c);cube(g,0,3.08,0,2.40,.11,.09,0x8e6844);
+  for(let i=0;i<8;i++){const a=-1.14+i*2.28/8,b=-1.14+(i+1)*2.28/8;quad(g,[a,2.98,.02],[b,2.98,.02],[b*.92,1.42,.25+Math.cos(b)*.22],[a*.92,1.42,.25+Math.cos(a)*.22],C(i%2?0xe9ddbf:0xf3e5c6));}
+ }
  // Steering tiller on the stern instead of using an undersized lake oar.
  cube(g,0,.035,-L*.49,.12,.57,.26,0x805435);cube(g,0,.52,-L*.43,.12,.12,.60,0x9e7249);
  const o=mesh(g);o.userData.vessel=vessel.id;o.userData.seatAnchors=seats;return o;

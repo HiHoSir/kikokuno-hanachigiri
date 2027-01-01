@@ -1,11 +1,12 @@
+import {loadHermitModel} from '../../hermit-model.mjs?v=hermitV8';
 import {registerNpcFacing,updateNpcFacing} from '../../npc-conversation.mjs?v=npcShared1';
 import {facingTarget} from '../../interaction-range.mjs?v=inspectReach1';
 import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=walkAssist1';
-import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=npcContext1';
-import {toWorld} from './plans.mjs?v=woodworkVillage1';
-import {roomResidentLine} from '../../npc-narrative.mjs?v=npcContext1';
-import {roomTemplateFor} from '../../room-entrances.mjs?v=woodworkVillage1';
+import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=fuujin1';
+import {toWorld} from './plans.mjs?v=fuujin1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=fuujin1';
+import {roomTemplateFor} from '../../room-entrances.mjs?v=fuujin1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
 // another room's resident. The wardrobe shares only the accepted base mesh.
@@ -50,6 +51,10 @@ const zoneInstances=Object.freeze({
  'woodwork-village':new Set(['woodwork-home-a','woodwork-home-b','woodwork-goods','woodwork-inn','woodwork-shop','woodwork-timber'])
 });
 export const roomResidents=(id,travellerDeparted=false,zone='lake',instanceId=null,progress={})=>{
+ if(id==='hermit'){
+  if(instanceId!==null&&(zone!=='world'||instanceId!=='fuujin-hermit'))return [];
+  return [{id:'fuujin-hermit',name:'仙人',x:149,z:114,yaw:0,r:.24,approach:{x:149,z:151},model:'hermit',palette:'wind',line:'風を読むのじゃ。'}];
+ }
  const base=CAST[id]??[];
  if(instanceId!==null&&!['world','windfield'].includes(zone)&&roomTemplateFor(zone,instanceId)!==id)return [];
  let cast=[];
@@ -96,8 +101,13 @@ export function roomTarget(plan,p,residents,heading){
 export async function mountRoomResidents(scene,plan,makeShadow,travellerDeparted=false,zone='lake',instanceId=null,progress={}){
  const members=(await Promise.all(roomResidents(plan.id,travellerDeparted,zone,instanceId,progress).map(async npc=>{
   try{
-   const {geometry,texture}=await loadLakeResidentModel(npc);
-   const actor=fitWardrobe(celActor(geometry,3,false,null,texture),geometry,npc.wardrobe),shadow=makeShadow();
+   let actor;
+   if(npc.model==='hermit')actor=await loadHermitModel(npc.palette);
+   else{
+    const {geometry,texture}=await loadLakeResidentModel(npc);
+    actor=fitWardrobe(celActor(geometry,3,false,null,texture),geometry,npc.wardrobe);
+   }
+   const shadow=makeShadow();
    const [x,z]=toWorld(plan,npc.x,npc.z),y=plan.level(npc.x,npc.z)*plan.scale;
    actor.name='room-resident-'+npc.id;
    actor.position.set(x,y,z);actor.rotation.y=npc.yaw;

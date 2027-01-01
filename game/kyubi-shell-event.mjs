@@ -1,4 +1,4 @@
-import {moonShellCount,moonShellReunionAvailable,TIDE_BELL_ID} from './moon-shells.mjs';
+import {moonShellCount,moonShellReunionAvailable,TIDE_BELL_ID} from './moon-shells.mjs?v=fuujin1';
 // Settled on dry land, well clear of the corridor and the water gate.
 export const KYUBI_POSITION=Object.freeze({x:-1.28,z:11.23,r:.48,talkRadius:1.65,yaw:Math.PI/2});
 export const KYUBI_REUNION_ID='kyubi-shell-reunion';

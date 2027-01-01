@@ -1,7 +1,7 @@
 import {decodeRowMotion,sampleRowMotion,createPaddle} from './hizuki-row-motion.mjs';
 import {prepareHakamaFit} from './hizuki-hakama-fit.mjs';
 import {hizukiFieldAsset} from './hizuki-field-release.mjs';
-import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=flowerStorm2';
+import {loadFieldCombat,mountFieldCombat} from './field-combat-motion.mjs?v=fuujin1';
 import {applyEyeProjection,loadEyePaint} from './hizuki-eye-paint.mjs?v=valley23';
 import {decodeTeaMotion,sampleTeaMotion} from './hizuki-tea-motion.mjs?v=oldRoadHint1';
 // Keep one color mesh in scene space and interpolate the original C2 poses.
@@ -91,6 +91,8 @@ export async function loadHizuki3D(software,keepLegacyEyes=false){
   const active=combat?.sample(mode,elapsed,acted,now,reduced);
   if(active){root.rotation.y=angle;lastMode='combat';lastAt=now;}
   return active;
+ },shortOffset(ms,reduced){return combat?.shortOffset(ms,reduced)??0;
+ },shortBladeAt(ms,reduced,out){return combat?.shortBladeAt(ms,reduced,out);
  },leapBladeAt(seconds,out){return combat?.bladeAt(seconds,out);
  },battleJump(pose,angle,now){
   if(!combat)return null;

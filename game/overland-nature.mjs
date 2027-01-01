@@ -2,7 +2,7 @@ import {marinePlantAllowed} from './marine-coast.mjs?v=regionalRock1';
 import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData} from './ink-props.mjs?v=rockPaint1';
-import {geography} from './overland.mjs?v=earthCompact1';
+import {geography} from './overland.mjs?v=boatCameraClear1';
 import {markerNear,markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
 
 export const NATURE_HINT=Object.freeze({x:-10.62,z:2.68,r:1.24});

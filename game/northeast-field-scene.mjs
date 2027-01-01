@@ -1,7 +1,7 @@
 import {riparianScatter,riparianClear,riparianPebbles,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 import {paintSeaShore} from './water-edge.mjs?v=waterPresence2';
 import {buildingContact,rockContact} from './contact-light.mjs';
-import {createSeaWater} from './sawane-water-surface.mjs?v=waterPresence2';
+import {createSeaWater} from './sawane-water-surface.mjs?v=fuujin1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
 import {mountNaturalRidges} from './natural-ridges.mjs?v=cameraClear1';
 import {mountDenseForest,mountForestUnderstory,canopyFinishMaterial,WOODLAND_LIMITS} from './natural-forest.mjs?v=cameraClear1';
@@ -9,12 +9,12 @@ import {addRegionalUnderstory} from './sawane-regional-planting.mjs?v=cameraClea
 import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint,addForestDepth,forestSeeds} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
-import {addHanagasumino} from './hanagasumino.mjs?v=woodworkVillage1';
-import {addFieldBrook} from './foothill-brook-render.mjs?v=lakeInteriorFix1';
+import {addHanagasumino} from './hanagasumino.mjs?v=fuujin1';
+import {addFieldBrook} from './foothill-brook-render.mjs?v=fuujin1';
 import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=bambooAspect1';
 import {bambooTreeReplacements,woodlandUndergrowth,FOOTHILL_BAMBOO_POCKETS,FOOTHILL_BRUSH,FOOTHILL_SASA} from './forest-understory-layout.mjs?v=woodlandLandmarks1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=cameraClear1';
-import {regionalWaterQuad} from './sawane-regional-water.mjs?v=waterSky1';
+import {regionalWaterQuad} from './sawane-regional-water.mjs?v=fuujin1';
 import {fitBankPlants} from './sawane-painted.mjs?v=rockPaint1';
 import {embedDryStone} from './sawane-harmony.mjs?v=walkAssist1';
 import * as T from './assets/three.mjs';

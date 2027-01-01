@@ -1,6 +1,6 @@
 import {FOREST_MODEL_VARIANTS} from './forest-enemies.mjs';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
-import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=enemyRegions1';
+import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=seaBattle1';
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 import * as T from './assets/three.mjs';
@@ -8,10 +8,14 @@ import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=earthChapter1';
 import {createTenguModel} from './tengu-3d.mjs?v=tenguBond1';
 import {createWarajiSpirit} from './waraji-spirit.mjs?v=tsukumo1';
-import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=enemyRegions1';
+import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=seaBattle1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
+ flyingFish:{file:'flyingFish.webp',views:{left:'flyingFish-left.webp',right:'flyingFish-right.webp',back:'flyingFish-back.webp'},anchor:[.5,.981]},
+ seaJelly:{file:'seaJelly.webp',views:{left:'seaJelly-left.webp',right:'seaJelly-right.webp',back:'seaJelly-back.webp'},anchor:[.5,.981]},
+ tideSnake:{file:'tideSnake.webp',views:{left:'tideSnake-left.webp',right:'tideSnake-right.webp',back:'tideSnake-back.webp'},anchor:[.5,.981]},
+ waveOctopus:{file:'waveOctopus.webp',views:{left:'waveOctopus-left.webp',right:'waveOctopus-right.webp',back:'waveOctopus-back.webp'},anchor:[.5,.981]},
  windWoman:{file:'windWoman.webp',views:{left:'windWoman-left.webp',right:'windWoman-right.webp',back:'windWoman-back.webp'},anchor:[.5,.981]},
  frog:{file:'mischief-frog-cel.webp',views:{left:'frog-left.webp',right:'frog-right.webp',back:'frog-back.webp'},anchor:[.5,.968]},
  crab:{file:'river-stone-crab-cel.webp',views:{left:'crab-left.webp',right:'crab-right.webp',back:'crab-back.webp'},anchor:[.5,.968]},

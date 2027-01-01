@@ -1,22 +1,22 @@
-import {roomResidentLine} from '../../npc-narrative.mjs?v=npcContext1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=fuujin1';
 import {bindPortraitSwipe} from '../../portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
-import {roomLootTarget} from '../../exploration-loot.mjs?v=forestDungeon1';
+import {roomLootTarget} from '../../exploration-loot.mjs?v=fuujin1';
 import * as T from '../../assets/three.mjs';
-import {loadHizuki3D} from '../../hizuki-3d.mjs?v=oldRoadHint1';
+import {loadHizuki3D} from '../../hizuki-3d.mjs?v=fuujin1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=lakeInteriorFix1';
-import {buildLakeside} from '../../lakeside-scene.mjs?v=forestDungeon1';
+import {buildLakeside} from '../../lakeside-scene.mjs?v=fuujin1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
-import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=woodworkVillage1';
-import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=npcContext1';
-import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=cameraClear1';
-import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=forestDungeon1';
-import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=earthCompact1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=shopCompact1';
-import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=npcContext1';
-import {mountInteriorParty} from './party.mjs?v=woodworkVillage1';
-import {installFurigana,setRubyText} from '../../furigana.mjs?v=forestAilments1';
+import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=fuujin1';
+import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=fuujin1';
+import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=fuujin1';
+import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=fuujin1';
+import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=fuujin1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=fuujin1';
+import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=fuujin1';
+import {mountInteriorParty} from './party.mjs?v=fuujin1';
+import {installFurigana,setRubyText} from '../../furigana.mjs?v=fuujin1';
 const $=s=>document.querySelector(s),view=$('#view'),canvas=$('#screen'),caption=$('#caption'),speech=$('#speech'),pad=$('#pad');
 const params=new URLSearchParams(location.search),qa=params.has('qa'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const live=params.get('live')==='lake'?roomSession(location.search,window.frameElement?.lakeRoomBridge):null;
@@ -81,8 +81,9 @@ async function boot(){
  const clearInput=()=>{pressed.clear();resetPad();route=[];};window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();});
  function closeSpeech(){if(talk)speechClosedAt=performance.now();talk=null;talkSubject=null;speech.hidden=true;delete view.dataset.dialogue;clearInput();}
  function paintSpeech(){speech.scrollTop=0;const [who,line]=talk.pages[talk.i];setRubyText($('#speech-speaker'),who);setRubyText($('#speech-line'),line);setRubyText($('#speech-hint'),'タップで　'+dialogueHint(talk));speech.hidden=false;view.dataset.dialogue='';}
- function openSpeech(who,line,subject=null){clearInput();talkSubject=subject;talk=createDialogue([[who,line]]);paintSpeech();}
- function nextSpeech(){if(!talk)return;if(advanceDialogue(talk))paintSpeech();else closeSpeech();}
+ function openPages(pages,subject=null,onEnd=null){clearInput();talkSubject=subject;talk=createDialogue(pages,onEnd);paintSpeech();}
+ function openSpeech(who,line,subject=null){openPages([[who,line]],subject);}
+ function nextSpeech(){if(!talk)return;if(advanceDialogue(talk))paintSpeech();else{const done=talk.onEnd;closeSpeech();done?.();}}
  const serviceDialog=$('#room-service'),roomMenuButton=$('#room-menu');let morning=false,menuPaused=false;
  roomMenuButton.hidden=!live;roomMenuButton.onclick=()=>live?.bridge.requestMenu?.();
  const portraitMode=window.matchMedia('(orientation: portrait)');
@@ -135,6 +136,9 @@ async function boot(){
  const atService=t=>t?.title===(current==='inn'?'受付':current==='tea'?'注文台':current==='gear'?'兵具の受付':null);
  function roomAction(){if(menuPaused||morning||serviceDialog.open||exitPending)return;if(talk){nextSpeech();return;}if(performance.now()-speechClosedAt<180)return;const t=target();if(!t)return;
   if(atService(t)){rooms.get(current).staff.greet(p,performance.now()/1000);if(service){service();return;}}
+  if(t.resident?.id==='fuujin-hermit'&&live?.bridge.hermitPages){
+   const pages=live.bridge.hermitPages();if(pages)openPages(pages,t,()=>live.bridge.hermitComplete?.());return;
+  }
   if(t.lootId&&live?.bridge.inspectLoot){openSpeech('緋月',live.bridge.inspectLoot(t.lootId));return;}
   const notes={受付:'お泊まりは一泊12両です。この試遊ではお代はいただきません。',注文台:'お茶と団子はいかがですか。試遊では品物の売買は行いません。',兵具の受付:'旅の装備は揃えておくといいぞ。',胴の見本:'藍緒で綴じた胴が並んでいる。',刀の見本:'鞘に納めた太刀が並んでいる。',籠手の見本:'革を重ねた籠手が置かれている。'};
   openSpeech(t.resident?t.title:'緋月',t.resident?roomResidentLine(t.resident,live?.bridge.readNarrative?.()??{}):notes[t.title]??t.detail??(t.title+'。'+(current==='home'?'暮らしの道具が置かれている。':live?(current==='inn'?'静かに休めそうだ。':'暮らしの道具が置かれている。'):'試作の間取りを3Dで再現した一角。')),t);

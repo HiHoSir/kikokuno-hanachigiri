@@ -15,7 +15,7 @@ test('each room has one existing resident who can be approached and spoken to, w
   if(id==='gear'||id==='sawane-home'){assert.equal(residents.length,0,id==='gear'?'dedicated merchant only':'the elderly couple remain outdoors, not duplicated');continue;}
   assert.equal(residents.length,1,id);
   const [npc]=residents;
-  assert.ok(LAKE_RESIDENTS.some(person=>person.asset===npc.asset),id);
+  if(id==='hermit')assert.equal(npc.model,'hermit');else assert.ok(LAKE_RESIDENTS.some(person=>person.asset===npc.asset),id);
   assert.ok(plan.clear(npc.x,npc.z),id);
   assert.ok(plan.clear(npc.approach.x,npc.approach.z),id);
   assert.ok(plan.path(...plan.spawn,npc.approach.x,npc.approach.z).length,id);
@@ -34,8 +34,8 @@ test('each indoor placement represents a distinct person, not a copied outdoor v
   assert.ok(npc.id,'Resident identity is required in '+id);
   assert.ok(!ids.has(npc.id),'Same person appears in another location: '+npc.id);
   assert.ok(!names.has(npc.name),'Same name appears in another location: '+npc.name);
-  assert.equal(npc.wardrobe,npc.id,'Each indoor resident has an individually authored wardrobe');
-  assert.equal(WARDROBES[npc.wardrobe]?.asset,npc.asset);
+  if(id==='hermit'){assert.equal(npc.model,'hermit');assert.equal(npc.palette,'wind');}
+  else{assert.equal(npc.wardrobe,npc.id,'Each indoor resident has an individually authored wardrobe');assert.equal(WARDROBES[npc.wardrobe]?.asset,npc.asset);}
   ids.add(npc.id);names.add(npc.name);
  }
 });

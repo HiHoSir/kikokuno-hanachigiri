@@ -1,7 +1,7 @@
 import {PARAMETER_NAMES,parameterText} from './parameter-labels.mjs?v=parameterLabels2';
-import {ENEMIES} from './opening-encounters.mjs?v=forestFallen1';
-import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=forestFallen1';
-import {setRubyText} from './furigana.mjs?v=forestDungeon1';
+import {ENEMIES} from './opening-encounters.mjs?v=fuujin1';
+import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=fuujin1';
+import {setRubyText} from './furigana.mjs?v=fuujin1';
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
 p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');
 let config=readDebugConfig(p.toString());
@@ -14,7 +14,7 @@ for(const [id,e] of Object.entries(ENEMIES)){
  button.type='button';button.dataset.enemy=id;setRubyText(name,e.name);label.textContent=DEBUG_AREAS[DEBUG_ZONES[id]]+(e.boss?' / ボス':isRareDebug(id)?' / レア':'');
  stats.className='debug-compact';stats.textContent=parameterText(e,['hp','atk','def','speed']);
  button.append(name,label,stats);roster.append(button);cards.set(id,button);
- button.onclick=()=>{config={...config,enemy:id,second:e.boss?null:config.second,rank:DEBUG_RANKS[id],zone:DEBUG_ZONES[id],promotion:false,foeArt:'normal',roll:e.boss&&config.roll==='foe-dodge'?'normal':config.roll};render()};
+ button.onclick=()=>{config={...config,enemy:id,second:e.boss||DEBUG_ZONES[id]==='sea'?null:config.second,rank:DEBUG_RANKS[id],zone:DEBUG_ZONES[id],promotion:false,party:DEBUG_ZONES[id]==='sea'||config.party,foeArt:'normal',roll:e.boss&&config.roll==='foe-dodge'?'normal':config.roll};render()};
 }
 $('debug-enemy-count').textContent=cards.size+'種';
 function dl(target,rows){const items=rows.map(([label,value])=>{const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);row.append(dt,dd);return row;});target.replaceChildren(...items);}
@@ -22,8 +22,8 @@ const percent=x=>(x*100).toFixed(1)+'%';
 function render(){
  for(const [id,button] of cards)button.setAttribute('aria-pressed',String(id===config.enemy));
  rank.value=config.rank;promotion.checked=config.promotion;
- second.replaceChildren(...[[null,'なし（単体）'],...Object.entries(ENEMIES).filter(([,e])=>!e.boss).map(([id,e])=>[id,e.name])].map(([id,label])=>{const opt=document.createElement('option');opt.value=id??'';opt.textContent=label;return opt;}));
- second.value=config.second??'';second.disabled=Boolean(ENEMIES[config.enemy].boss);party.checked=config.party;promotion.disabled=config.rank===99;
+ second.replaceChildren(...[[null,'なし（単体）'],...Object.entries(ENEMIES).filter(([id,e])=>!e.boss&&DEBUG_ZONES[id]!=='sea').map(([id,e])=>[id,e.name])].map(([id,label])=>{const opt=document.createElement('option');opt.value=id??'';opt.textContent=label;return opt;}));
+ second.value=config.second??'';second.disabled=Boolean(ENEMIES[config.enemy].boss)||config.zone==='sea';party.checked=config.party;party.disabled=config.zone==='sea';promotion.disabled=config.rank===99;
  roll.querySelector('[value=foe-dodge]').disabled=Boolean(ENEMIES[config.enemy].boss);
  roll.value=config.roll;
  foeArt.replaceChildren(...debugArtOptions(config.enemy).map(id=>{const opt=document.createElement('option');opt.value=id;opt.textContent=DEBUG_ARTS[id];return opt;}));foeArt.value=config.foeArt;

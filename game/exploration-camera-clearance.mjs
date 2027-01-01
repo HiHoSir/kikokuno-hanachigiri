@@ -69,3 +69,40 @@ export function safeExplorationPose(pose,anchor,height,volumes=[],fov=pose.fov){
  for(const b of volumes)if(pointInside(e,b))e[1]=b.max.y+.2;
  return finish(withEye(pose,anchor,e));
 }
+
+// A boat has a second traveler and a long hull. The walking fallback can
+// shorten the camera enough to crop the bow/passenger on a narrow viewport.
+// First solve the elevation needed by both real deck anchors; if heavily
+// obstructed, arc inward/upward toward them without rotating the controls.
+function requiredBoatEyeY(eye,subjects,height){
+ let required=height(eye[0],eye[2])+EYE_CLEARANCE+.12;
+ for(const a of subjects){
+  const dx=eye[0]-a.x,dz=eye[2]-a.z;
+  const count=Math.max(1,Math.min(80,Math.ceil(Math.hypot(dx,dz)/.28)));
+  for(let i=1;i<count;i++){
+   const t=i/count,ground=height(a.x+dx*t,a.z+dz*t);
+   required=Math.max(required,a.y+(ground+RAY_CLEARANCE+.06-a.y)/t);
+  }
+ }
+ return required;
+}
+export function safeBoatExplorationPose(pose,anchor,subjects,height,raiseOnly=false){
+ if(typeof height!=='function'||!subjects.length)return pose;
+ const [x,y,z]=pose.eye,required=requiredBoatEyeY(pose.eye,subjects,height);
+ if(required<=y)return pose;
+ const dx=x-anchor.x,dz=z-anchor.z,horizontal=Math.hypot(dx,dz),distance=Math.hypot(horizontal,y-anchor.y);
+ let e=[x,required,z];
+ if(!raiseOnly&&horizontal>.01){
+  // The same nominal distance is maintained while pitching up the view.
+  // Small intrusions only lift; deeper blockage smoothly reduces the
+  // horizontal offset. A new position is re-tested, never assumed clear.
+  const t=Math.max(0,Math.min(1,(required-y-1.6)/10)),scale=1-.65*t*t*(3-2*t);
+  if(scale<1){
+   const px=anchor.x+dx*scale,pz=anchor.z+dz*scale;
+   const base=anchor.y+Math.sqrt(Math.max(0,distance*distance-horizontal*horizontal*scale*scale));
+   const candidate=[px,base,pz];candidate[1]=Math.max(base,requiredBoatEyeY(candidate,subjects,height));
+   e=candidate;
+  }
+ }
+ return frameExplorationAnchor(withEye(pose,anchor,e),anchor,pose.fov);
+}

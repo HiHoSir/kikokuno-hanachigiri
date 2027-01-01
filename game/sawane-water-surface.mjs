@@ -1,4 +1,5 @@
 import * as T from './assets/three.mjs';
+import {smallBoatColorMask,OUTER_SEA_NAVY} from './sawane-regional-water.mjs?v=fuujin1';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterPresence2';
 
@@ -34,10 +35,11 @@ const connectedWindGLSL=`
   return shoreWindTransition.y>0.?daylightTime:mix(daylightTime,shoreClock,windy);
  }
 `;
-export function createSeaWater({fog=true,windShore=false,windTransition=[0,0]}={}){
+export function createSeaWater({fog=true,windShore=false,windTransition=[0,0],smallBoatRange=false}={}){
+ const nav=smallBoatRange?smallBoatColorMask():null;
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexColors:true,fog,depthWrite:true,transparent:false,
-  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)},shoreClock:{value:0},shoreWindTransition:{value:new T.Vector2(...windTransition)}},
+  uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),...daylightUniforms(),shoreWind:{value:Number(windShore)},shoreClock:{value:0},shoreWindTransition:{value:new T.Vector2(...windTransition)},boatRangeEnabled:{value:Number(smallBoatRange)},boatRangeMask:{value:nav?.texture??null},boatRangeAtlas:{value:new T.Vector4(nav?.offset.x??0,nav?.offset.z??0,nav?.width??1,nav?.height??1)},outerSeaNavy:{value:OUTER_SEA_NAVY}},
   vertexShader:`
    varying vec3 p,col;
    attribute vec3 shoreInfo; varying vec3 vShoreInfo;
@@ -62,7 +64,8 @@ export function createSeaWater({fog=true,windShore=false,windTransition=[0,0]}={
    }`,
   fragmentShader:`
    varying vec3 p,col;
-   varying vec3 vShoreInfo; uniform float shoreWind,shoreClock;
+   varying vec3 vShoreInfo; uniform float shoreWind,shoreClock,boatRangeEnabled;
+   uniform sampler2D boatRangeMask;uniform vec4 boatRangeAtlas;uniform vec3 outerSeaNavy;
    #include <fog_pars_fragment>
    ${daylightReflectionGLSL}
    ${seaShoreGLSL}
@@ -85,6 +88,14 @@ export function createSeaWater({fog=true,windShore=false,windTransition=[0,0]}={
     vec3 water=daylightWater(body,p,.83,1.);
     water=mix(water,vec3(.73,.89,.96),wavelet*mix(.075,.18,windy));
     if(vShoreInfo.y<1.5)water=shoreSeaWash(water,p,vShoreInfo,regionalShoreClock(windy),windy);
+    if(boatRangeEnabled>.5){
+     vec2 cell=p.xz+boatRangeAtlas.xy,uv=(cell+.5)/boatRangeAtlas.zw;
+     float allowed=0.;if(uv.x>=0.&&uv.x<=1.&&uv.y>=0.&&uv.y<=1.)allowed=texture2D(boatRangeMask,uv).r;
+     float depthShade=vShoreInfo.y<.5?1.:smoothstep(.35,2.55,vShoreInfo.x);
+     float dark=(1.-allowed)*depthShade;
+     // Keep a little wave texture, but deny the bright reflected cyan in the outer sea.
+     water=mix(water,outerSeaNavy*(.90+.10*wave*nearDetail),dark*.84);
+    }
     gl_FragColor=vec4(water,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

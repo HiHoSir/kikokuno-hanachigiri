@@ -1,8 +1,9 @@
+import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
 import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
-import {OPENING_HERO} from './opening-encounters.mjs?v=forestFallen1';
+import {OPENING_HERO} from './opening-encounters.mjs?v=fuujin1';
 const MAX_LEVEL=99;
-const rewards=Object.freeze({...Object.fromEntries(Object.entries({...WIND_ENEMY_DEFS,...FOREST_ENEMY_DEFS}).map(([id,e])=>[id,e.heart])),warajiSpirit:58,frog:8,mouse:6,crab:8,redCrab:17,susuki:9,kodama:8,kawahime:10,tanuki:12,nurikabe:13,moguri:16,mirrorSpirit:18,stonePrincess:28,mizuchi:36,guardian:62,tengu:108,forestWrath:156});
+const rewards=Object.freeze({...Object.fromEntries(Object.entries({...WIND_ENEMY_DEFS,...FOREST_ENEMY_DEFS,...SEA_ENEMY_DEFS}).map(([id,e])=>[id,e.heart])),warajiSpirit:58,frog:8,mouse:6,crab:8,redCrab:17,susuki:9,kodama:8,kawahime:10,tanuki:12,nurikabe:13,moguri:16,mirrorSpirit:18,stonePrincess:28,mizuchi:36,guardian:62,tengu:108,forestWrath:156});
 const increments={hp:6,mp:2,atk:2,def:1.5,speed:1.5,spellPower:2};
 export const heartToAdvance=level=>level*level+9*level+16;
 const thresholds=[0];
