@@ -1,14 +1,14 @@
 import {FUUJIN_HERMITAGE} from './inner-detours.mjs?v=coastShoulder1';
-import {WOODWORK_VILLAGE} from './woodwork-village-layout.mjs?v=coastShoulder1';
+import {WOODWORK_VILLAGE} from './woodwork-village-layout.mjs?v=fieldAudit1';
 import {SAWANE_HOUSE_PLOT} from './sawane-house-layout.mjs?v=sawaneEngawa1';
-import {EAST_PORT} from './east-port-layout.mjs?v=earthCompact1';
+import {EAST_PORT} from './east-port-layout.mjs?v=villageLife1';
 // One room registry for outdoor door contacts, leaving, and indoor saves.
 // Existing village poses are data, not new camera or interaction modes.
-import {BRIDGE_VILLAGE} from './wind-village-layout.mjs?v=tsukumo1';
+import {BRIDGE_VILLAGE} from './wind-village-layout.mjs?v=villageLife1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
-import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=lakeInteriorFix1';
-import {EARTH_HOUSES,WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
-import {WIND_STOPS} from './wind-road-stops.mjs?v=tsukumo1';
+import {LAKE_ROOM_PLOTS} from './lakeside.mjs?v=fieldAudit1';
+import {EARTH_HOUSES,WEST_REGION_OFFSET} from './earth-journey.mjs?v=fieldAudit1';
+import {WIND_STOPS} from './wind-road-stops.mjs?v=villageLife1';
 
 const roomTemplates=Object.freeze({'bridge-keeper-home':'home','bridge-home-a':'cedar-home','bridge-home-b':'plaster-home','bridge-inn':'inn','bridge-gear-shop':'gear','bridge-tool-shop':'tea'});
 const villageAtlas=BRIDGE_VILLAGE.plots;

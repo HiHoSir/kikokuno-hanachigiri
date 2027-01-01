@@ -1,6 +1,6 @@
 // The visual trickles and damp rock pigment use the same small downhill
 // centre lines on the west bank. These do not open a walkable water surface.
-import {fieldBrook} from './northeast-field.mjs?v=lakeInteriorFix1';
+import {fieldBrook} from './northeast-field.mjs?v=fieldAudit1';
 export const FOOTHILL_SEEP_SITES=Object.freeze([[-5.8,1.85],[-3.35,1.7]].map(Object.freeze));
 export function foothillSeepPoint(z,start,u){
  const Z=z+.10*u+.07*Math.sin(u*5),r=start*(1-u)+.45*u,b=fieldBrook(0,Z);

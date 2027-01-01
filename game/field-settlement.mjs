@@ -1,3 +1,4 @@
+import {BRIDGE as ATLAS_BRIDGE} from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 // The established lake/pottery-field hamlets use miniature, not full house,
 // metres. Full-size buildings exist only in a settlement's local scene.
@@ -19,11 +20,16 @@ export function fieldSettlementHouses(id,points){
 // actual bridge. Full local coordinates are deliberately independent.
 const pt=(x,z)=>Object.freeze({x,z});
 const gate=(x,z,edge,halfWidth=1.25)=>Object.freeze({x,z,edge,halfWidth});
+// The western bridge threshold belongs on the dry coastal bank, not the
+// old rectangle's northern edge out at sea. Intersect the approved bridge
+// axis with the bank; the horizontal fence opening includes the angled deck
+// width while the narrower contact line stays within its clear walking area.
+const bridgeNorthZ=89,bridgeNorthX=ATLAS_BRIDGE.a.x+(ATLAS_BRIDGE.b.x-ATLAS_BRIDGE.a.x)*(bridgeNorthZ-ATLAS_BRIDGE.a.z)/(ATLAS_BRIDGE.b.z-ATLAS_BRIDGE.a.z);
 export const BRIDGE_FIELD_SITE=Object.freeze({
- id:'bridge-village',bounds:Object.freeze({minX:192,maxX:200,minZ:86.5,maxZ:96}),
- south:gate(195,96,'south'),north:gate(198.22,86.5,'north'),
+ id:'bridge-village',bounds:Object.freeze({minX:192,maxX:200,minZ:bridgeNorthZ,maxZ:96}),
+ south:gate(195,96,'south'),north:Object.freeze({...gate(bridgeNorthX,bridgeNorthZ,'north',1.50),contactHalfWidth:1.25}),
  feature:Object.freeze({x:196.8,z:91.4,style:'wind',scale:1}),
- houses:fieldSettlementHouses('bridge-village-proxy',[[193.75,93.8,1.95],[197.25,94.0,1.53],[193.5,91.4,1.80],[195.1,89.6,1.59]])
+ houses:fieldSettlementHouses('bridge-village-proxy',[[193.75,93.8,1.95],[197.25,94.0,1.53],[193.5,91.4,1.80],[195.1,90.05,1.59]])
 });
 export const EAST_PORT_FIELD_SITE=Object.freeze({
  id:'east-port',bounds:Object.freeze({minX:209.65,maxX:217.7,minZ:58,maxZ:67.8}),

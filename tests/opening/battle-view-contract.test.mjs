@@ -53,7 +53,9 @@ test('battle header only names the player; enemy details require opening debug p
 
 test('the victory and defeat results suppress the entire party vital-stat header while retaining rewards and advance controls',()=>{
  const app=read('app.mjs').toString(),css=read('style.css').toString();
- assert.match(app,/combatPanel\.toggleAttribute\('data-result',result\)/);
+ assert.match(app,/const hud=battleHudVisibility\(state.mode\)/);
+ assert.match(app,/combatPanel\.hidden=!hud\.visible/);
+ assert.match(app,/combatPanel\.toggleAttribute\('data-result',!hud\.vitals\)/);
  assert.match(css,/#dusk-skirmish\[data-result\] header\s*\{\s*display:none/);
  assert.match(app,/result=state.mode==='win'\|\|state.mode==='lose'/);
  assert.match(app,/\+heartLine\+rareLine\+defeatLine/);

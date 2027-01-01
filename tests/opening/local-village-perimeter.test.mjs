@@ -13,7 +13,7 @@ const cases=[
  ['lake',(s,soft)=>{s.userData.lakeFrontEntry=true;return buildLakeside(s,soft,true,false);},(x,z)=>lakeWalkable(x,z,.16,true), (p,u,v,d,s)=>stepLake(p,u,v,d,s.obstacles,true)],
  ['earth',(s,soft)=>buildEarthScene(s,'earth',soft), (x,z)=>earthWalkable('earth',x,z,.18,true),(p,u,v,d,s)=>walkEarth('earth',p,u,v,d,s.obstacles,true)],
  ['bridge-village',(s,soft)=>buildBridgeVillage(s,soft,null),bridgeVillageWalkable,(p,u,v,d,s)=>walkBridgeVillage(p,u,v,d,s.obstacles,true)],
- ['east-port',(s,soft)=>buildEastPort(s,soft,null),eastPortWalkable,(p,u,v,d,s)=>walkEastPort(p,u,v,d,s.obstacles,true)]
+ ['east-port',(s,soft)=>buildEastPort(s,soft,null),eastPortWalkable,(p,u,v,d,s)=>walkEastPort(p,u,v,d,s.obstacles,null)]
 ];
 test('every local fenced land boundary is visible and solid, while existing gate transitions stay clear',()=>{
  for(const soft of [true,false])for(const [id,build,walkable,walk] of cases){

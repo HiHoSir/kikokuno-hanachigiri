@@ -25,9 +25,16 @@ export function setForegroundOrder(depth,color){
  depth.visible=color.visible=false;
 }
 export function createObjectFade(source,{soft=false,depthName=source.name+'-foreground-depth',colorName=source.name+'-foreground-color'}={}){
- source.material=cloneMaterial(source.material);
- const m=source.material,base={visible:m.visible,colorWrite:m.colorWrite,depthWrite:m.depthWrite,transparent:m.transparent,opacity:m.opacity};
- let pair=null,last=1;
+ // A scene-local material stage (forest tint, terrain shadow shader) can
+ // replace materials after the clearance tracker was built. Acquire the
+ // final live material at the first actual fade, not during scene assembly;
+ // that preserves its hooks and prevents a stale opaque source drawing on
+ // top of its own translucent passes.
+ let m=null,base=null,pair=null,last=1;
+ function bind(){
+  m=source.material=cloneMaterial(source.material);
+  base={visible:m.visible,colorWrite:m.colorWrite,depthWrite:m.depthWrite,transparent:m.transparent,opacity:m.opacity};
+ }
  function ensure(){
   if(pair)return pair;
   const mats=makeForegroundPasses(m),uniform={value:1};
@@ -57,6 +64,7 @@ export function createObjectFade(source,{soft=false,depthName=source.name+'-fore
  }
  return alpha=>{
   if(alpha===last)return;last=alpha;
+  if(!m)bind();
   const fade=alpha<.995;
   m.opacity=alpha*base.opacity;
   if(soft){

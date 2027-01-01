@@ -69,3 +69,39 @@ test('Sawane kitchen has separate wooden water bucket and identifiable vegetable
  for(const color of [0xe6d7ad,0x655078,0x9d6744])assert.ok(vegetables.some(q=>q.m.color===color),'daikon, eggplant and sweet potato are distinguishable');
  const target=p.targets.find(([name])=>name==='水汲み桶');assert.ok(target&&p.clear(target[1],target[2]));assert.ok(p.path(...p.spawn,target[1],target[2]).length);
 });
+
+test('daily-life accessories are grounded on furniture and differentiated by household function',()=>{
+ const guest=draw('table',.70,.43,plans.inn).parts;
+ assert.ok(guest.some(q=>q.m.color===0xd8c6a7 && q.shape==='box' && q.y>.44 && q.y<.50),'guest tea cloth lies on the tabletop');
+ const farm=draw('chest',.63,.44,plans['cedar-home']).parts;
+ assert.ok(farm.some(q=>q.m.color===0xd8c6a7 && q.y>.37),'folded household linen');
+ const fish=draw('plainChest',.74,.42,plans.home).parts;
+ assert.ok(fish.some(q=>q.m.color===0xc1a37c && q.y>.37 && q.shape==='round'),'net-repair twine');
+ const wood=draw('chest',1.03,.72,plans['woodwork-workshop'],{zone:'woodwork-village',instanceId:'woodwork-shop'}).parts;
+ assert.ok(wood.some(q=>q.m.color===0x9c8465 && q.y>.37),'joinery measuring square');
+ assert.ok(!wood.some(q=>q.m.color===0xd8c6a7),'workshop not furnished as a bedroom');
+ const kitchen=draw('kitchen',1.48,.67,plans['cedar-home']).parts;
+ assert.ok(kitchen.some(q=>q.m.color===0xc4a47c && q.y>.42 && q.shape==='oval'),'wooden ladle');
+ const meal=draw('meal',.81,.52,plans['plaster-home']).parts;
+ assert.ok(meal.some(q=>q.m.color===0x657c7b && q.y>.37),'tea vessel for the weaver’s meal');
+});
+
+test('household accessories have exact contact heights rather than floating above surfaces',()=>{
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} !== ${b}`);
+ const foot=p=>p.y-p.h/(p.shape==='oval'?1:2);
+ const farm=draw('chest',.63,.44,plans['cedar-home']).parts;
+ near(foot(farm.find(q=>q.m.color===0xd8c6a7)),.37);
+ near(foot(farm.find(q=>q.m.color===0x7d5944)),.37);
+ const guest=draw('table',.70,.43,plans.inn).parts;
+ near(foot(guest.find(q=>q.m.color===0xd8c6a7)),.44);
+ const fish=draw('plainChest',.74,.42,plans.home).parts;
+ for(const spool of fish.filter(q=>q.m.color===0xc1a37c)){
+  const base=fish.find(q=>q.shape==='round'&&q.x===spool.x&&q.z===spool.z&&Math.abs(foot(q)-.37)<1e-6);
+  assert.ok(base);
+  near(base.y+base.h/2,foot(spool));
+ }
+ const kitchen=draw('kitchen',1.48,.67,plans['cedar-home']).parts;
+ near(foot(kitchen.find(q=>q.m.color===0xc4a47c)),.42);
+ const meal=draw('meal',.81,.52,plans['plaster-home']).parts;
+ near(foot(meal.find(q=>q.m.color===0x657c7b)),.37);
+});

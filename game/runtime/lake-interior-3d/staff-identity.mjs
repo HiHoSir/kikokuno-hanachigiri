@@ -1,6 +1,6 @@
 // The source sprites and uniforms stay untouched. Each service instance
 // has its own staff ID and hair palette; non-tea shops also get apron dyes.
-import {roomServiceIdentity} from '../../npc-narrative.mjs?v=coastShoulder1';
+import {roomServiceIdentity} from '../../npc-narrative.mjs?v=villageLife1';
 const palettes={
  'lake/tea':[[83,58,44],null], 'earth/tea':[[57,54,49],null],
  'lake/inn':[[79,57,51],null], 'earth/inn':[[110,94,77],[84,105,122]],

@@ -84,12 +84,16 @@ export function innerShoreAt(p,terrain,walkable,partySize=2){
  }
  return candidates.sort((a,b)=>a.distance-b.distance)[0]?.port??null;
 }
-export function innerShoreBoardable(port,p,walkable){
- if(port?.id!=='shore'||!port.board||!p||typeof walkable!=='function'||dist(p,port.board)>1.15)return false;
+// Board within a short dry approach. A natural mooring is closer than
+// a constructed pier; neither is an invitation to teleport over water.
+export const SHORE_BOARD_REACH=1.80;
+export function innerPortBoardable(port,p,walkable){
+ if(!['shore','wind','forest'].includes(port?.id)||!port.board||!p||typeof walkable!=='function'||dist(p,port.board)>(port.id==='shore'?SHORE_BOARD_REACH:4.0))return false;
  const n=Math.max(1,Math.ceil(dist(p,port.board)/.12));
  for(let i=0;i<=n;i++){const q={x:p.x+(port.board.x-p.x)*i/n,z:p.z+(port.board.z-p.z)*i/n};if(!walkable(q))return false;}
  return true;
 }
+export const innerShoreBoardable=(port,p,walkable)=>port?.id==='shore'&&innerPortBoardable(port,p,walkable);
 export function validateInnerMooring(mooring,terrain,walkable,partySize=2){
  if(!mooring?.berth||!mooring.board||![mooring.board.x,mooring.board.z].every(Number.isFinite))return null;
  const q=innerShoreAt(mooring.berth,terrain,walkable,partySize);

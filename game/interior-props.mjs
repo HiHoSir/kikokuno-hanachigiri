@@ -46,6 +46,23 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
  const bowl=(x,y,z,r,c=clay)=>{
   R(x,y+.025,z,r*.60,.044,r*.60,c);O(x,y+.06,z,r,.042,r,c);R(x,y+.092,z,r*.77,.012,r*.77,rim);
  };
+ // Small signs of daily use stay on existing furniture surfaces. The
+ // shared fixtures are also collision envelopes, so no floor obstacle is added.
+ const foldedCloth=(x,y,z,w,d,color=0xd8c6a7)=>{
+  B(x,y+.018,z,w,.036,d,m('fabric',color));
+  B(x,y+.046,z,w*.92,.020,d*.93,m('fabric',0xe1d4bb));
+  B(x+w*.27,y+.058,z,w*.11,.004,d*.88,m('fabric',0x92816d));
+ };
+ const teaCup=(x,y,z,r,color=0x657c7b)=>{
+  R(x,y+.027,z,r,.054,r,m('clay',color));
+  R(x,y+.057,z,r*.91,.009,r*.91,rim);
+  R(x,y+.062,z,r*.72,.007,r*.72,m('clay',0x6c7856));
+ };
+ const repairSpool=(x,y,z,r)=>{
+  R(x,y+.011,z,r,.022,r,edge);
+  R(x,y+.050,z,r*.77,.056,r*.77,m('fabric',0xc1a37c));
+  R(x,y+.086,z,r,.016,r,edge);
+ };
  const shelf=(h)=>{B(0,h*.46,-D*.40,W*.96,h*.90,D*.15,dark);B(0,.10,0,W,.20,D,dark);for(const a of [-1,1])B(a*W*.46,(h+.20-.0325)/2,0,.075,h-.20-.0325,D*.974,wood);B(0,h,0,W,.065,D,edge);};
  switch(type){
  case 'sawane-kamado':{
@@ -373,6 +390,10 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
    if(plan?.id==='tea')for(let j=0;j<3;j++)O(-W*.22+(j-1)*r*.5,h+.169,0,r*.29,.028,r*.28,m('clay',0xd2ae7b));
    const x=W*.23;R(x,h+.12,0,r*.7,.11,r*.7,clay);R(x,h+.18,0,r*.59,.012,r*.59,rim);
    if(type==='roundMeal')for(let j=0;j<2;j++)B(0,h+.075,D*(.25+j*.065),W*.28,.015,.015,wood);
+   if(plan?.id==='inn'){
+    // Guest rooms: fresh folded cloth set beside the tea bowl, not luggage.
+    foldedCloth(W*.07,h+.07,D*.28,W*.28,D*.27);
+   }
   }
   return true;
  }
@@ -385,7 +406,33 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
   return true;
  }
  case 'chest': case 'plainChest':{
-  chest(.34);return true;
+  chest(.34);
+  const top=.37;
+  if(plan?.id==='cedar-home'){
+   // A small sewing box and folded linen, where the family can reach them.
+   foldedCloth(-W*.19,top,D*.05,W*.36,D*.53);
+   B(W*.24,top+.035,-D*.06,W*.30,.07,D*.39,m('wood',0x7d5944));
+   B(W*.24,top+.078,-D*.06,W*.32,.017,D*.42,edge);
+   B(W*.24,top+.053,D*.144,.032,.024,.012,metal);
+  }else if(plan?.id==='home'){
+   // Fishing house / boatwright: spare twine and a net-mending shuttle.
+   repairSpool(-W*.27,top,-D*.06,Math.min(W*.09,D*.16));
+   repairSpool(-W*.06,top,D*.03,Math.min(W*.07,D*.13));
+   B(W*.23,top+.011,-D*.08,W*.32,.022,.027,edge);
+   O(W*.07,top+.011,-D*.08,.027,.011,.014,dark);
+   O(W*.39,top+.011,-D*.08,.027,.011,.014,dark);
+  }else if(plan?.id==='woodwork-workshop'||plan?.id==='woodwork-stock'){
+   // Small wooden carpenter's square and marking awl on a storage lid.
+   B(-W*.19,top+.014,-D*.06,W*.36,.028,.042,m('wood',0x9c8465));
+   B(-W*.36,top+.014,D*.10,.042,.028,D*.34,m('wood',0x9c8465));
+   B(W*.18,top+.02,D*.03,.13,.04,.035,dark);
+   B(W*.29,top+.02,D*.03,.10,.012,.012,metal);
+  }else if(plan?.id==='gear'){
+   // Care kit rather than more stock: polishing cloth with an oil vessel.
+   foldedCloth(-W*.18,top,0,W*.31,D*.43,0xa99a82);
+   jar(W*.23,-D*.08,Math.min(.07,D*.14),.16,clay,top);
+  }
+  return true;
  }
  case 'kitchen': case 'hearth':{
   const high=type==='kitchen'?.42:.15;
@@ -396,6 +443,14 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
   O(0,high+.16,0,r,.115,r,metal);R(0,high+.257,0,r*.91,.05,r*.91,ink);
   O(0,high+.31,0,r*.92,.035,r*.92,metal);O(0,high+.37,0,.031,.03,.031,ink);
   for(const a of [-1,1])B(a*r*1.02,high+.15,0,.055,.04,.065,metal);
+  if(type==='kitchen'){
+   // Working edge of kamado: a ladle resting on the masonry and the pot's
+   // spare wooden lid. The handle and bowl form one contiguous silhouette.
+   B(-W*.28,high+.013,D*.29,W*.25,.026,.027,wood);
+   O(-W*.39,high+.024,D*.29,Math.min(.065,W*.06),.024,.047,m('wood',0xc4a47c));
+   R(W*.31,high+.014,D*.18,Math.min(.105,D*.17),.028,Math.min(.105,D*.17),edge);
+   B(W*.31,high+.042,D*.18,.11,.028,.041,dark);
+  }
   return true;
  }
  case 'grill':{
@@ -466,6 +521,7 @@ export function renderInteriorProp({type,X,Y,Z,W,D,plan,box,round,oval,smallOval
   bowl(-W*.23,.38,0,r);bowl(W*.18,.38,-D*.14,r,m('clay',0xc9b28a));
   B(W*.10,.40,D*.26,.22,.018,.015,wood);B(W*.10,.40,D*.30,.22,.018,.015,wood);
   O(W*.18,.49,-D*.14,r*.74,.044,r*.74,m('clay',0xe0ceb0));
+  teaCup(W*.28,.37,D*.19,Math.min(.054,W*.08,D*.11));
   return true;
  }
  default:return false;

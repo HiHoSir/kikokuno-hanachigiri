@@ -1,10 +1,10 @@
 // The forest's anomaly is part of the saved chapter, not a different map.
 // One small depth-tested batch of world-space wisps and the existing fog.
 import * as T from './assets/three.mjs';
-import {FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=coastShoulder1';
-import {OUTLINE_ISLANDS,futureIslandTerrain} from './world-island-outlines.mjs?v=woodworkVillage1';
-import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
-import {FOREST_DUNGEON,FOREST_SANCTUM,FOREST_LOCAL_POINTS,forestLocalTerrain} from './forest-dungeon-layout.mjs?v=coastShoulder1';
+import {FOREST_CONTRACT_FLAG} from './forest-dungeon-story.mjs?v=fieldAudit1';
+import {OUTLINE_ISLANDS,futureIslandTerrain} from './world-island-outlines.mjs?v=fieldAudit1';
+import {WEST_REGION_OFFSET} from './earth-journey.mjs?v=fieldAudit1';
+import {FOREST_DUNGEON,FOREST_SANCTUM,FOREST_LOCAL_POINTS,forestLocalTerrain} from './forest-dungeon-layout.mjs?v=fieldAudit1';
 const localZones=new Set(['forest-dungeon','forest-sanctum','woodwork-village']);
 const worldZones=new Set(['world','windfield']);
 const smooth=(lo,hi,x)=>{const t=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));return t*t*(3-2*t);};

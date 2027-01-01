@@ -36,3 +36,9 @@ export function addBattleBreathingRoom(timing){
  return out;
 }
 
+
+// The result message persists through victory and defeat, but actor parameters
+// do not. During the return/escape transition even the empty frame disappears.
+export function battleHudVisibility(mode){
+ return {visible:mode!=='leave',vitals:!['win','lose','celebrate','rankUp','leave'].includes(mode)};
+}

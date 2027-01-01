@@ -1,7 +1,14 @@
-import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=coastShoulder1';
-import {WIND_FLAGS} from './wind-chapter-story.mjs?v=oldRoadHint1';
+import {WIND_BRIDGE,WIND_VILLAGE,bridgeCoordinates,toWindAtlas,toContinuousWorld} from './wind-field-model.mjs?v=villageLife1';
+import {BRIDGE as ATLAS_BRIDGE} from './world-expedition-model.mjs?v=worldAtlasMain1';
+import {WIND_FLAGS} from './wind-chapter-story.mjs?v=fieldAudit1';
 const dx=WIND_BRIDGE.b.x-WIND_BRIDGE.a.x,dz=WIND_BRIDGE.b.z-WIND_BRIDGE.a.z;
-export const WIND_BRIDGE_LENGTH=Math.hypot(dx,dz),WIND_TENGU='wind-tengu',WIND_TENGU_TRIGGER=WIND_BRIDGE_LENGTH*.42;
+export const WIND_BRIDGE_LENGTH=Math.hypot(dx,dz),WIND_TENGU='wind-tengu';
+// Preserve the existing encounter band in world space when the unused
+// western deck under the village is shortened. Its original 5.1m separation
+// is needed for the approved approach/cinematic; it is not a new encounter.
+const originalBand=f=>bridgeCoordinates({x:ATLAS_BRIDGE.a.x+(ATLAS_BRIDGE.b.x-ATLAS_BRIDGE.a.x)*f,z:ATLAS_BRIDGE.a.z+(ATLAS_BRIDGE.b.z-ATLAS_BRIDGE.a.z)*f}).along;
+export const WIND_TENGU_TRIGGER=originalBand(.42);
+const WIND_TENGU_END=originalBand(.58),WIND_TENGU_MIDDLE=originalBand(.50);
 const ux=dx/WIND_BRIDGE_LENGTH,uz=dz/WIND_BRIDGE_LENGTH;
 export function windBridgePoint(along,side=0){return {x:WIND_BRIDGE.a.x+ux*along-uz*side,z:WIND_BRIDGE.a.z+uz*along+ux*side};}
 // Re-entry after defeat / legacy saves can still meet the boss. Both directions
@@ -10,7 +17,7 @@ export function windTenguEvent(zone,from,to,flags){
  if(!['world','windfield'].includes(zone)||!(flags&WIND_FLAGS.permit)||(flags&WIND_FLAGS.won))return null;
  const atlas=p=>zone==='world'?toWindAtlas(p):p,a=bridgeCoordinates(atlas(from)),b=bridgeCoordinates(atlas(to));
  if(Math.abs(b.side)>WIND_BRIDGE.width-.15)return null;
- const start=WIND_TENGU_TRIGGER,end=WIND_BRIDGE_LENGTH*.58;
+ const start=WIND_TENGU_TRIGGER,end=WIND_TENGU_END;
  if(!((a.along<start&&b.along>=start)||(a.along>end&&b.along<=end)||(b.along>=start&&b.along<=end)))return null;
  // Face the party from the opposite side, leaving enough room for the model's wings.
  const forward=b.along>=a.along,foe=windBridgePoint(forward?end:start);
@@ -27,7 +34,7 @@ export function windTenguAftermathEvent(zone,from,to,flags){
  const atlas=zone==='world'?toWindAtlas(to):to,{along}=bridgeCoordinates(atlas);
  // Choose the far side of the player even when a legacy save already
  // stands inside the crossing band. Dialogue must not put the boss on top.
- const target=windBridgePoint(along+(along<=WIND_BRIDGE_LENGTH*.5?1:-1)*3.7);
+ const target=windBridgePoint(along+(along<=WIND_TENGU_MIDDLE?1:-1)*3.7);
  return {...event,...(zone==='world'?toContinuousWorld(target):target)};
 
 }

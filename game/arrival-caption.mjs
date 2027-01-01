@@ -1,5 +1,5 @@
-import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=tsukumo1';
-import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=coastShoulder1';
+import {bridgeVillagePrecinct} from './wind-village-layout.mjs?v=villageLife1';
+import {windBridgeAt,windTerrain,toWindAtlas,inWindRegion} from './wind-field-model.mjs?v=villageLife1';
 import {FUUJIN_HERMITAGE} from './inner-detours.mjs?v=hermitCoastEncounter1';
 import {setRubyText} from './furigana.mjs?v=fuujin1';
 

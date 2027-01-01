@@ -50,3 +50,28 @@ test('critical attacks are rare, rolled once per chosen attack, and announce onl
  assert.match(impact.log,/^会心の一撃！/);
  assert.equal(rolls,1);
 });
+
+test('finished battle phases do not show parameter headers and return never shows the empty panel',async()=>{
+ const {battleHudVisibility}=await import('../../game/battle-window.mjs');
+ assert.equal(typeof battleHudVisibility,'function');
+ for(const mode of ['enter','ready','attack','enemy','spell','status']){
+  assert.deepEqual(battleHudVisibility(mode),{visible:true,vitals:true},mode);
+ }
+ for(const mode of ['win','lose','celebrate','rankUp']){
+  assert.deepEqual(battleHudVisibility(mode),{visible:true,vitals:false},mode);
+ }
+ assert.deepEqual(battleHudVisibility('leave'),{visible:false,vitals:false});
+});
+
+test('the real reducer enters the same hidden return phase after win, loss, or escape',async()=>{
+ const {battleHudVisibility}=await import('../../game/battle-window.mjs');
+ const battle=ready(ENEMIES.frog);
+ for(const outcome of ['win','lose','flee']){
+  const state=outcome==='flee'?battle:{...battle,mode:outcome};
+  const returned=dispatch(state,{type:outcome==='flee'?'flee':'leave'},3000);
+  assert.equal(returned.mode,'leave');
+  assert.equal(returned.exitResult,outcome);
+  assert.equal(returned.log,'');
+  assert.deepEqual(battleHudVisibility(returned.mode),{visible:false,vitals:false});
+ }
+});

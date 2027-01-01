@@ -31,8 +31,8 @@ export function bridgeVillagePathDistance(p){
  if(Math.abs(p.x-BRIDGE_VILLAGE.x)>13||Math.abs(p.z-BRIDGE_VILLAGE.z)>16)return Infinity;
  let d=Infinity;for(const l of BRIDGE_VILLAGE.paths)for(let i=1;i<l.length;i++)d=Math.min(d,segment(p,l[i-1],l[i]));return d;
 }
-export function bridgeVillageBlocks(p,r=0){
- return plots.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)||BRIDGE_VILLAGE_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<(n.child?.16:.23)+r);
+export function bridgeVillageBlocks(p,r=0,positions){
+ return plots.some(b=>Math.abs(p.x-b.x)<b.w/2+r&&Math.abs(p.z-b.z)<b.d/2+r)||(positions!==null&&BRIDGE_VILLAGE_PEOPLE.some(n=>{const at=positions?.get(n.id)??n;return Math.hypot(at.x-p.x,at.z-p.z)<(n.child?.16:.23)+r;}));
 }
 export const bridgeVillageClearance=p=>BRIDGE_VILLAGE_PEOPLE.some(n=>Math.hypot(n.x-p.x,n.z-p.z)<.85)||bridgeVillagePathDistance(p)<1.4||plots.some(b=>Math.abs(p.x-b.x)<b.w/2+1.25&&Math.abs(p.z-b.z)<b.d/2+1.25);
 export const bridgeVillageDoorContact=(from,to)=>plots.find(({door})=>crossesLine(from,to,{x:door.x,z:door.front+.43},[0,-1],.38));

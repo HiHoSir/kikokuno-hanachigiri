@@ -1,6 +1,6 @@
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
-import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=earthCompact1';
-import {markedReach,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
+import {EARTH_FIELD_SITE} from './field-settlement.mjs?v=fieldAudit1';
+import {markedReach,preciseMarkedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=fieldAudit1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
 import {clayTerrain,springRadius} from './clay-layout.mjs?v=caveNetwork1';
 // The next mainland chapter uses the established world, village and cave
@@ -197,10 +197,10 @@ export function earthTravelAt(zone,p,cross=false,heading=null,crossed=false,reso
 export function crossedEarthRoom(from,to){
  return EARTH_HOUSES.find(({door})=>crossesLine(from,to,{x:door.x,z:door.front+.43},[0,-1],.39));
 }
-export function earthAction(zone,p,resolved=false,face,handled=[]){
+export function earthAction(zone,p,resolved=false,face,handled=[],clear){
  const targets=zone==='world'?[{...EARTH_WORLD_CRACK,id:'earth-crack'}]:zone==='earth'?[...EARTH_RESIDENTS, {...EARTH_CRACK_LOOK,id:'earth-crack'}]:
  zone==='clay'?[...(resolved?[{...GUARDIAN_LOOK,id:'earth-guardian'}]:[]),{...CLAY_SITE,id:'clay-site'},{...CLAY_WORKSITE,id:'clay-worksite'}, {...CLAY_TRACE,id:'clay-trace'},...CLAY_CACHES]:[];
- const t=targets.filter(q=>q.asset||handled.includes(q.id)?Math.hypot(q.x-p.x,q.z-p.z)<q.r:markedReach(p,q,zone==='world'?MARK_REACH.world:MARK_REACH.earth,face,q.r)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
+ const t=targets.filter(q=>q.asset?(Math.hypot(p.x-q.x,p.z-q.z)<q.r||!!face&&markerNear(p,q,Math.max(q.r,1.60))&&(!clear||clear(p,q))):CLAY_CACHES.includes(q)?(handled.includes(q.id)?Math.hypot(q.x-p.x,q.z-p.z)<q.r:preciseMarkedReach(p,q,MARK_REACH.earth,face,q.r)):markedReach(p,q,zone==='world'?MARK_REACH.world:MARK_REACH.earth,face,q.r,undefined,clear)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  return t?{...t,label:zone==='earth'&&t.asset?'話す':'調べる'}:null;
 }
 export const earthPages=(id,resolved,seen=false,bell=false)=>({

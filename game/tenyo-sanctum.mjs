@@ -1,10 +1,10 @@
-import {KYUBI_POSITION,kyubiFootBlocked} from './kyubi-shell-event.mjs?v=coastShoulder1';
-import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=inspectReach1';
+import {KYUBI_POSITION,kyubiFootBlocked} from './kyubi-shell-event.mjs?v=fieldAudit1';
+import {markedReach,markerNear,MARK_REACH} from './interaction-range.mjs?v=fieldAudit1';
 import {crossesLine} from './contact-line.mjs?v=contactLine1';
-import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=oldRoadHint1';
+import {SHIROTAE_POSITION} from './tenyo-shirotae-story.mjs?v=fieldAudit1';
 // Canonical route from shrine-study/layout.json: X unchanged; original Z *1.6.
 // Returning from the water gate, the camera looks SOUTH, opposite Hanamusubi.
-import {ISLAND_GATE} from './hanagasumino-return.mjs?v=inspectReach1';
+import {ISLAND_GATE} from './hanagasumino-return.mjs?v=fieldAudit1';
 const freeze=Object.freeze;
 const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -108,10 +108,10 @@ export function shrinePose(p,ground,aspect,fov=44){
  return {eye:[x,y,z],focus:[x*.68,ground+.48,p.z+3.45],fov:narrow?Math.max(fov,49):fov};
 }
 export const shrineMarkers=(p,includeShirotae=true,includeKyubi=false)=>[...(includeKyubi&&markerNear(p,KYUBI_POSITION,KYUBI_POSITION.talkRadius)?['kyubi']:[]),...(markerNear(p,SHRINE_GATES[0],MARK_REACH.shrine)?['water-gate']:[]),...(includeShirotae&&markerNear(p,SHIROTAE_POSITION,SHIROTAE_POSITION.talkRadius)?['shirotae']:[])];
-export function shrineAction(p,face,includeShirotae=true,includeKyubi=false){
+export function shrineAction(p,face,includeShirotae=true,includeKyubi=false,clear){
  if(includeKyubi&&markerNear(p,KYUBI_POSITION,KYUBI_POSITION.talkRadius))return {id:'tenyo-kyubi',label:'九尾と話す',title:'九尾'};
  if(includeShirotae&&Math.hypot(p.x-SHIROTAE_POSITION.x,p.z-SHIROTAE_POSITION.z)<=SHIROTAE_POSITION.talkRadius)return {id:'tenyo-shirotae',label:'白妙と話す',title:'白妙'};
- if(markedReach(p,SHRINE_GATES[0],MARK_REACH.shrine,face,1.65,{x:0,z:SHRINE_GATES[0].z+.12}))return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
+ if(markedReach(p,SHRINE_GATES[0],MARK_REACH.shrine,face,1.65,{x:0,z:SHRINE_GATES[0].z+.12},clear))return {id:'tenyo-mirror',label:'水上門',title:'水上門'};
  return null;
 }
 // The island is still authored for a later chapter. At this point of the

@@ -67,7 +67,8 @@ export function fitWardrobe(actor,geometry,id){
  const m=actor.children[0].material;
  const height=geometry.boundingBox.max.y;
  geometry.setAttribute('wardrobeHair',new T.BufferAttribute(hairMaskFor(style.asset,geometry.attributes.position.count),1));
- m.vertexShader='attribute float wardrobeHair; varying float hairCoverage; varying vec3 residentPosition;\n'+m.vertexShader.replace('normalToCamera=normalize(normalMatrix*normal);','hairCoverage=wardrobeHair; residentPosition=position; normalToCamera=normalize(normalMatrix*normal);');
+ geometry.setAttribute('wardrobeRest',new T.BufferAttribute(geometry.attributes.position.array.slice(),3));
+ m.vertexShader='attribute vec3 wardrobeRest; attribute float wardrobeHair; varying float hairCoverage; varying vec3 residentPosition;\n'+m.vertexShader.replace('normalToCamera=normalize(normalMatrix*normal);','hairCoverage=wardrobeHair; residentPosition=wardrobeRest; normalToCamera=normalize(normalMatrix*normal);');
  m.fragmentShader='varying float hairCoverage; varying vec3 residentPosition;\n'+m.fragmentShader.replace('float faceLight=',`
     // Keep the source's painted shading; isolate dyes by their original color and body region.
     vec3 c=pow(max(baseTone,vec3(0.)),vec3(1./2.2));

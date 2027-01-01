@@ -1,11 +1,11 @@
-import {forestLocalStream} from './forest-dungeon-layout.mjs?v=coastShoulder1';
-import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=coastShoulder1';
-import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=lakeInteriorFix1';
-import {deepLake,shore as coastEdge} from './overland.mjs?v=boatCameraClear1';
-import {fieldShore,fieldBrook} from './northeast-field.mjs?v=lakeInteriorFix1';
+import {forestLocalStream} from './forest-dungeon-layout.mjs?v=fieldAudit1';
+import {windTerrain,windBridgeAt,bridgeCoordinates,WIND_BRIDGE,WIND_ENTRY,WIND_VILLAGE,WIND_STOPS} from './wind-field-model.mjs?v=villageLife1';
+import {streamZ as lakeStream,lakeEdge,MIZUCHI_POOL} from './lakeside.mjs?v=fieldAudit1';
+import {deepLake,shore as coastEdge} from './overland.mjs?v=fieldAudit1';
+import {fieldShore,fieldBrook} from './northeast-field.mjs?v=fieldAudit1';
 import {streamX,bands,paddyGauge} from './world.mjs?v=walkAssist1';
 import {CLAY_SPRING} from './clay-layout.mjs?v=caveNetwork1';
-import {islandSample} from './hanagasumino-return.mjs?v=inspectReach1';
+import {islandSample} from './hanagasumino-return.mjs?v=fieldAudit1';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const woodland=[[-8,13.3],[-3.7,10.8],[6,-4],[10,-6.7]];

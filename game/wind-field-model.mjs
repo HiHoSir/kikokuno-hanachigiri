@@ -3,20 +3,20 @@ import {forestAccessNear,forestPlantationProxy} from './forest-local-field-site.
 import {WOODWORK_FIELD_SITE} from './woodwork-field-site.mjs?v=woodworkVillage1';
 import {landEdgeFences,gateWingFences,fenceBlocks} from './local-settlement-boundary.mjs?v=localFences1';
 import {naturalBedrockExposure,ROCK_FACE_BLOCK_THRESHOLD} from './natural-bedrock.mjs?v=cliffPass1';
-import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance,WEST_FIELD_SETTLEMENT_SITES,FIELD_SETTLEMENT_SITES,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=earthCompact1';
+import {BRIDGE_FIELD_HOUSES,EAST_PORT_FIELD_HOUSES,BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,fieldSettlementOccupied,fieldSettlementFence,fieldSettlementClearance,WEST_FIELD_SETTLEMENT_SITES,FIELD_SETTLEMENT_SITES,restoreFieldSettlementPosition,fieldSettlementBench} from './field-settlement.mjs?v=fieldAudit1';
 import {marineTerrain,marinePlantAllowed,marineStoneBlocks} from './marine-coast.mjs?v=regionalRock1';
-import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=coastShoulder1';
-import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=coastalBoat1';
-import {futureIslandTerrain} from './world-island-outlines.mjs?v=woodworkVillage1';
-import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=earthCompact1';
-import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=tsukumo1';
+import {FOREST_BRIDGE,forestBridgeCoordinates,forestRegionTerrain,forestBridgeAt,forestBridgeHeight,forestLandmarkBlocks,forestScenicClearance} from './forest-region.mjs?v=fieldAudit1';
+import {INNER_PORTS,forestPierAt,forestLandingWalkable} from './inner-sea-route.mjs?v=fieldAudit1';
+import {futureIslandTerrain} from './world-island-outlines.mjs?v=fieldAudit1';
+import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,EAST_PORT_TREES,EAST_PORT_SHRINE,eastPortShrineGrade,eastPortShrineSurface,eastPortPathDistance,eastPortClearance,eastPortBlocks,eastPortGrade,eastPortFieldOccupied,eastPortGateFence} from './east-port-layout.mjs?v=villageLife1';
+import {bridgeVillagePrecinct,bridgeVillageClearance,bridgeVillageBlocks,bridgeVillagePathDistance} from './wind-village-layout.mjs?v=villageLife1';
 // The existing western field is not replaced. This is an additional regional
 // terrain directly adjoining the restored western broad-field exit.
 import * as A from './world-expedition-model.mjs?v=worldAtlasMain1';
 import {COASTS} from './world-expedition-geography.mjs?v=worldAtlas2';
-import {geography as oldGeography,overlandWalkable,overlandFloor,overlandGrid,WORLD_EAST_LIMIT,createTerrainVertexCache} from './overland.mjs?v=boatCameraClear1';
-import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=earthCompact1';
-import {WIND_STOPS,WIND_NORTHWEST_TRAIL,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=tsukumo1';
+import {geography as oldGeography,overlandWalkable,overlandFloor,overlandGrid,WORLD_EAST_LIMIT,createTerrainVertexCache} from './overland.mjs?v=fieldAudit1';
+import {EARTH_NEXT_RETURN,EARTH_WIND_JOIN,EARTH_WIND_START,WEST_REGION_OFFSET} from './earth-journey.mjs?v=fieldAudit1';
+import {WIND_STOPS,WIND_NORTHWEST_TRAIL,WIND_STOP_TREES,WIND_DOSOJIN,stopClearance,stopBlocks,stopGrade,stopPathDistance} from './wind-road-stops.mjs?v=villageLife1';
 export {WIND_STOPS};
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -31,7 +31,14 @@ const polyDistance=(p,ps)=>{let inside=false,d=Infinity;for(let i=0,j=ps.length-
 const corridor=[[145,151],[155,149],[160,141],[166,137],[169,127],[175,119],[179,108],[181,100],[181,94],[184,87],[191,86],[197,86],[202,93],[203,101],[199,109],[195,116],[198,125],[203,133],[198,143],[193,151],[186,159],[180,166],[175,174],[168,179],[158,179],[150,179],[145,171]].map(([x,z])=>pt(x,z));
 const island=COASTS.wind.map(([x,z])=>pt(x*A.UNIT,z*A.UNIT));
 export {WEST_REGION_OFFSET}; // translated preserved terrain, never rescaled
-export const WIND_BRIDGE=Object.freeze({...A.BRIDGE,width:1.45,extend:1.5,decorate:true});
+const atlasBridgeLength=dist(A.BRIDGE.a,A.BRIDGE.b),bridgeU=(A.BRIDGE.b.x-A.BRIDGE.a.x)/atlasBridgeLength,bridgeV=(A.BRIDGE.b.z-A.BRIDGE.a.z)/atlasBridgeLength;
+const bridgeGate=BRIDGE_FIELD_SITE.north,bridgeExtend=1.5;
+// Keep the approved axis, waterline and eastern landing. Shorten only the
+// old western continuation underneath the village, leaving .90m of proper
+// deck approach behind the gate so its angled corners also meet the bank.
+const bridgeWestAnchor=pt(bridgeGate.x+bridgeU*(bridgeExtend-.90),bridgeGate.z+bridgeV*(bridgeExtend-.90));
+const bridgeWestReturn=pt(bridgeGate.x+bridgeU*1.10,bridgeGate.z+bridgeV*1.10);
+export const WIND_BRIDGE=Object.freeze({...A.BRIDGE,a:bridgeWestAnchor,width:1.45,extend:bridgeExtend,decorate:true});
 const {a,b}=WIND_BRIDGE;
 const unit=(p,q)=>{const d=dist(p,q);return [(q.x-p.x)/d,(q.z-p.z)/d];};
 // Existing windfield coordinates remain valid for previous saves. The new
@@ -64,7 +71,7 @@ const allRoads=TERRAIN_ROADS;
 export const WIND_ROADS=Object.freeze([
  WIND_JOIN_ROAD,
  Object.freeze([WIND_START,pt(168,164),pt(175,156),pt(184,146),pt(186,126),pt(191,111),pt(195,101),BRIDGE_FIELD_SITE.south]),
- Object.freeze([pt(198.65,85.5),b,EAST_PORT_GATE.back,EAST_PORT_GATE.field]),
+ Object.freeze([bridgeWestReturn,b,EAST_PORT_GATE.back,EAST_PORT_GATE.field]),
  Object.freeze([EAST_PORT_GATE.back,pt(208.5,59),pt(205.85,59.0),pt(204.1,58.8),WIND_LOOKOUT]),
  Object.freeze([EAST_PORT_HARBOR_GATE.field,EAST_PORT_HARBOR_GATE.back,pt(221.5,60.65),pt(224.65,58.2),pt(227.25,55.1),INNER_PORTS.wind.pier.a,INNER_PORTS.wind.board]),
  WIND_NORTHWEST_TRAIL
@@ -329,7 +336,7 @@ export function walkWind(p,u,v,len,obstacles){
 export const VILLAGE_GATES=Object.freeze({
  southField:BRIDGE_FIELD_SITE.south,southInside:pt(185.65,127.8),southExit:pt(185.65,130),
  northField:BRIDGE_FIELD_SITE.north,northInside:pt(190.8,109.2),northExit:pt(190.8,108),
- southReturn:pt(195,97.0),northReturn:pt(198.65,85.5)
+ southReturn:pt(195,97.0),northReturn:bridgeWestReturn
 });
 const villageGateFence=(p,g,r)=>Math.abs(p.z-g.z)<.12+r&&Math.abs(p.x-g.x)>1.85-r&&Math.abs(p.x-g.x)<19+r;
 export const bridgeVillageFieldOccupied=(p,r=0)=>fieldSettlementOccupied(BRIDGE_FIELD_SITE,p,r);
@@ -375,8 +382,8 @@ export function bridgeVillageRockFaceWeight(x,z){
  const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b,A=localRockVertex(a,b),B=localRockVertex(a+1,b),C=localRockVertex(a,b+1),D=localRockVertex(a+1,b+1);
  return u+v<=1?A*(1-u-v)+B*u+C*v:D*(u+v-1)+B*(1-v)+C*(1-u);
 }
-function bridgeVillageTerrainWalkable(x,z,r=.16){
- const p={x,z};if(!Number.isFinite(x)||!Number.isFinite(z)||x<177+r||x>198-r||z<106.8+r||z>131+r||villageGateFence(p,VILLAGE_GATES.southExit,r)||villageGateFence(p,VILLAGE_GATES.northExit,r)||bridgeVillageBlocks(p,r)||propsBlock(p,r,false))return false;
+function bridgeVillageTerrainWalkable(x,z,r=.16,positions){
+ const p={x,z};if(!Number.isFinite(x)||!Number.isFinite(z)||x<177+r||x>198-r||z<106.8+r||z>131+r||villageGateFence(p,VILLAGE_GATES.southExit,r)||villageGateFence(p,VILLAGE_GATES.northExit,r)||bridgeVillageBlocks(p,r,positions)||propsBlock(p,r,false))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{const t=windTerrain(x+dx,z+dz);return t.kind==='land'&&!t.tidePool&&t.shore>.32&&(t.y<8.2||t.road<2.2)&&bridgeVillageRockFaceWeight(x+dx,z+dz)<ROCK_FACE_BLOCK_THRESHOLD});
 }
 let bridgeSideCache;
@@ -394,8 +401,8 @@ export function bridgeLocalFenceSegments(){
  }
  return bridgeSideCache;
 }
-export function bridgeVillageWalkable(x,z,r=.16){
- return bridgeVillageTerrainWalkable(x,z,r)&&!fenceBlocks(bridgeLocalFenceSegments(),x,z,r);
+export function bridgeVillageWalkable(x,z,r=.16,positions){
+ return bridgeVillageTerrainWalkable(x,z,r,positions)&&!fenceBlocks(bridgeLocalFenceSegments(),x,z,r);
 }
 // The west entrance already forms the eastern village's real landward
 // boundary. Keep its natural shore entirely open to the existing dry land.
@@ -411,16 +418,16 @@ export function eastPortLocalFenceSegments(){
  }
  return eastGateCache;
 }
-export function eastPortWalkable(x,z,r=.16){
- const p={x,z};if(!Number.isFinite(x)||!Number.isFinite(z)||x<212.7+r||x>236-r||z<34+r||z>71.2-r||eastPortGateFence(p,r)||eastPortBlocks(p,r)||fenceBlocks(eastPortLocalFenceSegments(),x,z,r))return false;
+export function eastPortWalkable(x,z,r=.16,positions){
+ const p={x,z};if(!Number.isFinite(x)||!Number.isFinite(z)||x<212.7+r||x>236-r||z<34+r||z>71.2-r||eastPortGateFence(p,r)||eastPortBlocks(p,r,positions)||fenceBlocks(eastPortLocalFenceSegments(),x,z,r))return false;
  if(propsBlock(p,r,false,'east-port'))return false;
  return [[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>{const q={x:x+dx,z:z+dz},t=eastPortLocalTerrain(q.x,q.z);return t.region==='wind'&&t.kind==='land'&&!t.tidePool&&t.shore>.32&&t.y<8.2;});
 }
 export function eastPortFloor(p){return eastPortShrineSurface(p,eastPortGroundFloor(p));}
-export function walkEastPort(p,u,v,len,obstacles){
+export function walkEastPort(p,u,v,len,obstacles,positions){
  const mag=Math.hypot(u,v);if(!mag||!Number.isFinite(len)||len<=0)return 0;
  const n=Math.max(1,Math.ceil(len/.095)),dx=u/mag*len/n,dz=v/mag*len/n;let moved=0;
- const ok=(x,z)=>eastPortWalkable(x,z)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
+ const ok=(x,z)=>eastPortWalkable(x,z,.16,positions)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
  for(let i=0;i<n;i++){let x=p.x+dx,z=p.z+dz;if(!ok(x,z)){if(dx&&ok(x,p.z))z=p.z;else if(dz&&ok(p.x,z))x=p.x;else break;}moved+=dist(p,{x,z});Object.assign(p,{x,z});}return moved;
 }
 export function eastPortRoutes(zone,{lakeCrossed=false,earthResolved=false}={}){
@@ -479,10 +486,10 @@ export function bridgeVillageResumePosition(p){
  for(const q of network.values()){const k=dist(p,q);if(k<d){best=q;d=k;}}
  return best??VILLAGE_GATES.southInside;
 }
-export function walkBridgeVillage(p,u,v,len,obstacles,permit=false){
+export function walkBridgeVillage(p,u,v,len,obstacles,permit=false,positions){
  const mag=Math.hypot(u,v);if(!mag||!Number.isFinite(len)||len<=0)return 0;u/=mag;v/=mag;
  const n=Math.max(1,Math.ceil(len/.095)),dx=u*len/n,dz=v*len/n;let moved=0;
- const ok=(x,z)=>bridgeVillageWalkable(x,z)&&!(z<VILLAGE_GATES.northExit.z+.20&&!permit&&p.z>=VILLAGE_GATES.northExit.z+.20)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
+ const ok=(x,z)=>bridgeVillageWalkable(x,z,.16,positions)&&!(z<VILLAGE_GATES.northExit.z+.20&&!permit&&p.z>=VILLAGE_GATES.northExit.z+.20)&&!obstacles?.blocks(p.x,p.z,x,z,.16);
  for(let i=0;i<n;i++){let x=p.x+dx,z=p.z+dz;if(!ok(x,z)){if(dx&&ok(x,p.z))z=p.z;else if(dz&&ok(p.x,z))x=p.x;else break;}moved+=dist(p,{x,z});Object.assign(p,{x,z});}return moved;
 }
 export function bridgeVillageRoutes(zone,{lakeCrossed=false,earthResolved=false,windStoryFlags=0,windFlags=0}={}){
@@ -491,7 +498,7 @@ export function bridgeVillageRoutes(zone,{lakeCrossed=false,earthResolved=false,
  const route=(id,at,through,halfWidth,map,position,forward,caption)=>({id,at,through,halfWidth,map,position,forward,caption,label:caption});
  if(world||zone==='windfield')return [
  route('bridge-village-enter-south',convert(G.southField),[0,-1],BRIDGE_FIELD_SITE.south.halfWidth,'bridge-village',G.southInside,[0,-1],'橋守の村'),
- route('bridge-village-enter-north',convert(G.northField),[0,1],BRIDGE_FIELD_SITE.north.halfWidth,'bridge-village',G.northInside,[0,1],'橋守の村')];
+ route('bridge-village-enter-north',convert(G.northField),[0,1],BRIDGE_FIELD_SITE.north.contactHalfWidth,'bridge-village',G.northInside,[0,1],'橋守の村')];
  if(zone!=='bridge-village')return [];
  return [
  route('bridge-village-exit-south',G.southExit,[0,1],1.85,'world',toContinuousWorld(G.southReturn),[0,1],'風鳴き橋への道'),

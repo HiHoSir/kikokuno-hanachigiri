@@ -1,3 +1,4 @@
+import {trackBattleReturn,assertBattleReturnHidden} from './battle-hud-return-qa.mjs';
 // Check the real battle result and settlement inside an isolated QA save.
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
@@ -25,8 +26,10 @@ try{
    const text=await line.evaluate(node=>{const copy=node.cloneNode(true);copy.querySelectorAll('rt').forEach(n=>n.remove());return copy.textContent;});
    assert.ok(text.includes(label+'を手に入れた。'),text);
    await page.screenshot({path:'test-results/rare-drop-'+name+'-'+enemy+'.png'});
+   await trackBattleReturn(page);
    await page.locator('[data-move=close]:not([hidden])').tap({timeout:90000});
    await page.waitForFunction(()=>document.querySelector('#game')?.dataset.rareGearSettled,{},{timeout:90000});
+   await assertBattleReturnHidden(page);
    assert.deepEqual(JSON.parse(await g.getAttribute('data-rare-gear-settled')),{[gear]:1});
    assert.equal(await page.evaluate(()=>localStorage.getItem('hanachigiri:story:suspend')),null);
    assert.deepEqual(errors,[]);

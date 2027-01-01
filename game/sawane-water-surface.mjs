@@ -1,5 +1,5 @@
 import * as T from './assets/three.mjs';
-import {smallBoatColorMask,OUTER_SEA_NAVY} from './sawane-regional-water.mjs?v=fuujin1';
+import {smallBoatColorMask,OUTER_SEA_NAVY} from './sawane-regional-water.mjs?v=fieldAudit1';
 import {inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {quietShoreGLSL,seaShoreGLSL,shoreCycleGLSL} from './water-edge.mjs?v=waterPresence2';
 

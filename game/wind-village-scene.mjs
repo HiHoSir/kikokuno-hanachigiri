@@ -1,6 +1,6 @@
-import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=coastShoulder1';
+import {frontageClearance,settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=villageLife1';
 import {EAST_PORT_PINWHEELS,WEST_PORT_PINWHEELS,mountWindPinwheels,roofPinwheelSite} from './wind-pinwheels.mjs?v=compactVillage2';
-import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=earthCompact1';
+import {EAST_PORT,EAST_PORT_PEOPLE,eastPortPathDistance,eastPortBlocks} from './east-port-layout.mjs?v=villageLife1';
 import {makeWindKite} from './wind-tengu-bond-scene.mjs?v=walkAssist1';
 // Village structures reuse the detailed lakeside house kit, same scale,
 // actual terrain height and common object-level foreground fade.
@@ -8,16 +8,18 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFences1';
-import {roomTemplateFor} from './room-entrances.mjs?v=coastShoulder1';
-import {createForegroundClearance} from './foreground-clearance.mjs?v=cameraClear1';
+import {roomTemplateFor} from './room-entrances.mjs?v=villageLife1';
+import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
 import {placeShopSigns} from './shop-signs.mjs?v=fuujin1';
-import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=tsukumo1';
-import {windFloor,windTerrain,eastPortFloor,eastPortLocalTerrain} from './wind-field-model.mjs?v=coastShoulder1';
+import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=villageLife1';
+import {windFloor,windTerrain,eastPortFloor,eastPortLocalTerrain,bridgeVillageWalkable,eastPortWalkable} from './wind-field-model.mjs?v=villageLife1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
+import {loadResidentWalk,walkDeformer,createPatrolPacer} from './lake-resident-walk.mjs?v=lakeDoorSpace1';
+import {createVillageRoutine,villageResidentBlocks} from './village-life.mjs?v=villageLife1';
 import {loadLakeResidentModel} from './lake-residents.mjs?v=walkAssist1';
 import {celActor} from './character-cel.mjs?v=contactGrade1';
-import {fitWardrobe,outdoorWardrobeId} from './runtime/lake-interior-3d/wardrobes.mjs?v=fuujin1';
+import {fitWardrobe,outdoorWardrobeId} from './runtime/lake-interior-3d/wardrobes.mjs?v=villageLife1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 const color=n=>new T.Color(n);
 const quad=(g,a,b,c,d,k)=>{face(g,a,b,c,k);face(g,a,c,d,k)};
@@ -87,35 +89,76 @@ export function mountBridgeVillage(scene,soft,{ox=0,oz=0,wind=null,layout=BRIDGE
  const east=layout===EAST_PORT,floor=east?(x,z)=>eastPortFloor({x,z}):fieldFloor,terrain=east?eastPortLocalTerrain:windTerrain;
  const root=new T.Group();root.name=layout.id;root.position.set(ox,0,oz);scene.add(root);
  const rows=layout.plots.map((p,i)=>house(root,p,i,layout,floor)),dress=dressVillage(root,scene,wind,layout,east?eastPortPathDistance:bridgeVillagePathDistance,east?eastPortBlocks:bridgeVillageBlocks,soft,rows.map(r=>r.roofWheel).filter(Boolean),floor,terrain);root.updateMatrixWorld(true);
- const people=residents.map(n=>({n,requested:false,actor:null}));
+ const people=residents.map(n=>({n,requested:false,actor:null,patrol:createVillageRoutine(n),weight:0,elapsed:0})),pacer=createPatrolPacer();
+ const walkable=east?eastPortWalkable:bridgeVillageWalkable;let prev=null;
  const positions=new Map(residents.map(n=>[n.id,{...n,x:n.x+ox,z:n.z+oz}]));
  const load=member=>{
   member.requested=true;
   const {n}=member;
-  void loadLakeResidentModel(n,true).then(({geometry,texture})=>{
+  void loadLakeResidentModel(n,true).then(({geometry,texture,idleOffsets})=>{
    const o=fitWardrobe(celActor(geometry,3,soft,null,texture),geometry,outdoorWardrobeId(n));
    const y=floor(n.x,n.z);o.name=n.id;o.position.set(n.x,y,n.z);o.rotation.y=n.yaw;
    const shadow=makeContactShadow(.21,.13,soft);placeContactShadow(shadow,n.x,n.z,y,floor);
    root.add(o,shadow);member.actor=o;member.shadow=shadow;
-   registerNpcFacing(scene,n.id,o,n.yaw,{position:()=>positions.get(n.id),enabled:()=>root.visible&&o.visible});
+   registerNpcFacing(scene,n.id,o,()=>member.patrol?.yaw??n.yaw,{position:()=>positions.get(n.id),enabled:()=>root.visible&&o.visible});
+   if(member.patrol)void loadResidentWalk(n.geometryAsset??n.asset).then(clip=>{
+    if(!root.parent)return;
+    member.deform=walkDeformer(geometry,clip,idleOffsets);member.geometry=geometry;
+    if(n.child){const a=geometry.attributes.position;let best=Infinity;
+     // Track a hand-side vertex consistently, including during the walk.
+     for(let i=0;i<a.count;i++){const d=Math.hypot(a.getX(i)-.20,a.getY(i)-.48,a.getZ(i)-.02);if(d<best){best=d;member.handIndex=i;}}
+    }
+   }).catch(e=>console.warn('Village walk clip',n.id,e));
   }).catch(e=>console.warn('Bridge village resident',n.id,e));
  };
  const fade=createForegroundClearance(rows.map(r=>r.group),{soft});
  const kites=east?residents.filter(n=>n.child).map((n,i)=>{
   const kite=makeWindKite(),geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(new Array(9).fill(0),3));const line=new T.Line(geo,new T.LineBasicMaterial({color:0x997c53}));line.frustumCulled=false;root.add(kite.root,line);kite.root.children[0].material.color.setHex(i?0x789eb2:0xd18c6b);return {n,kite,line,i};
  }):[];
- const updateKites=t=>{for(const {n,kite,line,i} of kites){const y=floor(n.x,n.z),p={x:n.x+1.4+.45*Math.sin(t*1.4+i),z:n.z-1.55+.4*Math.cos(t*.8+i),y:2.9+.55*Math.sin(t*1.5+i),yaw:.3};kite.update(p,y,t);const a=line.geometry.attributes.position;a.setXYZ(0,n.x+.12,y+.54,n.z);a.setXYZ(1,(n.x+p.x)/2,y+p.y*.48,(n.z+p.z)/2);a.setXYZ(2,p.x,y+p.y-.38,p.z);a.needsUpdate=true;}};
+ const handVector=new T.Vector3();
+ const updateKites=t=>{for(const {n,kite,line,i} of kites){
+  const member=people.find(m=>m.n.id===n.id),at=member.actor?.position??n,y=floor(at.x,at.z),
+   p={x:at.x+1.4+.45*Math.sin(t*1.4+i),z:at.z-1.55+.4*Math.cos(t*.8+i),y:2.9+.55*Math.sin(t*1.5+i),yaw:.3};
+  kite.update(p,y,t);const a=line.geometry.attributes.position;
+  let start={x:at.x+.12,y:y+.54,z:at.z};
+  if(member.geometry&&member.handIndex!==undefined){
+   const v=member.geometry.attributes.position,j=member.handIndex;
+   handVector.set(v.getX(j),v.getY(j),v.getZ(j));member.actor.localToWorld(handVector);
+   start={x:handVector.x-ox,y:handVector.y,z:handVector.z-oz};
+  }
+  a.setXYZ(0,start.x,start.y,start.z);a.setXYZ(1,(start.x+p.x)/2,y+p.y*.48,(start.z+p.z)/2);a.setXYZ(2,p.x,y+p.y-.38,p.z);a.needsUpdate=true;
+ }};
 
- return {positions,readyCount:()=>people.filter(p=>p.actor).length,update(t,hero,cam,height){
-  if(!hero)return;root.visible=Math.hypot(hero.x-layout.x-ox,hero.z-layout.z-oz)<48;
-  if(root.visible){
-   fade(t,cam,[hero],height);for(const row of rows)row.sign();dress(t);updateKites(t);
-   if(typeof document!=='undefined')for(const member of people){
-    const d=Math.hypot(hero.x-member.n.x-ox,hero.z-member.n.z-oz);
-    if(d<23&&!member.requested)load(member);
-    if(member.actor){member.actor.visible=d<20;member.shadow.visible=member.actor.visible;}
+ return {positions,readyCount:()=>people.filter(p=>p.actor).length,
+ blocks(ax,az,x,z,r,policy){return villageResidentBlocks(residents,positions,ax,az,x,z,r,policy);},
+ update(t,hero,cam,height,paused=false){
+  if(!hero)return;const dt=Math.max(0,Math.min(prev===null?0:t-prev,.085));prev=t;
+  root.visible=Math.hypot(hero.x-layout.x-ox,hero.z-layout.z-oz)<48;
+  if(!root.visible)return;
+  const localHero={x:hero.x-ox,z:hero.z-oz};
+  fade(t,cam,[hero],height);for(const row of rows)row.sign();dress(t);
+  pacer.tick(dt);
+  for(const member of people){
+   const {n,patrol}=member,at=positions.get(n.id),d=Math.hypot(hero.x-at.x,hero.z-at.z);
+   if(typeof document!=='undefined'&&d<23&&!member.requested)load(member);
+   if(!member.actor)continue;
+   const {actor,shadow}=member;actor.visible=d<20;shadow.visible=actor.visible;
+   if(!patrol)continue;
+   if(member.deform&&d<12){
+    const canStep=(state,next)=>walkable(next.x,next.z,.24,null)&&!villageResidentBlocks(residents,positions,state.x+ox,state.z+oz,next.x+ox,next.z+oz,.34,null,n.id);
+    pacer.step(patrol,dt,localHero,canStep,paused);
+   }else patrol.travel=0;
+   const {x,z}=patrol;
+   if(at.x!==x+ox||at.z!==z+oz){actor.position.set(x,floor(x,z),z);placeContactShadow(shadow,x,z,actor.position.y,floor);at.x=x+ox;at.z=z+oz;}
+   if(!scene.userData.npcFacingManaged)actor.rotation.y=patrol.yaw;
+   if(member.deform){
+    const old=member.weight,goal=patrol.travel>0?1:0;
+    member.weight=goal?Math.min(1,old+dt*6):Math.max(0,old-dt*7);
+    member.elapsed+=dt;
+    if((member.elapsed>=.051&&member.weight>0)||(old>0&&member.weight===0)){member.deform(patrol.phase,member.weight);member.elapsed=0;}
    }
   }
+  updateKites(t);
  }};
 }
 
