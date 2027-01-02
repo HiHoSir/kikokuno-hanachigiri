@@ -1,6 +1,6 @@
 // Debug settings are carried in the URL only; never mutate a player's save.
 import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
-import {WIND_DISPLAY} from './enemy-models.mjs?v=faunaArt1';
+import {WIND_DISPLAY} from './enemy-models.mjs?v=owlArt1';
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 import {ENEMIES} from './opening-encounters.mjs?v=gearEffects1';
 import {heroGrowth,heartToAdvance,battleReward,settleBattleGrowth} from './hero-growth.mjs?v=gearEffects1';

@@ -22,7 +22,7 @@ export const enemyModelSource=id=>FOREST_MODEL_VARIANTS[id]?.source??id;
 export const hasEnemyModel=id=>names.has(enemyModelSource(id));
 // Asset revisions are separate from species and motion identity; retain the
 // approved original meshes for rollback and reproducible art comparison.
-const MODEL_REVISIONS=Object.freeze({armoredBeetle:'armoredBeetle-v2',forestSnake:'forestSnake-v2',flyingFish:'flyingFish-painterlyV2',seaJelly:'seaJelly-painterlyV2',tideSnake:'tideSnake-painterlyV2',waveOctopus:'waveOctopus-painterlyV2'});
+const MODEL_REVISIONS=Object.freeze({armoredBeetle:'armoredBeetle-v2',forestOwl:'forestOwl-v3',forestSnake:'forestSnake-v2',flyingFish:'flyingFish-painterlyV2',seaJelly:'seaJelly-painterlyV2',tideSnake:'tideSnake-painterlyV2',waveOctopus:'waveOctopus-painterlyV2'});
 export const enemyModelFile=id=>MODEL_REVISIONS[enemyModelSource(id)]??enemyModelSource(id);
 const active=new Map(),raw=new Map();
 export function modelUsage(){return {buffers:[...raw.keys()],leases:[...active].map(([id,r])=>[id,r.count])};}

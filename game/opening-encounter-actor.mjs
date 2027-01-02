@@ -1,6 +1,6 @@
 import {FOREST_MODEL_VARIANTS} from './forest-enemies.mjs';
 import {makeContactShadow,placeContactShadow,actorLightProfile} from './contact-light.mjs';
-import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=faunaArt1';
+import {WIND_DISPLAY,hasEnemyModel,acquireEnemyModel,makeEnemyModel} from './enemy-models.mjs?v=owlArt1';
 // Feet are the sprite origin, so foreground, depth and local grade still apply.
 import {ENEMY_SIZES} from './enemy-sizes.mjs?v=enemyRegions1';
 import * as T from './assets/three.mjs';
@@ -8,7 +8,7 @@ import {celSprite} from './character-cel.mjs?v=contactGrade1';
 import {createEarthGuardian} from './earth-guardian-3d.mjs?v=faunaArt1';
 import {createTenguModel} from './tengu-3d.mjs?v=tenguBond1';
 import {createWarajiSpirit} from './waraji-spirit.mjs?v=faunaArt1';
-import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=faunaArt1';
+import {createMirrorSpirit} from './mirror-spirit-3d.mjs?v=owlArt1';
 import {createMizuchiModel} from './mizuchi-3d.mjs?v=contactGrade1';
 
 const specs=Object.freeze({
