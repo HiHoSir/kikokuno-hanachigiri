@@ -1393,6 +1393,8 @@ continueButton.onclick=()=>launchFromTitle(()=>chooseTitleSlot('record-load'));
 window.addEventListener('storage',e=>{if(cinema==='waiting')refreshResume();});
 function startOpening(){
  if(cinema!=='waiting'||game.dataset.ready!=='true')return;
+ // Cold starts must get the same worn starting pieces as loaded checkpoints.
+ equipment=ensureStarterGear(equipment,'hizuki');
  cinema='playing';cinemaClock=0;cinemaDistance=0;game.dataset.cinema='playing';
  opening.dataset.state='playing';loadRegion();clear();$('opening-skip').focus({preventScroll:true});
 }

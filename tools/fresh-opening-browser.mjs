@@ -42,6 +42,12 @@ try{
  await page.locator('#opening-start').tap();const slot=page.locator('.save-slot-dialog[open] [data-save-slot="1"]');if(await slot.isVisible())await slot.tap();
  await page.locator('#game[data-cinema=playing]').waitFor();
  await page.locator('#opening-skip').tap();await page.locator('#game[data-cinema=done][data-zone=valley]').waitFor();console.log('fresh start',await xy());
+ // A cold tab must start with the same starting equipment as a resumed save.
+ await page.locator('#hero-status-button').tap();await page.locator('[data-field-command=status]').tap();
+ assert.equal(await page.locator('[data-field-page=status] [data-stat=atk]').innerText(),'15','cold start wood sword');
+ assert.equal(await page.locator('[data-field-page=status] [data-stat=def]').innerText(),'10','cold start travel wear');
+ await page.locator('[data-menu-close]').tap();await page.locator('[data-menu-close]').tap();
+ console.log('fresh starter equipment confirmed');
  // A player can leave before the optional tea conversation, bypassing the valley frog.
  for(const [x,z] of [[-6.86,14.98],[-5.86,16.4],[-4.92,17.45],[-4.41,18.39],[-4.08,19.35]]){const p=await walkTo(x,z,'valley');console.log('valley',p);if(p.zone!=='valley')break;}
  await page.locator('#game[data-zone=field]').waitFor();
