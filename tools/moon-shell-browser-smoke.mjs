@@ -23,7 +23,7 @@ try{
  await page.locator('[data-field-command=equipment]').tap();const equip=page.locator('[data-equipment-body]');
  await page.locator('[data-equip-slot=feet]').tap();await page.locator('[data-equip-choice=tsukumoWaraji]').tap();
  assert.match(await plain(equip),/緋月の走行速度10%増/);assert.doesNotMatch(await plain(equip),/セット|九十九の契り|追い撃ち|4部位|20%/);await page.screenshot({path:'test-results/tsukumo-secret-menu.png',timeout:120000});
- await page.locator('[data-menu-close]').tap();await page.locator('[data-field-command=suspend]').tap();await page.locator('#suspend').tap();
+ await page.locator('[data-menu-close]').tap();await page.locator('[data-menu-close]').tap();await page.locator('[data-field-command=suspend]').tap();await page.locator('#suspend').tap();
  await page.locator('#opening-resume:not([disabled])').waitFor({state:'visible',timeout:60000});const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.ok(saved.handled.includes(id));
  await page.locator('#opening-resume').tap();await page.locator('#game[data-cinema=done][data-zone=world]').waitFor({timeout:120000});assert.notEqual(await page.locator('#game').getAttribute('data-at'),id);
  console.log('set effect hidden, individual effect retained; suspended and resumed shell remains claimed; JS errors',errors);assert.deepEqual(errors,[]);

@@ -1,6 +1,7 @@
+import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
 import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=enishiWarp1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=gearExplore1';
-import {renderStatComparison} from './shop-menu.mjs?v=enishiWarp1';
+import {renderStatComparison} from './shop-menu.mjs?v=menuOverlay1';
 import {setRubyText} from './furigana.mjs?v=enishiWarp1';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
@@ -32,19 +33,23 @@ export function renderEquipmentPage(container,{equipment,party,selection,onSelec
  for(const member of party)btn(members,member.name+' '+member.base.level+' 段',()=>onSelect({actor:member.id,slot:v.slot.id}),member.id===v.actor.id).dataset.equipActor=member.id;
  const parts=node(left,'div','equip-parts-list');
  for(const part of v.parts){
-  const b=btn(parts,part.label,()=>onSelect({actor:v.actor.id,slot:part.id}),part.id===v.slot.id,false,'equip-part');
+  const b=btn(parts,part.label,()=>onSelect({actor:v.actor.id,slot:part.id,overlay:true}),part.id===v.slot.id,false,'equip-part');
   b.dataset.equipSlot=part.id;b.replaceChildren();node(b,'small','equip-part-label',part.label);node(b,'strong','equip-part-value',part.name);
  }
  node(right,'h4','classic-pane-title','変更先　'+v.slot.label);
  const choices=node(right,'div','equip-choice-list');
  for(const c of v.candidates){
   const worn=v.worn[v.slot.id]===c.id;
-  const b=btn(choices,c.name,()=>onSelect({actor:v.actor.id,slot:v.slot.id,id:c.id}),c.id===v.selected?.id,false,'classic-row');
+  const b=btn(choices,c.name,()=>onSelect({actor:v.actor.id,slot:v.slot.id,id:c.id,overlay:true}),c.id===v.selected?.id,false,'classic-row');
   b.dataset.equipChoice=c.id??'none';b.replaceChildren();node(b,'strong','',c.name);if(c.element)node(b,'small','classic-desc',c.description);if(worn)node(b,'small','classic-price','装備中');
   else if(c.id!==null)node(b,'small','classic-price',equipmentAvailable(equipment,c.id)+' 個');
  }
  if(v.selectedEffect)node(right,'small','classic-desc','効果：'+v.selectedEffect);
  renderStatComparison(node(right,'div','equip-comparison'),v.comparison);
- const apply=btn(right,v.selected?.id===null&&v.actor.id==='shirotae'&&v.slot.id==='weapon'?'元に戻す':v.selected?.id===null?'外す':'装備する',()=>onEquip({actor:v.actor.id,slot:v.slot.id,id:v.selected.id,name:v.selected.name}),false,!v.selected||v.selected.id===v.worn[v.slot.id],'equip-confirm classic-primary');
+ const actions=node(right,'div','equip-layer-actions');
+ const apply=btn(actions,v.selected?.id===null&&v.actor.id==='shirotae'&&v.slot.id==='weapon'?'元に戻す':v.selected?.id===null?'外す':'装備する',()=>onEquip({actor:v.actor.id,slot:v.slot.id,id:v.selected.id,name:v.selected.name}),false,!v.selected||v.selected.id===v.worn[v.slot.id],'equip-confirm classic-primary');
  apply.dataset.equipConfirm='';
+ const cancel=btn(actions,'戻る',()=>onSelect({actor:v.actor.id,slot:v.slot.id,id:v.selected?.id,overlay:false}),false,false,'equip-cancel');
+ cancel.dataset.overlayCancel='';
+ setMenuLayer(right,Boolean(selection.overlay),()=>onSelect({actor:v.actor.id,slot:v.slot.id,id:v.selected?.id,overlay:false}));
 }

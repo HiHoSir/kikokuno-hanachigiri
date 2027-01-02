@@ -29,7 +29,7 @@ try{
 
  await page.screenshot({path:'screens/key-items-tab-portrait.png'});
  const hero=page.locator('[data-bamboo-flask=hizuki]'),white=page.locator('[data-bamboo-flask=shirotae]');
- const heal=async (button,name,amount)=>{await button.scrollIntoViewIfNeeded();await button.tap();assert.ok((await text(page.locator('[data-menu-note]'))).includes(name+'の体力が '+amount+' 回復した。'));};
+ const heal=async (button,name,amount)=>{await page.locator('[data-bamboo-flask-open]').tap();await button.scrollIntoViewIfNeeded();await button.tap();assert.ok((await text(page.locator('[data-menu-note]'))).includes(name+'の体力が '+amount+' 回復した。'));};
  await heal(hero,'緋月',15);await heal(hero,'緋月',15);await page.screenshot({path:'screens/bamboo-flask-portrait.png'});
  await page.setViewportSize({width:852,height:393});await page.locator('.inventory-scroll').evaluate(el=>el.scrollTop=0);await page.screenshot({path:'screens/key-items-tab-landscape.png'});await heal(white,'白妙',15);await page.screenshot({path:'screens/bamboo-flask-landscape.png'});
  await page.locator('[data-inventory-tab=bag]').tap();assert.equal(await page.locator('[data-inventory-key]').isVisible(),false);assert.equal(await page.locator('[data-inventory-normal]').isVisible(),true);assert.equal(await page.locator('.inventory-actions').isVisible(),true);await page.locator('[data-menu-close]').tap();await page.locator('[data-field-command=suspend]').tap();await page.locator('#suspend').tap();await wait('#opening-resume:not([disabled])');

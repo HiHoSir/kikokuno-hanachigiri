@@ -34,7 +34,7 @@ try{
  await page.locator('#story').waitFor({state:'hidden'});console.log('hermit dialogue completed');
  await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();
  assert.equal(await page.locator('[data-enishi-destination]').count(),4);assert.equal(await dest('woodwork-village').count(),0);
- await choicesVisible();await shot('choices-portrait');await closeMagic();assert.equal(await g.getAttribute('data-road-mp'),'10');
+ await choicesVisible();await shot('choices-portrait');await page.locator('[data-menu-close]').tap();await closeMagic();assert.equal(await g.getAttribute('data-road-mp'),'10');
  await openMagic();await page.locator('[data-magic-art=enishiWarp]').tap();await page.locator('[data-field-menu-cast]').tap();await dest('lake').tap();
  await page.locator('#game[data-zone=lake][data-inner-vessel-dock=wind][data-road-mp="5"]').waitFor();
  await page.locator('#hero-status-button:not([disabled])').waitFor();console.log('warp to lake verified');await page.setViewportSize({width:852,height:393});

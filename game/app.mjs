@@ -80,7 +80,7 @@ import {buildTenyoSanctum} from './tenyo-sanctum-scene.mjs?v=enishiWarp1';
 import {rollRareEquipment,settleRareEquipment} from './rare-equipment-drops.mjs?v=enishiWarp1';
 import {GEAR_GOODS,equipmentEmpty,equipmentCopy,equipmentAction,equippedHero,equippedActor,selectEquipment,gearShopView,shirotaeAttackTint,ensureStarterGear,encounterPaceMultiplier,equipmentHeartMultiplier,equipmentRunMultiplier,equipmentRareDropMultiplier,TSUKUMO_PARTS} from './equipment.mjs?v=enishiWarp1';
 import {shopTradeView,commitTrade as settleShopTrade,equipTrade as settleShopEquip} from './shop-transactions.mjs?v=enishiWarp1';
-import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=enishiWarp1';
+import {renderEquipmentPage,inventoryTransferTargets} from './equipment-menu.mjs?v=menuOverlay1';
 import {buildHanagasumino} from './hanagasumino-return-scene.mjs?v=fieldAudit1';
 import {ISLAND_YAW,ISLAND_GATE,ISLAND_LANDMARKS,islandPose,islandAction,stepIsland} from './hanagasumino-return.mjs?v=fieldAudit1';
 import {mirrorJourney} from './mirror-journey.mjs?v=fieldAudit1';
@@ -92,10 +92,10 @@ import {finishRegionalGround} from './sawane-regional-art.mjs?v=fieldAudit1';
 import {loadValleyTreeAtlas} from './sawane-valley-style.mjs?v=walkAssist1';
 import {loadComposedCrowns} from './sawane-composed.mjs?v=walkAssist1';
 import {fieldRecovery} from './field-recovery.mjs?v=firstAwakening1';
-import {bindExplorationMenu,renderMenuParty,inventoryLocations,KEY_INVENTORY_LOCATION} from './exploration-menu.mjs?v=keyItems1';
+import {bindExplorationMenu,renderMenuParty,inventoryLocations,KEY_INVENTORY_LOCATION,setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
 import {battleCall,addBattleBreathingRoom,rollBattleCritical,ENEMY_ANTICIPATION,battleHudVisibility} from './battle-window.mjs?v=firstAwakening1';
 import {LAKE_INN,EARTH_INN,BRIDGE_INN,EAST_PORT_INN,innCheckpoint,innIdentity,settleDefeat,settleRescueParty} from './inn-checkpoint.mjs?v=enishiWarp1';
-import {createLakeRooms} from './lake-rooms.mjs?v=enishiWarp1';
+import {createLakeRooms} from './lake-rooms.mjs?v=menuOverlay1';
 import {INN_PRICE,travelProceeds,restAtLakeInn,villagerRelief,buyShopItem,shopItems} from './lake-economy.mjs?v=firstAwakening1';
 import {portraitCenterShift,applyWalkingLens,localExplorationPose,explorationLens,roadsideExplorationFrame,roadsideInputYaw} from './walking-camera.mjs?v=villageLife1';
 import {heroGrowth,settleBattleGrowth} from './hero-growth.mjs?v=enishiWarp1';
@@ -1117,7 +1117,7 @@ function renderMagicMenu(){
  if(!arts.length){const p=document.createElement('p');setRubyText(p,'なし');magicList.append(p);}
  const art=arts.find(a=>a.id===magicArt);
  magicCast.disabled=!art?.enabled;
- magicTargets.replaceChildren();magicTargets.hidden=!magicTargeting||!art?.enabled;
+ magicTargets.replaceChildren();setMenuLayer(magicTargets,magicTargeting&&Boolean(art?.enabled),()=>{magicTargeting=false;renderMagicMenu();});
  const enishiPicking=!magicTargets.hidden&&art.kind==='travel';
  statusPanel.querySelector('[data-field-page=magic]').dataset.enishiPicking=String(enishiPicking);
  if(!magicTargets.hidden){
@@ -1135,7 +1135,7 @@ function renderMagicMenu(){
     setRubyText(menuNotice,current.find(m=>m.id===id).name+'の体力が '+healed.amount+' 回復した。');
    };magicTargets.append(b);
   }
-  const b=document.createElement('button');b.type='button';setRubyText(b,'やめる');b.onclick=()=>{magicTargeting=false;renderMagicMenu();};magicTargets.append(b);
+  const b=document.createElement('button');b.type='button';b.className='menu-cancel';setRubyText(b,'やめる');b.onclick=()=>{magicTargeting=false;renderMagicMenu();};magicTargets.append(b);
  }
 }
 magicCast.onclick=()=>{if(canUseMenu()&&!magicCast.disabled){magicTargeting=true;renderMagicMenu();}};
@@ -1162,19 +1162,12 @@ function refreshFieldMenu(){
   };li.append(button);keyList.append(li);
  }
  if(handled.includes(BAMBOO_FLASK_ID)){
-  const li=document.createElement('li'),name=document.createElement('strong'),desc=document.createElement('small');
-  setRubyText(name,BAMBOO_FLASK_NAME);setRubyText(desc,'体力を'+BAMBOO_FLASK_HEAL+'回復。何度でも使える。');
-  const targets=document.createElement('div');targets.className='bamboo-flask-targets';
-  li.append(name,document.createElement('br'),desc,targets);
-  for(const member of activeFieldParty()){
-   const button=document.createElement('button');button.type='button';button.dataset.bambooFlask=member.id;
-   setRubyText(button,'竹水筒：'+member.name+'に使う');button.disabled=!bambooFlaskRecovery(handled,activeFieldParty(),equipment,member.id);
-   button.onclick=()=>{
-    if(!canUseMenu())return;
-    const r=bambooFlaskRecovery(handled,activeFieldParty(),equipment,member.id);if(!r)return;
-    applyPartyPatches(r.patches);refreshFieldMenu();setRubyText(menuNotice,member.name+'の体力が '+r.amount+' 回復した。');
-   };targets.append(button);
-  }keyList.append(li);
+  const li=document.createElement('li'),button=document.createElement('button'),name=document.createElement('strong'),desc=document.createElement('small');
+  button.type='button';button.className='inventory-row';button.dataset.bambooFlaskOpen='';
+  setRubyText(name,BAMBOO_FLASK_NAME+'　使う');setRubyText(desc,'体力を'+BAMBOO_FLASK_HEAL+'回復。何度でも使える。');
+  button.append(name,desc);button.disabled=!activeFieldParty().some(member=>bambooFlaskRecovery(handled,activeFieldParty(),equipment,member.id));
+  button.onclick=()=>{if(!canUseMenu()||button.disabled)return;inventorySelection.operation='flask';renderInventoryMenu();};
+  li.append(button);keyList.append(li);
  }
  if(!keys.length&&!shells&&!handled.includes(TIDE_BELL_ID)&&!handled.includes(BAMBOO_FLASK_ID)){const li=document.createElement('li');li.textContent='なし';keyList.append(li);}
  renderMenuParty(menuParty,activeFieldParty().map(member=>{
@@ -1207,9 +1200,25 @@ function renderInventoryMenu(){
   tab.onclick=()=>{if(canUseMenu())selectInventoryLocation(loc);};inventoryTabs.append(tab);
  }
  if(isKey){
-  inventorySelection.id=null;inventorySelection.operation=null;
+  inventorySelection.id=null;
   inventoryUse.disabled=inventoryTransfer.disabled=true;
-  inventoryTargets.replaceChildren();inventoryTargets.hidden=true;
+  const picking=inventorySelection.operation==='flask';
+  const cancel=()=>{inventorySelection.operation=null;renderInventoryMenu();};
+  inventoryTargets.replaceChildren();setMenuLayer(inventoryTargets,picking,cancel);
+  if(picking){
+   const label=document.createElement('p');setRubyText(label,BAMBOO_FLASK_NAME+'：誰に使いますか？');inventoryTargets.append(label);
+   for(const member of party){
+    const button=document.createElement('button');button.type='button';button.dataset.bambooFlask=member.id;
+    setRubyText(button,member.name);button.disabled=!bambooFlaskRecovery(handled,party,equipment,member.id);
+    button.onclick=()=>{
+     if(!canUseMenu())return;
+     const r=bambooFlaskRecovery(handled,activeFieldParty(),equipment,member.id);if(!r)return;
+     applyPartyPatches(r.patches);inventorySelection.operation=null;refreshFieldMenu();
+     setRubyText(menuNotice,member.name+'の体力が '+r.amount+' 回復した。');
+    };inventoryTargets.append(button);
+   }
+   const button=document.createElement('button');button.type='button';button.className='menu-cancel';setRubyText(button,'やめる');button.onclick=cancel;inventoryTargets.append(button);
+  }
   return;
  }
  const ids=Object.keys(ITEM_DEFS).filter(id=>countItem(combatVitals,location,id)>0);
@@ -1229,10 +1238,10 @@ function renderInventoryMenu(){
  inventoryUse.disabled=!recoverTo.length;
  inventoryTransfer.disabled=!transferTo.length;
  setRubyText(inventoryTransfer,location==='bag'?'持たせる':'渡す');
- inventoryTargets.replaceChildren();inventoryTargets.hidden=!inventorySelection.operation;
+ inventoryTargets.replaceChildren();setMenuLayer(inventoryTargets,Boolean(inventorySelection.operation),()=>{inventorySelection.operation=null;renderInventoryMenu();});
  if(inventorySelection.operation){
   const operation=inventorySelection.operation,targets=operation==='transfer'?transferTo:recoverTo;
-  if(!targets.length){inventorySelection.operation=null;inventoryTargets.hidden=true;return;}
+  if(!targets.length){inventorySelection.operation=null;setMenuLayer(inventoryTargets,false);return;}
   const label=document.createElement('p');setRubyText(label,operation==='transfer'?'誰に渡しますか？':'誰に使いますか？');inventoryTargets.append(label);
   for(const to of targets){
    const b=document.createElement('button');b.type='button';b.dataset.inventoryDestination=to;setRubyText(b,memberName(to));b.onclick=()=>{
@@ -1252,7 +1261,7 @@ function renderInventoryMenu(){
     setRubyText(menuNotice,member.name+'の'+(hp?'体力が '+hp:'技が '+mp)+' 回復した。');
    };inventoryTargets.append(b);
   }
-  const cancel=document.createElement('button');cancel.type='button';setRubyText(cancel,'やめる');cancel.onclick=()=>{inventorySelection.operation=null;renderInventoryMenu();};inventoryTargets.append(cancel);
+  const cancel=document.createElement('button');cancel.type='button';cancel.className='menu-cancel';setRubyText(cancel,'やめる');cancel.onclick=()=>{inventorySelection.operation=null;renderInventoryMenu();};inventoryTargets.append(cancel);
  }
 }
 inventoryUse.onclick=()=>{if(canUseMenu()&&!inventoryUse.disabled){inventorySelection.operation='use';renderInventoryMenu();}};
@@ -1264,7 +1273,7 @@ function renderEquipmentMenu(){
  },onEquip:({actor,slot,id,name})=>{
   if(!canUseMenu()||!activeFieldParty().some(m=>m.id===actor))return;
   const next=selectEquipment(equipment,slot,id,actor);if(!next)return;
-  equipment=next;equipmentSelection={actor,slot,id};refreshFieldMenu();
+  equipment=next;equipmentSelection={actor,slot,id,overlay:false};refreshFieldMenu();
   setRubyText(menuNotice,name+(id?'を装備した。':'に戻した。'));
  }});
 }

@@ -1,3 +1,4 @@
+import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
 import {setRubyText} from './furigana.mjs?v=enishiWarp1';
 import {PARAMETER_NAMES} from './parameter-labels.mjs?v=parameterLabels2';
 export const STAT_LABELS=Object.freeze(Object.fromEntries(['atk','def','speed','spellPower'].map(key=>[key,PARAMETER_NAMES[key]])));
@@ -144,22 +145,37 @@ const promptByScreen={
 // changes the scene, or mutates inventory. All mutations go through bridge.
 export function bindClassicShop(dialog,options,beforeOpen){
  const doc=dialog.ownerDocument,flow=createShopFlow({...options,close:()=>dialog.close()}),
-  priorLabel=dialog.getAttribute("aria-labelledby"),old=[...dialog.children],root=doc.createElement('div');root.className='classic-shop-root';root.hidden=true;dialog.append(root);
+  priorLabel=dialog.getAttribute("aria-labelledby"),old=[...dialog.children],root=doc.createElement('div');root.className='classic-shop-root';root.dataset.menuLayerRoot='';root.hidden=true;dialog.append(root);
  let opening=false,scrollMemory=new Map(),lastListKey=null,rangeObserver=null;
  function paint(){
   const view=flow.view();if(!view)return;
   const s=flow.state,screen=s.screen;
-  // The selected item and comparison repaint the shared renderer. Retain
-  // each scroll region between updates on the same list, not on navigation.
-  const oldList=root.querySelector('.classic-list');
-  if(oldList&&lastListKey!==null)scrollMemory.set(lastListKey,oldList.scrollTop);
-  rangeObserver?.disconnect();rangeObserver=null;
-  lastListKey=null;
-  root.replaceChildren();root.dataset.screen=screen;
-  const head=add(root,'header','classic-header');
-  add(head,'h2','classic-title',options.title).id='classic-shop-title';
-  add(head,'span','classic-wallet','所持金 '+view.money+' 両');
-  const content=add(root,'div','classic-content');
+  const overlay=s.compact&&['confirm','rest','result'].includes(screen)&&root.dataset.screen==='list';
+  const lastOverlay=root.dataset.overlayScreen,prior=root.querySelector('.classic-shop-overlay');
+  if(prior){setMenuLayer(prior,false);prior.remove();delete root.dataset.overlayScreen;}
+  // Cancellation preserves the exact DOM and list offset; completed trades
+  // redraw the list from current inventory, restoring its remembered offset.
+  if(screen==='list'&&['confirm','rest'].includes(lastOverlay))return;
+  let content,footer,layer;
+  if(overlay){
+   root.dataset.overlayScreen=screen;
+   layer=add(root,'section','classic-shop-overlay');
+   content=add(layer,'div','classic-overlay-content');
+   footer=add(layer,'footer','classic-actions');
+   setMenuLayer(layer,true,()=>{if(flow.dispatch('back'))paint();});
+   setRubyText(root.querySelector('.classic-wallet'),'所持金 '+view.money+' 両');
+  }else{
+   const oldList=root.querySelector('.classic-list');
+   if(oldList&&lastListKey!==null)scrollMemory.set(lastListKey,oldList.scrollTop);
+   rangeObserver?.disconnect();rangeObserver=null;
+   lastListKey=null;
+   root.replaceChildren();root.dataset.screen=screen;
+   const head=add(root,'header','classic-header');
+   add(head,'h2','classic-title',options.title).id='classic-shop-title';
+   add(head,'span','classic-wallet','所持金 '+view.money+' 両');
+   content=add(root,'div','classic-content');
+   footer=add(root,'footer','classic-actions');
+  }
   const buttons=(parent,label,action,value,cls='',pressed=false,disabled=false)=>{
    const b=add(parent,'button','classic-button '+cls,label);b.type='button';b.disabled=disabled;b.dataset.shopAction=action;if(typeof value==='string'||typeof value==='number')b.dataset.shopValue=String(value);else if(value?.id){b.dataset.shopValue=value.id;b.dataset.shopLocation=value.location;}
    if(pressed)b.setAttribute('aria-pressed','true');
@@ -173,7 +189,6 @@ export function bindClassicShop(dialog,options,beforeOpen){
    return b;
   };
   const panel=(parent,title)=>{const node=add(parent,'section','classic-pane');if(title)add(node,'h3','classic-pane-title',title);return node;};
-  const footer=add(root,'footer','classic-actions');
   const p=promptByScreen[screen];
   const current=s.mode==='buy'?view.goods.find(g=>g.id===s.id):view.sales.find(g=>g.id===s.id&&g.location===s.location);
   const price=current?.price??0;
@@ -328,10 +343,10 @@ export function bindClassicShop(dialog,options,beforeOpen){
    note(s.result);buttons(footer,'やめる','close');buttons(footer,'続ける','continue',undefined,'classic-primary');
   }
  }
- dialog.addEventListener('close',()=>{if(!opening)return;opening=false;rangeObserver?.disconnect();rangeObserver=null;root.hidden=true;delete dialog.dataset.classicShop;if(priorLabel!==null)dialog.setAttribute('aria-labelledby',priorLabel);else dialog.removeAttribute('aria-labelledby');for(const el of old)el.hidden=el.dataset.classicWasHidden==='true';});
+ dialog.addEventListener('close',()=>{if(!opening)return;opening=false;const layer=root.querySelector('.classic-shop-overlay');if(layer){setMenuLayer(layer,false);layer.remove();}delete root.dataset.overlayScreen;rangeObserver?.disconnect();rangeObserver=null;root.hidden=true;delete dialog.dataset.classicShop;if(priorLabel!==null)dialog.setAttribute('aria-labelledby',priorLabel);else dialog.removeAttribute('aria-labelledby');for(const el of old)el.hidden=el.dataset.classicWasHidden==='true';});
  dialog.addEventListener('cancel',e=>{if(!opening)return;e.preventDefault();if(flow.dispatch('back'))paint();});
  return ()=>{
-  if(dialog.open)return;beforeOpen();flow.dispatch('reset');flow.dispatch('open');scrollMemory=new Map();lastListKey=null;for(const el of old){el.dataset.classicWasHidden=String(el.hidden);el.hidden=true;}
+  if(dialog.open)return;beforeOpen();delete root.dataset.overlayScreen;flow.dispatch('reset');flow.dispatch('open');scrollMemory=new Map();lastListKey=null;for(const el of old){el.dataset.classicWasHidden=String(el.hidden);el.hidden=true;}
   root.hidden=false;dialog.dataset.classicShop='';dialog.setAttribute('aria-labelledby','classic-shop-title');opening=true;dialog.showModal();paint();
  };
 }

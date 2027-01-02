@@ -37,6 +37,31 @@ export function renderMenuParty(container,members){
  });
  container.hidden=!cards.length; container.dataset.count=String(cards.length); container.replaceChildren(...cards);
 }
+// One layer contract shared by inventory, arts and equipment. Keep the
+// underlying DOM and scroll position; only the upper layer receives input.
+const layers=new WeakMap();
+export function setMenuLayer(layer,visible,onBack){
+ const previous=layers.get(layer);
+ if(previous)for(const node of previous.blocked)node.inert=false;
+ layer.classList.add('menu-overlay');
+ layer.hidden=!visible;
+ if(!visible){layers.delete(layer);return;}
+ const blocked=[];
+ for(let node=layer;node&&!node.matches('[data-field-page],[data-menu-layer-root]');node=node.parentElement){
+  for(const sibling of node.parentElement.children){
+   if(sibling===node||sibling.inert)continue;
+   sibling.inert=true;blocked.push(sibling);
+  }
+ }
+ layer.setAttribute('role','group');
+ layers.set(layer,{blocked,onBack});
+}
+export function topMenuLayer(pane){return pane?.querySelector('.menu-overlay:not([hidden])')??null;}
+export function dismissMenuLayer(pane){
+ const layer=topMenuLayer(pane),entry=layer&&layers.get(layer);
+ if(!entry)return false;
+ entry.onBack();return true;
+}
 export function bindExplorationMenu(panel){
  const grid=panel.querySelector('[data-field-grid]');
  const entries=Array.from(grid.querySelectorAll('[data-field-command]'));
@@ -45,18 +70,18 @@ export function bindExplorationMenu(panel){
  const note=panel.querySelector('[data-menu-note]');
  let page='',selected=0,detail=0;
  const activePane=()=>panes.find(node=>node.dataset.fieldPage===page);
- const choices=()=>page?Array.from(activePane().querySelectorAll('button:not([disabled]):not([hidden])')).filter(button=>!button.closest('[hidden]')):entries;
+ const choices=()=>page?Array.from((topMenuLayer(activePane())??activePane()).querySelectorAll('button:not([disabled]):not([hidden])')).filter(button=>!button.closest('[hidden],[inert]')):entries;
  function paint(focus=false){
   panel.dataset.menuPage=page||'root';
-  // Portrait detail pages replace the category grid; landscape keeps it visible.
+  // Detail pages occupy the same panel on either orientation.
   grid.hidden=false;grid.setAttribute('aria-label','メニュー項目');
   entries.forEach((entry,i)=>entry.setAttribute('aria-pressed',String(Boolean(page)&&i===selected)));
   for(const pane of panes)pane.hidden=pane.dataset.fieldPage!==page;
   closeButton.textContent=page?'戻る':'閉じる';
   if(focus){
-   const current=choices()[page?detail:selected];
+   const buttons=choices(),current=buttons[Math.min(page?detail:selected,buttons.length-1)];
    const anchor=panel.classList.contains('menu-keyboard')&&!current?.disabled&&current
-    ||(page?activePane().querySelector('h3'):grid);
+    ||(page?(topMenuLayer(activePane())?.querySelector('button:not([disabled])')??activePane().querySelector('h3')):grid);
    anchor?.focus({preventScroll:true});
    if(page&&anchor===current)current.scrollIntoView({block:'nearest'});
   }
@@ -75,6 +100,7 @@ export function bindExplorationMenu(panel){
  }
  function back(){
   if(!page){panel.close();return;}
+  if(dismissMenuLayer(activePane())){detail=0;paint(true);return;}
   page='';detail=0;note.textContent='';paint(true);
  }
  function accept(){const buttons=choices();buttons[Math.min(page?detail:selected,buttons.length-1)]?.click();}

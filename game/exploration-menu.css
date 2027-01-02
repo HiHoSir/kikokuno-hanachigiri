@@ -272,7 +272,42 @@
 #hero-status-panel.exploration-menu [data-bond-instruments] .inventory-row{width:100%;text-align:left;margin:0}
 #hero-status-panel.exploration-menu [data-bond-instruments] .bamboo-flask-targets button{white-space:normal}
 
-/* The transfer selects a place, not a party member. Give the destination list
-   the available panel height instead of burying it beneath combat arts. */
-#hero-status-panel.exploration-menu [data-field-page=magic][data-enishi-picking=true] :is([data-magic-list],[data-magic-actors],.magic-actions){display:none}
-#hero-status-panel.exploration-menu [data-field-page=magic][data-enishi-picking=true] [data-magic-targets]{margin:0;align-content:start}
+/* New nested choices never extend the parent document. Keep the underlying
+   pane in place so returning preserves its selection and list offset. */
+#hero-status-panel.exploration-menu .menu-body{position:relative;--layer-rim:var(--rim)}
+#hero-status-panel.exploration-menu .menu-overlay button{min-height:44px;flex:none}
+#hero-status-panel.exploration-menu .menu-overlay [data-overlay-cancel]{width:100%;background:#493747}
+#hero-status-panel.exploration-menu .menu-overlay .equip-confirm{margin:0;width:100%;background:#74503a}
+#hero-status-panel.exploration-menu .menu-overlay.equip-candidates{display:flex;flex-direction:column;gap:6px}
+#hero-status-panel.exploration-menu .menu-overlay.equip-candidates .equip-choice-list{
+ overflow:auto;flex:1 1 auto;min-height:44px;max-height:35dvh;align-content:start;
+}
+#hero-status-panel.exploration-menu .menu-overlay.equip-candidates .equip-comparison{flex:none}
+#hero-status-panel.exploration-menu .equipment-view{display:block;flex:1 1 auto}
+#hero-status-panel.exploration-menu [data-field-page=equipment]:not([hidden]){overflow:auto}
+#hero-status-panel.exploration-menu [data-field-page=magic]:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
+#hero-status-panel.exploration-menu [data-magic-list]{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;overscroll-behavior:contain}
+#hero-status-panel.exploration-menu [data-field-page=magic] :is(h3,.party-select-tabs,.magic-actions){flex:none}
+/* All top-level details use the full body, including short landscape
+   settings/record/suspend. They never split the parent command list. */
+#hero-status-panel.exploration-menu:not([data-menu-page=root])[open]{
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+}
+#hero-status-panel.exploration-menu:not([data-menu-page=root])>:is(.menu-party,.menu-grid){display:none}
+#hero-status-panel.exploration-menu:not([data-menu-page=root])>.menu-frame:first-child{grid-area:1/1/2/2}
+#hero-status-panel.exploration-menu:not([data-menu-page=root])>.menu-body{grid-area:2/1/3/2}
+#hero-status-panel.exploration-menu:not([data-menu-page=root])>.menu-footer{grid-area:3/1/4/2}
+
+#hero-status-panel.exploration-menu .equip-layer-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}
+#hero-status-panel.exploration-menu .equip-layer-actions button{margin:0;width:100%}
+@media(orientation:landscape){
+ #hero-status-panel.exploration-menu .menu-overlay.equip-candidates{width:min(100%,680px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(44px,1fr) auto;align-items:start}
+ #hero-status-panel.exploration-menu .equip-candidates .classic-pane-title{grid-column:1/-1;grid-row:1}
+ #hero-status-panel.exploration-menu .equip-candidates .equip-choice-list{grid-column:1;grid-row:2;max-height:100%;grid-template-columns:1fr}
+ #hero-status-panel.exploration-menu .equip-candidates .equip-comparison{grid-column:2;grid-row:2;align-self:start}
+ #hero-status-panel.exploration-menu .equip-candidates>.classic-desc{grid-column:1/-1;grid-row:3}
+ #hero-status-panel.exploration-menu .equip-candidates .equip-layer-actions{grid-column:1/-1;grid-row:3}
+ #hero-status-panel.exploration-menu .equip-candidates:has(>.classic-desc) .equip-layer-actions{grid-row:4}
+}
+
+#hero-status-panel.exploration-menu .inventory-targets>.menu-cancel{grid-column:1/-1}

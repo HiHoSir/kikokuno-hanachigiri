@@ -145,6 +145,7 @@ for(const [name,engine] of [['chromium',chromium],['webkit',webkit]]){
   await page.setViewportSize({width:852,height:393});
   await panel.locator('[data-menu-close]').tap();
   await panel.locator('[data-menu-close]').tap();
+  await panel.locator('[data-menu-close]').tap();
   await panel.waitFor({state:'hidden'});
   await dock(page.locator('#pad'),page.locator('#hero-status-button'),page.locator('#action'),false);
   await page.setViewportSize({width:393,height:852});

@@ -62,7 +62,7 @@ export async function checkWindTeaRoom(page,name,game){
  await action('continue').tap();await action('sell').tap();await action('sell-location','bag').tap();
  await action('pick','dumpling').tap();await action('purchase').tap();await action('yes').tap();
  assert.match(await store.locator('.classic-prompt').innerText(),/団子.*売/);
- await action('close').tap();
+ await store.locator('.classic-shop-overlay [data-shop-action=close]').tap();
  await roomFrame().locator('#room-service').waitFor({state:'hidden'});
 
  // Save via the common room menu, then resume the exact indoor position.
