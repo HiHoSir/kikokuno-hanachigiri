@@ -8,7 +8,7 @@ import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
 import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFences1';
-import {roomTemplateFor} from './room-entrances.mjs?v=enishiWarp1';
+import {roomTemplateFor} from './room-entrances.mjs?v=lakeApproach1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
 import {placeShopSigns} from './shop-signs.mjs?v=earlyRecovery2';
 import {BRIDGE_VILLAGE,BRIDGE_VILLAGE_PEOPLE,bridgeVillagePathDistance,bridgeVillageBlocks} from './wind-village-layout.mjs?v=villageLife1';

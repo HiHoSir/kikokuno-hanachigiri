@@ -1,6 +1,6 @@
 import {gear} from './runtime/gear-study/shop.mjs';
-import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=gearIdentity1';
-import {heroGrowth} from './hero-growth.mjs?v=gearIdentity1';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=lakeApproach1';
+import {heroGrowth} from './hero-growth.mjs?v=lakeApproach1';
 import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=earlyRecovery2';
 
 // First village stock: retain the approved study's identities/bonuses, price

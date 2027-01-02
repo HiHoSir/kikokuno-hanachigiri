@@ -2,8 +2,8 @@ import {EARTH_WORLD_GATE,CLAY_WORLD_GATE,EARTH_WORLD_CRACK,EARTH_NEXT_GATE} from
 import {SEA,LAKE,geography,overlandWalkable,travelOptions,walkOverland} from './overland.mjs?v=fieldAudit1';
 import {continuousWalkable,walkContinuous,toWindAtlas,windTerrain,innerSeaTerrain,inWindRegion} from './wind-field-model.mjs?v=villageLife1';
 import {NATURE_HINT} from './overland-nature.mjs?v=fieldAudit1';
-import {createFoothillPace} from './random-foothill.mjs?v=fieldAudit1';
-import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead,waterEnemyCandidate} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
+import {createFoothillPace} from './random-foothill.mjs?v=lakeApproach1';
+import {chooseHabitatEnemy,encounterRadius,clearEncounterFootprint,forwardWood,cliffAhead,waterEnemyCandidate} from './encounter-habitats.mjs?v=lakeApproach1';
 
 const safeGates=travelOptions('world').map(route=>({...route.at,r:3.65}));
 const safeSites=[...safeGates,{...EARTH_WORLD_GATE,r:3.1},{...CLAY_WORLD_GATE,r:3.2},{...EARTH_WORLD_CRACK,r:3},{...EARTH_NEXT_GATE,r:3.1},{...NATURE_HINT,r:NATURE_HINT.r+1.25}];
@@ -45,7 +45,11 @@ export function overlandEncounterSite(hero,heading,{height,obstacles,spawnObstac
    if(walked<gap-.02||Math.hypot(next.x-x,next.z-z)>.02)continue;
    const here=geography(x,z,false,restored),region=x>=17?'east':'world';
    const habitat=here.s<3.2?'coast':here.l<3.4?'water':cliffAhead(p,heading,height,(X,Z)=>{const q=geography(X,Z,false,restored);return q.ridge>2.35||q.mineRise>1.6||q.hills>3.8&&Math.min(q.road,q.side,q.east)>2.4;})?'cliff':forwardWood(hero,p,heading,encounterTrees)?'wood':'grass';
-   const enemy=chooseHabitatEnemy(region,habitat,random);
+   // Use the candidate's actual distance to the original road, rather than
+   // the hero's level or position. The adjacent wilderness, cliff, coast and
+   // water habitats retain their populations, including on a return visit.
+   const roster=region==='world'&&here.road<=2.8&&(habitat==='grass'||habitat==='wood')?'lakeApproach':region;
+   const enemy=chooseHabitatEnemy(roster,habitat,random);
    if(!clearEncounterFootprint(p,{height,walkable,obstacles,spawnObstacles,radius:encounterRadius(enemy),safe:encounterSafe}))continue;
    return {id:'overland-random-'+enemy,enemy,zone:'world',x,z,repeatable:true};
   }
