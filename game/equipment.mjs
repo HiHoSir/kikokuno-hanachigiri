@@ -1,6 +1,6 @@
 import {gear} from './runtime/gear-study/shop.mjs';
-import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=enishiWarp1';
-import {heroGrowth} from './hero-growth.mjs?v=enishiWarp1';
+import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=gearIdentity1';
+import {heroGrowth} from './hero-growth.mjs?v=gearIdentity1';
 import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=gearExplore1';
 
 // First village stock: retain the approved study's identities/bonuses, price
@@ -82,11 +82,11 @@ const treasureGear=[
  {id:'mossHandGuard',name:'苔石の手甲',slot:'hands',bonus:10,description:'守備力 +10・大地属性の被害を20%軽減',price:null,elementDefense:Object.freeze({earth:80})},
  {id:'streamCharm',name:'清流のお守り',slot:'charm',bonus:3,description:'守備力 +3・水属性の被害を30%軽減',price:null,elementDefense:Object.freeze({water:70})},
 
- {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3',price:null},
- {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2',price:null},
+ {id:'trailTabi',name:'山歩きの足袋',slot:'feet',bonus:3,description:'素早さ +3・大地属性の被害を15%軽減',price:null,elementDefense:Object.freeze({earth:85})},
+ {id:'cottonBrace',name:'木綿の手甲',slot:'hands',bonus:2,description:'守備力 +2・水属性の被害を15%軽減',price:null,elementDefense:Object.freeze({water:85})},
  {id:'moonShellNetsuke',name:'月白の根付',slot:'charm',bonus:0,description:'素早さ +2・通常レアドロップ率1.1倍',price:null,speedBonus:2,dropMultiplier:1.1},
  {id:'stoneBrace',name:'石護の腕輪',slot:'charm',bonus:5,description:'守備力 +5',price:null},
- {id:'tideCharm',name:'潮守りのお守り',slot:'charm',bonus:3,description:'守備力 +3・水属性の被害を25%軽減',price:null,elementDefense:Object.freeze({water:75})},
+ {id:'tideCharm',name:'潮守りのお守り',slot:'charm',bonus:3,description:'守備力 +3・素早さ +1・水属性の被害を25%軽減',price:null,speedBonus:1,elementDefense:Object.freeze({water:75})},
  {id:'shellCharm',name:'甲羅のお守り',slot:'charm',bonus:3,description:'守備力 +3',price:null},
  {id:'seedCharm',name:'木の実のお守り',slot:'charm',bonus:2,description:'守備力 +2・水属性の被害を20%軽減',price:null,elementDefense:Object.freeze({water:80})},
  {id:'galeClaw',name:'疾風の爪',slot:'charm',bonus:0,description:'素早さ +5',price:null,speedBonus:5},
