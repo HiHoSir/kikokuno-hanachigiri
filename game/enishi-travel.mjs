@@ -1,5 +1,5 @@
 import {ENISHI_VILLAGES,ENISHI_COST,enishiLearned,enishiVisited} from './enishi-progress.mjs?v=enishiWarp1';
-import {innCheckpoint} from './inn-checkpoint.mjs?v=lakeApproach1';
+import {innCheckpoint} from './inn-checkpoint.mjs?v=gearEffects1';
 import {innerRescueDock} from './inner-sea-route.mjs?v=fieldAudit1';
 export function enishiDestinations(progress){
  if(!enishiLearned(progress.handled??[]))return [];

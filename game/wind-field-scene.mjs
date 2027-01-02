@@ -17,8 +17,9 @@ import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2
 import {mountEastPortShrine} from './east-port-shrine-scene.mjs?v=villageLife1';
 import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,eastPortPathDistance} from './east-port-layout.mjs?v=villageLife1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
-import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=lakeApproach1';
+import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=gearEffects1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=villageLife1';
+import {mountSusukiSprites,windSilvergrassPartition} from './susuki-habitat.mjs?v=gearEffects1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=villageLife1';
 import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=villageLife1';
@@ -193,7 +194,11 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
    for(let a=before;a<grass.p.length;a+=3)anchors.push(X,y,Z,h+.10);
   }
  }
- const foliage=windPaintedPlants(painted,herbAtlas,wind,'wind-coastal-grass',150);if(foliage)group.add(foliage);
+ // A subset of established dry grass patches carries full silver plumes.
+ // No extra plant density or local village decoration; preserve surrounding vegetation.
+ const {silver,other}=windSilvergrassPartition(painted,terrainAt,local);
+ if(silver.length)mountSusukiSprites(group,silver,'wind-silvergrass');
+ const foliage=windPaintedPlants(other,herbAtlas,wind,'wind-coastal-grass',150);if(foliage)group.add(foliage);
  if(herbAtlas)for(let i=Math.floor(x0/1.72);i<=Math.ceil(x1/1.72);i++)for(let j=Math.floor(z0/1.72);j<=Math.ceil(z1/1.72);j++){
   const x=(i+.20+.60*hash(i,j+43))*1.72,z=(j+.20+.60*hash(j,i+17))*1.72;if(!owns(x,z)||!plantAllowed(x,z)||!local&&fieldSettlementClearance({x,z},.25))continue;
   const t=terrainAt(x,z);if(t.region!=='forest'||t.kind!=='land'||t.road<1.22||t.forest<.30||hash(i+7,j)>.84)continue;

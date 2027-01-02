@@ -6,7 +6,7 @@ import {lakeCarpentry,appendSettlementBasket} from './architecture.mjs?v=localFe
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=fieldAudit1';
 import {fieldSettlementFenceSegments} from './field-settlement.mjs?v=fieldAudit1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
-import {placeShopSigns} from './shop-signs.mjs?v=earlyRecovery2';
+import {placeShopSigns} from './shop-signs.mjs?v=gearEffects1';
 import {settlementShopFrontage,frontagePlantClearance} from './frontage-geometry.mjs?v=villageLife1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
 import {mountDaylightSky} from './daylight-sky.mjs?v=waterSky1';
@@ -24,7 +24,7 @@ import {celActor} from './character-cel.mjs?v=contactGrade1';
 import {fitWardrobe} from './runtime/lake-interior-3d/wardrobes.mjs?v=villageLife1';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 import {loadHermitModel,updateHermitIdle} from './hermit-model.mjs?v=hermitV10cIdle1';
-import {WOODWORK_CAST,woodworkResidentPresent,WOODWORK_VILLAGE as V,WOODWORK_GATES as G,woodworkVillageHeight as height,woodworkVillagePathDistance as path,woodworkVillageWalkable as walkable} from './woodwork-village-layout.mjs?v=lakeApproach1';
+import {WOODWORK_CAST,woodworkResidentPresent,WOODWORK_VILLAGE as V,WOODWORK_GATES as G,woodworkVillageHeight as height,woodworkVillagePathDistance as path,woodworkVillageWalkable as walkable} from './woodwork-village-layout.mjs?v=gearEffects1';
 const C=n=>new T.Color(n),mat=celMaterial({vertexColors:true,side:T.DoubleSide}),rnd=(x,z)=>{let a=Math.sin(x*89.15+z*27.81)*43758.53;return a-Math.floor(a);};
 const s=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q);};
 function box(g,x,y,z,w,h,d,c){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],v=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2],A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],D=[v[0],y+h,v[2]],E=[e[0],y+h,e[2]];for(const [p,q,r,t,f] of [[A,E,D,B,1.08],[a,b,B,A,.77],[b,v,D,B,.89],[v,e,E,D,1],[e,a,A,E,.84]]){const cc=C(c).multiplyScalar(f);face(g,p,q,r,cc);face(g,p,r,t,cc);}}

@@ -1,8 +1,8 @@
 import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
-import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
+import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=gearEffects1';
 import {ITEM_DEFS,itemsForRegion,grantItem,countItem,BAG_LIMIT} from './inventory.mjs?v=earlyRecovery2';
-import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=earlyRecovery2';
+import {ITEM_NAME,OPENING_ITEMS} from './field-commands.mjs?v=gearEffects1';
 export const MAX_MONEY=99999;
 export const DUMPLING_PRICE=8;
 export const INN_PRICE=12;

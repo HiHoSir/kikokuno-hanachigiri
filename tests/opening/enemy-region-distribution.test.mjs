@@ -27,7 +27,7 @@ test('wind corridor retains more shared species, while the wind island favors na
  assert.deepEqual(weights('wind','wood'),{weasel:40,windWoman:40,kodama:15,tanuki:5});
  assert.deepEqual(weights('wind','cliff'),{gecko:50,kite:30,nurikabe:10,windWoman:10});
 });
-test('fragile water-side and rare encounter rates remain unchanged except approved mine crab species',()=>{
+test('freshwater pools retain regional species and exclude the seaside shell dweller',()=>{
  assert.deepEqual(weights('field','water'),{crab:45,frog:15,kawahime:40});
  assert.deepEqual(weights('world','water'),{crab:55,kawahime:45});
  assert.deepEqual(weights('lakeApproach','water'),weights('world','water'));
@@ -35,7 +35,19 @@ test('fragile water-side and rare encounter rates remain unchanged except approv
  assert.deepEqual(weights('lakeApproach','cliff'),weights('world','cliff'));
  assert.deepEqual(weights('east','water'),{kawahime:70,crab:30});
  assert.deepEqual(weights('clay','water'),{redCrab:45,kawahime:55});
- for(const region of ['wind','corridor']) assert.deepEqual(weights(region,'water'),{kite:40,hermit:30,kawahime:30});
+ for(const region of ['wind','corridor']) assert.deepEqual(weights(region,'water'),{kite:57,kawahime:43});
+ assert.deepEqual(weights('forest','water'),{forestSnake:40,sawaHime:48,kawahime:12});
+ // Neither the primary enemy nor a second member may introduce a maritime
+ // hermit crab at an inland river. Actual coastal pools still retain it.
+ for(const region of ['wind','corridor','forest']){
+  const freshwater=Object.keys(weights(region,'water'));
+  assert.ok(!freshwater.includes('hermit'));
+  assert.ok(Object.hasOwn(weights(region,'coast'),'hermit'));
+  for(const lead of freshwater)for(let i=0;i<20;i++){
+   let calls=0;const pair=windFormation(lead,'water',true,()=>calls++===0?0:i/20,region);
+   assert.ok(!pair.includes('hermit'),region+' '+pair.join(','));
+  }
+ }
 });
 test('both wind-area habitat paths select actual reachable distinct regional populations',()=>{
  const seen={corridor:new Set(),wind:new Set()},stage=buildWindField(new T.Scene(),true,null);

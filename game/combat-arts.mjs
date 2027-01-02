@@ -1,6 +1,6 @@
 import {SEA_ENEMY_DEFS} from './sea-enemies.mjs?v=seaBattle1';
 import {FOREST_ENEMY_DEFS} from './forest-enemies.mjs';
-import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=enemyRegions1';
+import {WIND_ENEMY_DEFS} from './wind-enemies.mjs?v=gearEffects1';
 // Shared technique economy and spell power, for allies and yokai.
 export const HERO_ARTS=Object.freeze({
  heroCast:Object.freeze({name:'つむぎ',kind:'heal',cost:5,rank:1}),
