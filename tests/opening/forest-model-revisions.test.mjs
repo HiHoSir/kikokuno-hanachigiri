@@ -15,6 +15,11 @@ test('forest art revisions select new files without changing identity, original 
  for(const [id,hash] of Object.entries(original)){
   assert.equal(hasEnemyModel(id),true);
   assert.equal(enemyModelSource(id),id);
+  if(id==='forestOwl'){
+   assert.equal(enemyModelFile(id),id,'owl design revision remains on hold');
+   assert.equal(createHash('sha256').update(parse(id).b).digest('hex'),hash);
+   continue;
+  }
   assert.equal(enemyModelFile(id),id+'-v2');
   const {b:old,j:prior}=parse(id),{b,j}=parse(enemyModelFile(id));
   assert.equal(createHash('sha256').update(old).digest('hex'),hash);
