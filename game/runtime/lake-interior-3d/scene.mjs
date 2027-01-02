@@ -1,5 +1,5 @@
-import {roomServiceIdentity} from '../../npc-narrative.mjs?v=earlyRecovery2';
-import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=earlyRecovery2';
+import {roomServiceIdentity} from '../../npc-narrative.mjs?v=lakeApproach1';
+import {roomStaffProfile,tintStaffAtlas,roomStaffEntries,roomMerchandiseProps} from './staff-identity.mjs?v=lakeApproach1';
 import {merchantPose} from '../gear-study/staff.mjs';
 import * as T from '../../assets/three.mjs';
 import {toWorld} from './plans.mjs?v=fieldAudit1';

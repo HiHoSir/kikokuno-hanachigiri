@@ -3,12 +3,16 @@ import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_CORRIDOR_HABITAT_POOLS,WIND_BELL
 import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyRegions1';
 // Ordinary and rare foes use the real spawn position in front of accepted movement.
 // Rare sites describe natural encounter regions, not a precise hero position or compass heading.
+const worldPools={grass:[['susuki',50],['tanuki',35],['mouse',15]],wood:[['kodama',45],['tanuki',40],['susuki',15]],water:[['crab',55],['kawahime',45]],coast:[['crab',65],['tanuki',35]],cliff:[['nurikabe',70],['tanuki',30]]};
 const pools={
  forest:FOREST_HABITAT_POOLS,
  wind:WIND_HABITAT_POOLS,
  corridor:WIND_CORRIDOR_HABITAT_POOLS,
  field:{grass:[['mouse',65],['frog',15],['kodama',20]],wood:[['kodama',65],['mouse',35]],water:[['crab',45],['frog',15],['kawahime',40]],coast:[['crab',75],['mouse',25]],cliff:[['mouse',70],['kodama',30]]},
- world:{grass:[['susuki',50],['tanuki',35],['mouse',15]],wood:[['kodama',45],['tanuki',40],['susuki',15]],water:[['crab',55],['kawahime',45]],coast:[['crab',65],['tanuki',35]],cliff:[['nurikabe',70],['tanuki',30]]},
+ // The worn approach to the lakeside village is a gentler terrestrial
+ // habitat than the surrounding wild grassland. No rank scaling or travel gate.
+ lakeApproach:{...worldPools,grass:[['frog',55],['mouse',45]],wood:[['mouse',75],['kodama',25]]},
+ world:worldPools,
  east:{grass:[['tanuki',40],['moguri',50],['susuki',10]],wood:[['tanuki',45],['kodama',20],['moguri',35]],water:[['kawahime',70],['crab',30]],coast:[['crab',55],['tanuki',25],['moguri',20]],cliff:[['nurikabe',60],['moguri',40]]},
  clay:{clay:[['moguri',75],['nurikabe',25]],water:[['redCrab',45],['kawahime',55]],cliff:[['nurikabe',65],['moguri',35]]}
 };

@@ -1,6 +1,6 @@
 // The three observations can be discovered in either direction; no duplicate flags.
 import {FOREST_LOCAL_POINTS as P,FOREST_CACHES,FOREST_LOCAL_GATES,forestLocalTerrain,forestLocalStream,forestLocalWalkable,walkForestLocal} from './forest-dungeon-layout.mjs?v=fieldAudit1';
-import {clearEncounterFootprint,encounterRadius,chooseHabitatEnemy,waterEnemyCandidate} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
+import {clearEncounterFootprint,encounterRadius,chooseHabitatEnemy,waterEnemyCandidate} from './encounter-habitats.mjs?v=lakeApproach1';
 export const FOREST_CONTRACT_FLAG='forest-contract';
 export const FOREST_DISCOVERY_IDS=Object.freeze(['forest-dense-seen','forest-gap-seen','forest-history-seen']);
 export const FOREST_TESTIMONY_FLAG='forest-testimony';

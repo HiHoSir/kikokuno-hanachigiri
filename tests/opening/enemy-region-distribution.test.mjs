@@ -30,6 +30,9 @@ test('wind corridor retains more shared species, while the wind island favors na
 test('fragile water-side and rare encounter rates remain unchanged except approved mine crab species',()=>{
  assert.deepEqual(weights('field','water'),{crab:45,frog:15,kawahime:40});
  assert.deepEqual(weights('world','water'),{crab:55,kawahime:45});
+ assert.deepEqual(weights('lakeApproach','water'),weights('world','water'));
+ assert.deepEqual(weights('lakeApproach','coast'),weights('world','coast'));
+ assert.deepEqual(weights('lakeApproach','cliff'),weights('world','cliff'));
  assert.deepEqual(weights('east','water'),{kawahime:70,crab:30});
  assert.deepEqual(weights('clay','water'),{redCrab:45,kawahime:55});
  for(const region of ['wind','corridor']) assert.deepEqual(weights(region,'water'),{kite:40,hermit:30,kawahime:30});
@@ -66,7 +69,7 @@ test('paired formations still use compatible species and do not alter the leader
 
 test('coastal pools exclude freshwater yokai for every region and paired formation',()=>{
  const forbidden=new Set(['frog','kawahime','sawaHime','mirrorSpirit','redCrab']);
- for(const region of ['field','world','east','corridor','wind','forest']){
+ for(const region of ['field','world','lakeApproach','east','corridor','wind','forest']){
   const coast=Object.keys(weights(region,'coast'));
   assert.ok(coast.some(id=>['crab','hermit','kite'].includes(id)),region);
   for(const id of coast){

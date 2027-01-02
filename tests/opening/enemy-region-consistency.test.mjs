@@ -14,7 +14,7 @@ import {hasEnemyModel} from '../../game/enemy-models.mjs';
 
 // Do not pin balance numbers: future *global* per-species tuning is legitimate.
 // The same enemy definition must be applied across maps and hero ranks.
-const regions={forest:['grass','wood','water','cliff'],field:['grass','wood','water','cliff'],world:['grass','wood','water','cliff'],east:['grass','wood','water','cliff'],clay:['clay','water','cliff'],corridor:['grass','wood','water','cliff'],wind:['grass','wood','water','cliff']};
+const regions={forest:['grass','wood','water','cliff'],field:['grass','wood','water','cliff'],world:['grass','wood','water','cliff'],lakeApproach:['grass','wood','water','cliff'],east:['grass','wood','water','cliff'],clay:['clay','water','cliff'],corridor:['grass','wood','water','cliff'],wind:['grass','wood','water','cliff']};
 const distribution=()=>Object.entries(regions).flatMap(([region,habitats])=>habitats.map(habitat=>({
  region,habitat,ids:[...new Set(Array.from({length:1000},(_,i)=>chooseHabitatEnemy(region,habitat,()=> (i+.5)/1000)))]
 })));

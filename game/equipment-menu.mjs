@@ -1,5 +1,5 @@
 import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=earlyRecovery2';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=lakeApproach1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=earlyRecovery2';
 import {renderStatComparison} from './shop-menu.mjs?v=earlyRecovery2';
 import {setRubyText} from './furigana.mjs?v=earlyRecovery2';

@@ -1,6 +1,6 @@
 import {PARAMETER_NAMES,parameterText} from './parameter-labels.mjs?v=parameterLabels2';
-import {ENEMIES} from './opening-encounters.mjs?v=gearIdentity1';
-import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=earlyRecovery2';
+import {ENEMIES} from './opening-encounters.mjs?v=lakeApproach1';
+import {DEBUG_ZONES,DEBUG_RANKS,DEBUG_AREAS,DEBUG_ROLLS,DEBUG_ARTS,debugArtOptions,debugBattleStats,debugGameURL,readDebugConfig,isRareDebug} from './debug-battle.mjs?v=lakeApproach1';
 import {setRubyText} from './furigana.mjs?v=earlyRecovery2';
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.search);
 p.set('debug','1');if(!Object.hasOwn(ENEMIES,p.get('enemy')))p.set('enemy','frog');

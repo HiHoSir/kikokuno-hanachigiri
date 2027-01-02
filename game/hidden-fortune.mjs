@@ -1,6 +1,6 @@
 // Derived only from existing saved milestones and actor rank. No visible
 // stat, notification, repeatable farming, or new save data.
-import {bondInstruments} from './bond-instruments.mjs?v=firstAwakening1';
+import {bondInstruments} from './bond-instruments.mjs?v=lakeApproach1';
 const clamp01=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:0));
 export function hiddenFortune(progress={}){
  const luck=clamp01(((progress.level??1)-1)/39);
