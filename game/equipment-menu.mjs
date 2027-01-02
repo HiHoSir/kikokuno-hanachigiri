@@ -1,7 +1,7 @@
 import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
 import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=lakeApproach1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=earlyRecovery2';
-import {renderStatComparison} from './shop-menu.mjs?v=earlyRecovery2';
+import {renderStatComparison,publicGearEffect} from './shop-menu.mjs?v=gearEffects1';
 import {setRubyText} from './furigana.mjs?v=earlyRecovery2';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
@@ -11,7 +11,7 @@ export function equipmentPageView(equipment,party,selection={}){
  const selected=candidates.find(c=>c.id===selection.id)??candidates.find(c=>c.id===worn[slot.id]);
  // Describe individual powers only. A hidden set bonus is a discovery
  // during battle, never a requirement or progress hint in this menu.
- const selectedEffect=selected&&(selected.elementDefense||selected.rareEffect||selected.speedBonus||selected.criticalChance||selected.heartMultiplier||selected.dropMultiplier||selected.runMultiplier)?selected.description:null;
+ const selectedEffect=publicGearEffect(selected);
  return {actor,slot,worn,candidates,selected,selectedEffect,comparison:selected?previewGear(actor.base,equipment,selected.id,actor.id,slot.id):null,
   parts:EQUIPMENT_SLOTS.map(s=>({id:s.id,label:s.label,name:GEAR_GOODS.find(g=>g.id===worn[s.id])?.name??equipmentBaseName(actor.id,s.id)}))};
 }
@@ -41,11 +41,16 @@ export function renderEquipmentPage(container,{equipment,party,selection,onSelec
  for(const c of v.candidates){
   const worn=v.worn[v.slot.id]===c.id;
   const b=btn(choices,c.name,()=>onSelect({actor:v.actor.id,slot:v.slot.id,id:c.id,overlay:true}),c.id===v.selected?.id,false,'classic-row');
-  b.dataset.equipChoice=c.id??'none';b.replaceChildren();node(b,'strong','',c.name);if(c.element)node(b,'small','classic-desc',c.description);if(worn)node(b,'small','classic-price','装備中');
+  b.dataset.equipChoice=c.id??'none';b.replaceChildren();
+  const label=node(b,'span','classic-row-left');node(label,'strong','',c.name);
+  // List the authored basic bonus and public powers before choosing a row.
+  if(c.description)node(label,'small','classic-desc',c.description);
+  if(worn)node(b,'small','classic-price','装備中');
   else if(c.id!==null)node(b,'small','classic-price',equipmentAvailable(equipment,c.id)+' 個');
  }
- if(v.selectedEffect)node(right,'small','classic-desc','効果：'+v.selectedEffect);
- renderStatComparison(node(right,'div','equip-comparison'),v.comparison);
+ const comparison=node(right,'div','equip-comparison');
+ renderStatComparison(comparison,v.comparison);
+ if(v.selectedEffect)node(comparison,'small','classic-desc','効果：'+v.selectedEffect);
  const actions=node(right,'div','equip-layer-actions');
  const apply=btn(actions,v.selected?.id===null&&v.actor.id==='shirotae'&&v.slot.id==='weapon'?'元に戻す':v.selected?.id===null?'外す':'装備する',()=>onEquip({actor:v.actor.id,slot:v.slot.id,id:v.selected.id,name:v.selected.name}),false,!v.selected||v.selected.id===v.worn[v.slot.id],'equip-confirm classic-primary');
  apply.dataset.equipConfirm='';

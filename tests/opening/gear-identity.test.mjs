@@ -42,3 +42,14 @@ test('tide charm trades some water protection for speed versus stream charm',()=
  assert.equal(incomingElementalDamage(100,'water',tide.elementDefense),75);
  assert.equal(incomingElementalDamage(100,'water',stream.elementDefense),70);
 });
+
+test('public equipment descriptions use only authored item powers, not calculated hidden bonuses',async()=>{
+ const {publicGearEffect}=await import('../../game/shop-menu.mjs');
+ assert.equal(publicGearEffect(gear('leatherHands')),null);
+ assert.equal(publicGearEffect(gear('cottonBrace')),gear('cottonBrace').description);
+ assert.equal(publicGearEffect(gear('earthBlade')),gear('earthBlade').description);
+ assert.equal(publicGearEffect({description:'守備力 +2',setId:'secret',extraAttackChance:.2,hiddenFortune:3}),null);
+ for(const id of Object.values(E.TSUKUMO_PARTS)){
+  assert.doesNotMatch(publicGearEffect(gear(id))??'',/セット|追い撃ち|追い打ち|4部位|20%/);
+ }
+});
