@@ -1,8 +1,8 @@
 import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=earlyRecovery1';
-import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=earlyRecovery1';
-import {renderStatComparison} from './shop-menu.mjs?v=earlyRecovery1';
-import {setRubyText} from './furigana.mjs?v=earlyRecovery1';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=earlyRecovery2';
+import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=earlyRecovery2';
+import {renderStatComparison} from './shop-menu.mjs?v=earlyRecovery2';
+import {setRubyText} from './furigana.mjs?v=earlyRecovery2';
 export function equipmentPageView(equipment,party,selection={}){
  const actor=party.find(p=>p.id===selection.actor)??party[0];if(!actor)return null;
  const slot=EQUIPMENT_SLOTS.find(s=>s.id===selection.slot)??EQUIPMENT_SLOTS[0];

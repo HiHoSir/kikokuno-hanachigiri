@@ -1,5 +1,5 @@
 import {HERO_ARTS} from './combat-arts.mjs?v=seaBattle1';
-import {WHITE_ARTS,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=earlyRecovery1';
+import {WHITE_ARTS,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=earlyRecovery2';
 // Short action calls are presented before contact. Result text takes over at impact.
 export function battleCall(state,elapsed=Infinity){
  if(state.acted)return null;
