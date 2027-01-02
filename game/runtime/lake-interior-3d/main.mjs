@@ -6,7 +6,7 @@ import {roomLootTarget,LOOT} from '../../exploration-loot.mjs?v=gearEffects1';
 import * as T from '../../assets/three.mjs';
 import {loadHizuki3D} from '../../hizuki-3d.mjs?v=firstAwakening1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=fieldAudit1';
-import {buildLakeside} from '../../lakeside-scene.mjs?v=gearEffects1';
+import {buildLakeside} from '../../lakeside-scene.mjs?v=satoyama1';
 import {readStick,movementIntent,NEUTRAL_STICK} from '../../stick-input.mjs?v=valley37';
 import {makePlans,toWorld,toPlan,relativeArea,roomExitKey} from './plans.mjs?v=fieldAudit1';
 import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=gearEffects1';

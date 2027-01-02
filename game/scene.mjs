@@ -15,6 +15,7 @@ import {VALLEY_MIRROR_RETURN} from './mirror-journey.mjs?v=fieldAudit1';
 import {spawn} from './world.mjs?v=walkAssist1';
 import {createSawaneWater,paintRegionalDepth,mountSubmergedStones} from './sawane-water-surface.mjs?v=fieldAudit1';
 import {addSawanePaddyLife} from './sawane-paddy-life.mjs?v=walkAssist1';
+import {mountSawaneTerraces} from './sawane-terrace-irrigation.mjs?v=satoyama1';
 import {gardenTreePosition,sawaneFarmScene} from './sawane-crops.mjs?v=walkAssist1';
 import {createValleyFinish,createFringeFinish,paintPatch,groundFinishMaterial} from './sawane-ground-finish.mjs?v=fieldAudit1';
 import {coherentMeadow,valleyStyleBudget} from './sawane-valley-style.mjs?v=walkAssist1';
@@ -355,7 +356,7 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
    const t=terrain(x,z);if(t.type!=='berm'||z>13.8||rnd()>.46)continue;
    const low=terrain(x,z+.33); if(low.type==='berm'||low.type==='paddy')continue;
    const a=.13+rnd()*.18, y=t.y-.07,pos=[x+(rnd()-.5)*.1,y,z+.09],c=C(rnd()<.45?0x778063:0x909178).multiplyScalar(.83+rnd()*.26);
-   appendWeatheredStone(banks,{x:pos[0],y:pos[1]-a*.76*.8506508,z:pos[2],rx:a*.8506508,height:a*.76*1.7013016,rz:a*.81*.8506508,color:c,micro:true});
+   if(!ink)appendWeatheredStone(banks,{x:pos[0],y:pos[1]-a*.76*.8506508,z:pos[2],rx:a*.8506508,height:a*.76*1.7013016,rz:a*.81*.8506508,color:c,micro:true});
  }
  // Contoured retaining stones under each downhill lip. Soil, rock and moss
  // form separate uneven courses instead of using the triangular land silhouette as a wall.
@@ -374,11 +375,12 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
     // Consume the original number of seeded draws, preserving later placements.
     if(row===layers-1)for(let v=0;v<rr.count;v+=3)if(rnd()<.23)moss++;
     const tint=co.clone().lerp(C(0x79854a),moss/(rr.count/3)*.36);
-    appendWeatheredStone(banks,{x:xx,y:yy-h*.8506508,z:zz,rx:w*.8506508,height:h*1.7013016,rz:r*.8506508,color:tint,micro:true});
+    if(!ink)appendWeatheredStone(banks,{x:xx,y:yy-h*.8506508,z:zz,rx:w*.8506508,height:h*1.7013016,rz:r*.8506508,color:tint,micro:true});
    }
   }
  }
- const retaining=new T.Mesh(geometryFor(banks),rockPaintMaterial());retaining.name='sawane-painted-retaining-stones';retaining.userData.inkForm=1;scene.add(retaining);
+ if(!ink){const retaining=new T.Mesh(geometryFor(banks),rockPaintMaterial());retaining.name='sawane-painted-retaining-stones';retaining.userData.inkForm=1;scene.add(retaining);}
+ const updateTerraceWater=ink?mountSawaneTerraces(scene,{terrain,height:(x,z)=>meshGroundHeight(x,z,cell),soft}):null;
  const clearance=[building(scene,house,true,ink),building(scene,shrine,false,ink)];
  const cameraVolumes=Object.values(foundations).map(f=>cameraBuildingVolume(f.b.x,f.b.z,f.b.w,f.b.d,f.id==='house'?f.doma:f.top,f.top+(f.id==='house'?2.31:1.28)));
  const buildingFade=createForegroundClearance(scene.userData.foregroundBuildings,{soft});
@@ -685,5 +687,5 @@ export function build(scene,soft=false,ink=false,elderGeometry=null,atmosphere=t
  const visualPolicy=playerObstaclePolicy();
  const cue=walkingFootprintShade(solid,pathDistance,(x,z)=>canWalk(x,z,.16,Boolean(scene.userData.sawaneGarden))&&!obstacles.blocks(x,z,x,z,.16,visualPolicy));
  for(const o of [groundMesh,trail])applyWalkingFootprintShade(o.geometry,cue);
- return {height:(x,z)=>surfaceHeight(x,z,cell),castPositions,architectureBounds:clearance,cameraVolumes,obstacles,elderRoutineStatus:()=>people.map(m=>({role:m.routine?.id,active:m.active,action:m.routine?.action,x:m.root.position.x,z:m.root.position.z,harvest:harvest?.state,goal:m.routine?.goal,blocked:m.blockReason??null,settle:m.settle})),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null,_lakeClock=null,_paused=false,_mizuchi=false,_boat=null,context={}){buildingFade(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),(x,z)=>surfaceHeight(x,z,cell));const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift,context,delta);}};
+ return {height:(x,z)=>surfaceHeight(x,z,cell),castPositions,architectureBounds:clearance,cameraVolumes,obstacles,elderRoutineStatus:()=>people.map(m=>({role:m.routine?.id,active:m.active,action:m.routine?.action,x:m.root.position.x,z:m.root.position.z,harvest:harvest?.state,goal:m.routine?.goal,blocked:m.blockReason??null,settle:m.settle})),update(t,opened,cam,hero,gateStory='unmet',workClock=t,heldTea=null,_lakeClock=null,_paused=false,_mizuchi=false,_boat=null,context={}){buildingFade(scene.userData.foregroundClock??t,cam,scene.userData.foregroundTargets??(hero?[hero]:[]),(x,z)=>surfaceHeight(x,z,cell));const delta=Math.max(0,Math.min(.15,t-(lastUpdate??t)));lastUpdate=t;gateLift=opened?(delta===0&&t===0?1:Math.min(1,gateLift+delta/.68)):0;const lift=gateLift*gateLift*(3-2*gateLift);scene.userData.clock=t;farmWind?.(t);updatePaddyLife?.(t,hero);updateTea?.(t,heldTea);valleyLife?.(t,cam);if(animateBrook){animateBrook(t);brookMaterial.uniforms.clock.value=t;}else ripples(t);for(const p of lowerCanopy){const d=Math.hypot(cam.position.x-p.position.x,cam.position.z-p.position.z);p.visible=d>.46;p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+.064*Math.sin(t*.74+p.position.x);}for(const tree of canopy){const d=Math.hypot(tree.position.x-cam.position.x,tree.position.z-cam.position.z);tree.visible=d>1.85;} water.uniforms.clock.value=t;water.uniforms.gate.value=lift;updateTerraceWater?.(t,lift);leaf.position.y=sy+.13+.32*lift;foam.visible=lift>.25;foamMat.opacity=Math.min(1,lift*1.3);foam.position.x=.07*Math.sin(t*5);updatePeople(t,hero,gateStory,workClock,lift,context,delta);}};
 }

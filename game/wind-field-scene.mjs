@@ -1,3 +1,5 @@
+import {mountShoreWork,mountWindPierRope,EAST_SHORE_WORK} from './shore-work-props.mjs?v=satoyamaShore1';
+import {buildObstacleIndex} from './walk-obstacles.mjs?v=walkAssist1';
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {INNER_ISLET,FUUJIN_HERMITAGE,FOREST_TIDE_COVE,hermitBankDistance} from './inner-detours.mjs?v=coastShoulder1';
 import {mountLocalFence} from './local-settlement-fence-scene.mjs?v=fieldAudit1';
@@ -19,7 +21,8 @@ import {EAST_PORT,EAST_PORT_GATE,EAST_PORT_HARBOR_GATE,eastPortPathDistance} fro
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
 import {mountBridgeVillage,mountEastPort} from './wind-village-scene.mjs?v=gearEffects1';
 import {mountWindAirEffects} from './wind-air-effects.mjs?v=villageLife1';
-import {mountSusukiSprites,windSilvergrassPartition} from './susuki-habitat.mjs?v=gearEffects1';
+import {windOldRoadPlanting,windOldRoadStones,oldRoadTint} from './wind-old-road-landscape.mjs?v=satoyamaWind1';
+import {mountSusukiSprites,windSilvergrassPartition} from './susuki-habitat.mjs?v=satoyama1';
 import {windPaintedPlants} from './wind-painted-plants.mjs?v=natureAir1';
 import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=villageLife1';
 import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=villageLife1';
@@ -88,7 +91,7 @@ function windSurface(t,x,z,dx,dz,base){
  if(t.kind!=='land'||!['corridor','wind','forest','preserved'].includes(t.region))return {...base,rock:0};
  const foliage=Math.min(.97,t.forest*1.18),moisture=Math.max(0,Math.min(1,(4.2-t.shore)/4.2))*.40;
  const finish=naturalBedrock({x,z,y:t.y,dx,dz,road:t.road,shore:t.shore,forest:foliage,soil:base.soil,moisture,protectedLand:0,color:base.color});
- return {color:finish.color,soil:finish.soil,cover:finish.forest,rock:finish.rock};
+ return oldRoadTint(t,x+WEST_REGION_OFFSET.x,z+WEST_REGION_OFFSET.z,{color:finish.color,soil:finish.soil,cover:finish.forest,rock:finish.rock});
 }
 // Share the established lakeside contact wash and actual authored paths.
 // Local paint and the corresponding floor sampler. East uses the projected
@@ -115,6 +118,10 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
  const plantAllowed=localFinish?.plantAllowed??(()=>true);
  const rocks=[],grass=meshData(),anchors=[],painted=[],forestPainted=[],step=soft?2.75:2.38;
  const owns=(x,z)=>x>=x0&&x<x1&&z>=z0&&z<z1;
+ const satoyama=!local&&x0<195&&x1>167&&z0<159&&z1>124;
+ const authoredAll=satoyama&&herbAtlas?windOldRoadPlanting({terrain:terrainAt,floor:floorAt,owns:()=>true,soft}):[];
+ const authored=authoredAll.filter(p=>owns(p.x,p.z));
+ if(satoyama)rocks.push(...windOldRoadStones({terrain:terrainAt,floor:floorAt,owns,soft}));
  for(let i=Math.floor(x0/WIND_ROCK_SPACING);i<=Math.ceil(x1/WIND_ROCK_SPACING);i++)for(let j=Math.floor(z0/WIND_ROCK_SPACING);j<=Math.ceil(z1/WIND_ROCK_SPACING);j++){
   const q=windRockSite(i,j,localSite);if(q&&owns(q.x,q.z))rocks.push(q);
  }
@@ -194,9 +201,11 @@ function decorateChunk(group,{x0,z0,x1,z1,soft,wind,herbAtlas=null,seaY=0,local=
    for(let a=before;a<grass.p.length;a+=3)anchors.push(X,y,Z,h+.10);
   }
  }
- // A subset of established dry grass patches carries full silver plumes.
- // No extra plant density or local village decoration; preserve surrounding vegetation.
- const {silver,other}=windSilvergrassPartition(painted,terrainAt,local);
+ // Retain existing ambient vegetation between the authored meadow clumps.
+ // The remainder still uses the established coastal silvergrass partition.
+ const complement=authoredAll.length?painted.filter(p=>!authoredAll.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<.70)):painted;
+ const {silver,other}=windSilvergrassPartition(complement,terrainAt,local);
+ if(authored.length)mountSusukiSprites(group,authored,'wind-old-road-silvergrass',{wind});
  if(silver.length)mountSusukiSprites(group,silver,'wind-silvergrass');
  const foliage=windPaintedPlants(other,herbAtlas,wind,'wind-coastal-grass',150);if(foliage)group.add(foliage);
  if(herbAtlas)for(let i=Math.floor(x0/1.72);i<=Math.ceil(x1/1.72);i++)for(let j=Math.floor(z0/1.72);j<=Math.ceil(z1/1.72);j++){
@@ -356,6 +365,7 @@ export function buildConnectedWind(scene,soft,atlas,west){
  const guardians=mountRoadsideDosojin(scene,soft,{ox,oz});mountVillageFieldGate(props,soft);
  const offshore=mountOffshoreKaisen(scene,{convert:loc,seaY:SEA});
  const windPier=mountPier(props,soft,INNER_PORTS.wind,SEA,false,true),forestPier=mountPier(props,soft,INNER_PORTS.forest,SEA,false,true);
+ mountWindPierRope(props,INNER_PORTS.wind.pier);
  const sailboat=makeWorldBoat(),battleBoat=makeWorldBoat({furled:true});sailboat.name='inner-sea-player-vessel';battleBoat.name='inner-sea-battle-vessel';props.add(sailboat,battleBoat);sailboat.visible=battleBoat.visible=false;
  let vesselState=null,vesselDock='wind',vesselReady=false,vesselMooring=null;forestPier.visible=false;
  function setInnerVessel(state,dock,bond,mooring,inBattle=false){vesselState=state;vesselDock=dock??'wind';vesselReady=bond;vesselMooring=mooring??null;sailboat.visible=!inBattle&&(vesselDock==='wind'||Boolean(bond));battleBoat.visible=Boolean(state&&bond&&inBattle);forestPier.visible=Boolean(bond);}
@@ -483,7 +493,9 @@ export function buildEastPort(scene,soft=false,atlas=null){
  // samples at the boatwright's forecourt are grounded by the same height.
  const g=meshData();for(const [x,z] of [[229.6,50.1],[229.8,50.2],[230.0,50.2]]){const y=eastPortFloor({x,z});box(g,x,y,z,.28,.35,.28,0x96734c);box(g,x,y+.31,z,.32,.07,.32,0xba9b6e);}
  const rack=mesh(g);rack.name='east-port-sailmaker-props';scene.add(rack);
- const height=(x,z)=>eastPortFloor({x,z}),obstacles={blocks(ox,oz,x,z,r=.16,policy){return !eastPortWalkable(x,z,r,null)||village.blocks(ox,oz,x,z,r,policy);}};
+ const height=(x,z)=>eastPortFloor({x,z});
+ const shipWork=mountShoreWork(scene,EAST_SHORE_WORK,height,soft),workObstacles=buildObstacleIndex(shipWork.bodies);
+ const obstacles={blocks(ox,oz,x,z,r=.16,policy){return !eastPortWalkable(x,z,r,null)||village.blocks(ox,oz,x,z,r,policy)||workObstacles.blocks(ox,oz,x,z,r,policy);}};
  return {height,obstacles,spawnObstacles:obstacles,castPositions:[],residentPositions:village.positions,windRoadReady:village.readyCount,windTime:wind.time,windVillage:true,windAirSnapshot:air.counts,isResolved:()=>true,chunkCount:field.chunkCount,releaseWindChunks:field.releaseChunks,
  update(t,_opened,cam,hero,_gate,_clock,_tea,_lakeClock,paused){field.update(hero);field.occlusion({...hero,y:height(hero.x,hero.z)+.72},cam,scene.userData.foregroundTargets?.[1]);village.update(t,hero,cam,height,paused);gateFade(t,cam,[hero],height);localFence.userData.updateFence(t,cam,scene.userData.foregroundTargets??[hero],height);wind.update(t,hero);air.update(t,hero);shrine.update(t);}};
 }

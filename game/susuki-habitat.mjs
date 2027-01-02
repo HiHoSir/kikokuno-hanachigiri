@@ -15,15 +15,22 @@ function silvergrassTexture(){
  }
  return map;
 }
-export function mountSusukiSprites(scene,plants,name='silvergrass'){
+export function mountSusukiSprites(scene,plants,name='silvergrass',{wind=null}={}){
  const group=new T.Group();group.name=name;
  const surfaces=plants.map(p=>{
-  const reversed=hash(p.x,p.z)>.5;
+  const reversed=wind?false:hash(p.x,p.z)>.5;
   const s=crownSurface(p,{tile:0,standalone:true,w:p.h*406/400,h:p.h,pivot:reversed?.52:.48,reversed,bend:.10,lift:0,columns:3,rows:3});
   s.anchor=[p.x,p.y,p.z,p.h];return s;
  });
  const mesh=surfaces.length?displayComposedTrees(surfaces,silvergrassTexture(),name+'-plumes'):null;
- if(mesh){mesh.material.alphaTest=.30;mesh.userData.canopyCameraFacing.value=1;group.add(mesh);}
+ if(mesh){
+  mesh.material.alphaTest=.30;mesh.userData.canopyCameraFacing.value=1;group.add(mesh);
+  // Reuse the existing mild root-anchored canopy gust, not a new wind pass.
+  if(wind){
+   const anchors=surfaces.flatMap(s=>Array.from({length:s.p.length/3},()=>s.anchor).flat());
+   mesh.geometry.setAttribute('treeAnchor',new T.Float32BufferAttribute(anchors,4));wind.canopy(group);
+  }
+ }
  scene.add(group);return group;
 }
 function overlandGrassPlanting(height,soft,blocked,kind){
