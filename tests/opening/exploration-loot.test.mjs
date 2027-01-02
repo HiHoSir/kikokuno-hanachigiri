@@ -34,7 +34,7 @@ test('battle cannot reach the bag, consumption works after carrying and returns 
 });
 test('field recovery may use bag or held, clamps recovery and never consumes at full health',()=>{
  let v=C.grantItem(C.grantItem(openingVitals(OPENING_HERO),'herb',1),'spiritWater',1);v={...v,hp:1,mp:0};
- const a=fieldRecovery('herb',OPENING_HERO,v,'bag');assert.equal(a.hp,21);assert.equal(C.countItem(a,'bag','herb'),0);
+ const a=fieldRecovery('herb',OPENING_HERO,v,'bag');assert.equal(a.hp,31);assert.equal(C.countItem(a,'bag','herb'),0);
  const b=fieldRecovery('spiritWater',OPENING_HERO,a,'bag');assert.equal(b.mp,15);assert.equal(C.countItem(b,'bag','spiritWater'),0);
  assert.equal(fieldRecovery('items',OPENING_HERO,{...v,hp:42}),null);
 });

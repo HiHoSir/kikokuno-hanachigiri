@@ -2,8 +2,8 @@ import {hasCurableAilment} from './battle-ailments.mjs';
 // Shared bag and individual carried items. The legacy dumpling counter is a
 // mirror for older combat/save callers; inventory is authoritative when present.
 export const ITEM_DEFS=Object.freeze({
- herb:Object.freeze({name:'薬草',hp:20,price:8}),
- dumpling:Object.freeze({name:'回復団子',hp:30,price:16}),
+ herb:Object.freeze({name:'薬草',hp:30,price:8}),
+ dumpling:Object.freeze({name:'回復団子',hp:50,price:16}),
  medicine:Object.freeze({name:'上薬',hpPercent:50,price:36}),
  fineMedicine:Object.freeze({name:'特上薬',hpPercent:75,price:96}),
  divineMedicine:Object.freeze({name:'霊薬',hpPercent:100,price:240}),

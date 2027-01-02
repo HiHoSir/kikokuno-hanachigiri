@@ -1,5 +1,5 @@
 import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
-import {setRubyText} from './furigana.mjs?v=earlyRecovery1';
+import {setRubyText} from './furigana.mjs?v=earlyRecovery2';
 import {PARAMETER_NAMES} from './parameter-labels.mjs?v=parameterLabels2';
 export const STAT_LABELS=Object.freeze(Object.fromEntries(['atk','def','speed','spellPower'].map(key=>[key,PARAMETER_NAMES[key]])));
 export const SHOP_CATEGORIES=Object.freeze([['all','すべて'],['weapon','武器'],['armor','胴'],['hands','手'],['feet','足'],['charm','お守り']]);

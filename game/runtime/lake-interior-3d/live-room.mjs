@@ -1,9 +1,9 @@
 import {isGoodsRoomInstance} from '../../room-service-kind.mjs?v=npcContext1';
 import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
-import {bindClassicShop} from '../../shop-menu.mjs?v=earlyRecovery1';
-import {itemDescription} from '../../inventory.mjs?v=earlyRecovery1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=earlyRecovery1';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=earlyRecovery1';
+import {bindClassicShop} from '../../shop-menu.mjs?v=earlyRecovery2';
+import {itemDescription} from '../../inventory.mjs?v=earlyRecovery2';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=earlyRecovery2';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=earlyRecovery2';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=fieldAudit1';
 
 const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home','woodwork-workshop','woodwork-stock','hermit']);

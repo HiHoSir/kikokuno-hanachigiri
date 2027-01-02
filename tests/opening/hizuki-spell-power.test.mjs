@@ -19,7 +19,7 @@ test('spell power changes healing without changing cost, item healing, or the HP
  const s=use(high,10,15,'heroCast',castAt);
  assert.equal(s.hizuki,27);assert.equal(s.mp,10);
  assert.equal(use(high,40,15,'heroCast',castAt).hizuki,42);
- assert.equal(use(high,10,15,'itemH',405).hizuki,40);
- assert.equal(use(low,10,15,'itemH',405).hizuki,40);
+ assert.equal(use({...high,hp:100},10,15,'itemH',405).hizuki,60);
+ assert.equal(use({...low,hp:100},10,15,'itemH',405).hizuki,60);
  assert.equal(use(high,10,4,'heroCast',castAt).mp,4);
 });

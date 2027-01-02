@@ -28,8 +28,8 @@ test('top healing items are not available in early shops',()=>{
  }
 });
 
-test('early herb and dumpling restore fixed 20 and 30 HP at any rank, consume once and never overfill',()=>{
- for(const [id,amount] of [['herb',20],['dumpling',30]]){
+test('early herb and dumpling restore fixed 30 and 50 HP at any rank, consume once and never overfill',()=>{
+ for(const [id,amount] of [['herb',30],['dumpling',50]]){
   assert.match(itemDescription(id),new RegExp('体力 '+amount+' 回復'));
   assert.doesNotMatch(itemDescription(id),/%/);
   for(const max of [42,54,81,276]){

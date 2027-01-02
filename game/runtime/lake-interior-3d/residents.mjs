@@ -5,7 +5,7 @@ import {celActor} from '../../character-cel.mjs?v=contactGrade1';
 import {loadLakeResidentModel} from '../../lake-residents.mjs?v=walkAssist1';
 import {WARDROBES,fitWardrobe} from './wardrobes.mjs?v=villageLife1';
 import {toWorld} from './plans.mjs?v=fieldAudit1';
-import {roomResidentLine} from '../../npc-narrative.mjs?v=earlyRecovery1';
+import {roomResidentLine} from '../../npc-narrative.mjs?v=earlyRecovery2';
 import {roomTemplateFor} from '../../room-entrances.mjs?v=enishiWarp1';
 
 // Room residents are their own people: never duplicate the outdoor cast or
