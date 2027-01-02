@@ -6,6 +6,7 @@ import {riparianScatter,riparianPebbles,mountRiparian} from './riparian-nature.m
 import * as T from './assets/three.mjs';
 import {meshData,face,geometryFor,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
 import {celMaterial} from './toon.mjs';
+import {woodlandDapple,mountSatoyamaTimber} from './forest-satoyama-style.mjs?v=satoyamaForest1';
 import {forestFloorWeights,forestGroundMaps,forestFloorDetails} from './forest-floor-style.mjs?v=forestFloor1';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=fieldAudit1';
 import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=fieldAudit1';
@@ -80,7 +81,7 @@ function mountGround(scene,L,soft,extraContacts=[]){
   const x=minX+(maxX-minX)*i/Nx,z=minZ+(maxZ-minZ)*j/Nz,t=forestLocalTerrain(L.id,x,z),y=t.ground,noise=rand(i,j),weights=forestFloorWeights({...t,x,z,bank:L===D?forestLocalStream(x,z).d:99}),trail=weights.trail,dry=weights.dry*(1-trail),wet=t.water?1:0;
   const col=C(0x778d4d).lerp(C(0xa9c675),t.gap*.68).lerp(C(0x514435),dry*.98).lerp(C(0xc3a377).lerp(C(0x806a49),t.plantation*.74),trail*.93).lerp(C(0x77775a),wet*.7);if(L===D&&!wet)col.lerp(C(0x5a6245),(1-s(.87,1.8,forestLocalStream(x,z).d))*.44);
   const dx=forestLocalGround(L.id,x+.35,z)-forestLocalGround(L.id,x-.35,z),dz=forestLocalGround(L.id,x,z+.35)-forestLocalGround(L.id,x,z-.35),slope=Math.hypot(dx,dz)/.7,edge=s(.9,2.1,slope);
-  col.lerp(C(0x4e5940),weights.green*.36).lerp(C(0x4e4235),weights.wet*.28).lerp(C(0x757665),edge*.63).multiplyScalar((.92+.15*noise+.065*Math.max(-1,Math.min(1,(dx-dz))))*shade(x,z));
+  col.lerp(C(0x4e5940),weights.green*.36).lerp(C(0x4e4235),weights.wet*.28).lerp(C(0x757665),edge*.63).multiplyScalar((.92+.15*noise+.065*Math.max(-1,Math.min(1,(dx-dz))))*shade(x,z)*woodlandDapple(x,z,{managed:0,trail,gap:t.gap}));
   p.push(x,y,z);rgb.push(col.r,col.g,col.b);soil.push(trail);cover.push(weights.forest);dryCover.push(weights.dry);greenCover.push(weights.green);wetCover.push(weights.wet);rock.push(edge);
   const k=j*(Nx+1)+i;if(i<Nx&&j<Nz)indices.push(k,k+Nx+1,k+1,k+1,k+Nx+1,k+Nx+2);
  }
@@ -146,7 +147,7 @@ function oldWork(scene,L,height,soft){
   const log=new T.Mesh(geo,[bark,end,end]);log.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());log.position.copy(A.clone().add(B).multiplyScalar(.5));root.add(log);
 
  }else{
-  const n=4,r=.19,len=p.d;for(let i=0;i<n;i++){const x=p.x+(i-(n-1)/2)*.32;const cylinder=new T.Mesh(new T.CylinderGeometry(r,r*.9,len,12),[celMaterial({color:0x795c3b}),celMaterial({color:0xc3a472}),celMaterial({color:0xc3a472})]);cylinder.rotation.x=Math.PI/2;cylinder.position.set(x,height(x,p.z)+.19,p.z);root.add(cylinder);}
+  mountSatoyamaTimber(root,p,height,{weathered:true,kind:'forest'});
 
  }
  }
@@ -193,9 +194,9 @@ export function buildForestLocal(scene,zone,soft=false,atlas=null){
  else{const tree=buildSacredYakusugi(L.sacred,p=>ground(p.x,p.z));scene.add(tree);roots.push(tree);const lantern={x:L.shrine.x+1.42,z:L.shrine.z+.69,width:.49,depth:.47};roots.push(mountSacredHokora(scene,L.sacred,lantern,p=>ground(p.x,p.z)));}
  for(let i=Math.floor(L.bounds.minX/.9);i<=L.bounds.maxX/.9;i++)for(let j=Math.floor(L.bounds.minZ/.9);j<=L.bounds.maxZ/.9;j++){
   const x=(i+.18+.64*rand(i,j))*.9,z=(j+.18+.64*rand(j,i))*.9,t=forestLocalTerrain(zone,x,z);
-  if(t.road<1.35||t.water||!forestLocalWalkable(zone,x,z,.15)||rand(i+13,j)<(.57+.37*t.plantation-.40*t.gap))continue;
-  const n=rand(i+53,j),h=.21+.46*n; const patch=forestFloorWeights({...t,x,z,bank:L===D?forestLocalStream(x,z).d:99}); if(n>.90)rocks.push({x,z,y:ground(x,z)-.035,kind:'moss',sx:h*.55,sy:h*.3,sz:h*.47,angle:n*6.28});
-  else if(rand(i+27,j+9)<.12+patch.green*.92)plants.push({x,z,y:ground(x,z)-.013,kind:['fern','sorrel','shrub'][Math.floor(rand(i,j+12)*3)],h,seed:n*6.28});
+  if(t.road<1.35||t.water||!forestLocalWalkable(zone,x,z,.15)||rand(i+13,j)<(.45+.48*t.plantation-.28*t.gap))continue;
+  const n=rand(i+53,j),h=.18+(.54-.19*t.plantation)*n; const patch=forestFloorWeights({...t,x,z,bank:L===D?forestLocalStream(x,z).d:99}); if(n>.90)rocks.push({x,z,y:ground(x,z)-.035,kind:'moss',sx:h*.55,sy:h*.3,sz:h*.47,angle:n*6.28});
+  else if(rand(i+27,j+9)<.12+patch.green*.92)plants.push({x,z,y:ground(x,z)-.013,kind:n>.30&&t.plantation<.5?'fern':n>.2?'sorrel':'shrub',h,seed:n*6.28});
  }
  if(rocks.length)scene.add(placeLibrary(inkRockLibrary(),rocks,false,'forest-local-pebbles'));
  // Split plant patches into bounded batches. The existing herb atlas and wind

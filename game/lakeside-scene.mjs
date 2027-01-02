@@ -1,3 +1,4 @@
+import {mountShoreWork,LAKE_SHORE_WORK} from './shore-work-props.mjs?v=satoyamaShore1';
 import {riparianScatter,riparianClear,mountRiparian} from './riparian-nature.mjs?v=riparian1';
 import {dryPathPaint,mountTrailMarker,walkingFootprintShade,applyWalkingFootprintShade} from './walkability-visual-cues.mjs?v=walkRead1';
 import {playerObstaclePolicy} from './player-walk.mjs?v=walkAssist1';
@@ -427,6 +428,7 @@ export function buildLakeside(scene,soft,ink,atmosphere=true,elder){
  }
  if(innDetail)addLakeInnDetail(scene,h,soft);
  const updateBoat=addLakesidePier(scene,(x,z)=>terrain(x,z).y);
+ const shoreWork=mountShoreWork(scene,LAKE_SHORE_WORK,h,soft);bodies.push(...shoreWork.bodies);
  // A weathered roadside stele, two incised petals on the front. Keep
  // the narrow lane clear; the point of interest is at its south edge.
  const trace=new T.Group();trace.name='far-bank-two-petals';
