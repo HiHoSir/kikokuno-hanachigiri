@@ -9,6 +9,8 @@ import {meshData,face,geometryFor,appendWeatheredStone} from './ink-props.mjs?v=
 import {lakeCarpentry} from './architecture.mjs?v=localFences1';
 import {celMaterial} from './toon.mjs';
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=fieldAudit1';
+import {forestBambooPartition} from './forest-field-ecology.mjs?v=faunaArt1';
+import {mountUnderstorySprites} from './forest-understory.mjs?v=fieldAudit1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldAudit1';
 import {createSeaWater} from './sawane-water-surface.mjs?v=fieldAudit1';
 import {connectedSeaPaint} from './sawane-regional-water.mjs?v=fieldAudit1';
@@ -193,9 +195,12 @@ export function makeExpeditionScene(scene,{soft=false,stage=0,atlas,model=defaul
   if(hasLand){
    for(let a=Math.floor((x0-treeX)/TREE_SPACING);a<=Math.ceil((x1-treeX)/TREE_SPACING);a++)for(let b=Math.floor((z0-treeZ)/TREE_SPACING);b<=Math.ceil((z1-treeZ)/TREE_SPACING);b++){const p=treeSite(a,b);if(p&&p.x>=x0&&p.x<x1&&p.z>=z0&&p.z<z1){const t=terrain(p.x,p.z,stage);if(t.kind==='land'&&t.crack<.12)treeRows.push({...p,y:floor(p,stage),calm:t.region==='forest'});}}
    if(treeRows.length){
-    const woods=atlas&&regionalWoodland(treeRows,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y,windPadding:wind?.padding??0});
-    if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});if(!treeRows.every(t=>t.calm))wind?.canopy(woods);group.add(woods);}
-    else {const fallback=wind?meshData():g,anchors=[];for(const t of treeRows){
+    const partition=forestBambooPartition(treeRows,model.marineOffset);
+    if(partition.bamboo.length)mountUnderstorySprites(group,partition.bamboo,'shizukumori-field-bamboo');
+    const visibleTrees=partition.other;
+    const woods=atlas&&regionalWoodland(visibleTrees,atlas,'atlas-woodland',{height:(x,z)=>terrain(x,z,stage).y,windPadding:wind?.padding??0});
+    if(woods){woods.traverse(n=>{if(n.userData.canopyCameraFacing)n.userData.canopyCameraFacing.value=1;});if(!visibleTrees.every(t=>t.calm))wind?.canopy(woods);group.add(woods);}
+    else {const fallback=wind?meshData():g,anchors=[];for(const t of visibleTrees){
      const before=fallback.p.length;
      // Asset-load failure only: keep the physical trunks visible so that
      // an invisible tree does not block the player. Normal trees use atlas.

@@ -2,7 +2,7 @@
 // The woven soles, braided straps and independent legs are actual 3D surfaces.
 import * as T from './assets/three.mjs';
 import {celMaterial} from './toon.mjs';
-import {mergeGeometries} from './assets/gltf/BufferGeometryUtils.mjs';
+import {mergeGeometries,mergeVertices} from './assets/gltf/BufferGeometryUtils.mjs';
 import {makeContactShadow,placeContactShadow} from './contact-light.mjs';
 export function createWarajiSpirit({soft=false}={}){
  const root=new T.Group();root.name='opponent-warajiSpirit';
@@ -15,54 +15,90 @@ export function createWarajiSpirit({soft=false}={}){
  };
  const tube=(p,pts,r,mat,closed=false,steps=24)=>{
   const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(...v)),closed,'centripetal');
-  const m=new T.Mesh(new T.TubeGeometry(curve,steps,r,6,closed),mat);p.add(m);return m;
+  const m=new T.Mesh(new T.TubeGeometry(curve,steps,r,4,closed),mat);p.add(m);return m;
  };
  // Merge each fixed pose by material to keep draw calls low on mobile.
  function compact(group){
   const map=new Map();
-  for(const mesh of group.children.filter(c=>c.isMesh)){mesh.updateMatrix();const g=mesh.geometry.clone().applyMatrix4(mesh.matrix);if(!map.has(mesh.material))map.set(mesh.material,[]);map.get(mesh.material).push(g);mesh.geometry.dispose();group.remove(mesh);}
+  for(const mesh of group.children.filter(c=>c.isMesh)){mesh.updateMatrix();const g=(mesh.geometry.index?mesh.geometry.clone():mergeVertices(mesh.geometry)).applyMatrix4(mesh.matrix);if(!map.has(mesh.material))map.set(mesh.material,[]);map.get(mesh.material).push(g);mesh.geometry.dispose();group.remove(mesh);}
   for(const [mat,geos] of map){const geo=mergeGeometries(geos);geos.forEach(g=>g.dispose());const m=new T.Mesh(geo,mat);m.userData.inkForm=2;group.add(m);}
  }
  function sandal(x,scale,offset){
   const bodyGroup=new T.Group();bodyGroup.position.set(x,.30,0);bodyGroup.scale.setScalar(scale);rig.add(bodyGroup);
   const body=new T.Group();bodyGroup.add(body);
-  const yy=t=>.48+.50*Math.sin(t),xx=t=>(.255+.052*Math.sin(t))*Math.cos(t);
-  // A round-edged straw sole, woven across the front and back, not a slab.
-  ellipsoid(body,0,.48,0,.30,.53,.11,materials[2]);
-  for(let i=0;i<19;i++){
-   const y=.045+i*.049,t=(y-.49)/.51,w=.30*Math.sqrt(Math.max(.035,1-t*t))*(1+.16*t);
+  // Upright sandal: broad-toed upper end, narrower heel and a gently
+  // tapered waist. The straps originate at the toe, not at the heel.
+  // Preserve the pair and the same feet/rig anchors and overall height.
+  const width=y=>{
+   const t=(y-.49)/.51;
+   return .29*Math.sqrt(Math.max(.025,1-t*t))*(1+.25*t-.085*Math.exp(-(((t+.38)/.27)**2)));
+  };
+  const contour=Array.from({length:56},(_,i)=>{
+   const t=i/56*2*Math.PI,y=.48+.51*Math.sin(t);
+   return [Math.sign(Math.cos(t))*width(y),y];
+  });
+  const shape=new T.Shape(contour.map(([x,y])=>new T.Vector2(x,y)));
+  const sole=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.024,bevelThickness:.025,curveSegments:8}),materials[2]);
+  sole.position.z=-.065;body.add(sole);
+  // Under/over rows follow the sole shape. Long warp bands anchor each
+  // row to a continuous weave; neither loose rungs nor stacked spheres.
+  for(let i=0;i<21;i++){
+   const y=.025+i*.045,w=width(y);
    for(const side of [-1,1])for(let j=0;j<2;j++){
-    const pts=Array.from({length:13},(_,k)=>{const u=k/12,v=(2*u-1)*w;return [v,y+.013*Math.sin(u*8*Math.PI+j*Math.PI+i*.8)+j*.018,side*(.055+.070*Math.sqrt(Math.max(0,1-(v/(w+.01))**2)))];});
-    tube(body,pts,.018,materials[(i+j+side+5)%5],false,16);
+    const pts=Array.from({length:17},(_,k)=>{
+     const u=k/16,v=(2*u-1)*w;
+     const ripple=.008*Math.cos((v/.055)*Math.PI+i*Math.PI);
+     return [v,y+j*.018+.003*Math.sin(i*1.6+u*5),side*(.097+ripple-.015*Math.abs(2*u-1)**5)];
+    });
+    tube(body,pts,.012,materials[(i+j+side+5)%5],false,12);
    }
   }
-  for(let j=0;j<3;j++)tube(body,Array.from({length:64},(_,i)=>{
-   const t=2*Math.PI*i/64,rad=.018*Math.cos(t*15+j*2*Math.PI/3);
-   return [xx(t)+rad*Math.cos(t),yy(t)+rad*Math.sin(t),.065+.025*Math.sin(t*15+j*2*Math.PI/3)];
-  }),.027,materials[(j+1)%5],true,64);
+  for(const side of [-1,1])for(let j=-3;j<=3;j++){
+   const pts=Array.from({length:39},(_,i)=>{
+    const y=.048+i*.0238,x=width(y)*j*.259;
+    return [x,y,side*(.110+.007*Math.cos(((y-.025)/.045)*Math.PI+j*Math.PI))];
+   });
+   tube(body,pts,.010,materials[(j+9)%5],false,32);
+  }
+  // Each side of the sole has a wrapped edge. Small offset rings and
+  // alternating stitches continue the weave onto the side and back.
+  for(const side of [-1,1])for(let j=0;j<3;j++)tube(body,Array.from({length:84},(_,i)=>{
+   const t=i/84*2*Math.PI,y=.48+.51*Math.sin(t),x=Math.sign(Math.cos(t))*width(y);
+   const rad=.011*Math.cos(t*22+j*2*Math.PI/3);
+   return [x+rad*Math.cos(t),y+rad*Math.sin(t),side*(.074+.014*Math.sin(t*22+j*2*Math.PI/3))];
+  }),.018,materials[(j+1)%5],true,64);
+  for(let i=0;i<42;i++){
+   const t=i/42*2*Math.PI,y=.48+.51*Math.sin(t),x=Math.sign(Math.cos(t))*width(y),dx=.012*Math.cos(t),dy=.012*Math.sin(t);
+   tube(body,[[x,y,-.073],[x+dx,y+dy,-.035],[x+dx*1.5,y+dy*1.5,.025],[x,y,.078]],.009,materials[(i+2)%5],false,6);
+  }
   for(const sign of [-1,1])for(let j=0;j<3;j++){
-   const pts=Array.from({length:25},(_,i)=>{const t=i/24,angle=t*Math.PI*6+j*2*Math.PI/3;return [sign*(.018+.235*t)+.012*Math.cos(angle),.21+.45*t+.012*Math.sin(angle),.15+.021*Math.sin(Math.PI*t)+.011*Math.sin(angle)];});
-   tube(body,pts,.023,materials[j+1],false,24);
+    const pts=Array.from({length:29},(_,i)=>{
+     const t=i/28,angle=t*Math.PI*9+j*2*Math.PI/3;
+     return [sign*(.018+.205*Math.sin(t*Math.PI*.52))+.010*Math.cos(angle),.89-.48*t+.008*Math.sin(angle),.125+.071*Math.sin(t*Math.PI)+.008*Math.sin(angle)];
+    });
+    tube(body,pts,.017,materials[j+1],false,28);
   }
-  ellipsoid(body,0,.22,.16,.073,.05,.044,materials[3],0,.35);
-  for(const sign of [-1,1])for(let j=0;j<3;j++)tube(body,[[sign*.012,.95,j*.018],[sign*.11,1.05,.015+j*.012],[sign*.26,1.10,.028],[sign*.36,1.04,.055],[sign*.41,1.02+j*.022,.08]],.012,materials[j+1],false,28);
-  ellipsoid(body,0,.977,.073,.085,.055,.054,materials[3]);
+  ellipsoid(body,0,.89,.143,.062,.036,.033,materials[3],0,.35);
+  for(const sign of [-1,1])for(let j=0;j<3;j++)tube(body,[[sign*.012,.95,j*.013],[sign*.11,1.05,.015+j*.012],[sign*.26,1.10,.028],[sign*.36,1.04,.055],[sign*.41,1.02+j*.022,.08]],.010,materials[j+1],false,28);
+  // Expressive openings nestled under the rope edges; leave the actual
+  // weave visible between eyebrows, eyes and a small curved smile.
   for(const sign of [-1,1]){
-   ellipsoid(body,sign*.116,.56,.132,.076,.045,.017,cream,0,sign*.15);
-   ellipsoid(body,sign*.110,.558,.149,.028,.034,.013,iris);
-   ellipsoid(body,sign*.107,.558,.162,.013,.024,.006,dark);
-   ellipsoid(body,sign*.117,.572,.165,.008,.009,.006,cream);
-   tube(body,[[sign*.042,.594,.147],[sign*.108,.607,.15],[sign*.195,.576,.13]],.012,dark,false,12);
+   ellipsoid(body,sign*.093,.59,.123,.060,.039,.014,cream,0,sign*.10);
+   ellipsoid(body,sign*.089,.589,.136,.023,.027,.012,iris);
+   ellipsoid(body,sign*.087,.588,.147,.014,.020,.006,dark);
+   ellipsoid(body,sign*.095,.599,.152,.008,.009,.006,cream);
+   tube(body,[[sign*.036,.637,.129],[sign*.09,.642,.145],[sign*.148,.624,.136]],.010,dark,false,12);
   }
-  ellipsoid(body,0,.428,.145,.094,.051,.017,dark,0,.07);
-  ellipsoid(body,.01,.413,.16,.046,.018,.006,tongue);
+  tube(body,[[-.078,.45,.124],[-.043,.416,.13],[.012,.408,.134],[.058,.420,.13],[.09,.46,.124]],.014,dark,false,14);
+  ellipsoid(body,.012,.423,.125,.052,.025,.011,dark,0,.05);
+  ellipsoid(body,.011,.411,.14,.023,.009,.004,tongue);
   compact(body);
   const legs=[];
   for(const sign of [-1,1]){
    const leg=new T.Group();leg.name=offset===0&&sign===-1?'waraji-left-leg':'waraji-leg';leg.position.set(sign*.112,.04,0);bodyGroup.add(leg);
    tube(leg,[[0,0,0],[sign*.045,-.11,.015],[sign*.047,-.23,.03]],.049,materials[3],false,12);
-   ellipsoid(leg,sign*.045,-.26,.067,.079,.048,.105,materials[3]);
-   for(let n=0;n<3;n++)ellipsoid(leg,sign*.045+(n-1)*.044,-.245,.143,.028,.029,.032,materials[3]);
+   ellipsoid(leg,sign*.045,-.253,.067,.079,.045,.107,materials[3]);
+   for(let n=0;n<3;n++)tube(leg,[[sign*.045-.06,-.25,.055+n*.028],[sign*.045,-.205,.062+n*.028],[sign*.045+.06,-.25,.055+n*.028]],.009,materials[(n+1)%5],false,10);
    for(let j=0;j<2;j++)tube(leg,Array.from({length:17},(_,i)=>{const a=2*Math.PI*i/16;return [sign*.045+.052*Math.cos(a),-.19+j*.026,.03+.052*Math.sin(a)];}),.011,materials[1],true,16);
    compact(leg);legs.push(leg);
   }

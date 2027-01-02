@@ -10,7 +10,7 @@ import {forestFloorWeights,forestGroundMaps,forestFloorDetails} from './forest-f
 import {groundFinishMaterial} from './sawane-ground-finish.mjs?v=fieldAudit1';
 import {mountUnderstorySprites,undergrowthContacts} from './forest-understory.mjs?v=fieldAudit1';
 import {bambooTreeReplacements,woodlandUndergrowth,FOREST_BAMBOO_POCKETS,FOREST_DUNGEON_BRUSH,FOREST_DUNGEON_SASA,FOREST_SANCTUM_BRUSH} from './forest-understory-layout.mjs?v=woodlandLandmarks1';
-import {makeGroundedFallenTrunk,fallenTrunkConfig} from './grounded-long-prop.mjs?v=forestFallen1';
+import {makeGroundedFallenTrunk,fallenTrunkConfig} from './grounded-long-prop.mjs?v=faunaArt1';
 import {mountForestSpriteTrees} from './forest-sprite-trees.mjs?v=fieldAudit1';
 import {mountNaturalTreeForm} from './forest-tree-form.mjs?v=fieldAudit1';
 import {mountSettlementDaylight} from './local-settlement-light.mjs?v=settlementPolish1';
@@ -22,7 +22,7 @@ import {createCoastalWind} from './coastal-wind.mjs?v=windWeather1';
 import {addUnderstory} from './nature-craft.mjs?v=rockPaint1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
 import {buildSacredYakusugi} from './sacred-yakusugi.mjs?v=compactVillage2';
-import {mountSacredHokora} from './forest-landscape-scene.mjs?v=fieldAudit1';
+import {mountSacredHokora} from './forest-landscape-scene.mjs?v=faunaArt1';
 import {FOREST_DUNGEON as D,FOREST_SANCTUM as S,FOREST_LOCAL_GATES as G,FOREST_LOCAL_POINTS as P,FOREST_CACHES,forestLocalZone,forestLocalRoad,forestLocalGround,forestLocalHeight,forestLocalTerrain,forestLocalStream,forestBridgeCoordinates,forestLocalWalkable,forestPropCoordinates} from './forest-dungeon-layout.mjs?v=fieldAudit1';
 import {FOREST_WOODCUTTER_MARKER,FOREST_BOUNDARY_MARKER,FOREST_BOUNDARY_FLAG,forestWoodcutterPresent} from './forest-dungeon-story.mjs?v=gearEffects1';
 import {registerNpcFacing} from './npc-conversation.mjs?v=npcShared1';

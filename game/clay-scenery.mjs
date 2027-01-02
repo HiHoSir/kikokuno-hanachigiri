@@ -162,6 +162,22 @@ function rockForm(g,x,y,z,rx,h,rz,seed,base,drip=false){
 }
 // Sculpted forms grow from the wall foot, not floating along its slope. The
 // wall-band meshes are registered for the existing camera occlusion process.
+// Subtle iron-rich russet variation within the existing calcite and river
+// stone palette. No emissive marker, new collision, or extra mineral target.
+export function clayMineralTint(base,index,strong=false){
+ if(index%3!==0)return base.clone();
+ return base.clone().lerp(C(strong?0xad6848:0x9f624a),strong?.63:.50);
+}
+export function claySpringIronStones(height){
+ const stones=[];
+  for(const [i,theta] of [1.0,1.54,2.33,2.70,3.52,3.94,4.42].entries()){
+  const x=CLAY_SPRING.x+Math.cos(theta)*CLAY_SPRING.rx*1.01,z=CLAY_SPRING.z+Math.sin(theta)*CLAY_SPRING.rz*1.01,t=clayTerrain(x,z);
+  if(t.wall>.10||t.pool<.87||t.pool>1.13)continue;
+  const r=.17+.11*hash(i,94),y=height(x,z)-.045;
+  stones.push({x,y,z,rx:r,height:.12+r*.23,rz:r*.78,angle:i*.68,color:C([0xad684e,0x955845,0xb87a55][i%3])});
+ }
+ return stones;
+}
 export function mountClayDetails(scene,{height,solids,soft,addWall}){
  const stones=meshData(),calcite=meshData(),wallGroups=new Map(),safe=[];
  const isNear=(x,z,p,r)=>Math.hypot(p.x-x,p.z-z)<r;
@@ -173,7 +189,8 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
   const x=-17+34*hash(i,20),z=-25.9+51.5*hash(i,22),t=clayTerrain(x,z);
   if(t.wall>.34||t.pool<.25||reject(x,z,.55))continue;
   const r=.055+hash(i,23)**2*.24,sz=r*(.62+.42*hash(i,9)),y=height(x,z)-.018,h=.025+r*.20;
-  const col=cavePaint(x,z,t).lerp(C(t.pool<1?0x647c7e:0xa0917c),.25+.30*hash(i,26));
+  const natural=cavePaint(x,z,t).lerp(C(t.pool<1?0x647c7e:0xa0917c),.25+.30*hash(i,26));
+  const col=t.pool<1.45?clayMineralTint(natural,i):natural;
   appendWeatheredStone(stones,{x,y,z,rx:r,height:h+.018,rz:sz,angle:i*.73,color:col});
  }
  mesh(scene,stones,'clay-painted-floor-stones',rockPaintMaterial());
@@ -206,7 +223,7 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
   for(let k=0;k<4;k++){const a=k*2.3+i*.88,offset=.24+hash(i,k)*.13,X=x+Math.cos(a)*offset,Z=z+Math.sin(a)*offset;
    const r=.19+.15*hash(i,k+12),Y=height(X,Z);
    if(clayTerrain(X,Z).wall>.10||[[-r,0],[r,0],[0,r],[0,-r]].some(([a,b])=>Math.abs(height(X+a,Z+b)-Y)>.18))continue;
-   rockForm(calcite,X,Y-.17,Z,r,.46+.89*hash(i,k+20),.22,i*9+k,base);
+   rockForm(calcite,X,Y-.17,Z,r,.46+.89*hash(i,k+20),.22,i*9+k,clayMineralTint(base,i*4+k,true));
    // Register the real growth only when it exists; no invisible aggregate at
    // the bank centre and no walk-through on its exposed outer side.
    solids.push({x:X,z:Z,rx:r,rz:.22});
@@ -231,8 +248,12 @@ export function mountClayDetails(scene,{height,solids,soft,addWall}){
   const a=hash(i,67)*Math.PI*2,r=.40+.58*hash(i,76),x=CLAY_SPRING.x+Math.cos(a)*CLAY_SPRING.rx*r,z=CLAY_SPRING.z+Math.sin(a)*CLAY_SPRING.rz*r,Y=height(x,z);
   if(Y>CLAY_SPRING.y-.075)continue;
   const size=.10+.16*hash(i,87);
-  appendWeatheredStone(bed,{x,y:Y-.05,z,rx:size,height:.10+size*.30,rz:size*.72,angle:i*.68,color:C([0x78786d,0x8d8b78,0x9b9986,0x62665f][i%4])});
+  appendWeatheredStone(bed,{x,y:Y-.05,z,rx:size,height:.10+size*.30,rz:size*.72,angle:i*.68,color:clayMineralTint(C([0x78786d,0x8d8b78,0x9b9986,0x62665f][i%4]),i)});
  }
+ // Small, rounded iron-stained stones at the actual wet edge, visibly
+ // distinct from calcite spires and the unique golden mineral clue.
+ // Pebbles are low enough to step across and don't change collision.
+ for(const stone of claySpringIronStones(height))appendWeatheredStone(bed,stone);
  mesh(scene,bed,'clay-spring-submerged-stones',rockPaintMaterial());
  mesh(scene,calcite,'cave-calcite-formations',calciteMaterial());
  // Solid layered buttresses project from the wall into its forbidden

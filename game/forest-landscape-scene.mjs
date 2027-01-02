@@ -1,3 +1,7 @@
+import {forestFieldUnderstory,forestFieldFallenWood} from './forest-field-ecology.mjs?v=faunaArt1';
+import {mountUnderstorySprites} from './forest-understory.mjs?v=fieldAudit1';
+import {OVERLAND_YAW} from './overland.mjs?v=fieldAudit1';
+import {makeGroundedFallenTrunk} from './grounded-long-prop.mjs?v=faunaArt1';
 import {sacredFieldScale} from './forest-local-field-site.mjs?v=forestDungeon1';
 import {createForegroundClearance} from './foreground-clearance.mjs?v=fieldAudit1';
 // Shared main field, native Three.js geography and the existing Sawane water / plant family.
@@ -124,6 +128,12 @@ export function mountForestLandscape(scene,root,{atlas,ground,convert=p=>p,uncon
  const basinWater=new T.Mesh(new T.CircleGeometry(.365,32),new T.MeshPhongMaterial({color:0x699d9c,shininess:65,transparent:true,opacity:.94}));basinWater.rotation.x=-Math.PI/2;basinWater.position.set(bowl.x,by+.29,bowl.z);group.add(basinWater);
  const dipper=new T.Mesh(new T.CylinderGeometry(.085,.074,.075,12),celMaterial({color:0xa98254}));dipper.position.set(bowl.x-.12,by+.40,bowl.z+.20);group.add(dipper);
  const handle=new T.Mesh(new T.BoxGeometry(.38,.025,.035),dipper.material);handle.position.set(bowl.x+.075,by+.40,bowl.z+.20);group.add(handle);
+ // Restore characteristic low sasa and fallen limbs in the wide forest;
+ // the dungeon and its dedicated artwork remain untouched.
+ const fallen=forestFieldFallenWood(ground);
+ const sasa=forestFieldUnderstory(ground,soft).filter(q=>!fallen.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<.85));
+ mountUnderstorySprites(scene,sasa.map(p=>({...p,...convert(p)})),'shizukumori-field-sasa');
+ for(const p of fallen){const log=makeGroundedFallenTrunk(p,(x,z)=>ground({x,z}),{view:[Math.sin(OVERLAND_YAW),-Math.tan(24.5*Math.PI/180),-Math.cos(OVERLAND_YAW)],thickness:1.24});log.name='shizukumori-field-fallen-wood';group.add(log);}
  const rocks=FOREST_WATER_ROCKS.map(p=>({...p,y:ground(p)-p.sink}));
  if(rocks.length)group.add(placeLibrary(inkRockLibrary(),rocks,soft,'forest-water-rocks'));
  const sprayPool=new T.Group();sprayPool.name='forest-fall-foam';group.add(sprayPool);

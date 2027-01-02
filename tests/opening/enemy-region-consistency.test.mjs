@@ -10,7 +10,7 @@ import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 import {debugBattleStats} from '../../game/debug-battle.mjs';
 import {RARE_EQUIPMENT} from '../../game/rare-equipment-drops.mjs';
-import {hasEnemyModel} from '../../game/enemy-models.mjs';
+import {hasEnemyModel,enemyModelFile} from '../../game/enemy-models.mjs';
 
 // Do not pin balance numbers: future *global* per-species tuning is legitimate.
 // The same enemy definition must be applied across maps and hero ranks.
@@ -85,7 +85,7 @@ test('production entry takes canonical enemy definitions for both single and gro
 test('each existing GLB-backed enemy has its own embedded color texture, not a relabeled identical asset',()=>{
  const hashes=new Map();
  for(const id of Object.keys(ENEMIES).filter(id=>hasEnemyModel(id)&&!FOREST_MODEL_VARIANTS[id])){
-  const glb=readFileSync(new URL('../../game/assets/opponents/'+id+'.glb',import.meta.url));
+  const glb=readFileSync(new URL('../../game/assets/opponents/'+enemyModelFile(id)+'.glb',import.meta.url));
   const n=glb.readUInt32LE(12), json=JSON.parse(glb.subarray(20,20+n).toString()),binary=glb.subarray(28+n);
   const textures=json.images.map(image=>{
    const v=json.bufferViews[image.bufferView],o=v.byteOffset??0;
