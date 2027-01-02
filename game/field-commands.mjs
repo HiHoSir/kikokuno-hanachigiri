@@ -1,5 +1,5 @@
-import {migrateInventory,canUseItem,ITEM_DEFS} from './inventory.mjs?v=gearExplore1';
-import {battleAilments,battleActionAllowed,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=firstAwakening1';
+import {migrateInventory,canUseItem,ITEM_DEFS} from './inventory.mjs?v=earlyRecovery1';
+import {battleAilments,battleActionAllowed,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=earlyRecovery1';
 import {artAvailable} from './combat-arts.mjs?v=seaBattle1';
 export const OPENING_ITEMS=2;
 export const openingVitals=hero=>migrateInventory({hp:hero.hp,mp:hero.mp,items:OPENING_ITEMS});

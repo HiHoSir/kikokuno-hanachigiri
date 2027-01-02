@@ -88,7 +88,7 @@ test('each actor consumes only their own carried item, never bag or another acto
  assert.equal(action(queued,'item:medicine'),queued);
  const item=tick(action(queued,'item:herb','hizuki'));
  const after=tick(item);
- assert.equal(after.hizuki,77);assert.equal(after.white,30);
+ assert.equal(after.hizuki,80);assert.equal(after.white,30);
  assert.equal(after.inventory.held.shirotae?.herb,undefined);
  assert.equal(after.inventory.held.hizuki.dumpling,1);
  assert.equal(after.inventory.bag.medicine,5);

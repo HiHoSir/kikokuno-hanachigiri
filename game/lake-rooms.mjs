@@ -1,8 +1,8 @@
 import {hermitRoomTeaching} from './fuujin.mjs?v=fuujin1';
-import {roomServiceIdentity} from './npc-narrative.mjs?v=enishiWarp1';
+import {roomServiceIdentity} from './npc-narrative.mjs?v=earlyRecovery1';
 import {launchMode} from './release-mode.mjs?v=actorShadowTrial1';
-import {createArrivalCaption} from './arrival-caption.mjs?v=enishiWarp1';
-import {installFurigana} from './furigana.mjs?v=enishiWarp1';
+import {createArrivalCaption} from './arrival-caption.mjs?v=earlyRecovery1';
+import {installFurigana} from './furigana.mjs?v=earlyRecovery1';
 import {createInnMorning,INN_MORNING} from './inn-morning.mjs?v=innMorning1';
 
 import {roomPlotFor,isWindTeaRoom,roomTemplateFor,isWindVillageRoom} from './room-entrances.mjs?v=enishiWarp1';
