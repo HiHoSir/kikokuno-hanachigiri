@@ -1,3 +1,12 @@
+/* Gameplay touch gestures must not become browser text selection/callouts.
+   Keep standalone inspection pages and editable controls unchanged. */
+:where(#game:not([data-debug-battle]):not([data-explore-debug]),html[data-live] #view,html[data-live] #room-service),
+:where(#game:not([data-debug-battle]):not([data-explore-debug]),html[data-live] #view,html[data-live] #room-service) :where(*):not(:is(input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable]:not([contenteditable="false"]) *)){
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+:where(#game:not([data-debug-battle]):not([data-explore-debug]),html[data-live] #view,html[data-live] #room-service) :is(input,textarea,[contenteditable]:not([contenteditable="false"])){
+ -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+}
 /* One layout contract for the field and the hosted room. No camera changes. */
 #game,#view{--dock-bottom:max(20px,calc(env(safe-area-inset-bottom,0px) + 10px))}
 #buttons.touch-dock,#actions.touch-dock{position:absolute;bottom:var(--dock-bottom);display:flex;align-items:stretch;gap:12px;z-index:5;pointer-events:none}
