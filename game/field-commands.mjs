@@ -1,6 +1,6 @@
 import {migrateInventory,canUseItem,ITEM_DEFS} from './inventory.mjs?v=earlyRecovery2';
-import {battleAilments,battleActionAllowed,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=earlyRecovery2';
-import {artAvailable} from './combat-arts.mjs?v=seaBattle1';
+import {battleAilments,battleActionAllowed,SWORD_ARTS} from './runtime/combat-lab/state.mjs?v=gearEffects1';
+import {artAvailable} from './combat-arts.mjs?v=gearEffects1';
 export const OPENING_ITEMS=2;
 export const openingVitals=hero=>migrateInventory({hp:hero.hp,mp:hero.mp,items:OPENING_ITEMS});
 export const ITEM_NAME='回復団子';

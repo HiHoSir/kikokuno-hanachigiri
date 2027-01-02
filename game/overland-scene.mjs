@@ -18,6 +18,8 @@ import {waterFinish,addMeadowPockets} from './nature-polish.mjs?v=waterSky1';
 import {roadFace,pathPaint} from './nature-craft.mjs?v=rockPaint1';
 import {PASS_OUTCROPS} from './mountain-pass.mjs?v=rockpass1';
 import {addHanagasumino} from './hanagasumino.mjs?v=fieldAudit1';
+import {mountUnderstorySprites} from './forest-understory.mjs?v=fieldAudit1';
+import {overlandSusukiPlanting,overlandSasaPlanting,mountSusukiSprites} from './susuki-habitat.mjs?v=gearEffects1';
 import {buildOverlandNature} from './overland-nature.mjs?v=fieldAudit1';
 import * as T from './assets/three.mjs';
 import {face,geometryFor,meshData,inkRockLibrary,placeLibrary} from './ink-props.mjs?v=rockPaint1';
@@ -388,6 +390,12 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
  const pos=shimmer.geometry.attributes.position;pos.setUsage(T.DynamicDrawUsage);shimmer.frustumCulled=false;scene.add(shimmer);
  const showHanagasumino=addHanagasumino(scene,'world',SEA,ink,localSea);
  const nature=buildOverlandNature(scene,h,soft,plants);
+ // Painted silvergrass is visible even in the connected world whose optional flower animation is off.
+ const obstacles=buildObstacleIndex(solids);
+ const canPlant=(x,z)=>obstacles.blocks(x,z,x,z,.25);
+ const silver=overlandSusukiPlanting(h,soft,canPlant);
+ mountSusukiSprites(scene,silver,'overland-silvergrass');
+ mountUnderstorySprites(scene,overlandSasaPlanting(h,soft,(x,z)=>canPlant(x,z)||silver.some(p=>Math.hypot(p.x-x,p.z-z)<.75)),'overland-sasa');
  let last=-1;
  function update(t,_opened,_camera,hero){
   landmarkFade(scene.userData.foregroundClock??t,_camera,scene.userData.foregroundTargets??(hero?[hero]:[]),h);
@@ -400,7 +408,6 @@ export function buildOverland(scene,soft,ink,atmosphere=true,plants=false,connec
   });pos.needsUpdate=true;
  }
  update(0);
- const obstacles=buildObstacleIndex(solids);
  const setResolved=value=>{restored=Boolean(value);broken.visible=!restored;scar.visible=!restored;healed.visible=restored;for(const [old,next] of repairFences){old.visible=!restored;next.visible=restored;}};
  const repair=createFissureRepair(scene,broken,healed,scar,(x,z,r)=>overlandFloor(x,z,step,r),setResolved);
  return {neighborObjects:[landmarkObjects,bankRocks,landing,mouth,house,fields,...settlementObjects],height:h,obstacles,spawnObstacles:buildObstacleIndex([...rocks.map(r=>({x:r.x,z:r.z,rx:r.sx*.70,rz:r.sz*.70,angle:r.angle})),...trees.filter(t=>!t.kind?.endsWith('-far')).map(t=>({x:t.x,z:t.z,rx:t.sy*.105,rz:t.sy*.105}))]),encounterTrees:trees,castPositions:[],update,showHanagasumino,isResolved:()=>restored,setResolved(value){repair.reset();setResolved(value);},setRepairProgress:repair.progress};

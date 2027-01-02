@@ -1,4 +1,4 @@
-import {FOREST_HABITAT_POOLS} from './forest-enemies.mjs?v=hermitCoastEncounter1';
+import {FOREST_HABITAT_POOLS} from './forest-enemies.mjs?v=gearEffects1';
 // Fixed rank-9–12 enemy roster. No scaling by the player's progression.
 const art=(kind,name,extra={})=>Object.freeze({kind,name,...extra});
 const odds=(a,p)=>Object.freeze([a,p]);
@@ -24,7 +24,8 @@ const weights=entries=>Object.freeze(entries.map(Object.freeze));
 // The land corridor is transitional; the island proper favors native wind
 // creatures. Shared species retain their exact fixed definitions everywhere.
 const WIND_COAST_POOL=weights([['kite',57],['hermit',43]]);
-const WIND_WATER_POOL=weights([['kite',40],['hermit',30],['kawahime',30]]);
+// Inland rivers and the sea are distinct habitats: keep the shell dweller coastal.
+const WIND_WATER_POOL=weights([['kite',57],['kawahime',43]]);
 export const WIND_CORRIDOR_HABITAT_POOLS=Object.freeze({
  grass:weights([['weasel',45],['tanuki',25],['susuki',20],['windWoman',10]]),
  wood:weights([['weasel',40],['windWoman',30],['kodama',20],['tanuki',10]]),

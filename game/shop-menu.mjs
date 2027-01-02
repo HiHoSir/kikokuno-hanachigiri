@@ -1,8 +1,11 @@
 import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
-import {setRubyText} from './furigana.mjs?v=earlyRecovery2';
+import {setRubyText} from './furigana.mjs?v=gearEffects1';
 import {PARAMETER_NAMES} from './parameter-labels.mjs?v=parameterLabels2';
 export const STAT_LABELS=Object.freeze(Object.fromEntries(['atk','def','speed','spellPower'].map(key=>[key,PARAMETER_NAMES[key]])));
 export const SHOP_CATEGORIES=Object.freeze([['all','すべて'],['weapon','武器'],['armor','胴'],['hands','手'],['feet','足'],['charm','お守り']]);
+// The authored item description is public. Do not derive labels from equipped
+// totals: fortune, set activation and other hidden mechanics are not hints.
+export const publicGearEffect=item=>item&&(item.element||item.elementDefense||item.rareEffect||item.speedBonus||item.criticalChance||item.heartMultiplier||item.dropMultiplier||item.runMultiplier)?item.description??null:null;
 const initial=()=>({screen:'root',mode:null,id:null,location:null,quantity:1,compareActor:null,category:'all',compact:false,result:''});
 export function createShopFlow({read,commit,equip,rest,close}){
  let state=initial();
@@ -246,6 +249,8 @@ export function bindClassicShop(dialog,options,beforeOpen){
     const value=s.mode==='buy'?item.id:{id:item.id,location:item.location};
     const right=item.price===null?'売却不可':item.price+' 両';
     const b=row(items,item.name,desc,right,'pick',value,selected,false);
+    const effect=gear?publicGearEffect(item):null;
+    if(effect)add(b.querySelector('.classic-row-left'),'small','classic-desc',effect);
     if(gear&&s.mode==='buy'){
      const comp=item.comparisons?.[s.compareActor],d=changed(comp),text=comp?(d.length?d.map(q=>q.label+' '+(q.delta>0?'+':'')+q.delta).join('・'):'変化なし'):'—';
      const el=add(b,'span','classic-delta '+(d.some(q=>q.delta<0)?'stat-down':d.some(q=>q.delta>0)?'stat-up':''),text);
@@ -265,7 +270,7 @@ export function bindClassicShop(dialog,options,beforeOpen){
       if(!deltaRows.length)add(detail,'p','classic-note','能力値は変化しません。');
       for(const q of deltaRows){const line=add(detail,'div','classic-compact-stat');add(line,'strong','',q.label+' '+q.before+' → '+q.after);add(line,'strong',colourDelta(q.delta),(q.delta>0?'+':'')+q.delta);}
      }else add(detail,'p','classic-note',locationName(view,s.compareActor)+'は装備できません。');
-     if(current.element||current.elementDefense||current.rareEffect)add(detail,'p','classic-note',current.description);
+     if(publicGearEffect(current))add(detail,'p','classic-note',publicGearEffect(current));
      add(detail,'p','classic-note','ふくろ '+current.owned+' 個・購入後 '+Math.max(0,view.money-price)+' 両'+(view.money<price?'（所持金不足）':''));
     }else{
      add(detail,'p','classic-note',current.description??'');

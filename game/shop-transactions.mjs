@@ -1,7 +1,7 @@
 // One set of purchase/sale rules for all settlements. No DOM or mutable
 // shopping state here; the parent game owns money, inventory and equipment.
 import {ITEM_DEFS,itemsForRegion,ACTOR_IDS,BAG_LIMIT,CARRY_LIMIT,countItem,carriedTotal,grantItemTo,removeItemQuantity,itemDescription} from './inventory.mjs?v=earlyRecovery2';
-import {GEAR_GOODS,EQUIPMENT_SLOTS,gearGoodsForRegion,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment,equipmentBaseName} from './equipment.mjs?v=lakeApproach1';
+import {GEAR_GOODS,EQUIPMENT_SLOTS,gearGoodsForRegion,equipmentValid,equipmentAvailable,equipmentActorSlots,canEquipGear,gearPurchase,gearSale,gearSellPrice,previewGear,selectEquipment,equipmentBaseName} from './equipment.mjs?v=gearEffects1';
 import {ELEMENTS} from './element-affinity.mjs?v=elementAffinity1';
 export const SHOP_MONEY_LIMIT=99999;
 const actors=s=>(Array.isArray(s.party)?s.party:[]).filter(p=>ACTOR_IDS.includes(p.id)&&p.base&&typeof p.name==='string');

@@ -1,5 +1,5 @@
-import {FOREST_ENEMY_DEFS,FOREST_HABITAT_POOLS} from './forest-enemies.mjs?v=hermitCoastEncounter1';
-import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_CORRIDOR_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=hermitCoastEncounter1';
+import {FOREST_ENEMY_DEFS,FOREST_HABITAT_POOLS} from './forest-enemies.mjs?v=gearEffects1';
+import {WIND_ENEMY_DEFS,WIND_HABITAT_POOLS,WIND_CORRIDOR_HABITAT_POOLS,WIND_BELL_SITE} from './wind-enemies.mjs?v=gearEffects1';
 import {enemySizeRadius} from './enemy-sizes.mjs?v=enemyRegions1';
 // Ordinary and rare foes use the real spawn position in front of accepted movement.
 // Rare sites describe natural encounter regions, not a precise hero position or compass heading.

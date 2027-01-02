@@ -63,3 +63,5 @@ for(const [name,kind] of [['chromium',chromium],['webkit',webkit]]){
  }finally{await browser.close();}
 }
 console.log('Shop layout: '+(process.env.SHOP_BROWSER??'Chromium/WebKit')+', 5 iPhone portrait/landscape sizes, actual ruby/shop transaction and preserved scroll passed.');
+
+await import('./equipment-effects-browser-smoke.mjs');

@@ -311,3 +311,10 @@
 }
 
 #hero-status-panel.exploration-menu .inventory-targets>.menu-cancel{grid-column:1/-1}
+
+/* Effects are written beneath a name, not squeezed between name and count. */
+#hero-status-panel.exploration-menu .equip-choice-list .classic-row{text-align:left}
+#hero-status-panel.exploration-menu .equip-choice-list .classic-row-left{min-width:0;overflow-wrap:anywhere}
+@media(orientation:portrait){
+ #hero-status-panel.exploration-menu .menu-overlay.equip-candidates .equip-choice-list{grid-template-columns:minmax(0,1fr)}
+}

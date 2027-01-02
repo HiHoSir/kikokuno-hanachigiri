@@ -15,7 +15,8 @@ test('six fixed enemies with meaningful specialties and bounded recovery',()=>{
 });
 test('ordinary habitat pools keep rare wind-bell outside general random encounters',()=>{
  assert(WIND_HABITAT_POOLS.grass.some(([e])=>e==='weasel'));
- assert(WIND_HABITAT_POOLS.water.some(([e])=>e==='hermit'));
+ assert(!WIND_HABITAT_POOLS.water.some(([e])=>e==='hermit'));
+ assert(WIND_HABITAT_POOLS.coast.some(([e])=>e==='hermit'));
  assert(WIND_HABITAT_POOLS.cliff.some(([e])=>e==='gecko'));
  assert(WIND_HABITAT_POOLS.wood.some(([e])=>e==='windWoman'));
  for(const entries of Object.values(WIND_HABITAT_POOLS)){
