@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from '../../game/assets/three.mjs';
 import {prepareBattleActor,prepareEncounterActor,createEncounterActor,enemySpriteSpec} from '../../game/opening-encounter-actor.mjs';
-import {modelUsage,clearModelCache,hasEnemyModel} from '../../game/enemy-models.mjs?v=seaBattle1';
+// Read the runtime's actual import URL: a stale cache-busting query creates a
+// second module instance with an unrelated lease/cache singleton.
+const encounterModuleURL=new URL('../../game/opening-encounter-actor.mjs',import.meta.url);
+const modelImport=(await readFile(encounterModuleURL,'utf8')).match(/from ['"]([.]\/enemy-models[.]mjs(?:[?][^'"]*)?)['"]/);
+assert.ok(modelImport,'encounter actor imports the shared enemy model cache');
+const {modelUsage,clearModelCache,hasEnemyModel}=await import(new URL(modelImport[1],encounterModuleURL));
 import {battleReward} from '../../game/hero-growth.mjs';
 import {travelProceeds} from '../../game/lake-economy.mjs';
 import {WIND_ENEMY_DEFS} from '../../game/wind-enemies.mjs';
