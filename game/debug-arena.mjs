@@ -4,13 +4,13 @@ import {encounterRadius,clearEncounterFootprint} from './encounter-habitats.mjs?
 import {WIND_TENGU,WIND_TENGU_TRIGGER,windBridgePoint,WIND_BRIDGE_LENGTH} from './wind-tengu-event.mjs?v=villageLife1';
 import {seaBattleSite,seaBattleAnchors} from './sea-battle-layout.mjs?v=fieldAudit1';
 import {toContinuousWorld,innerSeaTerrain} from './wind-field-model.mjs?v=villageLife1';
-import {DEBUG_ZONES} from './debug-battle.mjs?v=gearIdentity1';
+import {DEBUG_ZONES} from './debug-battle.mjs?v=earlyRecovery1';
 import {windEncounterSite,windPairFootprints,windEncounterSafe,windEncounterWalkable} from './wind-field.mjs?v=enishiWarp1';
 import {WIND_BELL_SITE} from './wind-enemies.mjs?v=hermitCoastEncounter1';
 import {RARE_ENCOUNTERS} from './encounter-habitats.mjs?v=hermitCoastEncounter1';
 import {foothillEncounterSite} from './random-foothill.mjs?v=openingEncounter1';
 import {overlandEncounterSite} from './overland-encounters.mjs?v=villageLife1';
-import {clayEncounterSite} from './clay-dungeon.mjs?v=firstAwakening1';
+import {clayEncounterSite} from './clay-dungeon.mjs?v=earlyRecovery1';
 import {FIELD_ROAD,fieldWalkable} from './northeast-field.mjs?v=fieldAudit1';
 import {OVERLAND_ROAD,EAST_ROAD,CLAY_ROAD,overlandWalkable} from './overland.mjs?v=fieldAudit1';
 import {CLAY_ROUTES} from './clay-layout.mjs?v=caveNetwork1';

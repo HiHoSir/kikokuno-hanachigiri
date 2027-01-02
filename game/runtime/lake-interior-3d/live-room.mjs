@@ -1,9 +1,9 @@
 import {isGoodsRoomInstance} from '../../room-service-kind.mjs?v=npcContext1';
 import {PARAMETER_NAMES} from '../../parameter-labels.mjs?v=parameterLabels2';
-import {bindClassicShop} from '../../shop-menu.mjs?v=menuOverlay1';
-import {itemDescription} from '../../inventory.mjs?v=gearExplore1';
-import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=gearIdentity1';
-import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=firstAwakening1';
+import {bindClassicShop} from '../../shop-menu.mjs?v=earlyRecovery1';
+import {itemDescription} from '../../inventory.mjs?v=earlyRecovery1';
+import {openSaveSlots,showSaveNotice} from '../../save-slot-ui.mjs?v=earlyRecovery1';
+import {WIND_TEA_PRICE,WIND_TEA_HP,WIND_TEA_MP} from '../../wind-field-text.mjs?v=earlyRecovery1';
 import {LAKE_ROOM_PLOTS} from '../../lakeside.mjs?v=fieldAudit1';
 
 const known=new Set([...LAKE_ROOM_PLOTS.map(({id})=>id),'sawane-home','woodwork-workshop','woodwork-stock','hermit']);
@@ -62,7 +62,7 @@ export function roomService(dialog,session,beforeOpen,snapshot,showMorning){
   stats.textContent=`所持金 ${state.money}両　${PARAMETER_NAMES.hp} ${state.hp}/${state.maxHp}　${PARAMETER_NAMES.mp} ${state.mp}/${state.maxMp}`;
   if(room==='tea'){
    title.textContent=bridge.serviceIdentity?.name??(isGoodsRoomInstance(bridge.instanceId)?'道具屋の店員':bridge.restTea?'茶屋の店員':'茶店娘');
-   details.textContent=`${state.itemName}　${state.price}両（最大体力の${state.itemRecovery}%回復、ふくろ ${state.items}）`;
+   details.textContent=`${state.itemName}　${state.price}両（${itemDescription("dumpling")}、ふくろ ${state.items}）`;
    confirm.textContent='買う';
    confirm.disabled=state.money<state.price||state.items>=state.maxItems;
    if(list&&(state.goods||bridge.restTea)){

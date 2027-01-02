@@ -1,7 +1,7 @@
 import {gear} from './runtime/gear-study/shop.mjs';
 import {slots as originalSlots} from './runtime/equipment-menu-study/equipment.mjs?v=gearIdentity1';
 import {heroGrowth} from './hero-growth.mjs?v=gearIdentity1';
-import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=gearExplore1';
+import {ACTOR_IDS,BAG_LIMIT} from './inventory.mjs?v=earlyRecovery1';
 
 // First village stock: retain the approved study's identities/bonuses, price
 // for the early journey economy (6–9 ryo per ordinary encounter).
