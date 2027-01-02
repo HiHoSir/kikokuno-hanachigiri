@@ -60,31 +60,38 @@ export function planTerraceStonework(terrain,height,soft=false){
  for(const [i,b] of bands.entries())for(const [j,side] of ['south','east'].entries()){
   const length=side==='south'?b.w*2:b.h*2,count=Math.ceil(length/(soft?.48:.41));
   for(let k=0;k<count;k++){
-   const u=-.98+1.96*(k+.5)/count,depth=side==='south'?.105:.125;
-   const p=terraceEdge(b,side,u,.925),inn=terraceEdge(b,side,u,.852),out=terraceEdge(b,side,u,1.016);
+   const u=-.98+1.96*(k+.5)/count,depth=side==='south'?.17:.19;
+   const p=terraceEdge(b,side,u,.994),inn=terraceEdge(b,side,u,.948),out=terraceEdge(b,side,u,1.020);
    if(!safeBerm(terrain,p.x,p.z,depth,depth)||nearRill(rills,p.x,p.z))continue;
-   const a=along(b,side,u,.925),waterBed=b.y-.17,crest=Math.max(height(p.x,p.z),height(terraceEdge(b,side,u,.968).x,terraceEdge(b,side,u,.968).z));
+   const a=along(b,side,u,.994),waterBed=b.y-.17,crest=Math.max(height(p.x,p.z),height(terraceEdge(b,side,u,.968).x,terraceEdge(b,side,u,.968).z));
    const inwardBottom=Math.max(waterBed-.04,Math.min(height(inn.x,inn.z),height(p.x,p.z)-.11));
-   const rise=Math.max(.17,Math.min(.38,crest-inwardBottom+.025));
-   const id=i*200+j*100+k,rx=length/count*(.46+rand(id,12)*.12),rz=depth*(.94+rand(id,18)*.35);
+   // The weathered shoulder must protrude visibly above the turf, rather
+   // than disappearing under the existing berm mesh at a shallow angle.
+   const visibleTop=crest+.22+rand(i*200+j*100+k,35)*.055;
+   const rise=Math.max(.40,Math.min(.58,visibleTop-inwardBottom+.14));
+   const stoneY=visibleTop-rise;
+   const id=i*200+j*100+k,rx=length/count*(.49+rand(id,12)*.16),rz=depth*(.94+rand(id,18)*.35);
    const tint=C(colors[Math.floor(rand(id,3)*colors.length)]).multiplyScalar(.94+rand(id,9)*.13);
    // Stones form a continuous uneven shoulder, sunk into wet clay, not
    // scattered round boulders or a straight modern block wall.
-   stones.push({plot:i,side,x:p.x,z:p.z,y:inwardBottom,rx,rz,height:rise,angle:a+(rand(id,6)-.5)*.12,color:tint.clone().lerp(C(0x788849),rand(id,13)*.24),micro:false});
+   stones.push({plot:i,side,x:p.x,z:p.z,y:stoneY,rx,rz,height:rise,angle:a+(rand(id,6)-.5)*.12,color:tint.clone().lerp(C(0x788849),rand(id,13)*.24),micro:true});
    // Where the actual outer terrace slopes down, add a lower offset course.
    // This is not done where the ground is higher (an artificial raised wall
    // there would create a false boundary).
    const low=height(out.x,out.z),rise2=crest-low;
-   if(rise2>.14&&safeBerm(terrain,out.x,out.z,.07,.07)&&!nearRill(rills,out.x,out.z)){
-    stones.push({plot:i,side,x:out.x,z:out.z,y:low-.036,rx:rx*.85,rz:rz*.76,height:Math.min(.29,rise2+.045),angle:a+(rand(id,12)-.5)*.14,color:tint.clone().multiplyScalar(.91),micro:false});
+   if(rise2>.07&&rand(id,29)>.24&&safeBerm(terrain,out.x,out.z,.07,.07)&&!nearRill(rills,out.x,out.z)){
+    stones.push({plot:i,side,x:out.x,z:out.z,y:low-.015,rx:rx*.85,rz:rz*.76,height:Math.min(.39,rise2+.155),angle:a+(rand(id,12)-.5)*.14,color:tint.clone().multiplyScalar(.91),micro:false});
    }
    if(rand(id,19)>.66){
-    const q=terraceEdge(b,side,u,.970);
+    const q=terraceEdge(b,side,u,.956);
     if(safeBerm(terrain,q.x,q.z,.035,.035)&&!nearRill(rills,q.x,q.z))greens.push({x:q.x,z:q.z,y:height(q.x,q.z)+.009,h:.10+rand(id,21)*.13,seed:id*.37,kind:rand(id,23)>.69?'sorrel':'susuki'});
    }
   }
  }
- return {stones,greens,rills};
+ // Test the true rotated footprint as well as the center. Omit a stone
+ // if any part projects onto terrain the player may already enter.
+ const solid=stones.filter(s=>Array.from({length:16},(_,i)=>{const q=i*Math.PI/8,dx=Math.cos(q)*s.rx,dz=Math.sin(q)*s.rz,c=Math.cos(s.angle),a=Math.sin(s.angle);return !canWalk(s.x+dx*c+dz*a,s.z-dx*a+dz*c,.16,true);}).every(Boolean));
+ return {stones:solid,greens,rills};
 }
 const quad=(b,a,c,d,e,color)=>{face(b,a,c,d,color);face(b,a,d,e,color);};
 const batch=(scene,data,mat,name,ink=true)=>{if(!data.p.length)return null;const m=new T.Mesh(geometryFor(data),mat);m.name=name;if(ink)m.userData.inkForm=1;scene.add(m);return m;};

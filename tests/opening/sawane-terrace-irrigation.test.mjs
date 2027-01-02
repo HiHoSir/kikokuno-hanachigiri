@@ -18,6 +18,7 @@ for(const soft of [true,false])test('terrace stonework uses all existing fields 
   assert.ok(pathDistance(stone.x,stone.z)>=1.29);
   assert.equal(onSluiceDeck(stone.x,stone.z),false);
   assert.ok(stone.height>0);
+  for(let k=0;k<16;k++){const q=k*Math.PI/8,dx=Math.cos(q)*stone.rx,dz=Math.sin(q)*stone.rz,c=Math.cos(stone.angle),s=Math.sin(stone.angle);assert.equal(canWalk(stone.x+dx*c+dz*s,stone.z-dx*s+dz*c,.16,true),false);}
  }
  for(const g of r.greens){assert.equal(seatedTerrain(g.x,g.z).type,'berm');assert.equal(canWalk(g.x,g.z,.16,true),false);}
  assert.deepEqual(r.rills.entries.map(e=>e.plot),[1,2,3,4]);
