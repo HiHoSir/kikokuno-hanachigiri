@@ -10,7 +10,7 @@ import {littleGate,fieldHamletFeature} from './field-settlement-art.mjs?v=settle
 import {localSettlementTerrain} from './field-settlement.mjs?v=fieldAudit1';
 import {marinePlantAllowed,marineShoreStoneSite,MARINE_STONE_SPACING,marineReefRocks} from './marine-coast.mjs?v=regionalRock1';
 import {forestLandmarkBlocks} from './forest-region.mjs?v=fieldAudit1';
-import {mountForestLandscape} from './forest-landscape-scene.mjs?v=fieldAudit1';
+import {mountForestLandscape} from './forest-landscape-scene.mjs?v=faunaArt1';
 import {INNER_PORTS,forestPierAt,innerBoatFrame} from './inner-sea-route.mjs?v=fieldAudit1';
 import {futureIslandTerrain,outlineChunkAt} from './world-island-outlines.mjs?v=fieldAudit1';
 import {mountOffshoreKaisen} from './offshore-kaisen-scene.mjs?v=compactVillage2';
@@ -25,7 +25,7 @@ import {mountRoadsideDosojin} from './roadside-dosojin.mjs?v=villageLife1';
 import {mountWindRoadStops,mountRoadChest} from './wind-road-stop-scene.mjs?v=villageLife1';
 import {stopClearance,WIND_STOPS} from './wind-road-stops.mjs?v=villageLife1';
 import * as T from './assets/three.mjs';
-import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=fieldAudit1';
+import {makeExpeditionScene,makeWorldBoat,createCoastalWind} from './world-expedition-scene.mjs?v=faunaArt1';
 import {regionalWoodland} from './sawane-regional-tree.mjs?v=fieldAudit1';
 import {naturalBedrock} from './natural-bedrock.mjs?v=cliffPass1';
 import {regionalGroundSample} from './sawane-regional-art.mjs?v=fieldAudit1';
