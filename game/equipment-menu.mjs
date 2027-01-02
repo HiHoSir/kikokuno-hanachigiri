@@ -1,5 +1,5 @@
 import {setMenuLayer} from './exploration-menu.mjs?v=menuOverlay1';
-import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=enishiWarp1';
+import {EQUIPMENT_SLOTS,GEAR_GOODS,equipmentActorSlots,equipmentCandidates,equipmentAvailable,previewGear,equipmentBaseName} from './equipment.mjs?v=gearIdentity1';
 import {ITEM_DEFS,BAG_LIMIT,CARRY_LIMIT,carriedTotal,countItem} from './inventory.mjs?v=gearExplore1';
 import {renderStatComparison} from './shop-menu.mjs?v=menuOverlay1';
 import {setRubyText} from './furigana.mjs?v=enishiWarp1';

@@ -7,7 +7,7 @@ import {BRIDGE_FIELD_SITE,EAST_PORT_FIELD_SITE,previousFieldSettlementOccupied} 
 import {INNER_PORTS,innerHullClear,innerBoatFrame,validateInnerMooring,restoreInnerSail} from './inner-sea-route.mjs?v=fieldAudit1';
 import {EAST_PORT_GATE,eastPortFieldOccupied} from './east-port-layout.mjs?v=villageLife1';
 import {validWindFlags,WIND_FLAGS} from './wind-chapter-story.mjs?v=fieldAudit1';
-import {validShirotaeProgress} from './shirotae-growth.mjs?v=enishiWarp1';
+import {validShirotaeProgress} from './shirotae-growth.mjs?v=gearIdentity1';
 import {roomPlotFor,roomExteriorPoint,isWindTeaRoom,isWindVillageRoom,isHermitRoom} from './room-entrances.mjs?v=enishiWarp1';
 import {windWalkable,windTerrain,innerSeaTerrain,innerSeaFootWalkable,continuousWalkable,restoreWindRoadPosition,bridgeVillageWalkable,bridgeVillageResumePosition,eastPortWalkable,windPierAt,bridgeVillageFieldOccupied,toWindAtlas,toContinuousWorld,VILLAGE_GATES} from './wind-field-model.mjs?v=villageLife1';
 import {restorePreservedField} from './preserved-field-save.mjs?v=enishiWarp1';
@@ -16,10 +16,10 @@ import {isEarthZone,earthWalkable,earthTerrainWalkable,CLAY_START} from './earth
 import {SHIROTAE_POSITION,validShirotaeFlags,SHIROTAE_FLAGS} from './tenyo-shirotae-story.mjs?v=fieldAudit1';
 import {shrineWalkable} from './tenyo-sanctum.mjs?v=fieldAudit1';
 import {islandWalkable} from './hanagasumino-return.mjs?v=fieldAudit1';
-import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=enishiWarp1';
-import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=enishiWarp1';
+import {equipmentValid,equipmentCopy,migrateLegacyEquipment} from './equipment.mjs?v=gearIdentity1';
+import {heroGrowth,MAX_HEART} from './hero-growth.mjs?v=gearIdentity1';
 import {MAX_MONEY} from './lake-economy.mjs?v=firstAwakening1';
-import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=enishiWarp1';
+import {SAVED_ENCOUNTER_IDS} from './opening-encounters.mjs?v=gearIdentity1';
 import {canWalk} from './world.mjs?v=walkAssist1';
 import {fieldWalkable} from './northeast-field.mjs?v=fieldAudit1';
 import {overlandWalkable,isFarRegion,restoreOverlandPosition} from './overland.mjs?v=fieldAudit1';

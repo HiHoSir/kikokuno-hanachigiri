@@ -29,7 +29,7 @@ test('sell view sorts mixed and unique equipment, preserving worn/unsellable lim
  let gear=equipmentEmpty();for(const id of owned)gear=grantEquipment(gear,id);
  gear=selectEquipment(gear,'weapon','steel','hizuki');
  const sales=shopTradeView(state('woodwork-village',gear)).sales;
- assert.deepEqual(ids(sales),['plainBlade','steel','windCutter','guard','ironHands','windSilkBrace','trailTabi','waterTabi','bambooKnot','oldBarkCharm','stoneBrace','moonShellNetsuke','tideKnotNetsuke','galeClaw']);
+ assert.deepEqual(ids(sales),['plainBlade','steel','windCutter','guard','ironHands','windSilkBrace','waterTabi','trailTabi','bambooKnot','oldBarkCharm','stoneBrace','moonShellNetsuke','tideKnotNetsuke','galeClaw']);
  assert.equal(sales.find(g=>g.id==='steel').limit,0);
  assert.equal(sales.find(g=>g.id==='steel').worn,1);
  assert.equal(sales.find(g=>g.id==='galeClaw').price,null);

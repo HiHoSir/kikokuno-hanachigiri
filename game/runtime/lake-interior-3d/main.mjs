@@ -2,7 +2,7 @@ import {roomResidentLine} from '../../npc-narrative.mjs?v=enishiWarp1';
 import {bindPortraitSwipe} from '../../portrait-swipe.mjs?v=tapAction1';
 import {createDialogue,advanceDialogue,dialogueHint,placeDialogue,bindDialogueTap} from '../../dialogue-ui.mjs?v=thumbUI1';
 import {renderPixelRatio} from '../../ink-style.mjs?v=inkScale1';
-import {roomLootTarget,LOOT} from '../../exploration-loot.mjs?v=enishiWarp1';
+import {roomLootTarget,LOOT} from '../../exploration-loot.mjs?v=gearIdentity1';
 import * as T from '../../assets/three.mjs';
 import {loadHizuki3D} from '../../hizuki-3d.mjs?v=firstAwakening1';
 import {LAKE_ROOM_PLOTS,stepLake,crossedLakeRoom} from '../../lakeside.mjs?v=fieldAudit1';
@@ -13,7 +13,7 @@ import {addStaff,buildInterior,contactShadow,lightRoom} from './scene.mjs?v=enis
 import {loadInteriorPineTexture} from '../../interior-garden.mjs?v=fieldAudit1';
 import {interiorWalkingPose,interiorWalkingInput,interiorWalkingYaw,useSharedInteriorView} from '../../interior-view.mjs?v=villageLife1';
 import {portraitCenterShift,applyWalkingLens} from '../../walking-camera.mjs?v=villageLife1';
-import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=menuOverlay1';
+import {roomSession,roomArrival,roomArrivalHeading,roomService} from './live-room.mjs?v=gearIdentity1';
 import {mountRoomResidents,roomTarget,blocksResident} from './residents.mjs?v=enishiWarp1';
 import {mountInteriorParty} from './party.mjs?v=enishiWarp1';
 import {installFurigana,setRubyText} from '../../furigana.mjs?v=enishiWarp1';
